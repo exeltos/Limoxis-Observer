@@ -2,7 +2,7 @@
 // an order to one supplier, chosen from that supplier's products with what is in stock beside each; it is sent by email
 // or by phone, printed, and the receipt opens from it with its products. «Partly» / «fully received» follow its receipts.
 import { useMemo, useState } from 'react'
-import { Mail, Phone, Plus, Truck, XCircle, Trash2 } from 'lucide-react'
+import { CheckCheck, Mail, Phone, Plus, Truck, XCircle, Trash2 } from 'lucide-react'
 import { Button } from '../../design-system/Button'
 import { SignalBadge } from '../../design-system/StatusBadge'
 import { SectionHeader } from '../../design-system/SectionHeader'
@@ -120,6 +120,8 @@ export function OrderDialog({ state, organizationId, initial, onClose, onSaved, 
   const menu = draft.id ? <div className="row-actions"><ExportMenu {...exports} /><OverflowMenu label={en ? 'Order actions' : 'Ενέργειες παραγγελίας'} items={[
     // Once sent, sending again (a changed quantity, a lost email) is here, not among the buttons.
     { id: 'resend', label: en ? 'Send again by email' : 'Αποστολή ξανά με email', icon: Mail, hidden: locked || stage === 'draft', onClick: () => { void send('email') } },
+    // A partly received order whose rest will not come: closed as received (FileMaker «Παρελήφθει - close»).
+    { id: 'close', label: en ? 'Close as received' : 'Κλείσιμο ως παραληφθείσα', icon: CheckCheck, hidden: !canRecord || stage !== 'partial', onClick: () => { void save({ closedAt: new Date().toISOString() }, en ? 'Order closed as received.' : 'Η παραγγελία έκλεισε ως παραληφθείσα.') } },
     { id: 'cancel', label: en ? 'Cancel order' : 'Ακύρωση παραγγελίας', icon: XCircle, hidden: !canRecord || stage === 'cancelled' || stage === 'received', onClick: () => { void save({ status: 'cancelled' }, en ? 'Order cancelled.' : 'Η παραγγελία ακυρώθηκε.') } },
     { id: 'delete', label: en ? 'Delete' : 'Διαγραφή', icon: Trash2, tone: 'danger', separatorBefore: true, hidden: !canManage || progress.receipts.length > 0, onClick: () => { void remove() } },
   ]} /></div> : null

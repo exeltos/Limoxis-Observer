@@ -118,6 +118,8 @@ export interface KitchenOrder extends KitchenSaved {
   sentVia: string
   sentAt: string
   sentByName: string
+  // Closed as received although the receipts do not cover every line (FileMaker «Παρελήφθει - close», or «Κλείσιμο» here).
+  closedAt?: string
   expectedOn: string
   notes: string
   source: KitchenSource

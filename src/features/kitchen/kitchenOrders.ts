@@ -7,7 +7,8 @@ import type { KitchenOrder, KitchenOrderInput, KitchenOrderItem, KitchenProduct,
 export type OrderReceipt = Partial<Omit<KitchenReceipt, 'items'>> & { items?: Partial<KitchenReceiptItem>[] }
 
 type Label = readonly [string, string]
-// Draft → sent → partly received → received; or cancelled. «Partly» and «received» come from the order's receipts.
+// Draft → sent → partly received → received; or cancelled. «Partly» and «received» come from the order's receipts; an order
+// closed by hand (closedAt) counts as received.
 export type OrderStage = 'draft' | 'sent' | 'partial' | 'received' | 'cancelled'
 export const ORDER_STAGES: Record<OrderStage, { label: Label, tone: 'neutral' | 'info' | 'warning' | 'success' | 'danger' }> = {
   draft: { label: ['Σε σύνταξη', 'Draft'], tone: 'neutral' },
@@ -40,7 +41,7 @@ export function orderProgress(order: KitchenOrderInput, receipts: OrderReceipt[]
   })
   const anyReceived = lines.some(row => row.received > 0) || own.length > 0
   const allReceived = lines.length > 0 && lines.every(row => row.remaining <= 0.0005)
-  const stage: OrderStage = order.status === 'cancelled' ? 'cancelled' : allReceived && anyReceived ? 'received' : anyReceived ? 'partial' : order.status === 'sent' ? 'sent' : 'draft'
+  const stage: OrderStage = order.status === 'cancelled' ? 'cancelled' : order.closedAt || (allReceived && anyReceived) ? 'received' : anyReceived ? 'partial' : order.status === 'sent' ? 'sent' : 'draft'
   return { stage, lines, receipts: own }
 }
 

@@ -6592,6 +6592,7 @@ export type Database = {
       kitchen_order_items: {
         Row: {
           created_at: string
+          external_id: string | null
           id: string
           notes: string | null
           order_id: string
@@ -6605,6 +6606,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          external_id?: string | null
           id?: string
           notes?: string | null
           order_id: string
@@ -6618,6 +6620,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          external_id?: string | null
           id?: string
           notes?: string | null
           order_id?: string
@@ -6635,6 +6638,8 @@ export type Database = {
         Row: {
           code: string
           created_at: string
+          closed_at: string | null
+          external_id: string | null
           created_by: string | null
           expected_on: string | null
           id: string
@@ -6653,6 +6658,8 @@ export type Database = {
         Insert: {
           code: string
           created_at?: string
+          closed_at?: string | null
+          external_id?: string | null
           created_by?: string | null
           expected_on?: string | null
           id?: string
@@ -6671,6 +6678,8 @@ export type Database = {
         Update: {
           code?: string
           created_at?: string
+          closed_at?: string | null
+          external_id?: string | null
           created_by?: string | null
           expected_on?: string | null
           id?: string
@@ -7160,6 +7169,7 @@ export type Database = {
           accepted: boolean
           batch_code: string | null
           created_at: string
+          external_id: string | null
           expiry_on: string | null
           id: string
           lot_label: string | null
@@ -7183,6 +7193,7 @@ export type Database = {
           accepted?: boolean
           batch_code?: string | null
           created_at?: string
+          external_id?: string | null
           expiry_on?: string | null
           id?: string
           lot_label?: string | null
@@ -7206,6 +7217,7 @@ export type Database = {
           accepted?: boolean
           batch_code?: string | null
           created_at?: string
+          external_id?: string | null
           expiry_on?: string | null
           id?: string
           lot_label?: string | null
@@ -7249,6 +7261,7 @@ export type Database = {
           coding_check: string | null
           corrective_action: string | null
           created_at: string
+          external_id: string | null
           created_by: string | null
           expiry_check: string | null
           id: string
@@ -7282,6 +7295,7 @@ export type Database = {
           coding_check?: string | null
           corrective_action?: string | null
           created_at?: string
+          external_id?: string | null
           created_by?: string | null
           expiry_check?: string | null
           id?: string
@@ -7315,6 +7329,7 @@ export type Database = {
           coding_check?: string | null
           corrective_action?: string | null
           created_at?: string
+          external_id?: string | null
           created_by?: string | null
           expiry_check?: string | null
           id?: string

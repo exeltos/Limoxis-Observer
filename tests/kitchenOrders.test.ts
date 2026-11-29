@@ -52,3 +52,13 @@ describe('where orders live', () => {
     expect(sql).toContain("current_user_kitchen_orgs('manage')")
   })
 })
+
+describe('an order closed by hand', () => {
+  it('counts as received although its receipts do not cover every line', () => {
+    const order = { id: 'o1', status: 'sent', closedAt: '2026-11-28T10:00:00Z', items: [{ productId: 'p1', productName: 'Γάλα', quantity: '10', unit: 'l' }] }
+    const receipts = [{ orderId: 'o1', items: [{ productId: 'p1', quantity: '4' }] }]
+    expect(orderProgress(order, receipts).stage).toBe('received')
+    expect(orderProgress({ ...order, closedAt: '' }, receipts).stage).toBe('partial')
+    expect(orderProgress({ ...order, status: 'cancelled' }, receipts).stage).toBe('cancelled')
+  })
+})
