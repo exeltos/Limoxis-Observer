@@ -19,7 +19,7 @@ import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { reportExports } from '../../core/export/reportDocument'
 import { KitchenList, LimitBadge, matches, useKitchenActor, useKitchenTrace, type KitchenFilterProps, type KitchenPanelProps } from './KitchenShared'
 import { limitText } from './kitchenLimits'
-import { RECEIPT_CHECK_FIELDS, defrostUseBy, fmtStampShort, shortDay, RECEIPT_RESULTS, STORAGES, PRODUCT_CATEGORIES, categoryLabel, newReceipt, fmtQty, fmtTemp, haccpReviewDue, receiptResultLabel, receiptResultTone, storageLabel, todayKey, traceBatch, unitLabel, verificationQueue, weekdayLabel, weekdayOf, dayRecords, addDays, newProduct, newMenu } from './kitchenModel'
+import { RECEIPT_CHECK_FIELDS, defrostUseBy, fmtStampShort, menuSummary, menuUsage, shortDay, RECEIPT_RESULTS, STORAGES, PRODUCT_CATEGORIES, categoryLabel, newReceipt, fmtQty, fmtTemp, haccpReviewDue, receiptResultLabel, receiptResultTone, storageLabel, todayKey, traceBatch, unitLabel, verificationQueue, weekdayLabel, weekdayOf, dayRecords, addDays, newProduct, newMenu } from './kitchenModel'
 import { kitchenErrorMessage, removeEntry, reopen, saveSettings, saveSimple, signOff } from './kitchenService'
 import { traceabilityDocument } from './kitchenReports'
 import type { overview } from './kitchenModel'
@@ -249,11 +249,16 @@ export function PlanPanel({ state, access, filters, setFilters, onDialog, onOpen
   const en = language === 'en'
   const set = (key: string, value: string) => setFilters(current => ({ ...current, [key]: value }))
   if (view === 'menus') {
+    // Two short lines per menu; the whole menu opens from the row (owner 29/11/2026, phase B3).
     const menus = [...state.menus].filter(item => matches(filters.query, item.name, item.menuText)).sort((a, b) => (Number(a.weekday) || 9) - (Number(b.weekday) || 9))
     return <KitchenList rows={menus} query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search menu…' : 'Αναζήτηση μενού…'} onClear={() => set('query', '')} end={<>{switcher}{access.canManage && <Button onClick={() => onDialog({ type: 'menu', initial: newMenu() })}><Plus size={15} />{en ? 'Menu' : 'Μενού'}</Button>}</>}
-      columns={[{ key: 'day', label: en ? 'Day' : 'Ημέρα' }, { key: 'menu', label: en ? 'Menu' : 'Μενού' }, { key: 'actions', label: '' }]} empty={!menus.length} emptyTitle={en ? 'No standard menus' : 'Δεν υπάρχουν τυπικά μενού'} emptyText={en ? 'One menu per weekday: a new production day starts from it.' : 'Ένα μενού ανά ημέρα της εβδομάδας: από αυτό ξεκινά κάθε νέα ημέρα παραγωγής.'}
-      renderRow={item => <><td className="nowrap-cell"><strong>{item.name}</strong><small>{item.weekday ? weekdayLabel(Number(item.weekday), language) : (en ? 'Any day' : 'Οποιαδήποτε ημέρα')}{item.active === false ? ` · ${en ? 'inactive' : 'ανενεργό'}` : ''}</small></td><td><pre className="kitchen-menu-text is-compact">{item.menuText || '—'}</pre></td>
-        <td>{access.canManage && <IconButton size="sm" label={en ? 'Edit' : 'Επεξεργασία'} onClick={() => onDialog({ type: 'menu', initial: { ...item, weekday: item.weekday ? String(item.weekday) : '' } })}><Pencil size={14} /></IconButton>}</td></>} />
+      columns={[{ key: 'day', label: en ? 'Day' : 'Ημέρα' }, { key: 'menu', label: en ? 'Menu' : 'Μενού' }, { key: 'used', label: en ? 'Used' : 'Χρήση' }]} empty={!menus.length} emptyTitle={en ? 'No standard menus' : 'Δεν υπάρχουν τυπικά μενού'} emptyText={en ? 'One menu per weekday: a new production day starts from it.' : 'Ένα μενού ανά ημέρα της εβδομάδας: από αυτό ξεκινά κάθε νέα ημέρα παραγωγής.'}
+      rowProps={item => (access.canManage ? { className: 'registry-row-clickable', onClick: () => onDialog({ type: 'menu', initial: { ...item, weekday: item.weekday ? String(item.weekday) : '' } }) } : { title: item.menuText || '' })}
+      renderRow={item => { const usage = menuUsage(state, item.id); return <>
+        <td className="nowrap-cell"><strong>{item.name}</strong>{(() => { const day = item.weekday ? weekdayLabel(Number(item.weekday), language) : (en ? 'Any day' : 'Οποιαδήποτε ημέρα'); const note = [day !== item.name ? day : '', item.active === false ? (en ? 'inactive' : 'ανενεργό') : ''].filter(Boolean).join(' · '); return note ? <small>{note}</small> : null })()}</td>
+        <td className="kitchen-text-cell">{menuSummary(item.menuText).map((group, index) => <span key={index} className="kitchen-menu-line">{group.heading && <span className="kitchen-menu-meal">{group.heading}: </span>}{group.dishes.join(' · ')}{group.more ? ` +${group.more}` : ''}</span>)}{!item.menuText && '—'}</td>
+        <td className="nowrap-cell">{usage.days ? <>{usage.days} {usage.days === 1 ? (en ? 'day' : 'ημέρα') : (en ? 'days' : 'ημέρες')}<small>{en ? 'last' : 'τελευταία'} {fmtDay(usage.last)}</small></> : '—'}</td>
+      </> }} />
   }
   const today = todayKey()
   const days = state.productions.map(item => ({ ...item, records: dayRecords(state, item) }))

@@ -187,6 +187,41 @@ export function fifoAdvice<T extends KitchenBatch>(stock: readonly T[], row: Kit
 export const fmtQty = (value: unknown, language = 'el') => (value == null || value === '' ? '—' : new Intl.NumberFormat(language === 'en' ? 'en-GB' : 'el-GR', { maximumFractionDigits: 3 }).format(Number(value)))
 export const fmtTemp = (value: unknown, language = 'el') => (value == null || value === '' || !Number.isFinite(Number(value)) ? '' : `${new Intl.NumberFormat(language === 'en' ? 'en-GB' : 'el-GR', { maximumFractionDigits: 1 }).format(Number(value))} °C`)
 
+// --- Menus and pureeing lists (owner 29/11/2026, phase B3) -------------------------------
+// A menu in two short lines: each meal («Μεσημεριανό», «Βραδινό») with its first dishes; a menu without meal headings
+// is one line.
+const MEAL_HEADING = /^(πρωιν|μεσημερ|βραδιν|απογευμ|breakfast|lunch|dinner|snack)/i
+export function menuSummary(text: unknown, dishes = 3): { heading: string, dishes: string[], more: number }[] {
+  const groups: { heading: string, dishes: string[] }[] = []
+  for (const raw of String(text || '').split(/\r?\n|\r/)) {
+    const line = raw.trim()
+    if (!line) continue
+    if (MEAL_HEADING.test(line.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) && line.length < 30) groups.push({ heading: line.replace(/[:·]+$/, ''), dishes: [] })
+    else { if (!groups.length) groups.push({ heading: '', dishes: [] }); groups[groups.length - 1].dishes.push(line) }
+  }
+  return groups.filter(group => group.dishes.length).slice(0, 2).map(group => ({ heading: group.heading, dishes: group.dishes.slice(0, dishes), more: Math.max(0, group.dishes.length - dishes) }))
+}
+// How many of the loaded production days took a standard menu, and the last one.
+export function menuUsage<S extends KitchenStateInput>(state: S, menuId: string | undefined) {
+  const days = listOf(state, 'productions').filter(row => menuId && row.menuId === menuId).map(row => String(row.productionDate)).sort()
+  return { days: days.length, last: days[days.length - 1] || '' }
+}
+// The pureeing of each day: how many, how many failed a check, the production day it belongs to.
+export interface PureeingDay { day: string, productionId: string, total: number, out: number, products: string[] }
+export function pureeingByDay<R extends { pureedOn?: string, productionId?: string | null, limitStatus?: string | null, productName?: string }>(rows: readonly R[]): PureeingDay[] {
+  const byDay = new Map<string, PureeingDay>()
+  for (const row of rows) {
+    const day = String(row.pureedOn || '').slice(0, 10)
+    const entry = byDay.get(day) || { day, productionId: '', total: 0, out: 0, products: [] }
+    entry.total += 1
+    if (row.limitStatus === 'out') entry.out += 1
+    if (!entry.productionId && row.productionId) entry.productionId = row.productionId
+    if (row.productName && !entry.products.includes(row.productName)) entry.products.push(row.productName)
+    byDay.set(day, entry)
+  }
+  return [...byDay.values()].sort((a, b) => b.day.localeCompare(a.day))
+}
+
 // --- Defrosting rules (HACCP, owner 29/11/2026) -------------------------------------------
 // In the refrigerator a defrosting ends within 72 hours, at 5 °C at most (the 'defrost' limit, checked when it ends);
 // the defrosted product is used within 24 hours of the end and is not frozen again.

@@ -28,7 +28,7 @@ const initialFilters = () => ({
   stock: { query: '', show: 'in', storage: 'all', category: 'all', supplier: 'all' },
   plan: { query: '', when: 'all', from: '', to: '' },
   defrosting: { query: '', from: '', to: '', limits: 'all' },
-  pureeing: { query: '', from: '', to: '', limits: 'all' },
+  pureeing: { query: '', from: '', to: '', limits: 'all', group: 'day' },
   verification: { query: '', range: '30' },
   recall: { query: '', result: 'all', scenario: 'all' },
 })

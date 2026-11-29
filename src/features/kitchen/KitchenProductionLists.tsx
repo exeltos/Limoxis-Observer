@@ -1,12 +1,13 @@
 // Παραγωγή › «Αποψύξεις» και «Πολτοποιήσεις» (owner, 27/11/2026, structure A): every record of every day in one list, as
 // FileMaker's «Λίστα Αποψύξεων», with a «From / To» filter. Each record still belongs to its production day; a row opens it.
-import { ShieldCheck } from 'lucide-react'
+import { CalendarDays, List, ShieldCheck } from 'lucide-react'
+import { ModeSwitch } from '../../design-system/ModeSwitch'
 import { SignalBadge } from '../../design-system/StatusBadge'
 import { FilterDate, FilterSelect } from '../../design-system/FilterBar'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { KitchenList, LimitBadge, matches, type KitchenFilterProps, type KitchenPanelProps } from './KitchenShared'
 import { fmtDay, fmtStamp } from './KitchenPanels'
-import { DEFROST_RUN_HOURS, dayOf, defrostMethodLabel, defrostUseBy, fmtQty, fmtStampShort, fmtTemp, pureeMethodLabel, unitLabel } from './kitchenModel'
+import { DEFROST_RUN_HOURS, pureeingByDay, dayOf, defrostMethodLabel, defrostUseBy, fmtQty, fmtStampShort, fmtTemp, pureeMethodLabel, unitLabel } from './kitchenModel'
 
 const timeOf = (value: string | null | undefined) => { if (!value) return ''; const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
 const temp = (value: unknown, text: string | undefined, language: string) => (value !== '' && value != null ? fmtTemp(value, language) : text || '—')
@@ -58,12 +59,31 @@ export function PureeingListPanel({ state, filters, setFilters, onOpenDay, switc
   const set = (key: string, value: string) => setFilters(current => ({ ...current, [key]: value }))
   const rows = (state.pureeing || [])
     .filter(row => inPeriod(String(row.pureedOn || '').slice(0, 10), filters.from, filters.to) && (filters.limits !== 'out' || row.limitStatus === 'out')
-      && matches(filters.query, row.productName, pureeMethodLabel(row.method, language), row.correctiveAction, row.recordedByName))
+      && matches(filters.query, row.productName, pureeMethodLabel(row.method, language), row.correctiveAction, row.recordedByName, row.notes))
     .sort((a, b) => String(b.pureedOn).localeCompare(String(a.pureedOn)))
-  return <KitchenList rows={rows} query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search dish…' : 'Αναζήτηση πιάτου…'} end={switcher}
+  // One line per day (owner 29/11/2026, phase B3), or every record.
+  const grouped = (filters.group || 'day') === 'day'
+  const end = <><ModeSwitch ariaLabel={en ? 'Show' : 'Εμφάνιση'} value={grouped ? 'day' : 'all'} onChange={value => set('group', value)}
+    options={[{ value: 'day', label: en ? 'By day' : 'Ανά ημέρα', icon: CalendarDays }, { value: 'all', label: en ? 'All' : 'Όλες', icon: List }]} />{switcher}</>
+  if (grouped) {
+    const days = pureeingByDay(rows).map(row => ({ ...row, id: row.day }))
+    return <KitchenList rows={days} query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search dish…' : 'Αναζήτηση πιάτου…'} end={end}
+      activeFilters={activeOf(filters)} onClear={() => setFilters(current => ({ ...current, query: '', from: '', to: '', limits: 'all' }))}
+      filters={<PeriodFilters filters={filters} set={set} en={en} />}
+      columns={[{ key: 'day', label: en ? 'Day' : 'Ημέρα' }, { key: 'count', label: en ? 'Pureeing' : 'Πολτοποιήσεις' }, { key: 'dishes', label: en ? 'Dishes / products' : 'Πιάτα / προϊόντα' }, { key: 'result', label: en ? 'Result' : 'Αποτέλεσμα' }]}
+      empty={!days.length} emptyTitle={en ? 'No pureeing' : 'Καμία πολτοποίηση'} emptyText={en ? 'Pureeing is recorded in the production day.' : 'Η πολτοποίηση καταγράφεται στην ημέρα παραγωγής.'}
+      rowProps={row => (row.productionId ? { className: 'registry-row-clickable', onClick: () => onOpenDay(row.productionId) } : {})}
+      renderRow={row => <>
+        <td className="nowrap-cell"><strong>{fmtDay(row.day)}</strong></td>
+        <td>{row.total}</td>
+        <td className="kitchen-text-cell"><span className="kitchen-clamp" title={row.products.join(' · ')}>{row.products.join(' · ')}</span></td>
+        <td>{row.out ? <SignalBadge tone="danger">{row.out} {en ? 'out of limits' : 'εκτός ορίων'}</SignalBadge> : <SignalBadge tone="success">{en ? 'All within limits' : 'Όλα εντός ορίων'}</SignalBadge>}</td>
+      </>} />
+  }
+  return <KitchenList rows={rows} query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search dish…' : 'Αναζήτηση πιάτου…'} end={end}
     activeFilters={activeOf(filters)} onClear={() => setFilters(current => ({ ...current, query: '', from: '', to: '', limits: 'all' }))}
     filters={<PeriodFilters filters={filters} set={set} en={en} />}
-    columns={[{ key: 'day', label: en ? 'Day' : 'Ημέρα' }, { key: 'dish', label: en ? 'Dish / product' : 'Πιάτο / προϊόν' }, { key: 'method', label: en ? 'Method' : 'Μέθοδος' }, { key: 'visual', label: en ? 'Visual check' : 'Οπτικός έλεγχος' }, { key: 'blade', label: en ? 'Blade check' : 'Έλεγχος λεπίδας' }, { key: 'result', label: en ? 'Result' : 'Αποτέλεσμα' }]}
+    columns={[{ key: 'day', label: en ? 'Day' : 'Ημέρα' }, { key: 'dish', label: en ? 'Dish / product' : 'Πιάτο / προϊόν' }, { key: 'method', label: en ? 'Method' : 'Μέθοδος' }, { key: 'visual', label: en ? 'Visual check' : 'Οπτικός έλεγχος' }, { key: 'blade', label: en ? 'Blade check' : 'Έλεγχος λεπίδας' }, { key: 'notes', label: en ? 'Notes' : 'Σημειώσεις' }, { key: 'result', label: en ? 'Result' : 'Αποτέλεσμα' }]}
     empty={!rows.length} emptyTitle={en ? 'No pureeing' : 'Καμία πολτοποίηση'} emptyText={en ? 'Pureeing is recorded in the production day.' : 'Η πολτοποίηση καταγράφεται στην ημέρα παραγωγής.'}
     rowProps={row => (row.productionId ? { className: 'registry-row-clickable', onClick: () => onOpenDay(row.productionId) } : {})}
     renderRow={row => <>
@@ -72,6 +92,7 @@ export function PureeingListPanel({ state, filters, setFilters, onOpenDay, switc
       <td>{pureeMethodLabel(row.method, language)}</td>
       <td>{checkText(row.visualCheck, en)}</td>
       <td>{checkText(row.bladeCheck, en)}</td>
+      <td className="kitchen-text-cell">{row.notes ? <span className="kitchen-clamp" title={row.notes}>{row.notes}</span> : '—'}</td>
       <td><LimitBadge status={row.limitStatus} language={language} /></td>
     </>} />
 }
