@@ -33,6 +33,10 @@ verify_jwt = false
 [functions.clinical-sources-watch]
 verify_jwt = false
 
+# Server-only: the issuer's PDF for new protocol versions (scheduler secret checked inside).
+[functions.protocol-pdf-fetch]
+verify_jwt = false
+
 # Public: the e-mailed supplier link (single-use token checked inside the function).
 [functions.supplier-certificate-submit]
 verify_jwt = false
