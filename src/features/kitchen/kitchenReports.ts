@@ -2,9 +2,9 @@
 // Excel files of the lists. Pure: each returns a document description or the rows.
 import { exportRegistry } from '../../core/export/registryExports'
 import { limitFor, limitText, statusLabel } from './kitchenLimits'
-import { RECEIPT_CHECK_FIELDS, checkLabel, dayRecords, defrostMethodLabel, dietLabel, fmtQty, fmtTemp, mealLabel, pureeMethodLabel, receiptResultLabel, storageLabel, unitLabel, weekdayLabel, weekdayOf, writeoffReasonLabel } from './kitchenModel'
+import { RECEIPT_CHECK_FIELDS, checkLabel, dayRecords, defrostUseBy, menuSummary, defrostMethodLabel, dietLabel, fmtQty, fmtTemp, mealLabel, pureeMethodLabel, receiptResultLabel, storageLabel, unitLabel, weekdayLabel, weekdayOf, writeoffReasonLabel } from './kitchenModel'
 import { BALANCE_TOLERANCE, drillSubject, elapsedMinutes, fmtDuration, recallResultLabel, recallScenarioLabel, withinTarget } from './kitchenRecallModel'
-import type { KitchenBatchTrace, KitchenListRow, KitchenOrderInput, KitchenProductionInput, KitchenRecallDrill, KitchenRecallTrace, KitchenReceiptInput, KitchenResolvedStateInput } from './kitchenTypes'
+import type { KitchenBatchTrace, KitchenListRow, KitchenMenu, KitchenOrderInput, KitchenProductionInput, KitchenRecallDrill, KitchenRecallTrace, KitchenReceiptInput, KitchenResolvedStateInput } from './kitchenTypes'
 import type { ReportDoc, ReportFact } from '../../core/export/reportDocument'
 
 const day = (value: unknown) => { if (!value) return '—'; const [y, m, d] = String(value).slice(0, 10).split('-'); return `${d}/${m}/${y}` }
@@ -158,6 +158,59 @@ export function recallDrillDocument(drill: Partial<KitchenRecallDrill>, trace: K
   }
 }
 
+// The week's standard menus on one page, to put up in the kitchen: a line per day with its lunch and dinner.
+export function weeklyMenuDocument(menus: readonly Partial<KitchenMenu>[], { language = 'el' } = {}): ReportDoc {
+  const en = language === 'en'
+  const L = (el: string, enText: string) => (en ? enText : el)
+  const rows = [...menus].filter(item => item.active !== false).sort((a, b) => (Number(a.weekday) || 9) - (Number(b.weekday) || 9))
+  const meal = (text: unknown, index: number, other: string[]) => { const groups = menuSummary(text, 30); const group = groups.length > 1 ? groups[index] : index === 0 ? groups[0] : null; return group ? [...group.dishes, ...other].join('\n') : '—' }
+  return {
+    language,
+    kind: L('Τυπικό μενού εβδομάδας', 'Standard weekly menu'),
+    title: L('Κεντρική κουζίνα', 'Central kitchen'),
+    orientation: 'landscape',
+    sections: [{ table: { columns: [L('Ημέρα', 'Day'), L('Μεσημεριανό', 'Lunch'), L('Βραδινό', 'Dinner')],
+      rows: rows.map(item => [{ text: item.weekday ? weekdayLabel(Number(item.weekday), language) : item.name, className: 'rd-strong' }, meal(item.menuText, 0, []), meal(item.menuText, 1, [])]),
+      empty: L('Δεν υπάρχουν τυπικά μενού.', 'No standard menus.') } }],
+    filename: en ? 'weekly-menu' : 'evdomadiaio-menou',
+  }
+}
+
+// The HACCP plan for an audit: the team and the review, each step with its hazards, whether it is a CCP, its control,
+// critical limit, monitoring, corrective action, verification and records; the critical limits; signatures.
+export function haccpPlanDocument(state: KitchenResolvedStateInput, { language = 'el' } = {}): ReportDoc {
+  const en = language === 'en'
+  const L = (el: string, enText: string) => (en ? enText : el)
+  const settings = state.settings || {}
+  const limits = state.limits || []
+  const steps = [...(state.steps || [])].filter(step => step.active !== false).sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0))
+  const hazards = (step: (typeof steps)[number]) => [step.hazardBiological && L('Β', 'B'), step.hazardChemical && L('Χ', 'C'), step.hazardPhysical && L('Φ', 'P'), step.hazardAllergen && L('Α', 'A')].filter(Boolean).join(' ')
+  const limitOf = (key: unknown) => { const found = key ? limitFor(limits, String(key)) : null; return found ? `${typeof found.label === 'string' ? found.label : found.label?.[en ? 1 : 0] || ''}: ${limitText(found, language)}` : '—' }
+  return {
+    language,
+    kind: L('Σχέδιο HACCP', 'HACCP plan'),
+    title: L('Κεντρική κουζίνα', 'Central kitchen'),
+    orientation: 'landscape',
+    meta: [
+      [L('Ομάδα HACCP', 'HACCP team'), settings.haccpTeam || '—'],
+      [L('Τελευταία ανασκόπηση', 'Last review'), day(settings.haccpLastReviewOn)],
+      [L('Ανασκόπηση κάθε', 'Review every'), settings.haccpReviewMonths ? `${settings.haccpReviewMonths} ${L('μήνες', 'months')}` : '—'],
+      [L('Βήματα / CCP', 'Steps / CCPs'), `${steps.length} / ${steps.filter(step => step.isCcp).length}`],
+    ],
+    sections: [
+      { title: L('Βήματα της διεργασίας', 'Process steps'), note: L('Κίνδυνοι: Β βιολογικός, Χ χημικός, Φ φυσικός, Α αλλεργιογόνο.', 'Hazards: B biological, C chemical, P physical, A allergen.'),
+        table: { columns: ['#', L('Βήμα', 'Step'), L('Κίνδυνοι', 'Hazards'), 'CCP', L('Μέτρο ελέγχου', 'Control measure'), L('Κρίσιμο όριο', 'Critical limit'), L('Παρακολούθηση / συχνότητα', 'Monitoring / frequency'), L('Διορθωτική ενέργεια', 'Corrective action'), L('Επαλήθευση', 'Verification'), L('Αρχεία / υπεύθυνος', 'Records / responsible')],
+          rows: steps.map((step, index) => [String(index + 1), step.name, [hazards(step), step.hazards].filter(Boolean).join(' · ') || '—', step.isCcp ? { text: 'CCP', className: 'rd-strong' } : '—', step.controlMeasure || '—', limitOf(step.limitKey), [step.monitoring, step.frequency].filter(Boolean).join(' · ') || '—', step.correctiveAction || '—', step.verification || '—', [step.records, step.responsible].filter(Boolean).join(' · ') || '—']),
+          empty: L('Το σχέδιο δεν έχει βήματα.', 'The plan has no steps.') } },
+      { title: L('Κρίσιμα όρια', 'Critical limits'), table: { columns: [L('Όριο', 'Limit'), L('Τιμή', 'Value'), L('Ενεργό', 'Active')],
+        rows: limits.map(limit => [typeof limit.label === 'string' ? limit.label : limit.label?.[en ? 1 : 0] || limit.limitKey, limitText(limit, language), limit.active === false ? L('Όχι', 'No') : L('Ναι', 'Yes')]), empty: '—' } },
+      ...(settings.notes ? [{ title: L('Σημειώσεις', 'Notes'), text: settings.notes }] : []),
+    ],
+    signatures: [L('Υπεύθυνος ομάδας HACCP', 'HACCP team leader'), L('Υπεύθυνος κουζίνας', 'Kitchen manager'), L('Υπεύθυνος Ποιότητας', 'Quality manager')],
+    filename: en ? 'haccp-plan' : 'schedio-haccp',
+  }
+}
+
 // --- Excel ----------------------------------------------------------------------------------
 const yes = (value: unknown, en: boolean) => (value == null ? '' : value ? (en ? 'Yes' : 'Ναι') : (en ? 'No' : 'Όχι'))
 export function exportKitchenList(kind: string, rows: readonly KitchenListRow[], language = 'el') {
@@ -175,10 +228,14 @@ export function kitchenListExport(kind: string, rows: readonly KitchenListRow[],
       row: r => [r.receivedOn, r.receiptCode, r.productName, r.supplierName, r.batchCode || r.lotLabel, r.expiryOn, unitLabel(r.unit, language), r.received, r.used, r.writtenOff, r.remaining] },
     thermal: { name: L('thermikes', 'heat-treatments'), headers: [L('Ημερομηνία', 'Date'), L('Ώρα', 'Time'), L('Πιάτο', 'Dish'), L('Πυρήνας °C', 'Core °C'), L('Ψύξη °C', 'Chilling °C'), L('Ψύξη λεπτά', 'Chilling min'), L('Αναθέρμανση °C', 'Reheating °C'), L('Τηγάνισμα °C', 'Frying °C'), L('Μη αναγνώσιμη τιμή', 'Unparsed value'), L('Αποτέλεσμα', 'Result'), L('Διορθωτική ενέργεια', 'Corrective action'), L('Από', 'By')],
       row: r => [r.processDate, r.processTime, r.dishName, r.cookingTemp, r.chillTemp, r.chillMinutes, r.reheatTemp, r.fryingTemp, [r.cookingText, r.chillText, r.reheatText, r.fryingText].filter(Boolean).join(' · '), statusLabel(r.limitStatus, language), r.correctiveAction, r.recordedByName] },
-    defrosting: { name: L('apopsyxeis', 'defrosting'), headers: [L('Προϊόν', 'Product'), L('Ποσότητα', 'Quantity'), L('Μέθοδος', 'Method'), L('Έναρξη', 'Start'), L('Θερμ. έναρξης', 'Start temp'), L('Λήξη', 'End'), L('Θερμ. λήξης', 'End temp'), L('Αποτέλεσμα', 'Result'), L('Διορθωτική ενέργεια', 'Corrective action'), L('Επαλήθευση HACCP', 'HACCP sign-off'), L('Επαληθεύτηκε', 'Signed at')],
-      row: r => [r.productName, r.quantity, defrostMethodLabel(r.method, language), `${String(r.startedAt || '').slice(0, 10)} ${time(r.startedAt)}`, r.startTemp, r.endedAt ? `${String(r.endedAt).slice(0, 10)} ${time(r.endedAt)}` : '', r.endTemp, statusLabel(r.limitStatus, language), r.correctiveAction, r.verifiedByName, r.verifiedAt ? stamp(r.verifiedAt, language) : ''] },
-    pureeing: { name: L('poltopoiiseis', 'pureeing'), headers: [L('Ημερομηνία', 'Date'), L('Προϊόν', 'Product'), L('Μέθοδος', 'Method'), L('Οπτικός έλεγχος', 'Visual check'), L('Έλεγχος λεπίδας', 'Blade check'), L('Αποτέλεσμα', 'Result'), L('Διορθωτική ενέργεια', 'Corrective action'), L('Από', 'By')],
-      row: r => [r.pureedOn, r.productName, pureeMethodLabel(r.method, language), yes(r.visualCheck, en), yes(r.bladeCheck, en), statusLabel(r.limitStatus, language), r.correctiveAction, r.recordedByName] },
+    defrosting: { name: L('apopsyxeis', 'defrosting'), headers: [L('Προϊόν', 'Product'), L('Ποσότητα', 'Quantity'), L('Μέθοδος', 'Method'), L('Έναρξη', 'Start'), L('Θερμ. έναρξης', 'Start temp'), L('Λήξη', 'End'), L('Θερμ. λήξης', 'End temp'), L('Χρήση έως', 'Use by'), L('Αποτέλεσμα', 'Result'), L('Διορθωτική ενέργεια', 'Corrective action'), L('Σημειώσεις', 'Notes'), L('Επαλήθευση HACCP', 'HACCP sign-off'), L('Επαληθεύτηκε', 'Signed at')],
+      row: r => [r.productName, r.quantity, defrostMethodLabel(r.method, language), `${String(r.startedAt || '').slice(0, 10)} ${time(r.startedAt)}`, r.startTemp, r.endedAt ? `${String(r.endedAt).slice(0, 10)} ${time(r.endedAt)}` : '', r.endTemp, r.endedAt ? stamp(defrostUseBy(String(r.endedAt)), language) : '', statusLabel(r.limitStatus, language), r.correctiveAction, r.notes, r.verifiedByName, r.verifiedAt ? stamp(r.verifiedAt, language) : ''] },
+    pureeing: { name: L('poltopoiiseis', 'pureeing'), headers: [L('Ημερομηνία', 'Date'), L('Προϊόν', 'Product'), L('Μέθοδος', 'Method'), L('Οπτικός έλεγχος', 'Visual check'), L('Έλεγχος λεπίδας', 'Blade check'), L('Σημειώσεις', 'Notes'), L('Αποτέλεσμα', 'Result'), L('Διορθωτική ενέργεια', 'Corrective action'), L('Από', 'By')],
+      row: r => [r.pureedOn, r.productName, pureeMethodLabel(r.method, language), yes(r.visualCheck, en), yes(r.bladeCheck, en), r.notes, statusLabel(r.limitStatus, language), r.correctiveAction, r.recordedByName] },
+    orders: { name: L('paraggelies', 'orders'), headers: [L('Κωδικός', 'Code'), L('Ημερομηνία', 'Date'), L('Προμηθευτής', 'Supplier'), L('Προϊόντα', 'Products'), L('Κατάσταση', 'Status'), L('Αποστολή', 'Sent'), L('Παράδοση', 'Delivery'), L('Σημειώσεις', 'Notes')],
+      row: r => [r.code, r.orderedOn, r.supplierName, r.linesText, r.stageLabel, r.sentText, r.expectedOn, r.notes] },
+    verification: { name: L('epalitheysi', 'verification'), headers: [L('Ημέρα', 'Day'), L('Καταγραφές', 'Records'), L('Εκτός ορίων', 'Out of limits'), L('Αποψύξεις προς επαλήθευση', 'Defrosts to sign'), L('Επαλήθευση', 'Verification')],
+      row: r => [r.productionDate, r.recordsText, r.outCount, r.pendingDefrosts, r.verifiedText] },
     usage: { name: L('ylika-se-xrisi', 'materials-used'), headers: [L('Ημέρα', 'Day'), L('Προϊόν', 'Product'), L('Παρτίδα', 'Batch'), L('Παραλαβή', 'Receipt'), L('Προμηθευτής', 'Supplier'), L('Ποσότητα', 'Quantity'), L('Μονάδα', 'Unit'), L('Πιάτο', 'Dish'), L('Από', 'By')],
       row: r => [r.usedOn, r.productName, r.lotLabel, r.batch?.receiptCode || '', r.batch?.supplierName || '', r.quantity, unitLabel(r.unit, language), r.dishName, r.recordedByName] },
     recall: { name: L('askiseis-anaklisis', 'recall-drills'), headers: [L('Κωδικός', 'Code'), L('Ημερομηνία', 'Date'), L('Σενάριο', 'Scenario'), L('Αντικείμενο', 'Subject'), L('Αφορμή', 'Trigger'), L('Λεπτά', 'Minutes'), L('Στόχος (λεπτά)', 'Target (min)'), L('Ισοζύγιο %', 'Balance %'), L('Ημέρες', 'Days'), L('Γεύματα', 'Meals'), L('Μερίδες', 'Portions'), L('Αποτέλεσμα', 'Result'), L('Κατάσταση', 'Status'), L('Διενήργησε', 'Conducted by')],

@@ -521,7 +521,9 @@ export interface KitchenBatchTrace { batch: KitchenBatch | null, uses: Partial<K
 // A row of a kitchen list on its way to Excel / print (kitchenListExport): any of the lists' rows,
 // with what the screens add (a use's batch, a drill's subject, a product's category label).
 // (`result` is a receipt's or a drill's.)
-export type KitchenListRow = Partial<Omit<KitchenReceipt & KitchenStockRow & KitchenThermal & KitchenDefrost & KitchenPureeing & KitchenUsage & KitchenRecallDrill & KitchenProduct, 'result'>> & { result?: string | null, batch?: KitchenBatch | null, subject?: string, categoryLabel?: string }
+export type KitchenListRow = Partial<Omit<KitchenReceipt & KitchenStockRow & KitchenThermal & KitchenDefrost & KitchenPureeing & KitchenUsage & KitchenRecallDrill & KitchenProduct, 'result'>> & { result?: string | null, batch?: KitchenBatch | null, subject?: string, categoryLabel?: string,
+  // An order and a day to verify as their lists print them (orderListRows, verificationQueue).
+  stageLabel?: string, sentText?: string, linesText?: string, orderedOn?: string, expectedOn?: string, productionDate?: string, recordsText?: string, outCount?: number, pendingDefrosts?: number, verifiedText?: string }
 // The rows of a list of the state a function was given, as given: a KitchenState gives
 // complete rows, a test's state the fields it has.
 export type KitchenRows<S extends KitchenStateInput, K extends KitchenListKey> = NonNullable<S[K]>[number]

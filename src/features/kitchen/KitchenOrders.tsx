@@ -31,14 +31,19 @@ const supplierNameOf = (state: { suppliers: { id: string, name: string }[] }, or
 
 // --- List ----------------------------------------------------------------------------------
 
+// The orders the list shows with its filters (the list and its print / Excel read the same rows).
+export function orderListRows(state: Pick<KitchenPanelProps['state'], 'orders' | 'receipts' | 'suppliers'>, filters: Record<string, string>) {
+  return (state.orders || []).map(order => ({ ...order, supplierName: supplierNameOf(state, order), progress: orderProgress(order, state.receipts) }))
+    .filter(row => (!filters.stage || filters.stage === 'all' || (filters.stage === 'open' ? ['draft', 'sent', 'partial'].includes(row.progress.stage) : row.progress.stage === filters.stage))
+      && (!filters.supplier || filters.supplier === 'all' || row.supplierId === filters.supplier)
+      && matches(filters.query, row.code, row.supplierName, ...(row.items || []).map(line => line.productName)))
+}
+
 export function OrdersPanel({ state, access, filters, setFilters, onDialog, switcher = null }: Pick<KitchenPanelProps, 'state' | 'access' | 'onDialog'> & KitchenFilterProps) {
   const { language } = useLanguage()
   const en = language === 'en'
   const set = (key: string, value: string) => setFilters(current => ({ ...current, [key]: value }))
-  const rows = (state.orders || []).map(order => ({ ...order, supplierName: supplierNameOf(state, order), progress: orderProgress(order, state.receipts) }))
-    .filter(row => (!filters.stage || filters.stage === 'all' || (filters.stage === 'open' ? ['draft', 'sent', 'partial'].includes(row.progress.stage) : row.progress.stage === filters.stage))
-      && (!filters.supplier || filters.supplier === 'all' || row.supplierId === filters.supplier)
-      && matches(filters.query, row.code, row.supplierName, ...(row.items || []).map(line => line.productName)))
+  const rows = orderListRows(state, filters)
   const suppliers = [...new Map((state.orders || []).filter(row => row.supplierId).map(row => [row.supplierId, supplierNameOf(state, row)])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'el'))
   const active = (filters.stage && filters.stage !== 'all' ? 1 : 0) + (filters.supplier && filters.supplier !== 'all' ? 1 : 0)
   return <KitchenList rows={rows} query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search order, supplier, product…' : 'Αναζήτηση παραγγελίας, προμηθευτή, προϊόντος…'} end={switcher}

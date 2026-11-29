@@ -28,14 +28,25 @@ function PeriodFilters({ filters, set, en }: { filters: Record<string, string>, 
 }
 const activeOf = (filters: Record<string, string>) => (filters.from ? 1 : 0) + (filters.to ? 1 : 0) + (filters.limits && filters.limits !== 'all' ? 1 : 0)
 
+// The rows each list shows with its filters (the list and its print / Excel read the same rows).
+export function defrostListRows(state: Pick<KitchenPanelProps['state'], 'defrosting'>, filters: Record<string, string>, language: string) {
+  return (state.defrosting || [])
+    .filter(row => inPeriod(dayOf(row.startedAt), filters.from, filters.to) && (filters.limits !== 'out' || row.limitStatus === 'out')
+      && matches(filters.query, row.productName, defrostMethodLabel(row.method, language), row.verifiedByName, row.correctiveAction))
+    .sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))
+}
+export function pureeingListRows(state: Pick<KitchenPanelProps['state'], 'pureeing'>, filters: Record<string, string>, language: string) {
+  return (state.pureeing || [])
+    .filter(row => inPeriod(String(row.pureedOn || '').slice(0, 10), filters.from, filters.to) && (filters.limits !== 'out' || row.limitStatus === 'out')
+      && matches(filters.query, row.productName, pureeMethodLabel(row.method, language), row.correctiveAction, row.recordedByName, row.notes))
+    .sort((a, b) => String(b.pureedOn).localeCompare(String(a.pureedOn)))
+}
+
 export function DefrostListPanel({ state, filters, setFilters, onOpenDay, switcher = null }: ListProps) {
   const { language } = useLanguage()
   const en = language === 'en'
   const set = (key: string, value: string) => setFilters(current => ({ ...current, [key]: value }))
-  const rows = (state.defrosting || [])
-    .filter(row => inPeriod(dayOf(row.startedAt), filters.from, filters.to) && (filters.limits !== 'out' || row.limitStatus === 'out')
-      && matches(filters.query, row.productName, defrostMethodLabel(row.method, language), row.verifiedByName, row.correctiveAction))
-    .sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))
+  const rows = defrostListRows(state, filters, language)
   return <KitchenList rows={rows} query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search product…' : 'Αναζήτηση προϊόντος…'} end={switcher}
     activeFilters={activeOf(filters)} onClear={() => setFilters(current => ({ ...current, query: '', from: '', to: '', limits: 'all' }))}
     filters={<PeriodFilters filters={filters} set={set} en={en} />}
@@ -57,10 +68,7 @@ export function PureeingListPanel({ state, filters, setFilters, onOpenDay, switc
   const { language } = useLanguage()
   const en = language === 'en'
   const set = (key: string, value: string) => setFilters(current => ({ ...current, [key]: value }))
-  const rows = (state.pureeing || [])
-    .filter(row => inPeriod(String(row.pureedOn || '').slice(0, 10), filters.from, filters.to) && (filters.limits !== 'out' || row.limitStatus === 'out')
-      && matches(filters.query, row.productName, pureeMethodLabel(row.method, language), row.correctiveAction, row.recordedByName, row.notes))
-    .sort((a, b) => String(b.pureedOn).localeCompare(String(a.pureedOn)))
+  const rows = pureeingListRows(state, filters, language)
   // One line per day (owner 29/11/2026, phase B3), or every record.
   const grouped = (filters.group || 'day') === 'day'
   const end = <><ModeSwitch ariaLabel={en ? 'Show' : 'Εμφάνιση'} value={grouped ? 'day' : 'all'} onChange={value => set('group', value)}

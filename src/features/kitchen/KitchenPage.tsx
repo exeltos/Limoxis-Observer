@@ -11,12 +11,13 @@ import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { reportExports } from '../../core/export/reportDocument'
 import { useKitchen, useKitchenAccess, type KitchenDialog, type KitchenFilterProps, type KitchenFilters } from './KitchenShared'
 import { HaccpPanel, OverviewPanel, PlanPanel, ReceiptsPanel, SettingsDialog, StockPanel, TraceDialog, VerificationPanel } from './KitchenPanels'
-import { DefrostListPanel, PureeingListPanel } from './KitchenProductionLists'
-import { OrderDialog, OrdersPanel } from './KitchenOrders'
+import { DefrostListPanel, PureeingListPanel, defrostListRows, pureeingListRows } from './KitchenProductionLists'
+import { OrderDialog, OrdersPanel, orderListRows } from './KitchenOrders'
+import { SENT_VIA, orderStageLabel } from './kitchenOrders'
 import { newOrder } from './kitchenOrders'
 import { DefrostDialog, LimitsDialog, MenuDialog, ProductDialog, ProductionDialog, PureeingDialog, ReceiptDialog, StepDialog, ThermalDialog, UsageDialog, WriteoffDialog } from './KitchenDialogs'
-import { KITCHEN_PRIMARY_ACTION, addDays, categoryLabel, newProduction, newReceipt, overview, productionForDay, resolveKitchenLocation, stockRows, todayKey } from './kitchenModel'
-import { dailyHaccpDocument, exportKitchenList, kitchenListExport, receiptsLogDocument } from './kitchenReports'
+import { KITCHEN_PRIMARY_ACTION, addDays, categoryLabel, unitLabel, verificationQueue, newProduction, newReceipt, overview, productionForDay, resolveKitchenLocation, stockRows, todayKey } from './kitchenModel'
+import { dailyHaccpDocument, exportKitchenList, haccpPlanDocument, kitchenListExport, receiptsLogDocument, weeklyMenuDocument } from './kitchenReports'
 import { registryMenu } from '../../core/export/registryExports'
 import { RecallDialog, RecallPanel } from './KitchenRecall'
 import { drillSubject, newRecallDrill, recallSummary } from './kitchenRecallModel'
@@ -79,9 +80,10 @@ export function KitchenPage() {
   const exportsFor: Record<string, ComponentProps<typeof ExportMenu>> = {
     today: dayDocument,
     // The period lists of the records (heat, defrosting, pureeing, materials in use) are Excel files here: they are recorded in the production day.
-    production: view === 'defrosting' ? kitchenListMenu('defrosting', () => state.defrosting, en ? 'Defrosting' : 'Αποψύξεις')
-      : view === 'pureeing' ? kitchenListMenu('pureeing', () => state.pureeing, en ? 'Pureeing' : 'Πολτοποιήσεις')
-      : view === 'menus' ? {} : { ...dayDocument, items: [
+    // The lists print what they show: their filters (owner 29/11/2026, phase C).
+    production: view === 'defrosting' ? kitchenListMenu('defrosting', () => defrostListRows(state, filters.defrosting, language), en ? 'Defrosting' : 'Αποψύξεις')
+      : view === 'pureeing' ? kitchenListMenu('pureeing', () => pureeingListRows(state, filters.pureeing, language), en ? 'Pureeing' : 'Πολτοποιήσεις')
+      : view === 'menus' ? reportExports(() => weeklyMenuDocument(state.menus, { language }), { word: true, onBlocked: blocked }) : { ...dayDocument, items: [
       ...([
         ['thermal', en ? 'Heat treatments' : 'Θερμικές επεξεργασίες', () => state.thermal],
         ['defrosting', en ? 'Defrosting' : 'Αποψύξεις', () => state.defrosting],
@@ -92,10 +94,16 @@ export function KitchenPage() {
         { id: `x-${kind}`, kind: 'excel', label: `Excel · ${label}`, onClick: () => exportKitchenList(kind, rowsOf(), language) },
       ]),
     ] },
-    receipts: view === 'orders' ? {} : { ...reportExports(() => receiptsLogDocument(receiptsInView.filter(row => row.receivedOn >= logFrom && row.receivedOn <= logTo), { from: logFrom, to: logTo, language }), { onBlocked: blocked }), onExcel: () => exportKitchenList('receipts', receiptsInView, language) },
+    receipts: view === 'orders' ? kitchenListMenu('orders', () => orderListRows(state, filters.orders).map(row => ({ code: row.code, orderedOn: row.orderedOn, supplierName: row.supplierName, expectedOn: row.expectedOn || '', notes: row.notes || '', stageLabel: orderStageLabel(row.progress.stage, language),
+      sentText: row.sentAt ? [SENT_VIA[row.sentVia || '']?.[en ? 1 : 0], row.sentByName, String(row.sentAt).slice(0, 10)].filter(Boolean).join(' · ') : '',
+      linesText: (row.items || []).map(line => `${line.productName} ${line.quantity ?? ''} ${unitLabel(String(line.unit || ''), language)}`.trim()).join('; ') })), en ? 'Orders' : 'Παραγγελίες') : { ...reportExports(() => receiptsLogDocument(receiptsInView.filter(row => row.receivedOn >= logFrom && row.receivedOn <= logTo), { from: logFrom, to: logTo, language }), { onBlocked: blocked }), onExcel: () => exportKitchenList('receipts', receiptsInView, language) },
     storage: view === 'products' ? kitchenListMenu('products', productRows, en ? 'Products' : 'Προϊόντα') : kitchenListMenu('stock', () => stock, en ? 'Stock' : 'Απόθεμα'),
-    safety: kitchenListMenu('recall', () => (state.recallDrills || []).map(row => ({ ...row, subject: drillSubject(row, state, language) })), en ? 'Recall drills' : 'Ασκήσεις ανάκλησης'),
-    haccp: {},
+    safety: view === 'verification' ? kitchenListMenu('verification', () => verificationQueue(state, { today, since: filters.verification.range === 'all' ? '' : addDays(today, -Number(filters.verification.range || 30)) }).map(row => ({
+      productionDate: row.production.productionDate, outCount: row.outOfLimits, pendingDefrosts: row.pendingDefrosts,
+      recordsText: [`${row.receipts.length} ${en ? 'receipts' : 'παραλαβές'}`, `${row.usage.length} ${en ? 'materials' : 'α΄ ύλες'}`, `${row.thermal.length} ${en ? 'heat' : 'ζέστη'}`, `${row.pureeing.length} ${en ? 'pureeing' : 'πολτοποιήσεις'}`, `${row.defrosting.length} ${en ? 'defrosts' : 'αποψύξεις'}`].join(' · '),
+      verifiedText: en ? 'Pending' : 'Εκκρεμεί' })), en ? 'Days to verify' : 'Ημέρες προς επαλήθευση')
+      : kitchenListMenu('recall', () => (state.recallDrills || []).map(row => ({ ...row, subject: drillSubject(row, state, language) })), en ? 'Recall drills' : 'Ασκήσεις ανάκλησης'),
+    haccp: reportExports(() => haccpPlanDocument(state, { language }), { word: true, onBlocked: blocked }),
   }
   const exportProps = exportsFor[tab] || {}
   // One button per action: Export, and the one primary action of the tab.
