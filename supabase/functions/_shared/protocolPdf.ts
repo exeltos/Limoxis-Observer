@@ -33,7 +33,9 @@ export function choosePdf(links: string[], pageUrl: string, hint = '') {
   // or one whose name shares a word with the guideline.
   const pageId = decodeURIComponent(page.pathname.split('/').filter(Boolean).pop() || '')
   const numbers = [...new Set(String(hint || '').toLowerCase().match(/\b\d{1,3}[a-z]?\b/g) || [])]
-  const wanted = words(hint)
+  // The issuer's own name («iusti», «rcog») is in every file of its site: it names no guideline.
+  const site = words(page.hostname.replace(/[.-]/g, ' '))
+  const wanted = new Set([...words(hint)].filter(w => !site.has(w)))
   return usable.find(link => {
     const path = decodeURIComponent(new URL(link).pathname).toLowerCase()
     const file = path.split('/').pop() || ''

@@ -24,6 +24,11 @@ describe('the issuer PDF of a guideline page', () => {
     const rcog = 'https://www.rcog.org.uk/guidance/x-green-top-guideline-no-37a/'
     expect(choosePdf(pdfLinks('<a href="/media/m4mbpjwi/gtg-no37a-2015_amended-2023.pdf">PDF</a>', rcog), rcog, 'Reducing the Risk of Thrombosis RCOG Green-top 37a / 37b')).toBe('https://www.rcog.org.uk/media/m4mbpjwi/gtg-no37a-2015_amended-2023.pdf')
   })
+  it('does not match on the issuer name that every file of its site carries', () => {
+    const page = 'https://iusti.org/treatment-guideline'
+    const links = pdfLinks('<a href="https://iusti.org/wp-content/uploads/2026/03/IUSTI-Gonorrhoea-2020.pdf">G</a>', page)
+    expect(choosePdf(links, page, '2018 European (IUSTI/WHO) guideline on the management of vaginal discharge IUSTI')).toBe('')
+  })
   it('takes no PDF that does not name the guideline (a wrong file is worse than none)', () => {
     const atls = 'https://www.facs.org/quality-programs/trauma/education/advanced-trauma-life-support/'
     expect(choosePdf(pdfLinks('<a href="/media/vbeofsii/intnlpromulgation.pdf">x</a>', atls), atls, 'Advanced Trauma Life Support (ATLS) – ATLS 11')).toBe('')
