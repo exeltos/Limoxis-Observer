@@ -11,7 +11,7 @@ const BUCKET = 'attachments'
 const MAX_BYTES = 25 * 1024 * 1024
 const UA = 'Limoxis-Observer-Clinical-Governance/1.0'
 
-async function fetchPdf(sourceUrl: string): Promise<{ bytes: Uint8Array, url: string } | { error: string }> {
+async function fetchPdf(sourceUrl: string, hint: string): Promise<{ bytes: Uint8Array, url: string } | { error: string }> {
   const head = await fetch(sourceUrl, { headers: { 'user-agent': UA, accept: 'text/html,application/pdf' }, redirect: 'follow', signal: AbortSignal.timeout(25000) })
   if (!head.ok) return { error: `page ${head.status}` }
   const type = head.headers.get('content-type') || ''
@@ -20,7 +20,7 @@ async function fetchPdf(sourceUrl: string): Promise<{ bytes: Uint8Array, url: st
     return isPdf(bytes) ? { bytes, url: head.url || sourceUrl } : { error: 'not a PDF' }
   }
   const html = await head.text()
-  const pdfUrl = choosePdf(pdfLinks(html, head.url || sourceUrl), head.url || sourceUrl)
+  const pdfUrl = choosePdf(pdfLinks(html, head.url || sourceUrl), head.url || sourceUrl, hint)
   if (!pdfUrl) return { error: 'no PDF on the page' }
   const res = await fetch(pdfUrl, { headers: { 'user-agent': UA, accept: 'application/pdf' }, redirect: 'follow', signal: AbortSignal.timeout(60000) })
   if (!res.ok) return { error: `pdf ${res.status}` }
@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
 
   const body = await req.json().catch(() => ({}))
   const ids: string[] = Array.isArray(body?.documentIds) ? body.documentIds.filter((id: unknown) => typeof id === 'string').slice(0, 200) : []
-  let query = admin.from('controlled_documents').select('id,organization_id,code,source_issuer,source_url,status').eq('document_type', 'protocol').eq('status', 'review').not('source_url', 'is', null)
+  let query = admin.from('controlled_documents').select('id,organization_id,code,title,source_issuer,source_url,status').eq('document_type', 'protocol').eq('status', 'review').not('source_url', 'is', null)
   if (ids.length) query = query.in('id', ids)
   const { data: docs, error } = await query.limit(200)
   if (error) return reply({ ok: false, error: error.message }, 500)
@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
     const { count } = await admin.from('attachments').select('id', { count: 'exact', head: true }).eq('entity_type', 'controlled_document').eq('entity_id', doc.id).is('deleted_at', null)
     if ((count || 0) > 0) { results.push({ code: doc.code, ok: true, note: 'has a file already' }); continue }
     try {
-      if (!cache.has(doc.source_url)) cache.set(doc.source_url, fetchPdf(doc.source_url))
+      if (!cache.has(doc.source_url)) cache.set(doc.source_url, fetchPdf(doc.source_url, `${doc.title || ''} ${doc.source_issuer || ''}`))
       const found = await cache.get(doc.source_url)!
       if ('error' in found) { results.push({ code: doc.code, ok: false, note: found.error }); continue }
       const name = pdfFileName(doc.source_issuer || doc.code, day)

@@ -18,17 +18,29 @@ export function pdfLinks(html: string, pageUrl: string) {
   return out
 }
 
-// The guideline's own PDF among the links: the NICE «guideline» PDF, a link that names the guideline, else the first one.
-// Patient leaflets, appendices, evidence reviews and forms are left aside.
-export function choosePdf(links: string[], pageUrl: string) {
-  const skip = /patient|information-for-the-public|appendix|appendices|evidence|equality|consultation|form|leaflet|poster|summary-of-changes|easy-read|translation/i
+// The guideline's own PDF among the links: the NICE «guideline» PDF, else a PDF whose file name shares a word with the
+// guideline (its title or issuer label, `hint`). Patient leaflets, appendices, evidence reviews, forms and promotional
+// documents are left aside; with nothing that matches, no file (a wrong PDF is worse than none).
+const words = (value: string) => new Set(String(value || '').toLowerCase().normalize('NFKD').split(/[^a-z0-9]+/).filter(w => w.length >= 5 && !['guideline', 'guidelines', 'management', 'edition', 'clinical', 'practice', 'european', 'american', 'international', 'national', 'update', 'version', 'society', 'college', 'royal', 'association', 'canadian', 'british'].includes(w)))
+export function choosePdf(links: string[], pageUrl: string, hint = '') {
+  const skip = /patient|information-for-the-public|appendix|appendices|evidence|equality|consultation|form|leaflet|poster|summary-of-changes|easy-read|translation|promulgation|brochure|flyer/i
   const usable = links.filter(link => !skip.test(link))
   const page = new URL(pageUrl)
   const code = (page.pathname.match(/\/guidance\/([a-z]{2,3}\d+)/i) || [])[1]
-  return usable.find(link => code && new RegExp(`/${code}/resources/[^/]*-pdf-\\d+`, 'i').test(link))
-    || usable.find(link => /guideline|green-top|gtg|guidance/i.test(link))
-    || usable[0]
-    || ''
+  const nice = usable.find(link => code && new RegExp(`/${code}/resources/[^/]*-pdf-\\d+`, 'i').test(link))
+  if (nice) return nice
+  // The article's own PDF (the page's last path segment, e.g. a DOI suffix), a PDF with the guideline's number («37a», «42»)
+  // or one whose name shares a word with the guideline.
+  const pageId = decodeURIComponent(page.pathname.split('/').filter(Boolean).pop() || '')
+  const numbers = [...new Set(String(hint || '').toLowerCase().match(/\b\d{1,3}[a-z]?\b/g) || [])]
+  const wanted = words(hint)
+  return usable.find(link => {
+    const path = decodeURIComponent(new URL(link).pathname).toLowerCase()
+    const file = path.split('/').pop() || ''
+    if (pageId.length >= 8 && path.includes(pageId.toLowerCase())) return true
+    if (numbers.some(n => new RegExp(`(^|[^0-9])${n}([^0-9a-z]|$)`).test(file))) return true
+    return [...words(file.replace(/[-_.]/g, ' '))].some(w => wanted.has(w))
+  }) || ''
 }
 
 // A safe file name from the issuer label and the date: «NICE NG235 2026-11-29.pdf».

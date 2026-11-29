@@ -15,8 +15,20 @@ describe('the issuer PDF of a guideline page', () => {
   })
   it('takes a guideline PDF on other sites and nothing when there is none', () => {
     const page = 'https://www.rcog.org.uk/guidance/x/'
-    expect(choosePdf(pdfLinks('<a href="/media/abc/gtg42-shoulder-dystocia.pdf">PDF</a><a href="/media/form.pdf">form</a>', page), page)).toBe('https://www.rcog.org.uk/media/abc/gtg42-shoulder-dystocia.pdf')
-    expect(choosePdf(pdfLinks('<a href="/about">About</a>', page), page)).toBe('')
+    expect(choosePdf(pdfLinks('<a href="/media/abc/gtg42-shoulder-dystocia.pdf">PDF</a><a href="/media/form.pdf">form</a>', page), page, 'Shoulder Dystocia (Green-top Guideline No. 42)')).toBe('https://www.rcog.org.uk/media/abc/gtg42-shoulder-dystocia.pdf')
+    expect(choosePdf(pdfLinks('<a href="/about">About</a>', page), page, 'Shoulder Dystocia')).toBe('')
+  })
+  it('takes the article PDF by its id and a guideline PDF by its number', () => {
+    const article = 'https://ccforum.biomedcentral.com/articles/10.1186/s13054-023-04327-7'
+    expect(choosePdf(pdfLinks('<a href="https://link.springer.com/content/pdf/10.1186/s13054-023-04327-7.pdf">PDF</a>', article), article, 'The European guideline on management of major bleeding')).toBe('https://link.springer.com/content/pdf/10.1186/s13054-023-04327-7.pdf')
+    const rcog = 'https://www.rcog.org.uk/guidance/x-green-top-guideline-no-37a/'
+    expect(choosePdf(pdfLinks('<a href="/media/m4mbpjwi/gtg-no37a-2015_amended-2023.pdf">PDF</a>', rcog), rcog, 'Reducing the Risk of Thrombosis RCOG Green-top 37a / 37b')).toBe('https://www.rcog.org.uk/media/m4mbpjwi/gtg-no37a-2015_amended-2023.pdf')
+  })
+  it('takes no PDF that does not name the guideline (a wrong file is worse than none)', () => {
+    const atls = 'https://www.facs.org/quality-programs/trauma/education/advanced-trauma-life-support/'
+    expect(choosePdf(pdfLinks('<a href="/media/vbeofsii/intnlpromulgation.pdf">x</a>', atls), atls, 'Advanced Trauma Life Support (ATLS) – ATLS 11')).toBe('')
+    const iusti = 'https://iusti.org/treatment-guideline'
+    expect(choosePdf(pdfLinks('<a href="/wp-content/uploads/2026/03/2025-european-guideline-on-the-management-of-chlamydia-trachomatis-infections.pdf">x</a>', iusti), iusti, '2018 European guideline on the management of vaginal discharge')).toBe('')
   })
   it('names the file by the issuer and the day and checks the PDF signature', () => {
     expect(pdfFileName('NICE NG235', '2026-11-29')).toBe('NICE NG235 2026-11-29.pdf')
