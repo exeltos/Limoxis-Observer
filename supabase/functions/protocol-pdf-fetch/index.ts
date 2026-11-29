@@ -10,6 +10,8 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
 const BUCKET = 'attachments'
 const MAX_BYTES = 25 * 1024 * 1024
 const UA = 'Limoxis-Observer-Clinical-Governance/1.0'
+// Storage keys take ASCII only: «ΕΟΠΕ 11η έκδοση 2026-11-29.pdf» → «11_2026-11-29.pdf»; the attachment keeps its Greek name.
+const storageName = (name: string) => name.normalize('NFKD').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/_+/g, '_').replace(/^_+/, '') || 'guideline.pdf'
 
 async function fetchPdf(sourceUrl: string, hint: string): Promise<{ bytes: Uint8Array, url: string } | { error: string }> {
   const head = await fetch(sourceUrl, { headers: { 'user-agent': UA, accept: 'text/html,application/pdf' }, redirect: 'follow', signal: AbortSignal.timeout(25000) })
@@ -58,7 +60,7 @@ Deno.serve(async (req) => {
       const found = await cache.get(doc.source_url)!
       if ('error' in found) { results.push({ code: doc.code, ok: false, note: found.error }); continue }
       const name = pdfFileName(doc.source_issuer || doc.code, day)
-      const path = `${doc.organization_id}/controlled_document/${doc.id}/${Date.now()}-${name.replace(/\s+/g, '_')}`
+      const path = `${doc.organization_id}/controlled_document/${doc.id}/${Date.now()}-${storageName(name)}`
       const { error: upError } = await admin.storage.from(BUCKET).upload(path, found.bytes, { contentType: 'application/pdf', upsert: false })
       if (upError) { results.push({ code: doc.code, ok: false, note: `upload: ${upError.message}` }); continue }
       const { error: rowError } = await admin.from('attachments').insert({
