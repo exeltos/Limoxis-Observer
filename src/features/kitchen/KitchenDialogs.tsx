@@ -168,7 +168,8 @@ export function DefrostDialog({ state, organizationId, initial, stock = [], onCl
   const entry = defrostEntry(draft)
   const status = defrostStatus(state.limits, entry)
   const products = [...(state.products || [])].filter(item => item.active !== false).sort((a, b) => (a.storage === 'frozen' ? 0 : 1) - (b.storage === 'frozen' ? 0 : 1) || a.name.localeCompare(b.name, 'el'))
-  const batches = stock.filter(row => row.inStock && row.remaining > 0 && (!draft.productId || row.productId === draft.productId))
+  // A batch already defrosted is not frozen and defrosted again (HACCP): only its own defrosting keeps it.
+  const batches = stock.filter(row => row.inStock && row.remaining > 0 && (!row.defrosted || row.receiptItemId === initial.receiptItemId) && (!draft.productId || row.productId === draft.productId))
   const endBeforeStart = entry.endedAt && entry.startedAt && entry.endedAt < entry.startedAt
   const missing = !String(draft.productName || '').trim() || !draft.startDay || endBeforeStart || needsCorrectiveAction(status, draft.correctiveAction)
   const hours = entry.endedAt && entry.startedAt ? Math.round((new Date(entry.endedAt).getTime() - new Date(entry.startedAt).getTime()) / 360000) / 10 : null

@@ -130,6 +130,12 @@ export function stockRows(state: KitchenStateInput, today = todayKey()): Kitchen
   const products = new Map<string | undefined, Partial<KitchenProduct>>((state.products || []).map(item => [item.id, item]))
   const suppliers = new Map<string | undefined, string | undefined>((state.suppliers || []).map(item => [item.id, item.name]))
   const warn = Number(state.settings?.expiryWarningDays ?? 2)
+  // A defrosted batch (HACCP, owner 29/11/2026): not frozen again, used within 24 hours of the end of its defrosting.
+  const thawed = new Map<string, { startedAt: string, endedAt: string }>()
+  for (const row of state.defrosting || []) if (row.receiptItemId && row.startedAt) {
+    const before = thawed.get(row.receiptItemId)
+    if (!before || String(row.startedAt) < before.startedAt) thawed.set(row.receiptItemId, { startedAt: String(row.startedAt), endedAt: String(row.endedAt || '') })
+  }
   const rows: KitchenStockRow[] = []
   for (const receipt of state.receipts || []) {
     for (const item of receipt.items || []) {
@@ -140,6 +146,8 @@ export function stockRows(state: KitchenStateInput, today = todayKey()): Kitchen
       const remaining = inStock ? round(received - usedQty - offQty) : 0
       const daysLeft = item.expiryOn ? daysBetween(today, item.expiryOn) : null
       const product = products.get(item.productId)
+      const thaw = thawed.get(item.id)
+      const useBy = thaw?.endedAt ? defrostUseBy(thaw.endedAt) : ''
       rows.push({
         receiptItemId: item.id, receiptId: receipt.id, receiptCode: receipt.code, receivedOn: receipt.receivedOn, supplierId: receipt.supplierId, supplierName: suppliers.get(receipt.supplierId) || receipt.supplierName || '',
         productId: item.productId, productName: item.productName, category: product?.category || '', storage: item.storage || product?.storage || '', batchCode: item.batchCode || '', lotLabel: item.lotLabel || '', expiryOn: item.expiryOn || '', unit: item.unit || 'kg',
@@ -147,6 +155,7 @@ export function stockRows(state: KitchenStateInput, today = todayKey()): Kitchen
         expired: inStock && remaining > 0 && daysLeft != null && daysLeft < 0, expiring: inStock && remaining > 0 && daysLeft != null && daysLeft >= 0 && daysLeft <= warn, daysLeft,
         overused: inStock && remaining < -0.0005,
         low: inStock && remaining > 0 && product?.lowStockQuantity !== '' && product?.lowStockQuantity != null && remaining <= Number(product.lowStockQuantity),
+        defrosted: Boolean(thaw), useBy, useExpired: Boolean(useBy) && inStock && remaining > 0.0005 && dayOf(useBy) < today,
       })
     }
   }
@@ -157,7 +166,7 @@ export const fifo = (a: KitchenFifoRow, b: KitchenFifoRow) => String(a.receivedO
 
 // Batches a production may take from: in stock, something left, not expired on the day; FIFO.
 export function availableBatches<T extends KitchenBatch>(stock: readonly T[], day = todayKey(), productId = '') {
-  return stock.filter(row => row.inStock && (row.remaining as number) > 0.0005 && !(row.expiryOn && row.expiryOn < day) && (!productId || row.productId === productId)).sort(fifo)
+  return stock.filter(row => row.inStock && (row.remaining as number) > 0.0005 && !(row.expiryOn && row.expiryOn < day) && !(row.useBy && dayOf(row.useBy) < day) && (!productId || row.productId === productId)).sort(fifo)
 }
 // Why a batch cannot be used on a day (the database refuses the same): '' when it can.
 export function batchProblem(row: KitchenBatch | null, day: string, quantity: unknown, language = 'el') {
@@ -165,6 +174,7 @@ export function batchProblem(row: KitchenBatch | null, day: string, quantity: un
   if (!row) return ''
   if (!row.inStock) return en ? 'The batch was rejected at receipt.' : 'Η παρτίδα απορρίφθηκε στην παραλαβή.'
   if (row.expiryOn && row.expiryOn < day) return en ? 'The batch has expired: it cannot be used.' : 'Η παρτίδα έχει λήξει: δεν χρησιμοποιείται.'
+  if (row.useBy && dayOf(row.useBy) < day) return en ? `The batch was defrosted: it was to be used by ${fmtStampShort(row.useBy)}.` : `Η παρτίδα αποψύχθηκε: χρησιμοποιούνταν έως ${fmtStampShort(row.useBy)}.`
   if (Number(quantity) > (row.remaining as number) + 0.0005) return en ? `Only ${fmtQty(row.remaining, language)} ${unitLabel(row.unit, language)} left in this batch.` : `Στην παρτίδα έχουν μείνει μόνο ${fmtQty(row.remaining, language)} ${unitLabel(row.unit, language)}.`
   return ''
 }
@@ -176,6 +186,39 @@ export function fifoAdvice<T extends KitchenBatch>(stock: readonly T[], row: Kit
 }
 export const fmtQty = (value: unknown, language = 'el') => (value == null || value === '' ? '—' : new Intl.NumberFormat(language === 'en' ? 'en-GB' : 'el-GR', { maximumFractionDigits: 3 }).format(Number(value)))
 export const fmtTemp = (value: unknown, language = 'el') => (value == null || value === '' || !Number.isFinite(Number(value)) ? '' : `${new Intl.NumberFormat(language === 'en' ? 'en-GB' : 'el-GR', { maximumFractionDigits: 1 }).format(Number(value))} °C`)
+
+// --- Defrosting rules (HACCP, owner 29/11/2026) -------------------------------------------
+// In the refrigerator a defrosting ends within 72 hours, at 5 °C at most (the 'defrost' limit, checked when it ends);
+// the defrosted product is used within 24 hours of the end and is not frozen again.
+export const DEFROST_RUN_HOURS = 72
+export const DEFROST_USE_HOURS = 24
+const HOUR = 3600000
+export const defrostUseBy = (endedAt: string) => { const t = new Date(endedAt).getTime(); return Number.isNaN(t) ? '' : new Date(t + DEFROST_USE_HOURS * HOUR).toISOString() }
+export const fmtStampShort = (value: string) => { const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
+export type DefrostWatchKind = 'running' | 'use' | 'overdue'
+export interface DefrostWatch<R> { row: R, kind: DefrostWatchKind, useBy: string, hours: number }
+// What the kitchen watches now: defrostings in progress for more than 72 hours, defrosted products to use within their
+// 24 hours, and defrosted batches whose 24 hours passed with something left (then they are written off).
+export function defrostWatch<S extends KitchenStateInput>(state: S, now = new Date()): DefrostWatch<KitchenRows<S, 'defrosting'>>[] {
+  const at = now.getTime()
+  const stock = new Map<string, KitchenStockRow>(stockRows(state, todayKey(now)).map(row => [row.receiptItemId, row]))
+  const out: DefrostWatch<KitchenRows<S, 'defrosting'>>[] = []
+  for (const row of listOf(state, 'defrosting')) {
+    const started = new Date(String(row.startedAt || '')).getTime()
+    if (!row.endedAt) {
+      const hours = (at - started) / HOUR
+      if (Number.isFinite(hours) && hours > DEFROST_RUN_HOURS && hours < 24 * 14) out.push({ row, kind: 'running', useBy: '', hours: Math.floor(hours) })
+      continue
+    }
+    const useBy = defrostUseBy(String(row.endedAt))
+    const left = (new Date(useBy).getTime() - at) / HOUR
+    const batch = row.receiptItemId ? stock.get(String(row.receiptItemId)) : undefined
+    if (left > 0 && left <= DEFROST_USE_HOURS) out.push({ row, kind: 'use', useBy, hours: Math.ceil(left) })
+    else if (left <= 0 && left > -48 && batch && batch.remaining > 0.0005) out.push({ row, kind: 'overdue', useBy, hours: Math.floor(-left) })
+  }
+  const order: Record<DefrostWatchKind, number> = { overdue: 0, running: 1, use: 2 }
+  return out.sort((a, b) => order[a.kind] - order[b.kind] || a.useBy.localeCompare(b.useBy))
+}
 
 // --- Traceability -------------------------------------------------------------------------
 
@@ -230,7 +273,8 @@ export function verificationQueue<S extends KitchenStateInput>(state: S, { today
 
 // --- Overview ------------------------------------------------------------------------------
 
-export function overview<S extends KitchenStateInput>(state: S, today = todayKey()) {
+export function overview<S extends KitchenStateInput>(state: S, today = todayKey(), now = new Date()) {
+  const clock = todayKey(now) === today ? now : new Date(`${today}T12:00:00`)
   const stock = stockRows(state, today)
   const since = addDays(today, -30)
   const recent = (row: { date?: string }) => dayOf(row.date) >= since
@@ -253,6 +297,7 @@ export function overview<S extends KitchenStateInput>(state: S, today = todayKey
     lowStock: stock.filter(row => row.low),
     inStock: stock.filter(row => row.inStock && row.remaining > 0.0005).length,
     toVerify: verificationQueue(state, { today }).length,
+    defrostWatch: defrostWatch(state, clock),
   }
 }
 

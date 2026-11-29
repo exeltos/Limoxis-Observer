@@ -213,6 +213,10 @@ export interface KitchenStockRow {
   daysLeft: number | null
   overused: boolean
   low: boolean
+  // Defrosted (a defrosting of this batch): not frozen again, used by useBy (24 hours after the end).
+  defrosted?: boolean
+  useBy?: string
+  useExpired?: boolean
 }
 // What the batch checks read of a stock row (a screen's row may carry only some of it).
 export type KitchenBatch = Partial<KitchenStockRow>

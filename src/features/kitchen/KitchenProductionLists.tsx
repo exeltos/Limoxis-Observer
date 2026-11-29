@@ -6,10 +6,12 @@ import { FilterDate, FilterSelect } from '../../design-system/FilterBar'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { KitchenList, LimitBadge, matches, type KitchenFilterProps, type KitchenPanelProps } from './KitchenShared'
 import { fmtDay, fmtStamp } from './KitchenPanels'
-import { dayOf, defrostMethodLabel, fmtQty, fmtTemp, pureeMethodLabel, unitLabel } from './kitchenModel'
+import { DEFROST_RUN_HOURS, dayOf, defrostMethodLabel, defrostUseBy, fmtQty, fmtStampShort, fmtTemp, pureeMethodLabel, unitLabel } from './kitchenModel'
 
 const timeOf = (value: string | null | undefined) => { if (!value) return ''; const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
 const temp = (value: unknown, text: string | undefined, language: string) => (value !== '' && value != null ? fmtTemp(value, language) : text || '—')
+// Hours since a defrosting started (one in progress for more than 72 hours is out of the HACCP rule).
+const runningHours = (startedAt: string | null | undefined) => { const t = new Date(String(startedAt || '')).getTime(); return Number.isNaN(t) ? 0 : Math.floor((Date.now() - t) / 3600000) }
 const inPeriod = (day: string, from: string, to: string) => (!from || day >= from) && (!to || day <= to)
 const checkText = (value: boolean | null | undefined, en: boolean) => (value == null ? '—' : value ? (en ? 'OK' : 'Εντάξει') : (en ? 'Not OK' : 'Όχι'))
 
@@ -43,7 +45,8 @@ export function DefrostListPanel({ state, filters, setFilters, onOpenDay, switch
       <td><strong>{row.productName}</strong><small>{fmtQty(row.quantity, language)} {unitLabel(row.unit, language)}</small></td>
       <td>{defrostMethodLabel(row.method, language)}</td>
       <td className="nowrap-cell">{fmtDay(dayOf(row.startedAt))} {timeOf(row.startedAt)}<small>{temp(row.startTemp, row.startText, language)}</small></td>
-      <td className="nowrap-cell">{row.endedAt ? <>{fmtDay(dayOf(row.endedAt))} {timeOf(row.endedAt)}<small>{temp(row.endTemp, row.endText, language)}</small></> : (en ? 'In progress' : 'Σε εξέλιξη')}</td>
+      <td className="nowrap-cell">{row.endedAt ? <>{fmtDay(dayOf(row.endedAt))} {timeOf(row.endedAt)}<small>{temp(row.endTemp, row.endText, language)} · {en ? 'use by' : 'χρήση έως'} {fmtStampShort(defrostUseBy(row.endedAt))}</small></>
+        : runningHours(row.startedAt) > DEFROST_RUN_HOURS ? <SignalBadge tone="danger">{en ? `In progress ${runningHours(row.startedAt)} h · over 72 h` : `Σε εξέλιξη ${runningHours(row.startedAt)} ώρες · πάνω από 72`}</SignalBadge> : (en ? 'In progress' : 'Σε εξέλιξη')}</td>
       <td><LimitBadge status={row.limitStatus} language={language} /></td>
       <td>{row.verifiedAt ? <span className="kitchen-signoff"><SignalBadge tone="success"><ShieldCheck size={13} />{row.verifiedByName || '—'}</SignalBadge><small>{fmtStamp(row.verifiedAt, language)}</small></span> : <SignalBadge tone="warning">{en ? 'Pending' : 'Εκκρεμεί'}</SignalBadge>}</td>
     </>} />

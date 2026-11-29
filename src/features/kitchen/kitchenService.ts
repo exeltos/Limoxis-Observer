@@ -460,7 +460,8 @@ export async function saveEntry(organizationId: string | null | undefined, table
     if (['kitchen_material_usage', 'kitchen_thermal_processes', 'kitchen_pureeing'].includes(table) && (locked(state, entry.productionId) || locked(state, lists[LOCAL_FIELD[table]].find(item => item.id === entry.id)?.productionId))) throw new KitchenRuleError('KITCHEN_DAY_VERIFIED')
     const status = table === 'kitchen_thermal_processes' ? thermalStatuses(limits, entry).overall : table === 'kitchen_pureeing' ? pureeingStatus(entry) : table === 'kitchen_defrosting' ? defrostStatus(limits, entry) : null
     if (needsCorrectiveAction(status, entry.correctiveAction) && (entry.source || 'app') === 'app') throw new KitchenRuleError('KITCHEN_CORRECTIVE_ACTION_REQUIRED')
-    if (table === 'kitchen_defrosting') { const before = state.defrosting.find(item => item.id === entry.id); if (before?.verifiedAt) throw new KitchenRuleError('KITCHEN_RECORD_VERIFIED') }
+    if (table === 'kitchen_defrosting') { const before = state.defrosting.find(item => item.id === entry.id); if (before?.verifiedAt) throw new KitchenRuleError('KITCHEN_RECORD_VERIFIED')
+      if (entry.receiptItemId && state.defrosting.some(item => item.id !== entry.id && item.receiptItemId === entry.receiptItemId)) throw new KitchenRuleError('KITCHEN_ALREADY_DEFROSTED') }
     if (table === 'kitchen_material_usage' && entry.receiptItemId) {
       const stock = stockRows({ ...state, usage: state.usage.filter(item => item.id !== entry.id) }).find(row => row.receiptItemId === entry.receiptItemId)
       const problem = stock ? batchProblem(stock, entry.usedOn as string, entry.quantity) : ''
@@ -588,6 +589,7 @@ export function kitchenErrorMessage(error: unknown, language = 'el') {
     ['KITCHEN_BATCH_REJECTED', en ? 'The batch was rejected at receipt.' : 'Η παρτίδα απορρίφθηκε στην παραλαβή.'],
     ['KITCHEN_STOCK_INSUFFICIENT', en ? 'The batch does not have that much left.' : 'Η παρτίδα δεν έχει τόσο υπόλοιπο.'],
     ['KITCHEN_DAY_VERIFIED', en ? 'The production day is signed off: reopen it first.' : 'Η ημέρα παραγωγής έχει επαληθευτεί: ανοίξτε την πρώτα ξανά.'],
+    ['KITCHEN_ALREADY_DEFROSTED', en ? 'This batch has already been defrosted: a defrosted product is not frozen again.' : 'Η παρτίδα έχει ήδη αποψυχθεί: ένα αποψυγμένο προϊόν δεν ξανακαταψύχεται.'],
     ['KITCHEN_RECORD_VERIFIED', en ? 'The record is signed off: reopen it first.' : 'Η εγγραφή έχει επαληθευτεί: ανοίξτε την πρώτα ξανά.'],
     ['KITCHEN_REOPEN_REASON_REQUIRED', en ? 'Give the reason for reopening.' : 'Γράψτε την αιτία για το άνοιγμα.'],
     ['KITCHEN_SIGNOFF_FORBIDDEN', en ? 'Only the kitchen manager or the quality office signs off.' : 'Την επαλήθευση την κάνει ο υπεύθυνος κουζίνας ή το γραφείο ποιότητας.'],

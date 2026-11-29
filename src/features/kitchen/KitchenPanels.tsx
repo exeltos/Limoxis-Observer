@@ -19,7 +19,7 @@ import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { reportExports } from '../../core/export/reportDocument'
 import { KitchenList, LimitBadge, matches, useKitchenActor, useKitchenTrace, type KitchenFilterProps, type KitchenPanelProps } from './KitchenShared'
 import { limitText } from './kitchenLimits'
-import { RECEIPT_CHECK_FIELDS, shortDay, RECEIPT_RESULTS, STORAGES, PRODUCT_CATEGORIES, categoryLabel, newReceipt, fmtQty, fmtTemp, haccpReviewDue, receiptResultLabel, receiptResultTone, storageLabel, todayKey, traceBatch, unitLabel, verificationQueue, weekdayLabel, weekdayOf, dayRecords, addDays, newProduct, newMenu } from './kitchenModel'
+import { RECEIPT_CHECK_FIELDS, defrostUseBy, fmtStampShort, shortDay, RECEIPT_RESULTS, STORAGES, PRODUCT_CATEGORIES, categoryLabel, newReceipt, fmtQty, fmtTemp, haccpReviewDue, receiptResultLabel, receiptResultTone, storageLabel, todayKey, traceBatch, unitLabel, verificationQueue, weekdayLabel, weekdayOf, dayRecords, addDays, newProduct, newMenu } from './kitchenModel'
 import { kitchenErrorMessage, removeEntry, reopen, saveSettings, saveSimple, signOff } from './kitchenService'
 import { traceabilityDocument } from './kitchenReports'
 import type { overview } from './kitchenModel'
@@ -56,7 +56,7 @@ export function OverviewPanel({ state, summary, access, onOpenDay, onTab, onStoc
   const todayRows = [
     ...summary.receipts.map(row => ({ id: `r-${row.id}`, kind: en ? 'Receipt' : 'Παραλαβή', what: `${shortDay(row.receivedOn)} · ${row.supplierName || '—'}`, when: row.receivedTime, status: row.limitStatus, path: `/kitchen/receipts/${row.id}` })),
     ...summary.thermal.map(row => ({ id: `t-${row.id}`, kind: en ? 'Heat' : 'Ζέστη', what: row.dishName, when: row.processTime, status: row.limitStatus, path: row.productionId ? `/kitchen/days/${row.productionId}` : '' })),
-    ...summary.defrosting.map(row => ({ id: `d-${row.id}`, kind: en ? 'Defrost' : 'Απόψυξη', what: `${row.productName}${row.endedAt ? '' : ` · ${en ? 'in progress' : 'σε εξέλιξη'}`}`, when: timeOf(row.endedAt || row.startedAt), status: row.limitStatus, path: row.productionId ? `/kitchen/days/${row.productionId}` : production ? `/kitchen/days/${production.id}` : '' })),
+    ...summary.defrosting.map(row => ({ id: `d-${row.id}`, kind: en ? 'Defrost' : 'Απόψυξη', what: `${row.productName}${row.endedAt ? ` · ${en ? 'use by' : 'χρήση έως'} ${fmtStampShort(defrostUseBy(row.endedAt))}` : ` · ${en ? 'in progress' : 'σε εξέλιξη'}`}`, when: timeOf(row.endedAt || row.startedAt), status: row.limitStatus, path: row.productionId ? `/kitchen/days/${row.productionId}` : production ? `/kitchen/days/${production.id}` : '' })),
     ...summary.pureeing.map(row => ({ id: `p-${row.id}`, kind: en ? 'Pureeing' : 'Πολτοποίηση', what: row.productName, when: '', status: row.limitStatus, path: row.productionId ? `/kitchen/days/${row.productionId}` : '' })),
   ]
   return <div className="kitchen-overview">
@@ -64,6 +64,7 @@ export function OverviewPanel({ state, summary, access, onOpenDay, onTab, onStoc
       <span className={summary.outOfLimits.length ? 'is-alert' : ''}><strong>{summary.outOfLimits.length}</strong>{en ? 'out of limits (30 d)' : 'εκτός ορίων (30 ημ.)'}</span>
       <button type="button" className={summary.expiring.length ? 'is-alert' : ''} onClick={onStockAttention}><strong>{summary.expiring.length}</strong>{en ? 'expire soon / expired' : 'λήγουν / έληξαν'}</button>
       <button type="button" className={summary.toVerify ? 'is-alert' : ''} onClick={() => onTab('safety')}><strong>{summary.toVerify}</strong>{en ? 'days to verify' : 'ημέρες προς επαλήθευση'}</button>
+      {summary.defrostWatch.length > 0 && <button type="button" className={summary.defrostWatch.some(item => item.kind !== 'use') ? 'is-alert' : ''} onClick={() => navigate('/kitchen?tab=production&view=defrosting')} title={defrostWatchText(summary.defrostWatch, en)}><strong>{summary.defrostWatch.length}</strong>{en ? 'defrosted · use within 24 h' : 'αποψυγμένα · χρήση σε 24 ώρες'}</button>}
     </FigureCards>
     <section className="kitchen-card">
       <SectionHeader title={`${en ? 'Today' : 'Σήμερα'} · ${weekdayLabel(weekdayOf(summary.today), language)} ${fmtDay(summary.today)}`} subtitle={production ? (production.verifiedAt ? `${en ? 'Signed off by' : 'Επαληθεύτηκε από'} ${production.verifiedByName || '—'}` : (en ? 'Production day open' : 'Η ημέρα παραγωγής είναι ανοιχτή')) : (en ? 'No production day yet' : 'Δεν έχει ανοίξει ημέρα παραγωγής')} />
@@ -97,12 +98,21 @@ export function OverviewPanel({ state, summary, access, onOpenDay, onTab, onStoc
   </div>
 }
 
+// The defrosts to watch, one per line (the title of the Today card).
+function defrostWatchText(items: KitchenSummary['defrostWatch'], en: boolean) {
+  return items.map(item => `${item.row.productName}: ${item.kind === 'running' ? (en ? `defrosting for ${item.hours} h (over 72 h)` : `σε απόψυξη ${item.hours} ώρες (πάνω από 72)`)
+    : item.kind === 'overdue' ? (en ? `use time passed ${fmtStampShort(item.useBy)} with stock left` : `έληξε ο χρόνος χρήσης ${fmtStampShort(item.useBy)} με υπόλοιπο`)
+    : (en ? `use by ${fmtStampShort(item.useBy)}` : `χρήση έως ${fmtStampShort(item.useBy)}`)}`).join('\n')
+}
+
 export function StockNotes({ row, language }: { row: KitchenBatch, language: string }) {
   const en = language === 'en'
   return <span className="kitchen-notes">
     {!row.inStock && <SignalBadge tone="neutral">{en ? 'Rejected' : 'Απορρίφθηκε'}</SignalBadge>}
     {row.expired && <SignalBadge tone="danger">{en ? 'Expired' : 'Έληξε'}</SignalBadge>}
     {row.expiring && <SignalBadge tone="warning">{row.daysLeft === 0 ? (en ? 'Expires today' : 'Λήγει σήμερα') : (en ? `Expires in ${row.daysLeft} d` : `Λήγει σε ${row.daysLeft} ημ.`)}</SignalBadge>}
+    {row.defrosted && (row.useExpired ? <SignalBadge tone="danger">{en ? 'Defrosted · use time passed' : 'Αποψυγμένο · έληξε ο χρόνος χρήσης'}</SignalBadge>
+      : <SignalBadge tone="info">{en ? 'Defrosted · do not refreeze' : 'Αποψυγμένο · όχι επανακατάψυξη'}{row.useBy ? ` · ${en ? 'use by' : 'χρήση έως'} ${fmtStampShort(row.useBy)}` : ''}</SignalBadge>)}
     {row.low && <SignalBadge tone="info">{en ? 'Low stock' : 'Χαμηλό απόθεμα'}</SignalBadge>}
     {row.overused && <SignalBadge tone="warning">{en ? 'To check · used more than received' : 'Προς έλεγχο · υπερκατανάλωση'}</SignalBadge>}
   </span>
