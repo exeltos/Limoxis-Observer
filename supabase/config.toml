@@ -29,6 +29,10 @@ verify_jwt = false
 [functions.library-news-ingest]
 verify_jwt = false
 
+# Server-only: the monthly check of the Platform update center (pg_cron, scheduler secret checked inside).
+[functions.clinical-sources-watch]
+verify_jwt = false
+
 # Public: the e-mailed supplier link (single-use token checked inside the function).
 [functions.supplier-certificate-submit]
 verify_jwt = false
