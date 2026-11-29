@@ -84,6 +84,8 @@ const toDraft = (record: DocumentRecord | null | undefined): DocumentDraft => ({
   description: record?.description || '',
   protocolKind: record?.protocolKind || '',
   clinicalArea: record?.clinicalArea || '',
+  sourceIssuer: record?.sourceIssuer || '',
+  sourceUrl: record?.sourceUrl || '',
   renewalMonths: record?.renewalMonths ?? '',
   requiredBy: record?.requiredBy || [],
 })

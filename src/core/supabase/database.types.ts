@@ -3033,6 +3033,8 @@ export type Database = {
           review_date: string | null
           revision_of_id: string | null
           revision_reason: string | null
+          source_issuer: string | null
+          source_url: string | null
           status: string
           supersedes_id: string | null
           title: string
@@ -3063,6 +3065,8 @@ export type Database = {
           review_date?: string | null
           revision_of_id?: string | null
           revision_reason?: string | null
+          source_issuer?: string | null
+          source_url?: string | null
           status?: string
           supersedes_id?: string | null
           title: string
@@ -3093,6 +3097,8 @@ export type Database = {
           review_date?: string | null
           revision_of_id?: string | null
           revision_reason?: string | null
+          source_issuer?: string | null
+          source_url?: string | null
           status?: string
           supersedes_id?: string | null
           title?: string

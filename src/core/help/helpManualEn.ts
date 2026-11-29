@@ -111,7 +111,8 @@ export const helpManualEn: HelpBook={
  '/documents':{title:'Documents & regulations',summary:'Controlled documents, regulations and legislation in one section with tabs; shared content by role and scope.',audience:'Users with document access',chapters:[
   ['Viewing documents','Standard users see documents shared with them or their department.'],
   ['Management','Creating, publishing and archiving require the relevant permissions.'],
-  ['History','Published content should not be silently overwritten. Significant changes retain revision history.']
+  ['History','Published content should not be silently overwritten. Significant changes retain revision history.'],
+  ['Protocols','A protocol has a kind (Medical, Nursing, Midwifery, Administrative, Manual), a clinical area and, when it rests on an issuer’s guideline, the «Issuer / source» (e.g. RCOG Green-top 42) and the «Official link»: «Open on the issuer’s site» always shows the current form of the guideline. When the issuer publishes a new edition the protocol is revised: the new version goes through approval and, once published, the old one is archived with its history.']
  ],steps:['Search for the document.','Open the current version.','Use only the actions available to your role.'],preview:'documents'},
  '/library':{title:'Library',summary:'Trusted sources for infection prevention, quality and nursing: links, guidelines, one-page clinical guides and news from the organisations.',audience:'Every user, every role',chapters:[
   ['Links','Organisations by group: Greek bodies, International organisations, Nursing associations & education, Archive. «Suggested» means the platform proposes it and it is not yet confirmed; the Archive keeps organisations that closed or merged, with a note.'],
