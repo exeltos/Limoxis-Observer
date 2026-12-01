@@ -96,3 +96,7 @@
 .kitchen-receipt-table tr.is-rejected td{background:var(--lo-color-danger-soft,#fdecec)}
 /* Ένα σήμα (π.χ. «Μη συμμόρφωση») στα στοιχεία της παραλαβής έχει το πλάτος του κειμένου του. */
 .kitchen-record-shell .record-details-grid .detail-item .status-badge{align-self:flex-start;justify-self:start;width:max-content;max-width:100%}
+/* Καρτέλα παραλαβής και ιχνηλάτηση (owner 01/12/2026): περιθώρια ώστε τίποτα να μην ακουμπά το άκρο ή τον πίνακα από πάνω. */
+.kitchen-record-action{padding:0 12px}
+.kitchen-files .documents-workspace-note{display:none}
+.kitchen-trace-facts{padding-bottom:20px}

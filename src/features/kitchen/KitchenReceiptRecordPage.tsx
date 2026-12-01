@@ -20,7 +20,7 @@ import { isDemoDataEnvironment } from '../../core/data/dataEnvironment'
 import { LimitBadge, useKitchen, useKitchenAccess, type KitchenDialog } from './KitchenShared'
 import { KitchenDialogHost } from './KitchenPage'
 import { StockNotes, TraceDialog, fmtDay, fmtStamp, useDeviationReport } from './KitchenPanels'
-import { RECEIPT_CHECK_FIELDS, receiptTitle, checkLabel, fmtQty, fmtTemp, receiptResultLabel, receiptItemView, receiptResultTone, stockRows, storageLabel, temperatureClassLabel, unitLabel } from './kitchenModel'
+import { RECEIPT_CHECK_FIELDS, receiptTitle, checkLabel, fmtQty, fmtTemp, receiptResultLabel, receiptClassOf, receiptItemView, receiptResultTone, stockRows, storageLabel, temperatureClassLabel, unitLabel } from './kitchenModel'
 import { limitText } from './kitchenLimits'
 import { receiptDocument } from './kitchenReports'
 import { kitchenErrorMessage, removeEntry } from './kitchenService'
@@ -94,22 +94,23 @@ export function KitchenReceiptRecordPage() {
       <div className="record-view-stack">
         <RecordDetailsGrid fields={[
           ...RECEIPT_CHECK_FIELDS.map(item => ({ label: item.label[en ? 1 : 0], value: receipt[item.field] ? <SignalBadge tone={receipt[item.field] === 'noncompliant' ? 'danger' : 'success'}>{checkLabel(receipt[item.field], language)}</SignalBadge> : '—' })),
-          { label: en ? 'Goods' : 'Είδος φορτίου', value: temperatureClassLabel(receipt.temperatureClass, language) },
-          { label: en ? 'Measured temperature' : 'Μετρημένη θερμοκρασία', value: receipt.measuredTemperature !== '' && receipt.measuredTemperature != null ? fmtTemp(receipt.measuredTemperature, language) : receipt.measuredTemperatureText || '—', meta: receipt.temperatureStatus ? `${limitText(state.limits.find(item => item.limitKey === `receipt_${receipt.temperatureClass}`), language)}` : '' },
+          // A FileMaker receipt kept neither: the goods come from its products, «ok» on its products is a check without a number.
+          { label: en ? 'Goods' : 'Είδος φορτίου', value: receipt.temperatureClass ? temperatureClassLabel(receipt.temperatureClass, language) : rows.length ? `${temperatureClassLabel(receiptClassOf(rows.map(item => item.storage)), language)} ${en ? '(from the products)' : '(από τα προϊόντα)'}` : '—' },
+          { label: en ? 'Measured temperature' : 'Μετρημένη θερμοκρασία', value: receipt.measuredTemperature !== '' && receipt.measuredTemperature != null ? fmtTemp(receipt.measuredTemperature, language) : receipt.measuredTemperatureText || (rows.some(item => receiptItemView(item).tempOk) ? (en ? 'OK (not measured)' : 'OK (χωρίς μέτρηση)') : '—'), meta: receipt.temperatureStatus ? `${limitText(state.limits.find(item => item.limitKey === `receipt_${receipt.temperatureClass}`), language)}` : '' },
           { label: en ? 'Receipt' : 'Παραλαβή', value: receipt.accepted === false ? (en ? 'No (rejected)' : 'Όχι (απορρίφθηκε)') : receipt.accepted ? (en ? 'Yes' : 'Ναι') : (en ? 'Pending' : 'Εκκρεμεί') },
         ]} />
         <RecordDetailsGrid fields={[{ label: en ? 'Quality control remarks' : 'Παρατηρήσεις ποιοτικού ελέγχου', value: receipt.qualityNotes || '—', className: 'kitchen-span-3' }, { label: en ? 'Corrective action' : 'Διορθωτική ενέργεια', value: receipt.correctiveAction || '—', className: 'kitchen-span-3' }]} />
       </div>
     </RecordTabPanel>}
     {tab === 'files' && <RecordTabPanel title={en ? 'Files' : 'Αρχεία'} subtitle={en ? 'The delivery note, invoice or photos of the receipt.' : 'Το δελτίο αποστολής, το τιμολόγιο ή φωτογραφίες της παραλαβής.'}>
-      <div className="resource-pad"><DocumentsWorkspace disabled={!access.canRecord} organizationId={demo ? null : organizationId} entityType="kitchen_receipt" entityId={receipt.id}
+      <div className="kitchen-pad kitchen-files"><DocumentsWorkspace disabled={!access.canRecord} organizationId={demo ? null : organizationId} entityType="kitchen_receipt" entityId={receipt.id}
         categories={[['deliveryNote', en ? 'Delivery note' : 'Δελτίο αποστολής'], ['photo', en ? 'Photo' : 'Φωτογραφία'], ['generalDocument', en ? 'Document' : 'Έγγραφο']]} value={demo ? files : undefined} onChange={demo ? setFiles : undefined} /></div>
     </RecordTabPanel>}
     {tab === 'details' && <RecordTabPanel title={en ? 'Details' : 'Στοιχεία'}>
       <div className="record-view-stack">
       <RecordDetailsGrid fields={[{ label: en ? 'Code' : 'Κωδικός', value: receipt.code }, { label: en ? 'Supplier' : 'Προμηθευτής', value: receipt.supplierName || '—', meta: receipt.supplierId ? '' : (en ? 'Not linked to the suppliers registry' : 'Χωρίς σύνδεση με το μητρώο προμηθευτών') }, { label: en ? 'Date · time' : 'Ημερομηνία · ώρα', value: `${fmtDay(receipt.receivedOn)}${receipt.receivedTime ? ` · ${receipt.receivedTime}` : ''}` },
         { label: en ? 'Order number (reference)' : 'Αριθμός παραγγελίας (αναφορά)', value: receipt.orderReference || '—' }, { label: en ? 'Received by' : 'Παρέλαβε', value: receipt.receiverName || '—' }, { label: en ? 'Recorded' : 'Καταχωρίστηκε', value: fmtStamp(receipt.createdAt, language) || '—', meta: '' }]} />
-      {receipt.supplierId && <div><Button variant="secondary" onClick={() => navigate(`/quality/suppliers/${receipt.supplierId}`)}><Truck size={15} />{en ? 'Supplier record' : 'Καρτέλα προμηθευτή'}</Button></div>}
+      {receipt.supplierId && <div className="kitchen-record-action"><Button variant="secondary" onClick={() => navigate(`/quality/suppliers/${receipt.supplierId}`)}><Truck size={15} />{en ? 'Supplier record' : 'Καρτέλα προμηθευτή'}</Button></div>}
       </div>
     </RecordTabPanel>}
     <KitchenDialogHost dialog={dialog} setDialog={setDialog} state={state} stock={stock} dishes={[]} organizationId={organizationId} reload={reload} />

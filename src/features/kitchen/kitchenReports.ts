@@ -2,7 +2,7 @@
 // Excel files of the lists. Pure: each returns a document description or the rows.
 import { exportRegistry } from '../../core/export/registryExports'
 import { limitFor, limitText, statusLabel } from './kitchenLimits'
-import { RECEIPT_CHECK_FIELDS, checkLabel, temperatureClassLabel, dayRecords, defrostUseBy, menuSummary, defrostMethodLabel, dietLabel, fmtQty, fmtTemp, mealLabel, pureeMethodLabel, receiptResultLabel, storageLabel, unitLabel, weekdayLabel, weekdayOf, writeoffReasonLabel } from './kitchenModel'
+import { RECEIPT_CHECK_FIELDS, checkLabel, receiptItemView, temperatureClassLabel, dayRecords, defrostUseBy, menuSummary, defrostMethodLabel, dietLabel, fmtQty, fmtTemp, mealLabel, pureeMethodLabel, receiptResultLabel, storageLabel, unitLabel, weekdayLabel, weekdayOf, writeoffReasonLabel } from './kitchenModel'
 import { BALANCE_TOLERANCE, drillSubject, elapsedMinutes, fmtDuration, recallResultLabel, recallScenarioLabel, withinTarget } from './kitchenRecallModel'
 import type { KitchenBatchTrace, KitchenListRow, KitchenMenu, KitchenOrderInput, KitchenProductionInput, KitchenRecallDrill, KitchenRecallTrace, KitchenReceiptInput, KitchenResolvedStateInput } from './kitchenTypes'
 import type { ReportDoc, ReportFact } from '../../core/export/reportDocument'
@@ -138,8 +138,8 @@ export function traceabilityDocument(trace: KitchenBatchTrace, { language = 'el'
   const b = trace.batch
   return {
     language, kind: L('Ιχνηλασιμότητα παρτίδας', 'Batch traceability'), title: b?.productName || '—', code: b?.receiptCode || '',
-    meta: [[L('Προμηθευτής', 'Supplier'), b?.supplierName || '—'], [L('Παραλαβή', 'Received'), day(b?.receivedOn)], [L('Παρτίδα', 'Batch'), b?.batchCode || b?.lotLabel || '—'], [L('Λήξη', 'Expiry'), day(b?.expiryOn)],
-      [L('Παραλήφθηκε', 'Received qty'), `${fmtQty(b?.received, language)} ${unitLabel(b?.unit, language)}`], [L('Χρησιμοποιήθηκε', 'Used'), fmtQty(b?.used, language)], [L('Απόσυρση', 'Written off'), fmtQty(b?.writtenOff, language)], [L('Υπόλοιπο', 'Remaining'), fmtQty(b?.remaining, language)], [L('Αποθήκευση', 'Storage'), storageLabel(b?.storage, language)]],
+    meta: [[L('Προμηθευτής', 'Supplier'), b?.supplierName || '—'], [L('Παραλαβή', 'Received'), day(b?.receivedOn)], [L('Παρτίδα', 'Batch'), (b ? receiptItemView(b).batch : '') || '—'], [L('Λήξη', 'Expiry'), day(b?.expiryOn)],
+      [L('Παραλήφθηκε', 'Received qty'), `${fmtQty(b?.received, language)} ${unitLabel(b?.unit, language)}`], [L('Χρησιμοποιήθηκε', 'Used'), `${fmtQty(b?.used, language)} ${unitLabel(b?.unit, language)}`], [L('Απόσυρση', 'Written off'), `${fmtQty(b?.writtenOff, language)} ${unitLabel(b?.unit, language)}`], [L('Υπόλοιπο', 'Remaining'), `${fmtQty(b?.remaining, language)} ${unitLabel(b?.unit, language)}`], [L('Αποθήκευση', 'Storage'), storageLabel(b?.storage, language)]],
     sections: [
       { title: L('Πού χρησιμοποιήθηκε', 'Where it was used'), table: { columns: [L('Ημέρα', 'Day'), L('Πιάτο', 'Dish'), { text: L('Ποσότητα', 'Quantity'), align: 'right' }, L('Από', 'By')], rows: trace.uses.map(row => [day(row.usedOn), row.dishName || '—', { text: `${fmtQty(row.quantity, language)} ${unitLabel(row.unit, language)}`, align: 'right' }, row.recordedByName || '—']), empty: L('Δεν χρησιμοποιήθηκε.', 'Not used.') } },
       { title: L('Θερμική επεξεργασία των ημερών', 'Heat treatment on those days'), table: { columns: [L('Ημέρα', 'Day'), L('Πιάτο', 'Dish'), L('Πυρήνας', 'Core'), L('Αποτέλεσμα', 'Result')], rows: trace.thermal.map(row => [day(row.processDate), row.dishName, t(row.cookingTemp, row.cookingText), status(row.limitStatus, language)]), empty: '—' } },

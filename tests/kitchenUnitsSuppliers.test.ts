@@ -70,3 +70,14 @@ describe('the receipt screens (owner 01/12/2026)', () => {
     expect(record).toContain("label: en ? 'Remaining' : 'Υπόλοιπο'")
   })
 })
+
+describe('receipt record and traceability (owner 01/12/2026)', () => {
+  it('derives the goods of a FileMaker receipt from its products and shows units in the traceability', () => {
+    const record = readSource('src/features/kitchen/KitchenReceiptRecordPage.tsx')
+    expect(record).toContain("receiptClassOf(rows.map(item => item.storage))")
+    expect(record).toContain("'(από τα προϊόντα)'")
+    const panels = readSource('src/features/kitchen/KitchenPanels.tsx')
+    expect(panels).toContain("value: receiptItemView(b).batch || '—'")
+    expect(panels).toContain("value: u(b.remaining)")
+  })
+})

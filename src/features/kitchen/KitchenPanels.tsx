@@ -19,7 +19,7 @@ import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { reportExports } from '../../core/export/reportDocument'
 import { KitchenList, LimitBadge, matches, useKitchenActor, useKitchenTrace, type KitchenFilterProps, type KitchenPanelProps } from './KitchenShared'
 import { limitText } from './kitchenLimits'
-import { RECEIPT_CHECK_FIELDS, defrostUseBy, fmtStampShort, menuSummary, menuUsage, shortDay, RECEIPT_RESULTS, STORAGES, PRODUCT_CATEGORIES, categoryLabel, newReceipt, fmtQty, fmtTemp, haccpReviewDue, receiptResultLabel, receiptResultTone, storageLabel, todayKey, traceBatch, unitLabel, verificationQueue, weekdayLabel, weekdayOf, dayRecords, addDays, newProduct, newMenu } from './kitchenModel'
+import { RECEIPT_CHECK_FIELDS, defrostUseBy, receiptItemView, fmtStampShort, menuSummary, menuUsage, shortDay, RECEIPT_RESULTS, STORAGES, PRODUCT_CATEGORIES, categoryLabel, newReceipt, fmtQty, fmtTemp, haccpReviewDue, receiptResultLabel, receiptResultTone, storageLabel, todayKey, traceBatch, unitLabel, verificationQueue, weekdayLabel, weekdayOf, dayRecords, addDays, newProduct, newMenu } from './kitchenModel'
 import { kitchenErrorMessage, removeEntry, reopen, saveSettings, saveSimple, signOff } from './kitchenService'
 import { traceabilityDocument } from './kitchenReports'
 import type { overview } from './kitchenModel'
@@ -229,16 +229,17 @@ export function TraceDialog({ state: loaded, organizationId = null, receiptItemI
   const trace = useMemo(() => traceBatch(state, receiptItemId), [state, receiptItemId])
   const b = trace.batch
   const blocked = () => notify(en ? 'Allow pop-ups to print.' : 'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.', 'error')
+  const u = (value: unknown) => `${fmtQty(value, language)} ${unitLabel(b?.unit, language)}`
   return <ObserverDialog width="wide" title={en ? 'Traceability' : 'Ιχνηλάτηση'} subtitle={b ? `${b.productName} · ${b.receiptCode}` : ''} onClose={onClose} footer={<DialogActions><ExportMenu {...reportExports(() => traceabilityDocument(trace, { language }), { onBlocked: blocked })} /></DialogActions>}>
-    {b && <RecordDetailsGrid fields={[{ label: en ? 'Supplier' : 'Προμηθευτής', value: b.supplierName }, { label: en ? 'Received' : 'Παραλαβή', value: `${fmtDay(b.receivedOn)} · ${b.receiptCode}` }, { label: en ? 'Batch' : 'Παρτίδα', value: b.batchCode || b.lotLabel }, { label: en ? 'Expiry' : 'Λήξη', value: fmtDay(b.expiryOn) },
-      { label: en ? 'Received qty' : 'Ποσότητα', value: `${fmtQty(b.received, language)} ${unitLabel(b.unit, language)}` }, { label: en ? 'Used' : 'Καταναλώσεις', value: fmtQty(b.used, language) }, { label: en ? 'Withdrawn' : 'Απόσυρση', value: fmtQty(b.writtenOff, language) }, { label: en ? 'Remaining' : 'Υπόλοιπο', value: fmtQty(b.remaining, language) }]} />}
+    {b && <div className="kitchen-trace-facts"><RecordDetailsGrid fields={[{ label: en ? 'Supplier' : 'Προμηθευτής', value: b.supplierName }, { label: en ? 'Received' : 'Παραλαβή', value: `${fmtDay(b.receivedOn)} · ${b.receiptCode}` }, { label: en ? 'Batch' : 'Παρτίδα', value: receiptItemView(b).batch || '—' }, { label: en ? 'Expiry' : 'Λήξη', value: fmtDay(b.expiryOn) },
+      { label: en ? 'Received qty' : 'Ποσότητα', value: `${fmtQty(b.received, language)} ${unitLabel(b.unit, language)}` }, { label: en ? 'Used' : 'Καταναλώσεις', value: u(b.used) }, { label: en ? 'Withdrawn' : 'Απόσυρση', value: u(b.writtenOff) }, { label: en ? 'Remaining' : 'Υπόλοιπο', value: u(b.remaining) }]} /></div>}
     <SectionHeader title={en ? 'Where it was used' : 'Πού χρησιμοποιήθηκε'} />
     <RegistryTable className="kitchen-table" rows={trace.uses} rowKey={row => row.id} columns={[{ key: 'day', label: en ? 'Day' : 'Ημέρα' }, { key: 'dish', label: en ? 'Dish' : 'Πιάτο' }, { key: 'qty', label: en ? 'Quantity' : 'Ποσότητα' }, { key: 'by', label: en ? 'By' : 'Από' }]}
       emptyTitle={en ? 'Not used yet' : 'Δεν έχει χρησιμοποιηθεί'} rowProps={row => (row.productionId ? { className: 'registry-row-clickable', onClick: () => { onClose(); navigate(`/kitchen/days/${row.productionId}`) } } : {})}
       renderRow={row => <><td className="nowrap-cell">{fmtDay(row.usedOn)}</td><td>{row.dishName || '—'}</td><td className="nowrap-cell">{fmtQty(row.quantity, language)} {unitLabel(row.unit, language)}</td><td>{row.recordedByName || '—'}</td></>} />
     {trace.writeoffs.length > 0 && <><SectionHeader title={en ? 'Withdrawn / discarded' : 'Απόσυρση / απόρριψη'} />
       <RegistryTable className="kitchen-table" rows={trace.writeoffs} rowKey={row => row.id} columns={[{ key: 'day', label: en ? 'Day' : 'Ημέρα' }, { key: 'qty', label: en ? 'Quantity' : 'Ποσότητα' }, { key: 'notes', label: en ? 'Notes' : 'Σημειώσεις' }]}
-        renderRow={row => <><td className="nowrap-cell">{fmtDay(row.writtenOffOn)}</td><td>{fmtQty(row.quantity, language)}</td><td>{row.notes || '—'}</td></>} /></>}
+        renderRow={row => <><td className="nowrap-cell">{fmtDay(row.writtenOffOn)}</td><td className="nowrap-cell">{u(row.quantity)}</td><td>{row.notes || '—'}</td></>} /></>}
   </ObserverDialog>
 }
 
