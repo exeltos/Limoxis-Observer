@@ -593,6 +593,16 @@
       "authenticated": true,
       "reason": "Worklist «Προς έλεγχο»: lets Hospital Admin / IPC Lead / IPC Member / Doctor Reviewer of the organisation (Surveillance module on) record the surveillance review of a patient's laboratory sample; writes only the surveillance_review_* columns and the link to an episode of the same patient and organisation. The update policy of laboratory_samples is limited to laboratory roles."
     },
+    "member_addons": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Lists the extra roles of an organisation's members for the user list and the Access card; Platform Owner or Hospital Admin of the organisation."
+    },
+    "set_member_addon": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Grants or removes a member's extra role (infection_link, quality_link, hand_hygiene_observer, waste_management); Platform Owner or Hospital Admin of the organisation, never on their own membership."
+    },
     "set_member_supplier_renewal_sender": {
       "category": "rpc",
       "authenticated": true,

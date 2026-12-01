@@ -39,3 +39,13 @@ describe('department patients', () => {
     expect(readSource('src/features/dashboard/DepartmentHome.tsx')).toContain("const DEPARTMENT_PATIENTS = '/my-department/patients'")
   })
 })
+
+describe('department new sample (owner 01/12/2026)', () => {
+  it('opens the sample entry from «Ασθενείς» and returns there', () => {
+    expect(readSource('src/features/patients/PatientsPage.tsx')).toContain("navigate('/laboratory?new=1')")
+    const lab = readSource('src/features/laboratory/LaboratoryWorkspace.tsx')
+    expect(lab).toContain("get('new') === '1'")
+    expect(lab).toContain('navigate(-1)')
+    expect(can(ROLES.DEPARTMENT_USER, CAPABILITIES.REQUEST_LAB_SAMPLES)).toBe(true)
+  })
+})
