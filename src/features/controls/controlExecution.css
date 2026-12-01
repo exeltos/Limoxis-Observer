@@ -322,3 +322,13 @@
 .control-expiry-outcome>small{font-size:12px;color:var(--lo-color-muted)}
 .governance-banner.control-expiry-all-ok{border-color:var(--lo-status-success-border,var(--lo-color-border));background:var(--lo-status-success-bg,var(--lo-color-surface-muted))}
 .governance-banner.control-expiry-all-ok svg{color:var(--lo-status-success-fg)}
+.control-exec-guidance p {
+  margin: 0;
+}
+.control-exec-guidance p + p {
+  margin-top: 2px;
+}
+.control-exec-guidance strong {
+  font-weight: 700;
+  color: var(--lo-color-text);
+}

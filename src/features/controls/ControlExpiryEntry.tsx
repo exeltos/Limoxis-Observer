@@ -58,12 +58,12 @@ export function ControlExpiryEntry({record,rows,setRow,addRow,removeRow,keepFirs
  const dateTone=(row:StructuredRow)=>{const {state}=expiryState(row?.expiry,window);return state==='expired'?'control-expiry-date-expired':state==='expiring'?'control-expiry-date-expiring':''}
  const statusTitle=(row:StructuredRow)=>{const {state,days}=expiryState(row?.expiry,window);return state==='expired'?(en?`Expired ${-days!} days ago`:`Έληξε πριν ${-days!} ημ.`):state==='expiring'?(en?`Expires in ${days} days`:`Λήγει σε ${days} ημ.`):state==='ok'?(en?'In date':'Εντός'):undefined}
  const columns=[
-     {key:'item',label:en?'Item / Medicine':'Υλικό / Φάρμακο'},{key:'form',label:en?'Form':'Είδος'},{key:'expected',label:en?'Expected':'Προβλεπ.'},{key:'quantity',label:en?'Found':'Βρέθηκε'},{key:'expiry',label:en?'Expiry date':'Λήξη'},{key:'finding',label:en?'Finding':'Εύρημα'},{key:'note',label:en?'Item note':'Παρατήρηση υλικού'},{key:'actions',label:'',ariaLabel:en?'Actions':'Ενέργειες',className:'control-exec-action-col'},
+     {key:'item',label:en?'Item / Medicine':'Υλικό / Φάρμακο'},{key:'expected',label:en?'Expected':'Προβλεπ.'},{key:'quantity',label:en?'Found':'Βρέθηκε'},{key:'expiry',label:en?'Expiry date':'Λήξη'},{key:'finding',label:en?'Finding':'Εύρημα'},{key:'note',label:en?'Item note':'Παρατήρηση υλικού'},{key:'actions',label:'',ariaLabel:en?'Actions':'Ενέργειες',className:'control-exec-action-col'},
     ]
  const renderEntry=(row:StructuredRow,index:number)=><>
      <td>{row.fromCatalogue?<strong className="control-catalogue-item">{row.item}</strong>:itemField(row,index,true)}</td>
-     <td>{row.fromCatalogue?<span className="control-catalogue-form">{formLabel(row.form,language)||'—'}</span>:formField(row,index,true)}</td>
-     <td className="control-expiry-expected">{row.expected||'—'}</td>
+     {/* «Προβλεπ.»: the quantity with its form («10 Φύσιγγα»), one column instead of two (owner 01/12/2026). */}
+     <td className="control-expiry-expected">{row.fromCatalogue?<><strong>{row.expected||'—'}</strong> <span className="control-catalogue-form">{formLabel(row.form,language)||''}</span></>:formField(row,index,true)}</td>
      <td><input type="number" min="0" inputMode="numeric" aria-label={en?'Quantity found':'Ποσότητα που βρέθηκε'} className={quantityShort(row)?'is-out-of-range':undefined} value={row.quantity||''} onChange={e=>setRow(index,'quantity',e.target.value)}/></td>
      <td title={statusTitle(row)}><ManualDateField className={`table-date-field ${dateTone(row)}`} value={row.expiry||''} onChange={v=>setRow(index,'expiry',v)}/></td>
      <td>{findingField(row,index,true)}</td>
