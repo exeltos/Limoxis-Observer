@@ -69,7 +69,7 @@ export const helpManualEn: HelpBook={
  '/controls':{title:'Controls',summary:'Execution of assigned controls with evidence and independent status by department. The day-by-day programme is in the Calendar (filter “Controls”).',audience:'Users with a control assignment or Controls permission',chapters:[
   ['To execute','Shows controls assigned to you or to your permitted organizational scope.'],
   ['Controls: when an entry is “on time”','A control with a time is recorded at its time, with ±1 hour of tolerance: from 1 hour before to 1 hour after counts as “on time”. When the time and one more hour pass with no entry, the control becomes “Overdue”. A control can have its own margin (“Change the margin” in its form). The missed executions and the adherence count from the day the control was assigned to the department, not from the day it was created.'],
-  ['Executing a control','Open the task, review the criteria, record the result and attach evidence where required.'],
+  ['Executing a control','Open the task, review the criteria, record the result and attach evidence where required. In an expiry check, the “Removed from the list (used, withdrawn)” icon asks first “Remove … from the list?”; the row fades, “Keep on the list” brings it back, and the removal takes effect on “Save”.'],
   ['What executors cannot change','Executors do not change frequency, programme, departments or governance settings for the control.'],
   ['Completion','Each department completes its own obligation. Completing one scope does not close outstanding assignments for other scopes.']
  ],steps:['Open “To execute”.','Select the control.','Complete each criterion and supporting evidence.','Finish only after reviewing the full entry.'],preview:'controls'},
