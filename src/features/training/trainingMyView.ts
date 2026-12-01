@@ -236,7 +236,7 @@ export function programOrganisedByHospital(program: Pick<TrainingProgram, 'id' |
 
 // A central service's programme in a department's list (owner 01/12/2026: «στο τμήμα της ΜΕΘ βλέπω κι άλλων τμημάτων»):
 // only when people of the department were assigned it, or its audience is the whole staff («Όλο το προσωπικό»).
-export function hospitalProgramForDepartment(program: Pick<TrainingProgram, 'id' | 'organizerDepartmentId' | 'audience'>, department: TrainingDepartment, participation: TrainingParticipation[], departments: TrainingDepartment[] = [], organizers: Map<string, string> = new Map()) {
+export function hospitalProgramForDepartment(program: Pick<TrainingProgram, 'id' | 'organizerDepartmentId'> & { audience?: string }, department: TrainingDepartment, participation: TrainingParticipation[], departments: TrainingDepartment[] = [], organizers: Map<string, string> = new Map()) {
   return programOrganisedByHospital(program, departments, organizers) && (Boolean(programParticipation(program.id, participation, department)) || audienceIncludes(program.audience, []))
 }
 
