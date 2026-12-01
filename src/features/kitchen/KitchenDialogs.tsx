@@ -17,9 +17,12 @@ import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { LimitBadge, LiveLimit, useKitchenActor } from './KitchenShared'
 import { defrostStatus, fryingStatus, itemStatus, limitText, needsCorrectiveAction, pureeingStatus, receiptStatus, thermalStatuses } from './kitchenLimits'
-import { receiptTitle, DEFROST_METHODS, DIETS, MEALS, PRODUCT_CATEGORIES, PUREE_METHODS, RECEIPT_CHECK_FIELDS, CHECK_RESULTS, STORAGES, TEMPERATURE_CLASSES, UNITS, WEEKDAYS, WRITEOFF_REASONS, availableBatches, batchProblem, fifoAdvice, fmtQty, menuForDay, newReceiptItem, options, receiptProblems, receiptResultLabel, receiptResultTone, unitLabel } from './kitchenModel'
+import { receiptTitle, DEFROST_METHODS, DIETS, MEALS, PRODUCT_CATEGORIES, PUREE_METHODS, RECEIPT_CHECK_FIELDS, CHECK_RESULTS, STORAGES, TEMPERATURE_CLASSES, UNITS, WEEKDAYS, WRITEOFF_REASONS, availableBatches, batchProblem, fifoAdvice, fmtQty, menuForDay, newReceiptItem, options, receiptClassOf, receiptProblems, receiptResultLabel, receiptResultTone, unitLabel } from './kitchenModel'
 import { defrostEntry, kitchenErrorMessage, saveEntry, saveProduction, saveReceipt, saveSimple, saveWriteoff, saveLimits } from './kitchenService'
 import { hospitalToday } from '../../core/dates/hospitalDate'
+import { reportExports } from '../../core/export/reportDocument'
+import { ExportMenu } from '../../design-system/ExportMenu'
+import { receiptDocument } from './kitchenReports'
 import type { KitchenDefrostDraft, KitchenHaccpStep, KitchenLimit, KitchenMeal, KitchenMenu, KitchenNumber, KitchenProduct, KitchenProduction, KitchenPureeing, KitchenReceipt, KitchenReceiptItem, KitchenScreenState, KitchenStockRow, KitchenThermal, KitchenUsage, KitchenWriteoff } from './kitchenTypes'
 
 const selectText = (en: boolean) => ({ emptyLabel: en ? 'No match' : 'Δεν βρέθηκε', clearLabel: en ? 'Clear' : 'Καθαρισμός' })
@@ -66,14 +69,21 @@ export function ReceiptDialog({ state, organizationId, initial, onClose, onSaved
   const actor = useKitchenActor()
   const [draft, setDraft] = useState<KitchenReceipt>(() => ({ ...initial, receiverName: initial.receiverName || actor.name, items: initial.items?.length ? initial.items : [newReceiptItem()] }))
   const [saving, run] = useSave(onSaved)
-  const set = (next: Partial<KitchenReceipt>) => setDraft(current => ({ ...current, ...next }))
-  const setItem = (index: number, next: Partial<KitchenReceiptItem>) => setDraft(current => ({ ...current, items: current.items.map((item, at: number) => (at === index ? { ...item, ...next } : item)) }))
+  // The goods follow the products' storage until the user picks them (an edited receipt keeps its own).
+  const [classChosen, setClassChosen] = useState(Boolean(initial.id))
+  const withClass = (next: KitchenReceipt) => (classChosen ? next : { ...next, temperatureClass: receiptClassOf(next.items.filter(item => String(item.productName || '').trim()).map(item => item.storage)) })
+  const set = (next: Partial<KitchenReceipt>) => setDraft(current => (next.items ? withClass({ ...current, ...next }) : { ...current, ...next }))
+  const setItem = (index: number, next: Partial<KitchenReceiptItem>) => setDraft(current => withClass({ ...current, items: current.items.map((item, at: number) => (at === index ? { ...item, ...next } : item)) }))
   const live = receiptStatus(state.limits, draft, draft.items.filter(item => item.productName))
   const problems = receiptProblems(draft, language, live.status)
   const suppliers = [...(state.suppliers || [])].sort((a, b) => (a.category === 'kitchen' ? 0 : 1) - (b.category === 'kitchen' ? 0 : 1) || a.name.localeCompare(b.name, 'el'))
   const classKey = ({ chilled: 'receipt_chilled', frozen: 'receipt_frozen', hot: 'receipt_hot' } as Record<string, string>)[draft.temperatureClass]
   const save = () => run(async () => { await saveReceipt(organizationId, { ...draft, items: draft.items.filter(item => String(item.productName || '').trim()) }); onClose() }, en ? 'Receipt saved.' : 'Η παραλαβή αποθηκεύτηκε.')
-  return <ObserverDialog width="wide" title={initial.id ? receiptTitle(initial, language) : (en ? 'New receipt' : 'Νέα παραλαβή')} subtitle={en ? 'Receipt checks, temperature and the products received. Checked against the limits as you type.' : 'Έλεγχοι παραλαβής, θερμοκρασία και τα προϊόντα. Ελέγχονται με τα όρια καθώς γράφετε.'} onClose={onClose}
+  // Print / PDF of the receipt as it is on the screen, also before it is saved (to sign at the delivery).
+  const { notify } = useFeedback()
+  const exports = reportExports(() => receiptDocument(draft, { language, result: live.result }), { onBlocked: () => notify(en ? 'Allow pop-ups to print.' : 'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.', 'error') })
+  return <ObserverDialog width="wide" title={initial.id ? receiptTitle(initial, language) : (en ? 'New receipt' : 'Νέα παραλαβή')} subtitle={en ? 'Receipt checks, temperature and the products received. Checked against the limits as you type.' : 'Έλεγχοι παραλαβής, θερμοκρασία και τα προϊόντα. Ελέγχονται με τα όρια καθώς γράφετε.'}
+    headerActions={<div className="row-actions"><ExportMenu {...exports} /></div>} onClose={onClose}
     footer={<DialogActions onSave={save} disabled={saving || problems.length > 0} saveLabel={initial.id ? (en ? 'Save' : 'Αποθήκευση') : (en ? 'Register receipt' : 'Καταχώριση παραλαβής')}>
       <span className="kitchen-dialog-result"><SignalBadge tone={receiptResultTone(live.result)}>{receiptResultLabel(live.result, language)}</SignalBadge>{problems.length > 0 && <small>{en ? 'Missing' : 'Λείπει'}: {problems.join(' · ')}</small>}</span>
     </DialogActions>}>
@@ -89,7 +99,7 @@ export function ReceiptDialog({ state, organizationId, initial, onClose, onSaved
     </FormGrid>
     <SectionHeader title={en ? 'Receipt checks' : 'Έλεγχοι παραλαβής'} subtitle={en ? 'A nonconformity needs a note or a corrective action.' : 'Μια μη συμμόρφωση χρειάζεται παρατήρηση ή διορθωτική ενέργεια.'} />
     <FormGrid columns={3}>
-      <ChoiceField label={en ? 'Goods' : 'Είδος φορτίου'} value={draft.temperatureClass} options={options(TEMPERATURE_CLASSES, language)} onChange={value => set({ temperatureClass: value })} />
+      <ChoiceField label={en ? 'Goods' : 'Είδος φορτίου'} value={draft.temperatureClass} options={options(TEMPERATURE_CLASSES, language)} onChange={value => { setClassChosen(true); set({ temperatureClass: value }) }} />
       <Field label={en ? 'Measured temperature (°C)' : 'Μετρημένη θερμοκρασία (°C)'}><input inputMode="decimal" value={draft.measuredTemperature ?? ''} disabled={!classKey} onChange={e => set({ measuredTemperature: e.target.value.replace(',', '.') })} /></Field>
       <div className="kitchen-live-slot">{classKey ? <LiveLimit status={live.temperature} limits={state.limits} limitKey={classKey} language={language} /> : <span className="kitchen-muted">{en ? 'No temperature limit for ambient goods.' : 'Χωρίς όριο θερμοκρασίας για τα είδη περιβάλλοντος.'}</span>}</div>
       {RECEIPT_CHECK_FIELDS.map(item => <ChoiceField key={item.field} label={item.label[en ? 1 : 0]} value={draft[item.field] || ''} options={options(CHECK_RESULTS, language)} onChange={value => set({ [item.field]: value })} />)}

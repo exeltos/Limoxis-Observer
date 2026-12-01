@@ -22,7 +22,7 @@ import { KitchenDialogHost } from './KitchenPage'
 import { StockNotes, TraceDialog, fmtDay, fmtStamp, useDeviationReport } from './KitchenPanels'
 import { RECEIPT_CHECK_FIELDS, receiptTitle, checkLabel, fmtQty, fmtTemp, receiptResultLabel, receiptResultTone, stockRows, storageLabel, temperatureClassLabel, unitLabel } from './kitchenModel'
 import { limitText } from './kitchenLimits'
-import { receiptsLogDocument } from './kitchenReports'
+import { receiptDocument } from './kitchenReports'
 import { kitchenErrorMessage, removeEntry } from './kitchenService'
 import type { AttachmentFile } from '../../design-system/AttachmentField'
 
@@ -58,7 +58,7 @@ export function KitchenReceiptRecordPage() {
     try { await removeEntry(organizationId, 'kitchen_receipts', receipt.id); notify(en ? 'Deleted.' : 'Διαγράφηκε.', 'success'); goBack() } catch (error) { notify(kitchenErrorMessage(error, language), 'error') }
   }
   const headerActions = <div className="row-actions">
-    <ExportMenu {...reportExports(() => receiptsLogDocument([receipt], { from: receipt.receivedOn, to: receipt.receivedOn, language }), { onBlocked: blocked })} />
+    <ExportMenu {...reportExports(() => receiptDocument(receipt, { language }), { onBlocked: blocked })} />
     {access.canRecord && receipt.limitStatus === 'out' && <Button variant="secondary" onClick={() => report(receiptTitle(receipt, language), [`${en ? 'Receipt' : 'Παραλαβή'} ${fmtDay(receipt.receivedOn)} ${receipt.receivedTime || ''}`, ...bad.map(item => `${item.label[en ? 1 : 0]}: ${checkLabel('noncompliant', language)}`), ...rows.filter(item => item.accepted === false).map(item => `${item.productName}: ${item.rejectionReason}`), receipt.qualityNotes, receipt.correctiveAction && `${en ? 'Corrective action' : 'Διορθωτική ενέργεια'}: ${receipt.correctiveAction}`], receipt.receivedOn)}><AlertTriangle size={15} />{en ? 'Deviation' : 'Απόκλιση'}</Button>}
     {access.canRecord && <IconButton label={en ? 'Edit receipt' : 'Επεξεργασία παραλαβής'} tone="edit" onClick={() => setDialog({ type: 'receipt', initial: structuredClone(receipt) })}><Pencil size={16} /></IconButton>}
     {access.canManage && <IconButton tone="danger" label={en ? 'Delete receipt' : 'Διαγραφή παραλαβής'} onClick={remove}><Trash2 size={16} /></IconButton>}

@@ -1,6 +1,6 @@
 // Κουζίνα › Παραγγελίες (owner, 27/11/2026, phase B1): what an order asked, what its receipts brought, and the receipt that
 // opens from it. Pure.
-import { newReceipt, newReceiptItem, stockRows, todayKey } from './kitchenModel'
+import { newReceipt, newReceiptItem, receiptClassOf, stockRows, todayKey } from './kitchenModel'
 import type { KitchenOrder, KitchenOrderInput, KitchenOrderItem, KitchenProduct, KitchenReceipt, KitchenReceiptItem, KitchenStateInput } from './kitchenTypes'
 
 // A receipt as the orders read it: its order and the products it brought.
@@ -67,12 +67,13 @@ export function receiptFromOrder(order: KitchenOrder | KitchenOrderInput, receip
   const { lines } = orderProgress(order, receipts)
   const byId = new Map(products.map(item => [item.id, item]))
   const base = newReceipt(now)
+  const items = lines.filter(row => row.remaining > 0).map(row => {
+    const p = row.line.productId ? byId.get(row.line.productId) : null
+    return { ...newReceiptItem(), productId: row.line.productId || '', productName: row.line.productName || '', quantity: String(Math.round(row.remaining * 1000) / 1000), unit: row.line.unit || p?.unit || 'kg', storage: p?.storage || 'chilled' }
+  })
   return {
     ...base, supplierId: order.supplierId || '', supplierName: order.supplierName || '', orderReference: order.code || '', orderId: order.id || '',
-    items: lines.filter(row => row.remaining > 0).map(row => {
-      const p = row.line.productId ? byId.get(row.line.productId) : null
-      return { ...newReceiptItem(), productId: row.line.productId || '', productName: row.line.productName || '', quantity: String(Math.round(row.remaining * 1000) / 1000), unit: row.line.unit || p?.unit || 'kg', storage: p?.storage || 'chilled' }
-    }),
+    temperatureClass: receiptClassOf(items.map(item => item.storage)), items,
   }
 }
 

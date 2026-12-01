@@ -26,3 +26,28 @@ describe('kitchen units and suppliers', () => {
     expect(readSource('src/features/kitchen/KitchenOrders.tsx')).toContain(".filter(row => row.category === 'kitchen' || row.id === draft.supplierId)")
   })
 })
+
+describe('a receipt follows its products and prints on its own', () => {
+  it('takes the goods from the products: frozen, else chilled, else ambient', async () => {
+    const { receiptClassOf } = await import('../src/features/kitchen/kitchenModel')
+    expect(receiptClassOf(['ambient', 'ambient'])).toBe('ambient')
+    expect(receiptClassOf(['ambient', 'chilled'])).toBe('chilled')
+    expect(receiptClassOf(['chilled', 'frozen'])).toBe('frozen')
+    expect(receiptClassOf([])).toBe('chilled')
+    const { receiptFromOrder } = await import('../src/features/kitchen/kitchenOrders')
+    const order = { id: 'o', code: '20240897', supplierId: 's', supplierName: 'Παπαγιάννης', status: 'sent', items: [{ productId: 'p1', productName: 'Μέλι μερίδες', quantity: '12', unit: 'box' }] }
+    const receipt = receiptFromOrder(order as never, [], [{ id: 'p1', name: 'Μέλι μερίδες', unit: 'box', storage: 'ambient' }])
+    expect(receipt.temperatureClass).toBe('ambient')
+    expect(receipt.items[0]).toMatchObject({ unit: 'box', storage: 'ambient', quantity: '12' })
+  })
+  it('prints one receipt with its checks, products and signatures', async () => {
+    const { receiptDocument } = await import('../src/features/kitchen/kitchenReports')
+    const doc = receiptDocument({ supplierName: 'Παπαγιάννης', receivedOn: '2026-12-01', receivedTime: '09:57', orderReference: '20240897', receiverName: 'Γ. Τσιούτσιος', temperatureClass: 'ambient', temperatureCheck: 'compliant', accepted: true,
+      items: [{ productName: 'Μέλι μερίδες', quantity: '12', unit: 'box', storage: 'ambient', accepted: true }] } as never, { language: 'el', result: 'accepted' })
+    expect(doc.title).toBe('Παπαγιάννης')
+    expect(JSON.stringify(doc.meta)).toContain('20240897')
+    expect(doc.sections.map(section => section.title)).toEqual(['Έλεγχοι παραλαβής', 'Προϊόντα'])
+    expect(JSON.stringify(doc.sections[1])).toContain('12 Κιβώτια')
+    expect(JSON.stringify(doc.signatures)).toContain('Γ. Τσιούτσιος')
+  })
+})

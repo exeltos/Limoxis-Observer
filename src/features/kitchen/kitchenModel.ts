@@ -54,6 +54,13 @@ export const WEEKDAYS = Object.freeze(['Δευτέρα', 'Τρίτη', 'Τετά
 const WEEKDAYS_EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 export const checkLabel = (value: unknown, language: string) => pick(CHECK_RESULTS, value, language)
+// The goods of a receipt follow its products (owner 01/12/2026): frozen if any is frozen, else chilled if any is chilled,
+// else ambient; with no product yet, chilled (the strictest check that is usual).
+export function receiptClassOf(storages: readonly unknown[]) {
+  const list = storages.filter(Boolean).map(String)
+  if (!list.length) return 'chilled'
+  return list.includes('frozen') ? 'frozen' : list.includes('chilled') ? 'chilled' : 'ambient'
+}
 export const temperatureClassLabel = (value: unknown, language: string) => pick(TEMPERATURE_CLASSES, value, language)
 export const storageLabel = (value: unknown, language: string) => pick(STORAGES, value, language)
 export const unitLabel = (value: unknown, language: string) => pick(UNITS, value, language)

@@ -2,7 +2,7 @@
 // Excel files of the lists. Pure: each returns a document description or the rows.
 import { exportRegistry } from '../../core/export/registryExports'
 import { limitFor, limitText, statusLabel } from './kitchenLimits'
-import { RECEIPT_CHECK_FIELDS, checkLabel, dayRecords, defrostUseBy, menuSummary, defrostMethodLabel, dietLabel, fmtQty, fmtTemp, mealLabel, pureeMethodLabel, receiptResultLabel, storageLabel, unitLabel, weekdayLabel, weekdayOf, writeoffReasonLabel } from './kitchenModel'
+import { RECEIPT_CHECK_FIELDS, checkLabel, temperatureClassLabel, dayRecords, defrostUseBy, menuSummary, defrostMethodLabel, dietLabel, fmtQty, fmtTemp, mealLabel, pureeMethodLabel, receiptResultLabel, storageLabel, unitLabel, weekdayLabel, weekdayOf, writeoffReasonLabel } from './kitchenModel'
 import { BALANCE_TOLERANCE, drillSubject, elapsedMinutes, fmtDuration, recallResultLabel, recallScenarioLabel, withinTarget } from './kitchenRecallModel'
 import type { KitchenBatchTrace, KitchenListRow, KitchenMenu, KitchenOrderInput, KitchenProductionInput, KitchenRecallDrill, KitchenRecallTrace, KitchenReceiptInput, KitchenResolvedStateInput } from './kitchenTypes'
 import type { ReportDoc, ReportFact } from '../../core/export/reportDocument'
@@ -79,6 +79,37 @@ export function receiptsLogDocument(receipts: readonly KitchenReceiptInput[], { 
     sections: [{ title: L('Παραλαβές', 'Receipts'), table: { columns: [L('Ημερομηνία', 'Date'), L('Κωδικός', 'Code'), L('Προμηθευτής', 'Supplier'), L('Προϊόν', 'Product'), L('Παρτίδα', 'Batch'), L('Λήξη', 'Expiry'), { text: L('Ποσότητα', 'Quantity'), align: 'right' }, L('Θερμοκρασία', 'Temperature'), L('Προϊόν δεκτό', 'Product accepted'), L('Αποτέλεσμα', 'Result')], rows, empty: L('Καμία παραλαβή στην περίοδο.', 'No receipts in the period.') } }],
     signatures: [L('Υπεύθυνος κουζίνας', 'Kitchen manager'), L('Υπεύθυνος Ποιότητας', 'Quality manager')],
     filename: `${en ? 'receipts' : 'paralaves'}_${from}_${to}`,
+  }
+}
+
+// One receipt (owner 01/12/2026): its details, the receipt checks, each product with batch, expiry, quantity, storage and
+// temperature, the remarks and the signatures. `result` is the live result of a receipt not saved yet.
+export function receiptDocument(receipt: KitchenReceiptInput, { language = 'el', result = '' } = {}): ReportDoc {
+  const en = language === 'en'
+  const L = (el: string, enText: string) => (en ? enText : el)
+  const outcome = result || receipt.result || ''
+  const items = (receipt.items || []).filter(item => String(item.productName || '').trim())
+  return {
+    language, kind: L('Παραλαβή πρώτων υλών', 'Raw material receipt'), title: receipt.supplierName || '—', code: receipt.code || receipt.orderReference || '',
+    meta: [[L('Ημερομηνία', 'Date'), `${day(receipt.receivedOn)} ${receipt.receivedTime || ''}`.trim()], [L('Παραγγελία', 'Order'), receipt.orderReference || '—'],
+      [L('Παρέλαβε', 'Received by'), receipt.receiverName || '—'], [L('Είδος φορτίου', 'Goods'), temperatureClassLabel(receipt.temperatureClass, language) || '—'],
+      [L('Μετρημένη θερμοκρασία', 'Measured temperature'), t(receipt.measuredTemperature, '—')],
+      [L('Αποτέλεσμα', 'Result'), outcome ? receiptResultLabel(outcome, language) : (receipt.accepted === false ? L('Απορρίφθηκε', 'Rejected') : L('Αποδεκτή', 'Accepted'))]],
+    sections: [
+      { title: L('Έλεγχοι παραλαβής', 'Receipt checks'), table: { columns: [L('Έλεγχος', 'Check'), L('Αποτέλεσμα', 'Result')],
+        rows: [...RECEIPT_CHECK_FIELDS.map(item => [item.label[en ? 1 : 0], { text: checkLabel((receipt as Record<string, unknown>)[item.field], language) || '—', className: (receipt as Record<string, unknown>)[item.field] === 'noncompliant' ? 'rd-bad' : '' }]),
+          [L('Παραλαβή αποδεκτή', 'Receipt accepted'), receipt.accepted === false ? { text: L('Όχι', 'No'), className: 'rd-bad' } : L('Ναι', 'Yes')]] } },
+      { title: L('Προϊόντα', 'Products'), table: {
+        columns: [L('#', '#'), L('Προϊόν', 'Product'), L('Παρτίδα', 'Batch'), L('Λήξη', 'Expiry'), { text: L('Ποσότητα', 'Quantity'), align: 'right' }, L('Αποθήκευση', 'Storage'), L('Θερμοκρασία', 'Temperature'), L('Αποδεκτό', 'Accepted')],
+        rows: items.map((item, index) => [String(index + 1), item.productName || '—', item.batchCode || item.lotLabel || '—', day(item.expiryOn), { text: `${fmtQty(item.quantity, language)} ${unitLabel(item.unit, language)}`, align: 'right' },
+          storageLabel(item.storage, language) || '—', item.storage === 'ambient' ? '—' : t(item.temperature, item.temperatureText),
+          item.accepted === false ? { text: `${L('Όχι', 'No')}${item.rejectionReason ? `: ${item.rejectionReason}` : ''}`, className: 'rd-bad' } : L('Ναι', 'Yes')]),
+        empty: L('Κανένα προϊόν.', 'No products.') } },
+      ...(receipt.qualityNotes ? [{ title: L('Παρατηρήσεις ποιοτικού ελέγχου', 'Quality control remarks'), text: receipt.qualityNotes }] : []),
+      ...(receipt.correctiveAction ? [{ title: L('Διορθωτική ενέργεια', 'Corrective action'), text: receipt.correctiveAction }] : []),
+    ],
+    signatures: [{ role: L('Παρέλαβε', 'Received by'), name: receipt.receiverName || '' }, L('Υπεύθυνος κουζίνας', 'Kitchen manager')],
+    filename: `${en ? 'receipt' : 'paralavi'}_${receipt.receivedOn || ''}_${(receipt.supplierName || '').replace(/\s+/g, '_')}`,
   }
 }
 
