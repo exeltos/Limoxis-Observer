@@ -28,6 +28,8 @@ import { TableSkeleton } from '../../design-system/LoadingSkeleton'
 import { FilterBar,FilterSelect } from '../../design-system/FilterBar'
 import { RegistryTotals } from '../../design-system/RegistryTotals'
 import { cloudClient } from '../../core/supabase/cloudContext'
+import { CheckboxField } from '../../design-system/CheckboxField'
+import { MEMBER_ADDONS, loadMemberAddons, setMemberAddon, type MemberAddon } from './memberAddonsService'
 import { AccessCell, loadMemberAccess, passwordState, passwordStateLabel, type MemberAccess } from '../platform/memberAccess'
 import type { ReactNode } from 'react'
 import type { Tables } from '../../core/supabase/database.types'
@@ -63,6 +65,7 @@ export function ManagementUsersPanel(){const tx=useTx();
  // «Μαζική δημιουργία»: the employees without an account, as the Platform Owner sees them, for this hospital.
  const [query,setQuery]=useState(''),[roleFilter,setRoleFilter]=useState('all'),[statusFilter,setStatusFilter]=useState<string|null>(null)
  const [view,setView]=useState('accounts'),[roster,setRoster]=useState<Awaited<ReturnType<typeof loadEmployeeAccounts>>>({employees:[],departments:[]}),[rosterLoading,setRosterLoading]=useState(false)
+ const [addons,setAddons]=useState<Map<string,string[]>>(new Map())
  const [rows,setRows]=useState<UserRow[]>([]),[loading,setLoading]=useState(false),[createOpen,setCreateOpen]=useState(false),[createdUser,setCreatedUser]=useState<CreatedUser|null>(null),[selectedUser,setSelectedUser]=useState<UserRow|null>(null),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0),[access,setAccess]=useState<Map<string,MemberAccess>>(new Map())
  const {departments}=useDepartments(),departmentName=(id: string|null|undefined)=>{const d=departments.find(x=>x.id===id);return d?(language==='en'?d.nameEn||d.name:d.name):''}
  const currentUserId=authUser?.id||'',isPlatformOwner=role===ROLES.PLATFORM_OWNER,previewingHospitalAdmin=Boolean(isRolePreview&&role===ROLES.HOSPITAL_ADMIN)
@@ -75,7 +78,7 @@ export function ManagementUsersPanel(){const tx=useTx();
   if(!supabase||!tenant?.id)return
   let active=true;setLoading(true)
   // One RPC: member and profile RLS show an admin only its own row (organization_users_list).
-  ;(async()=>{try{const [{data:members,error},{data:scopes,error:scopeError}]=await Promise.all([cloudClient().rpc('organization_users_list',{p_organization_id:tenant.id}),cloudClient().rpc('organization_member_departments',{p_organization_id:tenant.id})]);loadMemberAccess(tenant.id).then(map=>{if(active)setAccess(map)}).catch(()=>{if(active)setAccess(new Map())});if(error)throw error;if(scopeError)throw scopeError;if(!active)return;const scopeOf=new Map((scopes||[]).map(row=>[row.membership_id,row]));setRows((members||[]).map(row=>({id:row.id,userId:row.user_id,role:row.role,status:row.status,screenGuides:screenGuideChoice(row.screen_guides),username:row.username||'—',name:row.full_name||'—',email:row.contact_email||'',departmentId:scopeOf.get(row.id)?.department_id||'',departmentName:scopeOf.get(row.id)?.department_name||''})))}catch(e){if(active)notify((e as Error)?.message||tx('Αποτυχία φόρτωσης χρηστών.','Users could not be loaded.'),'error')}finally{if(active)setLoading(false)}})()
+  ;(async()=>{try{const [{data:members,error},{data:scopes,error:scopeError}]=await Promise.all([cloudClient().rpc('organization_users_list',{p_organization_id:tenant.id}),cloudClient().rpc('organization_member_departments',{p_organization_id:tenant.id})]);loadMemberAccess(tenant.id).then(map=>{if(active)setAccess(map)}).catch(()=>{if(active)setAccess(new Map())});loadMemberAddons(tenant.id).then(map=>{if(active)setAddons(map)}).catch(()=>{if(active)setAddons(new Map())});if(error)throw error;if(scopeError)throw scopeError;if(!active)return;const scopeOf=new Map((scopes||[]).map(row=>[row.membership_id,row]));setRows((members||[]).map(row=>({id:row.id,userId:row.user_id,role:row.role,status:row.status,screenGuides:screenGuideChoice(row.screen_guides),username:row.username||'—',name:row.full_name||'—',email:row.contact_email||'',departmentId:scopeOf.get(row.id)?.department_id||'',departmentName:scopeOf.get(row.id)?.department_name||''})))}catch(e){if(active)notify((e as Error)?.message||tx('Αποτυχία φόρτωσης χρηστών.','Users could not be loaded.'),'error')}finally{if(active)setLoading(false)}})()
   return()=>{active=false}
  },[isDemo,tenant?.id,revision,notify,tx])
  const loadRoster=useCallback(async()=>{if(!tenant?.id)return;setRosterLoading(true);try{setRoster(await loadEmployeeAccounts(tenant.id))}catch(e){notify((e as Error)?.message||tx('Αποτυχία φόρτωσης εργαζομένων.','Employees could not be loaded.'),'error')}finally{setRosterLoading(false)}},[tenant?.id,notify,tx])
@@ -135,8 +138,17 @@ export function ManagementUsersPanel(){const tx=useTx();
  ]}/>
  // Everything the row shows (owner, 19/11/2026: the searches find everything).
  const shown=rows.filter(u=>matchesStatus(u)&&(roleFilter==='all'||u.role===roleFilter)&&matchesSearch(query,[u.name,u.nameEn,u.email,u.username,t(managementRoleNames[u.role]??u.role),needsDepartment(u.role)?u.departmentName||tx('Χωρίς τμήμα','No department'):'',managementMemberStatusLabel(u.status,language),passwordOf(u)?passwordStateLabel(tx,passwordOf(u)!,access.get(u.userId)):'']))
+ // The extra roles of a user (owner 01/12/2026): each one added or removed through set_member_addon.
+ async function saveAddons(u: UserRow,next: string[]){
+  const before=addons.get(u.id)||[]
+  try{
+   for(const addon of MEMBER_ADDONS){const on=next.includes(addon);if(on!==before.includes(addon))await setMemberAddon(tenant?.id,u.id,addon,on,{isDemo})}
+   setAddons(current=>new Map(current).set(u.id,[...next]))
+   notify(tx('Οι επιπλέον ρόλοι αποθηκεύτηκαν.','The extra roles were saved.'),'success')
+  }catch(e){notify((e as Error)?.message||tx('Η αλλαγή δεν αποθηκεύτηκε.','The change was not saved.'),'error')}
+ }
  // A user, or a new user, opens in place of the list (not as a window).
- if(selectedUser)return <><UserAccessView key={selectedUser.userId} user={selectedUser} departments={departments} t={t} busy={busy} readOnly={!canManageRow(selectedUser)} selfProtected={isSelfRow(selectedUser)} previewProtected={isPreviewProtectedRow(selectedUser)} organizationId={tenant?.id} ownerTools={isPlatformOwner&&!isRolePreview} onBack={()=>setSelectedUser(null)} onAction={(a: string,p?: UserActionPayload)=>runAction(selectedUser,a,p)}/>{invitationLink&&<InvitationLinkDialog link={invitationLink.link} name={invitationLink.name} onClose={()=>setInvitationLink(null)}/>}</>
+ if(selectedUser)return <><UserAccessView key={selectedUser.userId} user={selectedUser} departments={departments} t={t} busy={busy} readOnly={!canManageRow(selectedUser)} selfProtected={isSelfRow(selectedUser)} previewProtected={isPreviewProtectedRow(selectedUser)} organizationId={tenant?.id} ownerTools={isPlatformOwner&&!isRolePreview} addons={addons.get(selectedUser.id)||[]} canEditAddons={isPlatformOwner||role===ROLES.HOSPITAL_ADMIN} onSaveAddons={(next: string[])=>saveAddons(selectedUser,next)} onBack={()=>setSelectedUser(null)} onAction={(a: string,p?: UserActionPayload)=>runAction(selectedUser,a,p)}/>{invitationLink&&<InvitationLinkDialog link={invitationLink.link} name={invitationLink.name} onClose={()=>setInvitationLink(null)}/>}</>
  if(createOpen)return <CreateUserView tenantId={tenant?.id} t={t} busy={busy} isDemo={isDemo} departments={departments} onClose={()=>setCreateOpen(false)} onCreate={createUser}/>
  return <section className="management-section management-scroll-section">{view==='roster'&&<div className="section-toolbar"><div><h2>{t('organizationUsers')}</h2></div>{canManageUsers&&<Button variant="secondary" onClick={()=>setView('accounts')}><ArrowLeft size={15}/>{tx('Λογαριασμοί','Accounts')}</Button>}</div>}{view==='roster'?<BulkAccountsPanel organization={tenant} language={language} roster={roster} loading={rosterLoading} onReload={loadRoster} onAccountsChanged={()=>setRevision(x=>x+1)}/>:<><FilterBar query={query} onQueryChange={setQuery} placeholder={tx('Αναζήτηση…','Search…')} activeAdvancedCount={roleFilter!=='all'?1:0} end={<>{totals}{canManageUsers&&<div className="row-actions"><Button variant="secondary" onClick={openRoster}><UsersRound size={15}/>{tx('Μαζική δημιουργία','Bulk creation')}</Button><Button onClick={()=>setCreateOpen(true)}><Plus size={15}/>{t('managementPanel.createUser')}</Button></div>}</>} onClear={()=>{setQuery('');setRoleFilter('all');setStatusFilter(null)}}><FilterSelect label={t('roleLabel')} value={roleFilter} onChange={setRoleFilter}><option value="all">{tx('Όλοι οι ρόλοι','All roles')}</option>{roleOptions.map(role=><option key={role} value={role}>{t(managementRoleNames[role]??role)}</option>)}</FilterSelect></FilterBar><RegistryTable
   wrapperClassName="table-wrap scroll-table"
@@ -144,7 +156,7 @@ export function ManagementUsersPanel(){const tx=useTx();
   rowProps={u=>({className:'registry-row-clickable',tabIndex:0,onClick:()=>setSelectedUser(u),onKeyDown:event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setSelectedUser(u)}}})}
   rows={shown}
   rowKey={u=>u.id}
-  renderRow={u=>{const self=isSelfRow(u),previewProtected=isPreviewProtectedRow(u);return <><td><strong>{language==='en'&&u.nameEn?u.nameEn:u.name}</strong><small>{u.email||'—'}</small>{self&&<span className="management-self-account"><ShieldCheck size={13}/>{language==='en'?'Your account':'Ο λογαριασμός σας'}</span>}{previewProtected&&!self&&<span className="management-self-account"><ShieldCheck size={13}/>{language==='en'?'Administrator account':'Λογαριασμός Διαχειριστή'}</span>}</td><td>{u.username}</td><td><span className="role-badge">{t(managementRoleNames[u.role]??u.role)}</span>{needsDepartment(u.role)&&<small>{u.departmentName||tx('Χωρίς τμήμα','No department')}</small>}</td><td><AccessCell stateLabel={managementMemberStatusLabel(u.status,language)} stateTone={u.status==='active'?'active':u.status==='disabled'?'danger':'temporary'} access={access.get(u.userId)} invited={u.status==='invited'} tx={tx}/></td></>}}
+  renderRow={u=>{const self=isSelfRow(u),previewProtected=isPreviewProtectedRow(u);return <><td><strong>{language==='en'&&u.nameEn?u.nameEn:u.name}</strong><small>{u.email||'—'}</small>{self&&<span className="management-self-account"><ShieldCheck size={13}/>{language==='en'?'Your account':'Ο λογαριασμός σας'}</span>}{previewProtected&&!self&&<span className="management-self-account"><ShieldCheck size={13}/>{language==='en'?'Administrator account':'Λογαριασμός Διαχειριστή'}</span>}</td><td>{u.username}</td><td><span className="role-badge">{t(managementRoleNames[u.role]??u.role)}</span>{(addons.get(u.id)||[]).map(addon=><span key={addon} className="role-badge role-badge-addon">+ {addonText(addon as MemberAddon,tx).label}</span>)}{needsDepartment(u.role)&&<small>{u.departmentName||tx('Χωρίς τμήμα','No department')}</small>}</td><td><AccessCell stateLabel={managementMemberStatusLabel(u.status,language)} stateTone={u.status==='active'?'active':u.status==='disabled'?'danger':'temporary'} access={access.get(u.userId)} invited={u.status==='invited'} tx={tx}/></td></>}}
 />{loading&&<TableSkeleton/>}</>} {invitationLink&&<InvitationLinkDialog link={invitationLink.link} name={invitationLink.name} onClose={()=>setInvitationLink(null)}/>}{createdUser&&<CreatedUserDialog data={createdUser} onClose={()=>setCreatedUser(null)}/>}</section>
 }
 
@@ -168,11 +180,12 @@ function Field({label,value,onChange,type='text',disabled=false}: {label: ReactN
 function CreatedUserDialog({data,onClose}: {data: CreatedUser,onClose: ()=>void}){const tx=useTx();return <ObserverDialog width="compact" title={data.demo?tx('Ο demo χρήστης δημιουργήθηκε','Demo user created'):tx('Η πρόσκληση ολοκληρώθηκε','Invitation complete')} onClose={onClose}><div className="management-invite-result"><ShieldCheck size={28}/><strong>{data.demo?tx('Τοπικός demo λογαριασμός','Local demo account'):data.emailSent===false?tx('Ο λογαριασμός συνδέθηκε','The account was linked'):tx('Η πρόσκληση στάλθηκε','The invitation was sent')}</strong><p>{data.demo?tx('Η ενέργεια χρησιμοποιεί μόνο demo δεδομένα και δεν δημιούργησε πραγματικό λογαριασμό ή email.','This used demo data only and created no real account or email.'):data.emailSent===false?tx('Υπάρχων λογαριασμός συνδέθηκε με τον οργανισμό.','An existing account was linked to the organization.'):tx('Ο χρήστης θα ενεργοποιήσει την πρόσβασή του από την πρόσκληση που έλαβε στο email.','The user will activate their access from the invitation in their email.')}</p><small>Username: {data.username||'—'}</small>{data.employeeLinked&&<small>{tx('Η καρτέλα εργαζομένου συνδέθηκε.','The employee record was linked.')}</small>}</div><DialogActions><Button onClick={onClose}>{tx('Κλείσιμο','Close')}</Button></DialogActions></ObserverDialog>}
 // One user, in place of the list: the role (and the department of a department role) and the screen guides with
 // one «Save»; the account actions (invitation link, password reset, suspension, deletion) in the «…».
-function UserAccessView({user,departments=[],t,busy,readOnly=false,selfProtected=false,previewProtected=false,organizationId,ownerTools=false,onBack,onAction}: {user: UserRow,departments?: LibraryDepartment[],t: T,busy: boolean,readOnly?: boolean,selfProtected?: boolean,previewProtected?: boolean,organizationId?: string,ownerTools?: boolean,onBack: ()=>void,onAction: (action: string,payload?: UserActionPayload)=>unknown}){const tx=useTx(),{language}=useLanguage()
+function UserAccessView({user,departments=[],t,busy,readOnly=false,selfProtected=false,previewProtected=false,organizationId,ownerTools=false,addons=[],canEditAddons=false,onSaveAddons,onBack,onAction}: {addons?: string[],canEditAddons?: boolean,onSaveAddons?: (next: string[])=>Promise<void>,user: UserRow,departments?: LibraryDepartment[],t: T,busy: boolean,readOnly?: boolean,selfProtected?: boolean,previewProtected?: boolean,organizationId?: string,ownerTools?: boolean,onBack: ()=>void,onAction: (action: string,payload?: UserActionPayload)=>unknown}){const tx=useTx(),{language}=useLanguage()
  const [role,setRole]=useState(user.role),[departmentId,setDepartmentId]=useState(user.departmentId||''),[guides,setGuides]=useState(user.screenGuides||'default')
  const scoped=needsDepartment(role),active=user.status==='active',rightsLocked=readOnly||selfProtected
  const roleChanged=role!==user.role||(scoped&&departmentId!==(user.departmentId||'')),guidesChanged=guides!==(user.screenGuides||'default')
- async function save(){if(roleChanged)await onAction('update',{role,departmentId:scoped?departmentId:null});if(guidesChanged)await onAction('screen_guides',{screenGuides:guides})}
+ const [extra,setExtra]=useState<string[]>(addons),addonsChanged=[...extra].sort().join()!==[...addons].sort().join(),addonsEditable=canEditAddons&&!rightsLocked
+ async function save(){if(addonsChanged&&addonsEditable&&onSaveAddons)await onSaveAddons(extra);if(roleChanged)await onAction('update',{role,departmentId:scoped?departmentId:null});if(guidesChanged)await onAction('screen_guides',{screenGuides:guides})}
  const actions=readOnly?null:<div className="row-actions">
   {user.status==='invited'&&!selfProtected&&<Button recordMenu variant="secondary" onClick={()=>onAction('invitation_link')}><Link2 size={15}/>{tx('Σύνδεσμος πρόσκλησης','Invitation link')}</Button>}
   <Button recordMenu variant="secondary" onClick={()=>onAction('reset_password')}><KeyRound size={15}/>{tx('Επαναφορά κωδικού','Reset password')}</Button>
@@ -182,7 +195,7 @@ function UserAccessView({user,departments=[],t,busy,readOnly=false,selfProtected
  return <EntityRecordShell className="management-user-shell" avatar={<UserRound size={19}/>} eyebrow={user.username} title={language==='en'&&user.nameEn?user.nameEn:user.name} subtitle={user.email||'—'}
   status={<span className={`status-badge ${active?'active':user.status==='disabled'?'danger':'temporary'}`}>{managementMemberStatusLabel(user.status,language)}</span>} headerActions={actions} onBack={onBack}>
   <RecordTabPanel title={tx('Πρόσβαση','Access')} subtitle={tx('Τι βλέπει και τι διαχειρίζεται ο χρήστης σε αυτό το νοσοκομείο.','What the user sees and manages in this hospital.')}
-   footer={!readOnly&&<div className="inline-edit-footer"><Button variant="secondary" onClick={onBack}>{tx('Ακύρωση','Cancel')}</Button><SaveButton disabled={busy||!(roleChanged&&!rightsLocked||guidesChanged)||(scoped&&!departmentId)} onClick={save}>{tx('Αποθήκευση','Save')}</SaveButton></div>}>
+   footer={!readOnly&&<div className="inline-edit-footer"><Button variant="secondary" onClick={onBack}>{tx('Ακύρωση','Cancel')}</Button><SaveButton disabled={busy||!(roleChanged&&!rightsLocked||guidesChanged||addonsChanged&&addonsEditable)||(scoped&&!departmentId)} onClick={save}>{tx('Αποθήκευση','Save')}</SaveButton></div>}>
    <div className="management-user-body">
     {(readOnly||selfProtected)&&<div className="management-user-preserve-note"><ShieldCheck size={15}/><span>{previewProtected?tx('Βλέπετε την εφαρμογή ως Διαχειριστής Νοσοκομείου. Ο λογαριασμός του Διαχειριστή είναι μόνο για προβολή στην προεπισκόπηση ρόλου.','You are viewing the app as Hospital Administrator. The administrator account is view-only in the role preview.'):tx('Ο δικός σας ρόλος και τα δικαιώματα πρόσβασης είναι κλειδωμένα. Μπορούν να αλλάξουν μόνο από άλλον εξουσιοδοτημένο διαχειριστή ή τον Ιδιοκτήτη πλατφόρμας.','Your own role and access rights are locked. Only another authorized administrator or the Platform Owner can change them.')}</span></div>}
     <div className="entry-form-grid">
@@ -190,6 +203,11 @@ function UserAccessView({user,departments=[],t,busy,readOnly=false,selfProtected
      {scoped&&<DepartmentField departments={departments} value={departmentId} disabled={rightsLocked} onChange={setDepartmentId}/>}
      {!readOnly&&<ScreenGuideField value={guides} disabled={busy} onChange={setGuides}/>}
     </div>
+    {(canEditAddons||addons.length>0)&&<div className="management-user-section management-user-addons">
+     <strong>{tx('Επιπλέον ρόλοι','Extra roles')}</strong>
+     <p>{tx('Πάνω από τον ρόλο του, στο τμήμα του. Τους δίνουν ο Διαχειριστής νοσοκομείου και ο Ιδιοκτήτης.','On top of their role, in their department. Given by the Hospital Admin and the Platform Owner.')}</p>
+     <div className="management-addon-grid">{MEMBER_ADDONS.map(addon=>{const text=addonText(addon,tx);return <CheckboxField key={addon} label={text.label} hint={text.hint} checked={extra.includes(addon)} disabled={busy||!addonsEditable} onChange={(on: boolean)=>setExtra(current=>on?[...new Set([...current,addon])]:current.filter(item=>item!==addon))}/>})}</div>
+    </div>}
     {ownerTools&&<SupplierRenewalSenderField organizationId={organizationId} membershipId={user.id} userId={user.userId} disabled={busy}/>}
    </div>
   </RecordTabPanel>
@@ -197,3 +215,13 @@ function UserAccessView({user,departments=[],t,busy,readOnly=false,selfProtected
 }
 // Screen guides for this user in this hospital: as the hospital, or on / off.
 function ScreenGuideField({value,onChange,disabled=false}: {value: string,onChange: (value: string)=>void,disabled?: boolean}){const tx=useTx();return <label className="field"><span>{tx('Οδηγοί οθονών','Screen guides')}</span><select value={value} disabled={disabled} onChange={e=>onChange(e.target.value)}><option value="default">{tx('Όπως το νοσοκομείο','As the hospital')}</option><option value="on">{tx('Ναι, να εμφανίζονται','Yes, show them')}</option><option value="off">{tx('Όχι','No')}</option></select></label>}
+
+// The extra roles' names and what each adds (owner 01/12/2026).
+function addonText(addon: MemberAddon,tx: (el: string,en: string)=>string){
+ return ({
+  infection_link:{label:tx('Σύνδεσμος λοιμώξεων','Infection link'),hint:tx('Υγιεινή χεριών, δέσμες πρόληψης, αντισηπτικά και απόβλητα του τμήματος.','Hand hygiene, prevention bundles, antiseptics and waste of the department.')},
+  quality_link:{label:tx('Σύνδεσμος ποιότητας','Quality link'),hint:tx('Ποιότητα, δείκτες και εκτέλεση ελέγχων.','Quality, indicators and running controls.')},
+  hand_hygiene_observer:{label:tx('Παρατηρητής υγιεινής χεριών','Hand hygiene observer'),hint:tx('Καταγράφει παρατηρήσεις υγιεινής χεριών.','Records hand hygiene observations.')},
+  waste_management:{label:tx('Διαχείριση αποβλήτων','Waste management'),hint:tx('Καταγράφει τα απόβλητα.','Records waste.')},
+ } as Record<MemberAddon,{label: string,hint: string}>)[addon]
+}

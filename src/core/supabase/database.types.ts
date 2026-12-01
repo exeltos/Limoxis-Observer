@@ -19051,6 +19051,13 @@ export type Database = {
       }
       lira_fold: { Args: { p_text: string }; Returns: string }
       normalize_person_name: { Args: { p_name: string }; Returns: string }
+      member_addons: {
+        Args: { p_organization_id: string }
+        Returns: {
+          capability: string
+          membership_id: string
+        }[]
+      }
       organization_member_access: {
         Args: { p_organization_id: string }
         Returns: {
@@ -19509,6 +19516,15 @@ export type Database = {
           p_user_id: string
         }
         Returns: boolean
+      }
+      set_member_addon: {
+        Args: {
+          p_addon: string
+          p_enabled: boolean
+          p_membership_id: string
+          p_organization_id: string
+        }
+        Returns: Json
       }
       set_member_supplier_renewal_sender: {
         Args: {

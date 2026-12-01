@@ -192,3 +192,9 @@
 .page-fill:has(>.management-shell){padding-bottom:0}
 .management-scroll-section:has(>.library-layout){padding-bottom:0}
 .management-scroll-section:has(>.registry-pagination){padding-bottom:0}
+/* Extra roles (owner 01/12/2026): two columns of ticks under the role, a small «+» tag in the user list. */
+.management-user-addons>strong{display:block;font-size:13px}
+.management-user-addons>p{margin:4px 0 10px;font-size:11.5px;color:var(--muted)}
+.management-addon-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 28px}
+@media(max-width:900px){.management-addon-grid{grid-template-columns:1fr}}
+.role-badge.role-badge-addon{margin-left:4px;background:var(--surface-brand-943);color:var(--text-brand-276)}

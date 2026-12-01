@@ -298,7 +298,8 @@ export function navigationFor({role,addOns=[],customCapabilities=[],hasAssignmen
     // A merged section is shown when at least one of its tabs is open to the role.
     item.section?sectionTabsFor(item.section,{role,addOns,customCapabilities}).length>0:
     isProfileDisabled(item.capability as string)?false:
-    item.unlessCapability&&!item.keepForRoles?.includes(role as string)&&can(role,item.unlessCapability,addOns,customCapabilities)?false:
+    // The role decides (not an extra role): a department user who is also «Σύνδεσμος ποιότητας» keeps the department's entries.
+    item.unlessCapability&&!item.keepForRoles?.includes(role as string)&&can(role,item.unlessCapability,[],customCapabilities)?false:
     item.key==='controls'&&hasAssignments?true:
     item.anyCapabilities?canAny(role,item.anyCapabilities,addOns,customCapabilities):
     can(role,item.capability as string,addOns,customCapabilities)
