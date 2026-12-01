@@ -194,8 +194,7 @@ function UserAccessView({user,departments=[],t,busy,readOnly=false,selfProtected
   {!selfProtected&&<Button recordMenu variant="secondary" onClick={()=>onAction('delete')}><Trash2 size={15}/>{tx('Διαγραφή λογαριασμού σύνδεσης','Delete sign-in account')}</Button>}
  </div>
  return <EntityRecordShell className="management-user-shell" avatar={<UserRound size={19}/>} eyebrow={user.username} title={language==='en'&&user.nameEn?user.nameEn:user.name} subtitle={user.email||'—'}
-  status={<span className={`status-badge ${active?'active':user.status==='disabled'?'danger':'temporary'}`}>{managementMemberStatusLabel(user.status,language)}</span>} headerActions={actions} onBack={onBack}
-  tabs={[{id:'access',label:tx('Πρόσβαση','Access'),icon:ShieldCheck}]} activeTab="access" onTabChange={()=>{}}>
+  status={<span className={`status-badge ${active?'active':user.status==='disabled'?'danger':'temporary'}`}>{managementMemberStatusLabel(user.status,language)}</span>} headerActions={actions} onBack={onBack}>
   <RecordTabPanel title={tx('Πρόσβαση','Access')} subtitle={tx('Τι βλέπει και τι διαχειρίζεται ο χρήστης σε αυτό το νοσοκομείο.','What the user sees and manages in this hospital.')}
    footer={!readOnly&&<div className="inline-edit-footer"><Button variant="secondary" onClick={onBack}>{tx('Ακύρωση','Cancel')}</Button><SaveButton disabled={busy||!(roleChanged&&!rightsLocked||guidesChanged||addonsChanged&&addonsEditable)||(scoped&&!departmentId)} onClick={save}>{tx('Αποθήκευση','Save')}</SaveButton></div>}>
    <div className="management-user-body">
