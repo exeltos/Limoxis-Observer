@@ -3,7 +3,7 @@
 // programmes, never employees; four figures; a certificate expired, expiring within 90 days or valid.
 import { describe, expect, it } from 'vitest'
 import { readSource } from './helpers/readSource'
-import { canSeeDepartmentNames, certificateState, departmentPendingPeople, filterProgramRows, filterTrainingRows, hospitalProgramRows, ownTrainingRows, participationFromAssignments, programOrganisedByHospital, programOrganisedByDepartment, programOrganizer, programParticipation, programState, programStatusCounts, programTiles, trainingMeState, trainingRowAction, trainingStatusCounts, trainingTiles, type TrainingParticipationRequest } from '../src/features/training/trainingMyView'
+import { canSeeDepartmentNames, certificateState, departmentPendingPeople, filterProgramRows, filterTrainingRows, hospitalProgramForDepartment, hospitalProgramRows, ownTrainingRows, participationFromAssignments, programOrganisedByHospital, programOrganisedByDepartment, programOrganizer, programParticipation, programState, programStatusCounts, programTiles, trainingMeState, trainingRowAction, trainingStatusCounts, trainingTiles, type TrainingParticipationRequest } from '../src/features/training/trainingMyView'
 import { programOrganizerMap } from '../src/features/training/trainingProgramDepartments'
 import type { TrainingState } from '../src/features/training/trainingData'
 
@@ -199,6 +199,19 @@ describe('the department’s programmes (owner, 20/11/2026: «δεν θέλω ν
     expect(programOrganisedByHospital({ id: 'X' }, [], new Map([['X', 'ΜΕΘ']]))).toBe(false)
     expect(programOrganisedByHospital({ id: 'X', organizerDepartmentId: 'D-EDU' }, [{ id: 'D-EDU', name: 'Γραφείο Εκπαίδευσης' }])).toBe(true)
     expect(hospitalProgramRows(hospital, me, today, { participation: counts, organizers }).map(row => row.id)).toEqual(['P2', 'P1', 'P5', 'P3'])
+  })
+
+  it('a central service’s programme reaches a department only when it takes part or the audience is the whole staff (owner, 01/12/2026)', () => {
+    const central = new Map([['C1', 'Ιατρική Υπηρεσία'], ['C2', 'Γραφείο Εκπαίδευσης'], ['C3', 'Νοσηλευτική Διεύθυνση']])
+    const take = [{ programId: 'C3', departmentId: 'D-ICU', departmentName: 'ΜΕΘ', assigned: 7, completed: 0 }]
+    // Ρομποτική χειρουργική of the medical service, with no ICU participant: not the ICU's.
+    expect(hospitalProgramForDepartment({ id: 'C1' }, icu, take, [], central)).toBe(false)
+    // «ΟΛΟΙ ΟΙ ΕΡΓΑΖΟΜΕΝΟΙ»: everyone's.
+    expect(hospitalProgramForDepartment({ id: 'C2', audience: 'ΟΛΟΙ ΟΙ ΕΡΓΑΖΟΜΕΝΟΙ' }, icu, take, [], central)).toBe(true)
+    // Seven of the ICU were assigned the nursing directorate's programme.
+    expect(hospitalProgramForDepartment({ id: 'C3' }, icu, take, [], central)).toBe(true)
+    // Another department's programme stays out, whatever its audience.
+    expect(hospitalProgramForDepartment({ id: 'C4', audience: 'Όλο το προσωπικό' }, icu, take, [], new Map([['C4', 'Χειρουργική']]))).toBe(false)
   })
 
   it('«Διοργάνωση»: the organising department, or «—» when none', () => {

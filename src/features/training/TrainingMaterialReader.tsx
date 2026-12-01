@@ -78,7 +78,8 @@ export function TrainingMaterialReader({ token, language = 'el', materials = [],
   }
   const close = () => { setOpenId(''); setReader({ loading: false, url: '', mimeType: '', error: '' }); setPaused(false) }
 
-  const listed = materials.filter(item => item?.title || linkOf(item?.url))
+  // Only a material with a link: one without a link and without a file has nothing to open (owner 01/12/2026).
+  const listed = materials.filter(item => linkOf(item?.url))
   if (!files.length && !listed.length) return emptyText ? <section className="public-flow-section training-public-section training-reader"><h2><FileText size={17} /> {en ? 'Training material' : 'Εκπαιδευτικό υλικό'}</h2><p className="training-reader-empty">{emptyText}</p></section> : null
   const current = files.find(file => file.id === openId)
   return <section className="public-flow-section training-public-section training-reader">

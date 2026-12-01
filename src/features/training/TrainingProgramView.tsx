@@ -73,11 +73,10 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
  // The uploaded files of the programme (names only here: they open from «Έναρξη», where the reading time is counted).
  const [files,setFiles]=useState<{id: string,name: string,path: string}[]>([])
  useEffect(()=>{let active=true;if(isDemo||!organizationId||!program.dbId||manages)return()=>{active=false};loadAttachments(organizationId,'training_program',program.dbId).then(rows=>{if(active)setFiles(rows.map(file=>({id:file.id,name:file.name,path:file.storagePath})))}).catch(()=>{if(active)setFiles([])});return()=>{active=false}},[isDemo,organizationId,program.dbId,manages])
- // A FileMaker material is both an attached file («ΠΑΡΟΥΣΙΟΛΟΓΙΟ.pdf») and a material without a link («ΠΑΡΟΥΣΙΟΛΟΓΙΟ»): the
- // material is left out when a file has its name, so every role sees the same files (owner 01/12/2026).
- const fileStem=(name: string)=>name.replace(/\.[a-z0-9]{2,5}$/i,'').trim().toLocaleLowerCase('el')
- const fileStems=new Set(files.map(file=>fileStem(file.name)))
- const listed=(program.materials||[]).filter((item: TrainingMaterial)=>(item.title||item.url)&&!(!item.url&&fileStems.has(String(item.title||'').trim().toLocaleLowerCase('el'))))
+ // A material is listed only with something to open (owner 01/12/2026: «αυτά τα αρχεία που δεν υπάρχουν να μην τα
+ // συμπεριλάβεις»): a FileMaker material without a link is either an attached file of the same name or a file that never
+ // came over, so every role sees the same files and nothing without «Άνοιγμα».
+ const listed=(program.materials||[]).filter((item: TrainingMaterial)=>Boolean(linkOf(item.url)))
  // The Department Manager and the Division Director open the files to read them (owner 01/12/2026); a participant opens
  // them from «Έναρξη», where the reading time is counted.
  const canOpenFiles=namesAllowed
