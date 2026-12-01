@@ -59,7 +59,7 @@ const demoMemberAccess=()=>{const at=(days: number)=>new Date(Date.now()+days*86
 // Greek or English text by the interface language.
 const useTx=()=>{const {language}=useLanguage();return useCallback((el: string,en: string)=>language==='en'?en:el,[language])}
 
-export function ManagementUsersPanel(){const tx=useTx();
+export function ManagementUsersPanel({onRecordOpen}: {onRecordOpen?: (open: boolean)=>void}={}){const tx=useTx();
  const {language,t}=useLanguage(),{tenant,role,membership,isDemo,isRolePreview}=useTenant(),{user:authUser}=useAuth(),{notify,confirm}=useFeedback()
  const [invitationLink,setInvitationLink]=useState<{link: string,name: string}|null>(null)
  // «Μαζική δημιουργία»: the employees without an account, as the Platform Owner sees them, for this hospital.
@@ -147,6 +147,7 @@ export function ManagementUsersPanel(){const tx=useTx();
    notify(tx('Οι επιπλέον ρόλοι αποθηκεύτηκαν.','The extra roles were saved.'),'success')
   }catch(e){notify((e as Error)?.message||tx('Η αλλαγή δεν αποθηκεύτηκε.','The change was not saved.'),'error')}
  }
+ useEffect(()=>{onRecordOpen?.(Boolean(selectedUser||createOpen));return()=>onRecordOpen?.(false)},[selectedUser,createOpen,onRecordOpen])
  // A user, or a new user, opens in place of the list (not as a window).
  if(selectedUser)return <><UserAccessView key={selectedUser.userId} user={selectedUser} departments={departments} t={t} busy={busy} readOnly={!canManageRow(selectedUser)} selfProtected={isSelfRow(selectedUser)} previewProtected={isPreviewProtectedRow(selectedUser)} organizationId={tenant?.id} ownerTools={isPlatformOwner&&!isRolePreview} addons={addons.get(selectedUser.id)||[]} canEditAddons={isPlatformOwner||role===ROLES.HOSPITAL_ADMIN} onSaveAddons={(next: string[])=>saveAddons(selectedUser,next)} onBack={()=>setSelectedUser(null)} onAction={(a: string,p?: UserActionPayload)=>runAction(selectedUser,a,p)}/>{invitationLink&&<InvitationLinkDialog link={invitationLink.link} name={invitationLink.name} onClose={()=>setInvitationLink(null)}/>}</>
  if(createOpen)return <CreateUserView tenantId={tenant?.id} t={t} busy={busy} isDemo={isDemo} departments={departments} onClose={()=>setCreateOpen(false)} onCreate={createUser}/>
@@ -193,7 +194,8 @@ function UserAccessView({user,departments=[],t,busy,readOnly=false,selfProtected
   {!selfProtected&&<Button recordMenu variant="secondary" onClick={()=>onAction('delete')}><Trash2 size={15}/>{tx('Διαγραφή λογαριασμού σύνδεσης','Delete sign-in account')}</Button>}
  </div>
  return <EntityRecordShell className="management-user-shell" avatar={<UserRound size={19}/>} eyebrow={user.username} title={language==='en'&&user.nameEn?user.nameEn:user.name} subtitle={user.email||'—'}
-  status={<span className={`status-badge ${active?'active':user.status==='disabled'?'danger':'temporary'}`}>{managementMemberStatusLabel(user.status,language)}</span>} headerActions={actions} onBack={onBack}>
+  status={<span className={`status-badge ${active?'active':user.status==='disabled'?'danger':'temporary'}`}>{managementMemberStatusLabel(user.status,language)}</span>} headerActions={actions} onBack={onBack}
+  tabs={[{id:'access',label:tx('Πρόσβαση','Access'),icon:ShieldCheck}]} activeTab="access" onTabChange={()=>{}}>
   <RecordTabPanel title={tx('Πρόσβαση','Access')} subtitle={tx('Τι βλέπει και τι διαχειρίζεται ο χρήστης σε αυτό το νοσοκομείο.','What the user sees and manages in this hospital.')}
    footer={!readOnly&&<div className="inline-edit-footer"><Button variant="secondary" onClick={onBack}>{tx('Ακύρωση','Cancel')}</Button><SaveButton disabled={busy||!(roleChanged&&!rightsLocked||guidesChanged||addonsChanged&&addonsEditable)||(scoped&&!departmentId)} onClick={save}>{tx('Αποθήκευση','Save')}</SaveButton></div>}>
    <div className="management-user-body">

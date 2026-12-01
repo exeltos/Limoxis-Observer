@@ -2288,7 +2288,7 @@ button{letter-spacing:0}
 .page-heading-copy p,.page-header p{margin:3px 0 0!important;font-size:11.5px!important;line-height:1.4!important;color:var(--lo-color-muted)!important}
 .eyebrow{font-size:9.5px!important;line-height:1.2!important;letter-spacing:.065em!important;text-transform:uppercase!important;font-weight:700!important;color:#657486!important}
 .page-actions,.record-actions,.section-actions{gap:6px!important}
-.surface:not(:where(.canonical-module-tabs+.registry-workspace,.platform-owner-record-shell>:is(.entity-record-tabs,.entity-record-body),.entity-record-body>.workspace-column.workspace-fill>.registry-workspace,.platform-owner-record-shell .registry-workspace,.management-user-shell>:is(.entity-record-header,.entity-record-body))),.lo-card,.entry-card{border:1px solid var(--lo-color-border)!important;border-radius:var(--lo-radius-card)!important;background:#fff!important;box-shadow:var(--lo-shadow-soft)!important}
+.surface:not(:where(.canonical-module-tabs+.registry-workspace,.platform-owner-record-shell>:is(.entity-record-tabs,.entity-record-body),.entity-record-body>.workspace-column.workspace-fill>.registry-workspace,.platform-owner-record-shell .registry-workspace)),.lo-card,.entry-card{border:1px solid var(--lo-color-border)!important;border-radius:var(--lo-radius-card)!important;background:#fff!important;box-shadow:var(--lo-shadow-soft)!important}
 
 /* Buttons and actions */
 .button,.lo-action-button{min-height:34px!important;height:34px!important;padding:0 11px!important;border-radius:7px!important;font-size:12px!important;font-weight:600!important;gap:6px!important;box-shadow:none!important;border-width:1px!important}
