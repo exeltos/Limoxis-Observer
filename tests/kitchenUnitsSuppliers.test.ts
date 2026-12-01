@@ -12,6 +12,11 @@ describe('kitchen units and suppliers', () => {
     const sql = readSource('supabase/migrations/20261231646500_kitchen_units_fm.sql')
     for (const table of ['kitchen_products', 'kitchen_order_items', 'kitchen_receipt_items']) expect(sql).toContain(`${table}_unit_check check (unit = any (array['${values.join("', '")}']))`)
   })
+  it('allows the same units in defrosting, material usage and recall drills', () => {
+    const sql = readSource('supabase/migrations/20261231646700_kitchen_units_fm_production.sql')
+    for (const table of ['kitchen_defrosting', 'kitchen_material_usage']) expect(sql).toContain(`${table}_unit_check check (unit = any (array['kg', 'pcs', 'l', 'box', 'crate', 'sack', 'card', 'bundle']))`)
+    expect(sql).toContain("'bundle', 'mixed'")
+  })
   it('maps every FileMaker unit and adds the supplier products to the nightly sync', () => {
     const sql = readSource('supabase/migrations/20261231646600_fm_kitchen_supplier_products.sql')
     for (const unit of ["'box'", "'crate'", "'sack'", "'card'", "'bundle'"]) expect(sql).toContain(unit)
