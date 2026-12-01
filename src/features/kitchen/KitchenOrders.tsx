@@ -82,7 +82,8 @@ export function OrderDialog({ state, organizationId, initial, onClose, onSaved, 
   const stage = progress.stage
   const locked = !canRecord || stage === 'cancelled' || stage === 'received'
   const supplier = state.suppliers.find(row => row.id === draft.supplierId)
-  const suppliers = [...(state.suppliers || [])].sort((a, b) => (a.category === 'kitchen' ? 0 : 1) - (b.category === 'kitchen' ? 0 : 1) || a.name.localeCompare(b.name, 'el'))
+  // Only the kitchen's suppliers (owner 01/12/2026); an older order keeps its own supplier even when it is not one of them.
+  const suppliers = [...(state.suppliers || [])].filter(row => row.category === 'kitchen' || row.id === draft.supplierId).sort((a, b) => a.name.localeCompare(b.name, 'el'))
   const candidates = useMemo(() => (draft.supplierId ? orderCandidates(state, draft.supplierId) : []), [state, draft.supplierId])
   // The lines: what the order holds first, then the supplier's other products (those under their «low» threshold first).
   const lines = draft.items || []
@@ -143,7 +144,7 @@ export function OrderDialog({ state, organizationId, initial, onClose, onSaved, 
     </DialogActions>}>
     <FormGrid columns={3}>
       <SearchableSelect label={en ? 'Supplier *' : 'Προμηθευτής *'} value={draft.supplierId || draft.supplierName || ''} disabled={locked || progress.receipts.length > 0}
-        options={suppliers.map(item => ({ value: item.id, label: item.name, description: [item.category === 'kitchen' ? (en ? 'Kitchen' : 'Κουζίνα') : '', item.phone, item.email].filter(Boolean).join(' · ') }))}
+        options={suppliers.map(item => ({ value: item.id, label: item.name, description: [item.phone, item.email].filter(Boolean).join(' · ') }))}
         onChange={value => { const found = suppliers.find(item => item.id === value); set({ supplierId: found?.id || '', supplierName: found?.name || '', items: found?.id === draft.supplierId ? draft.items : [] }) }} {...selectText(en)} />
       <ManualDateField label={en ? 'Order date *' : 'Ημερομηνία παραγγελίας *'} value={draft.orderedOn || ''} onChange={value => set({ orderedOn: value })} disabled={locked} />
       <ManualDateField label={en ? 'Delivery' : 'Παράδοση'} value={draft.expectedOn || ''} onChange={value => set({ expectedOn: value })} optional disabled={locked} />

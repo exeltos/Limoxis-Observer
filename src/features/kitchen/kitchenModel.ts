@@ -21,7 +21,10 @@ export const TEMPERATURE_CLASSES = Object.freeze([
   { value: 'hot', label: L('Ζεστό φαγητό', 'Hot food') }, { value: 'ambient', label: L('Θερμοκρασία περιβάλλοντος', 'Ambient') },
 ])
 export const STORAGES = Object.freeze([{ value: 'chilled', label: L('Ψύξη', 'Chilled') }, { value: 'frozen', label: L('Κατάψυξη', 'Frozen') }, { value: 'ambient', label: L('Ξηρή αποθήκη', 'Ambient') }])
-export const UNITS = Object.freeze([{ value: 'kg', label: L('Κιλά', 'kg') }, { value: 'pcs', label: L('Τεμάχια', 'Pieces') }, { value: 'l', label: L('Λίτρα', 'Litres') }])
+export const UNITS = Object.freeze([{ value: 'kg', label: L('Κιλά', 'kg') }, { value: 'pcs', label: L('Τεμάχια', 'Pieces') }, { value: 'l', label: L('Λίτρα', 'Litres') },
+  // The FileMaker kitchen's packaging units (owner 01/12/2026).
+  { value: 'box', label: L('Κιβώτια', 'Boxes') }, { value: 'crate', label: L('Τελάρα', 'Crates') }, { value: 'sack', label: L('Τσουβάλια', 'Sacks') },
+  { value: 'card', label: L('Καρτέλες', 'Cards') }, { value: 'bundle', label: L('Δέματα', 'Bundles') }])
 export const PRODUCT_CATEGORIES = Object.freeze([
   { value: 'meat', label: L('Κρέας', 'Meat') }, { value: 'poultry', label: L('Πουλερικά', 'Poultry') }, { value: 'fish', label: L('Ψάρια', 'Fish') },
   { value: 'dairy', label: L('Γαλακτοκομικά', 'Dairy') }, { value: 'eggs', label: L('Αυγά', 'Eggs') }, { value: 'vegetables', label: L('Λαχανικά', 'Vegetables') },
