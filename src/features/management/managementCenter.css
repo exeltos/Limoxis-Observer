@@ -198,3 +198,9 @@
 .management-addon-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 28px}
 @media(max-width:900px){.management-addon-grid{grid-template-columns:1fr}}
 .role-badge.role-badge-addon{margin-left:4px;background:var(--surface-brand-943);color:var(--text-brand-276)}
+/* One frame for a user (owner 01/12/2026: «όχι με διπλά πλαίσια»): inside the Management frame, the name and status, a line,
+   then «Πρόσβαση», with no frame of their own. */
+.management-user-shell.entity-record-shell{gap:0}
+.management-user-shell.entity-record-shell>.entity-record-header.surface{border:0;border-bottom:1px solid var(--line);background:transparent;margin:0;min-height:56px}
+.management-user-shell.entity-record-shell>.entity-record-body.surface{border:0;border-radius:0;background:transparent;box-shadow:none;margin:0}
+.management-user-shell.entity-record-shell .entity-record-body>.record-tab-panel{border:0;border-radius:0;box-shadow:none;margin:0;background:transparent}
