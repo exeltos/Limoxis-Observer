@@ -3,7 +3,7 @@
 // programmes, never employees; four figures; a certificate expired, expiring within 90 days or valid.
 import { describe, expect, it } from 'vitest'
 import { readSource } from './helpers/readSource'
-import { canSeeDepartmentNames, certificateState, departmentPendingPeople, filterProgramRows, filterTrainingRows, hospitalProgramRows, ownTrainingRows, participationFromAssignments, programOrganisedByDepartment, programOrganizer, programParticipation, programState, programStatusCounts, programTiles, trainingMeState, trainingRowAction, trainingStatusCounts, trainingTiles, type TrainingParticipationRequest } from '../src/features/training/trainingMyView'
+import { canSeeDepartmentNames, certificateState, departmentPendingPeople, filterProgramRows, filterTrainingRows, hospitalProgramRows, ownTrainingRows, participationFromAssignments, programOrganisedByHospital, programOrganisedByDepartment, programOrganizer, programParticipation, programState, programStatusCounts, programTiles, trainingMeState, trainingRowAction, trainingStatusCounts, trainingTiles, type TrainingParticipationRequest } from '../src/features/training/trainingMyView'
 import { programOrganizerMap } from '../src/features/training/trainingProgramDepartments'
 import type { TrainingState } from '../src/features/training/trainingData'
 
@@ -177,7 +177,7 @@ describe('the department’s programmes (owner, 20/11/2026: «δεν θέλω ν
   // The training office's resolution: the owner's department for a person, the owner as written otherwise.
   const organizers = programOrganizerMap(hospital.programs, [{ firstName: 'Ελένη', lastName: 'Κ.', name: 'Δρ. Ελένη Κ.', department: 'ΜΕΘ' }])
 
-  it('«Του τμήματός μου» keeps what the department organised or attended (owner, 23/11/2026); not the audience or the whole hospital', () => {
+  it('«Του τμήματός μου» keeps what the department or the hospital organised (owner, 01/12/2026); not what another department organised', () => {
     // The organiser department of a department training, by id.
     expect(programOrganisedByDepartment(hospital.programs[0], icu, organizers)).toBe(true)
     expect(programOrganisedByDepartment(hospital.programs[0], surgery, organizers)).toBe(false)
@@ -189,10 +189,15 @@ describe('the department’s programmes (owner, 20/11/2026: «δεν θέλω ν
     expect(programOrganisedByDepartment(hospital.programs[2], icu, organizers)).toBe(false)
     expect(programOrganisedByDepartment(hospital.programs[1], medicine, organizers)).toBe(false)
     expect(hospitalProgramRows(hospital, me, today, { department: surgery, participation: counts, organizers }).map(row => row.id)).toEqual(['P5'])
-    // P3 is organised by the infection prevention team but has ICU participants: the ICU attended it.
-    expect(hospitalProgramRows(hospital, me, today, { department: icu, participation: counts, organizers }).map(row => row.id)).toEqual(['P2', 'P1', 'P3'])
-    // Medicine organised nothing but has a participant in P2.
-    expect(hospitalProgramRows(hospital, me, today, { department: medicine, participation: counts, organizers }).map(row => row.id)).toEqual(['P2'])
+    // P3 is organised by the infection prevention team: ICU participants no longer bring it to the ICU's list.
+    expect(hospitalProgramRows(hospital, me, today, { department: icu, participation: counts, organizers }).map(row => row.id)).toEqual(['P2', 'P1'])
+    // Medicine organised nothing; its participant in P2 (an ICU programme) sees it in «Οι δικές μου».
+    expect(hospitalProgramRows(hospital, me, today, { department: medicine, participation: counts, organizers }).map(row => row.id)).toEqual([])
+    // A programme of a central service (or of nobody) is the hospital's, for every department.
+    expect(programOrganisedByHospital({ id: 'X' }, [], new Map([['X', 'Γραφείο Εκπαίδευσης']]))).toBe(true)
+    expect(programOrganisedByHospital({ id: 'X' }, [], new Map())).toBe(true)
+    expect(programOrganisedByHospital({ id: 'X' }, [], new Map([['X', 'ΜΕΘ']]))).toBe(false)
+    expect(programOrganisedByHospital({ id: 'X', organizerDepartmentId: 'D-EDU' }, [{ id: 'D-EDU', name: 'Γραφείο Εκπαίδευσης' }])).toBe(true)
     expect(hospitalProgramRows(hospital, me, today, { participation: counts, organizers }).map(row => row.id)).toEqual(['P2', 'P1', 'P5', 'P3'])
   })
 
