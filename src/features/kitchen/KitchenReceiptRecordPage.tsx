@@ -20,7 +20,7 @@ import { isDemoDataEnvironment } from '../../core/data/dataEnvironment'
 import { LimitBadge, useKitchen, useKitchenAccess, type KitchenDialog } from './KitchenShared'
 import { KitchenDialogHost } from './KitchenPage'
 import { StockNotes, TraceDialog, fmtDay, fmtStamp, useDeviationReport } from './KitchenPanels'
-import { RECEIPT_CHECK_FIELDS, receiptTitle, checkLabel, fmtQty, fmtTemp, receiptResultLabel, receiptResultTone, stockRows, storageLabel, temperatureClassLabel, unitLabel } from './kitchenModel'
+import { RECEIPT_CHECK_FIELDS, receiptTitle, checkLabel, fmtQty, fmtTemp, receiptResultLabel, receiptItemView, receiptResultTone, stockRows, storageLabel, temperatureClassLabel, unitLabel } from './kitchenModel'
 import { limitText } from './kitchenLimits'
 import { receiptDocument } from './kitchenReports'
 import { kitchenErrorMessage, removeEntry } from './kitchenService'
@@ -77,17 +77,18 @@ export function KitchenReceiptRecordPage() {
     {tab === 'items' && <RecordTabPanel title={en ? 'Products' : 'Προϊόντα'} subtitle={en ? 'Each product is a batch in stock; a rejected one adds none.' : 'Κάθε προϊόν είναι μια παρτίδα στο απόθεμα· όσα απορρίφθηκαν δεν προσθέτουν.'}>
       <RecordMetricStrip items={[{ label: en ? 'Products' : 'Προϊόντα', value: rows.length, primary: true }, { label: en ? 'Rejected' : 'Απορρίφθηκαν', value: rejected, tone: rejected ? 'danger' : undefined }, { label: en ? 'Out of limits' : 'Εκτός ορίων', value: out, tone: out ? 'danger' : undefined }, { label: en ? 'Still in stock' : 'Σε απόθεμα', value: rows.filter(item => (item.stock?.remaining as number) > 0.0005).length }]} />
       <RegistryTable className="kitchen-table" rows={rows} rowKey={item => item.id}
-        columns={[{ key: 'product', label: en ? 'Product' : 'Προϊόν' }, { key: 'batch', label: en ? 'Batch · expiry' : 'Παρτίδα · λήξη' }, { key: 'qty', label: en ? 'Quantity' : 'Ποσότητα' }, { key: 'temp', label: en ? 'Temperature' : 'Θερμοκρασία' }, { key: 'accepted', label: en ? 'Accepted' : 'Αποδοχή' }, { key: 'stock', label: en ? 'Used · remaining' : 'Καταναλώσεις · υπόλοιπο' }, { key: 'actions', label: '' }]}
+        columns={[{ key: 'product', label: en ? 'Product' : 'Προϊόν' }, { key: 'batch', label: en ? 'Batch · expiry' : 'Παρτίδα · λήξη' }, { key: 'qty', label: en ? 'Quantity' : 'Ποσότητα' }, { key: 'temp', label: en ? 'Temperature' : 'Θερμοκρασία' }, { key: 'accepted', label: en ? 'Accepted' : 'Αποδοχή' }, { key: 'used', label: en ? 'Used' : 'Χρησιμοποιήθηκαν' }, { key: 'remaining', label: en ? 'Remaining' : 'Υπόλοιπο' }, { key: 'actions', label: '' }]}
         emptyTitle={en ? 'No products recorded' : 'Δεν καταγράφηκαν προϊόντα'}
-        renderRow={item => <>
-          <td><strong>{item.productName}</strong><small>{storageLabel(item.storage, language)}{item.notes ? ` · ${item.notes}` : ''}</small></td>
-          <td className="nowrap-cell">{item.batchCode || item.lotLabel || '—'}<small>{fmtDay(item.expiryOn)}</small></td>
+        renderRow={item => { const view = receiptItemView(item); return <>
+          <td><strong>{item.productName}</strong><small>{storageLabel(item.storage, language)}{view.notes ? ` · ${view.notes}` : ''}</small></td>
+          <td className="nowrap-cell">{view.batch || '—'}<small>{fmtDay(item.expiryOn)}</small></td>
           <td className="nowrap-cell">{fmtQty(item.quantity, language)} {unitLabel(item.unit, language)}</td>
-          <td className={`nowrap-cell kitchen-measure is-${item.temperatureStatus || 'none'}`}>{item.temperature !== '' && item.temperature != null ? fmtTemp(item.temperature, language) : '—'}{item.temperatureStatus && <small><LimitBadge status={item.temperatureStatus} language={language} /></small>}</td>
+          <td className={`nowrap-cell kitchen-measure is-${item.temperatureStatus || 'none'}`}>{item.temperature !== '' && item.temperature != null ? fmtTemp(item.temperature, language) : view.tempOk ? (en ? 'OK (not measured)' : 'OK (χωρίς μέτρηση)') : '—'}{item.temperatureStatus && <small><LimitBadge status={item.temperatureStatus} language={language} /></small>}</td>
           <td>{item.accepted === false ? <><SignalBadge tone="danger">{en ? 'Rejected' : 'Απορρίφθηκε'}</SignalBadge><small className="kitchen-action-text" title={item.rejectionReason}>{item.rejectionReason}</small></> : <SignalBadge tone="success">{en ? 'Accepted' : 'Αποδεκτό'}</SignalBadge>}</td>
-          <td className="nowrap-cell">{item.stock ? <>{fmtQty(item.stock.used, language)} · <strong>{fmtQty(item.stock.remaining, language)}</strong><StockNotes row={item.stock} language={language} /></> : '—'}</td>
+          <td className="nowrap-cell">{item.stock ? `${fmtQty(item.stock.used, language)} ${unitLabel(item.unit, language)}` : '—'}</td>
+          <td className="nowrap-cell">{item.stock ? <><strong>{fmtQty(item.stock.remaining, language)} {unitLabel(item.unit, language)}</strong><StockNotes row={item.stock} language={language} /></> : '—'}</td>
           <td>{item.stock && <IconButton size="sm" label={en ? 'Traceability' : 'Ιχνηλάτηση'} onClick={() => setTrace(item.id)}><Route size={14} /></IconButton>}</td>
-        </>} />
+        </> }} />
     </RecordTabPanel>}
     {tab === 'checks' && <RecordTabPanel title={en ? 'Receipt checks' : 'Έλεγχοι παραλαβής'}>
       <div className="record-view-stack">
@@ -105,9 +106,11 @@ export function KitchenReceiptRecordPage() {
         categories={[['deliveryNote', en ? 'Delivery note' : 'Δελτίο αποστολής'], ['photo', en ? 'Photo' : 'Φωτογραφία'], ['generalDocument', en ? 'Document' : 'Έγγραφο']]} value={demo ? files : undefined} onChange={demo ? setFiles : undefined} /></div>
     </RecordTabPanel>}
     {tab === 'details' && <RecordTabPanel title={en ? 'Details' : 'Στοιχεία'}>
+      <div className="record-view-stack">
       <RecordDetailsGrid fields={[{ label: en ? 'Code' : 'Κωδικός', value: receipt.code }, { label: en ? 'Supplier' : 'Προμηθευτής', value: receipt.supplierName || '—', meta: receipt.supplierId ? '' : (en ? 'Not linked to the suppliers registry' : 'Χωρίς σύνδεση με το μητρώο προμηθευτών') }, { label: en ? 'Date · time' : 'Ημερομηνία · ώρα', value: `${fmtDay(receipt.receivedOn)}${receipt.receivedTime ? ` · ${receipt.receivedTime}` : ''}` },
         { label: en ? 'Order number (reference)' : 'Αριθμός παραγγελίας (αναφορά)', value: receipt.orderReference || '—' }, { label: en ? 'Received by' : 'Παρέλαβε', value: receipt.receiverName || '—' }, { label: en ? 'Recorded' : 'Καταχωρίστηκε', value: fmtStamp(receipt.createdAt, language) || '—', meta: '' }]} />
-      {receipt.supplierId && <div className="kitchen-pad"><Button variant="secondary" onClick={() => navigate(`/quality/suppliers/${receipt.supplierId}`)}><Truck size={15} />{en ? 'Supplier record' : 'Καρτέλα προμηθευτή'}</Button></div>}
+      {receipt.supplierId && <div><Button variant="secondary" onClick={() => navigate(`/quality/suppliers/${receipt.supplierId}`)}><Truck size={15} />{en ? 'Supplier record' : 'Καρτέλα προμηθευτή'}</Button></div>}
+      </div>
     </RecordTabPanel>}
     <KitchenDialogHost dialog={dialog} setDialog={setDialog} state={state} stock={stock} dishes={[]} organizationId={organizationId} reload={reload} />
     {trace && <TraceDialog state={state} organizationId={organizationId} receiptItemId={trace} onClose={() => setTrace(null)} />}

@@ -61,6 +61,16 @@ export function receiptClassOf(storages: readonly unknown[]) {
   if (!list.length) return 'chilled'
   return list.includes('frozen') ? 'frozen' : list.includes('chilled') ? 'chilled' : 'ambient'
 }
+// A receipt line as it is shown (owner 01/12/2026): «ok» in the notes of a FileMaker line is its temperature checked without a
+// number; the FileMaker lot label «23/11/2026_Βόειο κομμάτι» repeats the product, so its date alone names the batch.
+const OK_NOTE = /^\s*(ok|οκ)\s*\.?\s*$/iu
+const sameName = (a: unknown, b: unknown) => String(a || '').trim().toLocaleLowerCase('el') === String(b || '').trim().toLocaleLowerCase('el')
+export function receiptItemView(item: { batchCode?: string | null, lotLabel?: string | null, notes?: string | null, productName?: string | null }) {
+  const tempOk = OK_NOTE.test(String(item.notes || ''))
+  const lot = String(item.lotLabel || '')
+  const dated = lot.match(/^(\d{2}\/\d{2}\/\d{4})_(.+)$/)
+  return { batch: item.batchCode || (dated && sameName(dated[2], item.productName) ? dated[1] : lot), tempOk, notes: tempOk ? '' : String(item.notes || '') }
+}
 export const temperatureClassLabel = (value: unknown, language: string) => pick(TEMPERATURE_CLASSES, value, language)
 export const storageLabel = (value: unknown, language: string) => pick(STORAGES, value, language)
 export const unitLabel = (value: unknown, language: string) => pick(UNITS, value, language)

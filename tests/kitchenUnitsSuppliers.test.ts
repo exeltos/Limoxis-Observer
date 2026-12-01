@@ -51,3 +51,22 @@ describe('a receipt follows its products and prints on its own', () => {
     expect(JSON.stringify(doc.signatures)).toContain('Γ. Τσιούτσιος')
   })
 })
+
+describe('the receipt screens (owner 01/12/2026)', () => {
+  it('reads a FileMaker «ok» as a temperature checked and the dated lot label as its date', async () => {
+    const { receiptItemView } = await import('../src/features/kitchen/kitchenModel')
+    expect(receiptItemView({ productName: 'Βόειο κομμάτι', lotLabel: '23/11/2026_Βόειο κομμάτι', notes: 'οκ' })).toEqual({ batch: '23/11/2026', tempOk: true, notes: '' })
+    expect(receiptItemView({ productName: 'Μπριζόλα Μ/Ο', lotLabel: '23/11/2026_Μπριζόλα Μ/Ο', notes: 'OK' }).tempOk).toBe(true)
+    expect(receiptItemView({ productName: 'Γάλα', batchCode: 'L-1', lotLabel: '01/12/2026_Γάλα', notes: 'σπασμένη συσκευασία' })).toEqual({ batch: 'L-1', tempOk: false, notes: 'σπασμένη συσκευασία' })
+    expect(receiptItemView({ productName: 'Γάλα', lotLabel: 'ΠΑΡΤΙΔΑ 7' }).batch).toBe('ΠΑΡΤΙΔΑ 7')
+  })
+  it('lists the products one per line, the supplier products first, and only the kitchen suppliers', () => {
+    const dialogs = readSource('src/features/kitchen/KitchenDialogs.tsx')
+    expect(dialogs).toContain('kitchen-receipt-table')
+    expect(dialogs).toContain('receiptProductOptions(state.products || [], draft.supplierId, en)')
+    expect(dialogs).toContain(".filter(row => row.category === 'kitchen' || row.id === draft.supplierId)")
+    const record = readSource('src/features/kitchen/KitchenReceiptRecordPage.tsx')
+    expect(record).toContain("label: en ? 'Used' : 'Χρησιμοποιήθηκαν'")
+    expect(record).toContain("label: en ? 'Remaining' : 'Υπόλοιπο'")
+  })
+})

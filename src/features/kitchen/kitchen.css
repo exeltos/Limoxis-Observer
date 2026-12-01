@@ -80,3 +80,19 @@
 .kitchen-menu-card-head strong{font-size:15px}
 .kitchen-menu-card-meal{display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.45}
 .kitchen-menu-card-use{margin-top:auto;padding-top:6px;border-top:1px solid var(--lo-color-border);color:var(--lo-color-muted)}
+/* Κουζίνα › Παραλαβή: τα προϊόντα ως πίνακας, μία γραμμή το καθένα (owner 01/12/2026). */
+.kitchen-receipt-lines{overflow-x:auto;border:1px solid var(--lo-color-border);border-radius:12px;margin-bottom:14px}
+.kitchen-receipt-table td:nth-child(3){min-width:104px}
+.kitchen-receipt-table td:nth-child(6){min-width:104px}
+.kitchen-receipt-table td:nth-child(7){min-width:132px}
+.kitchen-receipt-table td{padding:6px 6px}
+.kitchen-receipt-table td:first-child,.kitchen-receipt-table th:first-child{padding-left:12px;width:28px}
+.kitchen-receipt-table .input{width:100%;min-width:0}
+.kitchen-receipt-product{min-width:180px}
+.kitchen-receipt-date{min-width:132px}
+.kitchen-receipt-date .lo-field-label,.kitchen-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.kitchen-receipt-table .kitchen-order-qty{width:72px}
+.kitchen-receipt-table .input.kitchen-receipt-temp{width:72px}
+.kitchen-receipt-table tr.is-rejected td{background:var(--lo-color-danger-soft,#fdecec)}
+/* Ένα σήμα (π.χ. «Μη συμμόρφωση») στα στοιχεία της παραλαβής έχει το πλάτος του κειμένου του. */
+.kitchen-record-shell .record-details-grid .detail-item .status-badge{align-self:flex-start;justify-self:start;width:max-content;max-width:100%}

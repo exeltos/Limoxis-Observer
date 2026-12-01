@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { ObserverDialog, DialogActions } from '../../design-system/ObserverDialog'
 import { FormGrid } from '../../design-system/FormCard'
@@ -57,6 +57,15 @@ function CorrectiveAction({ status, value, onChange, language }: { status?: stri
   </Field>
 }
 
+// A receipt's product list: the supplier's own products first (owner 01/12/2026), then the rest.
+const receiptProductOptions = (products: KitchenProduct[], supplierId: string | undefined, en: boolean) => {
+  const all = productOptions(products, en)
+  if (!supplierId) return all
+  const own = new Set(products.filter(item => item.supplierId === supplierId).map(item => item.id))
+  const mine = all.filter(option => own.has(option.value)), rest = all.filter(option => !own.has(option.value))
+  if (!mine.length) return all
+  return [...mine.map((option, index) => ({ ...option, group: index === 0 ? (en ? 'The supplier’s products' : 'Προϊόντα του προμηθευτή') : '' })), ...rest.map((option, index) => ({ ...option, divider: index === 0, group: index === 0 ? (en ? 'Other products' : 'Άλλα προϊόντα') : '' }))]
+}
 const productOptions = (products: KitchenProduct[], en: boolean) => products.filter(item => item.active !== false).map(item => ({ value: item.id, label: item.name, description: [item.supplierCode, item.unit && unitLabel(item.unit, en ? 'en' : 'el')].filter(Boolean).join(' · ') }))
 
 // --- Receipt -------------------------------------------------------------------------------
@@ -76,7 +85,8 @@ export function ReceiptDialog({ state, organizationId, initial, onClose, onSaved
   const setItem = (index: number, next: Partial<KitchenReceiptItem>) => setDraft(current => withClass({ ...current, items: current.items.map((item, at: number) => (at === index ? { ...item, ...next } : item)) }))
   const live = receiptStatus(state.limits, draft, draft.items.filter(item => item.productName))
   const problems = receiptProblems(draft, language, live.status)
-  const suppliers = [...(state.suppliers || [])].sort((a, b) => (a.category === 'kitchen' ? 0 : 1) - (b.category === 'kitchen' ? 0 : 1) || a.name.localeCompare(b.name, 'el'))
+  // Only the kitchen's suppliers (owner 01/12/2026); an older receipt keeps its own.
+  const suppliers = [...(state.suppliers || [])].filter(row => row.category === 'kitchen' || row.id === draft.supplierId).sort((a, b) => a.name.localeCompare(b.name, 'el'))
   const classKey = ({ chilled: 'receipt_chilled', frozen: 'receipt_frozen', hot: 'receipt_hot' } as Record<string, string>)[draft.temperatureClass]
   const save = () => run(async () => { await saveReceipt(organizationId, { ...draft, items: draft.items.filter(item => String(item.productName || '').trim()) }); onClose() }, en ? 'Receipt saved.' : 'Η παραλαβή αποθηκεύτηκε.')
   // Print / PDF of the receipt as it is on the screen, also before it is saved (to sign at the delivery).
@@ -89,7 +99,7 @@ export function ReceiptDialog({ state, organizationId, initial, onClose, onSaved
     </DialogActions>}>
     <FormGrid columns={3}>
       <SearchableSelect label={en ? 'Supplier *' : 'Προμηθευτής *'} value={draft.supplierId || draft.supplierName} allowCustom customLabel={value => `«${value}»`}
-        options={suppliers.map(item => ({ value: item.id, label: item.name, description: item.category === 'kitchen' ? (en ? 'Kitchen' : 'Κουζίνα') : '' }))}
+        options={suppliers.map(item => ({ value: item.id, label: item.name, description: [item.phone, item.email].filter(Boolean).join(' · ') }))}
         onChange={value => { const found = suppliers.find(item => item.id === value); set(found ? { supplierId: found.id, supplierName: found.name } : { supplierId: '', supplierName: value || '' }) }} {...selectText(en)} />
       <ManualDateField label={en ? 'Date *' : 'Ημερομηνία *'} value={draft.receivedOn} onChange={value => set({ receivedOn: value })} />
       <TimeField label={en ? 'Time' : 'Ώρα'} value={draft.receivedTime} onChange={value => set({ receivedTime: value })} />
@@ -107,25 +117,29 @@ export function ReceiptDialog({ state, organizationId, initial, onClose, onSaved
     </FormGrid>
     <SectionHeader title={en ? 'Products' : 'Προϊόντα'} subtitle={en ? 'Each product is a batch in stock: batch, expiry, quantity and its temperature.' : 'Κάθε προϊόν είναι μια παρτίδα στο απόθεμα: παρτίδα, λήξη, ποσότητα και θερμοκρασία.'}
       actions={<Button variant="secondary" onClick={() => set({ items: [...draft.items, newReceiptItem()] })}><Plus size={15} />{en ? 'Product' : 'Προϊόν'}</Button>} />
-    <div className="kitchen-item-list">
-      {draft.items.map((item, index: number) => { const status = itemStatus(state.limits, item); return <div key={item.id || `new-${index}`} className={`kitchen-item-row ${item.accepted === false ? 'is-rejected' : ''}`}>
-        <FormGrid columns={3}>
-          <SearchableSelect label={`${index + 1}. ${en ? 'Product *' : 'Προϊόν *'}`} value={item.productId || item.productName} allowCustom customLabel={value => `«${value}»`} options={productOptions(state.products || [], en)}
-            onChange={value => { const found = (state.products || []).find(p => p.id === value); setItem(index, found ? { productId: found.id, productName: found.name, unit: found.unit, storage: found.storage } : { productId: '', productName: value || '' }) }} {...selectText(en)} />
-          <Field label={en ? 'Batch / lot' : 'Παρτίδα / κωδικοποίηση'}><input value={item.batchCode || ''} onChange={e => setItem(index, { batchCode: e.target.value })} /></Field>
-          <ManualDateField label={en ? 'Expiry' : 'Λήξη'} value={item.expiryOn} onChange={value => setItem(index, { expiryOn: value })} optional />
-          <Field label={en ? 'Quantity' : 'Ποσότητα'}><input inputMode="decimal" value={item.quantity ?? ''} onChange={e => setItem(index, { quantity: e.target.value.replace(',', '.') })} /></Field>
-          <ChoiceField label={en ? 'Unit' : 'Μονάδα'} value={item.unit} options={options(UNITS, language)} onChange={value => setItem(index, { unit: value })} />
-          <ChoiceField label={en ? 'Storage' : 'Αποθήκευση'} value={item.storage || 'chilled'} options={options(STORAGES, language)} onChange={value => setItem(index, { storage: value })} />
-          <Field label={en ? 'Temperature (°C)' : 'Θερμοκρασία (°C)'}><input inputMode="decimal" value={item.temperature ?? ''} disabled={item.storage === 'ambient'} onChange={e => setItem(index, { temperature: e.target.value.replace(',', '.') })} /></Field>
-          <div className="kitchen-live-slot">{item.storage !== 'ambient' && <LiveLimit status={status} limits={state.limits} limitKey={item.storage === 'frozen' ? 'receipt_frozen' : 'receipt_chilled'} language={language} />}</div>
-          <div className="kitchen-item-accept">
-            <CheckboxField label={en ? 'Product accepted' : 'Προϊόν αποδεκτό'} checked={item.accepted !== false} onChange={checked => setItem(index, { accepted: checked, rejectionReason: checked ? '' : item.rejectionReason || (status === 'out' ? (en ? 'Temperature out of limits' : 'Θερμοκρασία εκτός ορίων') : '') })} />
-            {draft.items.length > 1 && <IconButton size="sm" tone="danger" label={en ? 'Remove product' : 'Αφαίρεση προϊόντος'} onClick={() => set({ items: draft.items.filter((_: unknown, at: number) => at !== index) })}><Trash2 size={14} /></IconButton>}
-          </div>
-        </FormGrid>
-        {item.accepted === false && <Field label={en ? 'Reason of rejection *' : 'Αιτία απόρριψης *'}><input value={item.rejectionReason || ''} onChange={e => setItem(index, { rejectionReason: e.target.value })} /></Field>}
-      </div> })}
+    {/* One line per product (owner 01/12/2026): product, batch, expiry, quantity, unit, storage, temperature, accepted. */}
+    <div className="kitchen-order-lines kitchen-receipt-lines">
+      <table className="kitchen-order-table kitchen-receipt-table">
+        <thead><tr><th scope="col">#</th><th scope="col">{en ? 'Product *' : 'Προϊόν *'}</th><th scope="col">{en ? 'Batch / lot' : 'Παρτίδα'}</th><th scope="col">{en ? 'Expiry' : 'Λήξη'}</th><th scope="col">{en ? 'Quantity' : 'Ποσότητα'}</th><th scope="col">{en ? 'Unit' : 'Μονάδα'}</th><th scope="col">{en ? 'Storage' : 'Αποθήκευση'}</th><th scope="col">°C</th><th scope="col">{en ? 'OK' : 'Δεκτό'}</th><th scope="col"><span className="kitchen-sr">{en ? 'Remove' : 'Αφαίρεση'}</span></th></tr></thead>
+        <tbody>
+          {draft.items.map((item, index: number) => { const status = itemStatus(state.limits, item); const name = item.productName || `${index + 1}`; return <Fragment key={item.id || `new-${index}`}>
+            <tr className={item.accepted === false ? 'is-rejected' : ''}>
+              <td className="kitchen-muted">{index + 1}</td>
+              <td className="kitchen-receipt-product"><SearchableSelect label={`${index + 1}. ${en ? 'Product *' : 'Προϊόν *'}`} hideLabel value={item.productId || item.productName} allowCustom customLabel={value => `«${value}»`} options={receiptProductOptions(state.products || [], draft.supplierId, en)}
+                onChange={value => { const found = (state.products || []).find(p => p.id === value); setItem(index, found ? { productId: found.id, productName: found.name, unit: found.unit, storage: found.storage } : { productId: '', productName: value || '' }) }} {...selectText(en)} /></td>
+              <td><input className="input" aria-label={`${en ? 'Batch' : 'Παρτίδα'} · ${name}`} value={item.batchCode || ''} onChange={e => setItem(index, { batchCode: e.target.value })} /></td>
+              <td className="kitchen-receipt-date"><ManualDateField label={`${en ? 'Expiry' : 'Λήξη'} · ${name}`} value={item.expiryOn} onChange={value => setItem(index, { expiryOn: value })} /></td>
+              <td><input className="input kitchen-order-qty" inputMode="decimal" aria-label={`${en ? 'Quantity' : 'Ποσότητα'} · ${name}`} value={item.quantity ?? ''} onChange={e => setItem(index, { quantity: e.target.value.replace(',', '.') })} /></td>
+              <td><ChoiceField label={`${en ? 'Unit' : 'Μονάδα'} · ${name}`} hideLabel value={item.unit} options={options(UNITS, language)} onChange={value => setItem(index, { unit: value })} /></td>
+              <td><ChoiceField label={`${en ? 'Storage' : 'Αποθήκευση'} · ${name}`} hideLabel value={item.storage || 'chilled'} options={options(STORAGES, language)} onChange={value => setItem(index, { storage: value })} /></td>
+              <td className="nowrap-cell">{item.storage === 'ambient' ? <span className="kitchen-muted">—</span> : <><input className="input kitchen-receipt-temp" inputMode="decimal" aria-label={`${en ? 'Temperature' : 'Θερμοκρασία'} · ${name}`} value={item.temperature ?? ''} onChange={e => setItem(index, { temperature: e.target.value.replace(',', '.') })} />{status === 'out' && <LimitBadge status={status} language={language} />}</>}</td>
+              <td><CheckboxField ariaLabel={`${en ? 'Product accepted' : 'Προϊόν αποδεκτό'} · ${name}`} checked={item.accepted !== false} onChange={checked => { setItem(index, { accepted: checked, rejectionReason: checked ? '' : item.rejectionReason || (status === 'out' ? (en ? 'Temperature out of limits' : 'Θερμοκρασία εκτός ορίων') : '') }) }} /></td>
+              <td>{draft.items.length > 1 && <IconButton size="sm" tone="danger" label={`${en ? 'Remove product' : 'Αφαίρεση προϊόντος'} · ${name}`} onClick={() => set({ items: draft.items.filter((_: unknown, at: number) => at !== index) })}><Trash2 size={14} /></IconButton>}</td>
+            </tr>
+            {item.accepted === false && <tr className="is-rejected"><td /><td colSpan={9}><input className="input" aria-label={`${en ? 'Reason of rejection *' : 'Αιτία απόρριψης *'} · ${name}`} placeholder={en ? 'Reason of rejection *' : 'Αιτία απόρριψης *'} value={item.rejectionReason || ''} onChange={e => setItem(index, { rejectionReason: e.target.value })} /></td></tr>}
+          </Fragment> })}
+        </tbody>
+      </table>
     </div>
     <Field label={en ? 'Quality control remarks' : 'Παρατηρήσεις ποιοτικού ελέγχου'}><textarea rows={2} value={draft.qualityNotes || ''} onChange={e => set({ qualityNotes: e.target.value })} /></Field>
     <CorrectiveAction status={live.status} value={draft.correctiveAction} onChange={value => set({ correctiveAction: value })} language={language} />
