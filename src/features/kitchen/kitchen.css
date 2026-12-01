@@ -97,6 +97,9 @@
 /* Ένα σήμα (π.χ. «Μη συμμόρφωση») στα στοιχεία της παραλαβής έχει το πλάτος του κειμένου του. */
 .kitchen-record-shell .record-details-grid .detail-item .status-badge{align-self:flex-start;justify-self:start;width:max-content;max-width:100%}
 /* Καρτέλα παραλαβής και ιχνηλάτηση (owner 01/12/2026): περιθώρια ώστε τίποτα να μην ακουμπά το άκρο ή τον πίνακα από πάνω. */
-.kitchen-record-action{padding:0 12px}
 .kitchen-files .documents-workspace-note{display:none}
 .kitchen-trace-facts{padding-bottom:20px}
+/* Καρτέλα παραλαβής (owner 01/12/2026): τα κουτιά με τα πεδία και τα νούμερα μέσα στην κάρτα, με το περιθώριο του τίτλου
+   (13px), όχι κολλημένα στα άκρα της. */
+.kitchen-record-shell .record-tab-panel-body>.record-view-stack{padding:4px 13px 16px}
+.kitchen-record-shell .record-tab-panel-body>.record-metric-strip{margin:4px 13px 12px;width:auto}
