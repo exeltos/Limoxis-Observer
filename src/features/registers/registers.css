@@ -378,3 +378,6 @@
   .register-def-basics>:first-child{grid-column:1/-1}
   .register-def-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* Υπολογισμός EuroSCORE II: το ποσοστό αριστερά στο κάτω μέρος του παραθύρου (owner 01/12/2026). */
+.register-score-result{margin-right:auto;font-size:14px}
+.register-score-result strong{font-size:18px;color:var(--lo-color-primary)}

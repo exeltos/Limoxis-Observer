@@ -23,6 +23,7 @@ import { lateOnsetDay } from '../surveillance/lateOnsetFlags'
 import type { LateInfectionCandidate } from './registerService'
 import { findApacheScore } from './registerScaleLookup'
 import { ApacheCalculatorDialog } from './ApacheCalculatorDialog'
+import { EuroscoreCalculatorDialog } from './EuroscoreCalculatorDialog'
 import { useRegisterAccess } from './registerAccess'
 import { caseMarker, registerThemeKey, themeIcon } from './registerThemes'
 import { computeValues, derivedHours, fieldVisible, formatValue, gestationText, hoursField, isRequired, parseGestation, textOf, validateEntry } from './registerEngine'
@@ -54,6 +55,7 @@ export function RegisterEntryPage() {
   const [tried, setTried] = useState(false)
   const [editing, setEditing] = useState(false)
   const [apacheOpen, setApacheOpen] = useState(false)
+  const [euroscoreOpen, setEuroscoreOpen] = useState(false)
   // The section the page is at (the side index follows the scrolling).
   const [activeSection, setActiveSection] = useState<string | null>(null)
   // ΜΕΝΝ (owner, 19/11/2026): this neonate's late-onset blood cultures still waiting for a decision in Surveillance. Only a
@@ -194,13 +196,13 @@ export function RegisterEntryPage() {
             const info = sectionIndex[position]
             return <section key={section.key || 'main'} id={`register-section-${info.id}`} data-register-section={info.id} className="register-entry-section">
               <header><span className="register-entry-badge">{info.no}</span><h3>{info.label}</h3>{info.wrong > 0 ? <small className="is-wrong">{en ? `to correct ${info.wrong}` : `προς διόρθωση ${info.wrong}`}</small> : <small>{info.filled}/{info.total}</small>}</header>
-              <div className={`register-entry-grid${editable ? '' : ' is-readonly'}`}>{fields.filter(field => !(categoryField && field.key === 'category')).map(field => !editable ? <RegisterValue key={field.key} field={field} value={full[field.key]} language={language} entryValues={full} /> : <RegisterField key={field.key} cards={theme === 'cathlab'} field={field} value={full[field.key]} onChange={(value: EntryValue) => set(field.key, value)} entryValues={full} fields={register.fields} disabled={!editable} error={tried || values[field.key] !== undefined ? check.errors[field.key] : ''} warning={check.warnings[field.key]} required={isRequired(field, entryDate)} language={language} action={field.key === 'apache_score' ? <button type="button" className="register-field-action" onClick={fillApache}>{en ? 'From the patient’s scales' : 'Από τις κλίμακες του ασθενή'}</button> : null} />)}</div>
+              <div className={`register-entry-grid${editable ? '' : ' is-readonly'}`}>{fields.filter(field => !(categoryField && field.key === 'category')).map(field => !editable ? <RegisterValue key={field.key} field={field} value={full[field.key]} language={language} entryValues={full} /> : <RegisterField key={field.key} cards={theme === 'cathlab'} field={field} value={full[field.key]} onChange={(value: EntryValue) => set(field.key, value)} entryValues={full} fields={register.fields} disabled={!editable} error={tried || values[field.key] !== undefined ? check.errors[field.key] : ''} warning={check.warnings[field.key]} required={isRequired(field, entryDate)} language={language} action={field.key === 'apache_score' ? <button type="button" className="register-field-action" onClick={fillApache}>{en ? 'From the patient’s scales' : 'Από τις κλίμακες του ασθενή'}</button> : field.key === 'euroscore' ? <button type="button" className="register-field-action" onClick={() => setEuroscoreOpen(true)}>{en ? 'Calculate EuroSCORE II' : 'Υπολογισμός EuroSCORE II'}</button> : null} />)}</div>
             </section>
           })}
         </div>
       </div>
     </div>{editable && <div className="inline-edit-footer">{tried && errorCount > 0 && <span className="register-form-errors">{en ? `${errorCount} field(s) need attention` : `${errorCount} πεδί${errorCount === 1 ? 'ο θέλει' : 'α θέλουν'} διόρθωση`}</span>}<Button variant="secondary" onClick={isNew ? back : cancelEdit}>{en ? 'Cancel' : 'Ακύρωση'}</Button><SaveButton loading={saving} disabled={saving} onClick={save}>{en ? 'Save' : 'Αποθήκευση'}</SaveButton></div>}</div>
-  </EntityRecordShell>{apacheOpen && <ApacheCalculatorDialog age={full.age} onClose={() => setApacheOpen(false)} onUse={(score: number | null) => { set('apache_score', score); setApacheOpen(false); notify(en ? `APACHE II ${score} calculated.` : `APACHE II ${score} υπολογίστηκε.`, 'success') }} />}</Page>
+  </EntityRecordShell>{euroscoreOpen && <EuroscoreCalculatorDialog age={full.age} sex={full.sex} onClose={() => setEuroscoreOpen(false)} onUse={(value: number) => { set('euroscore', value); setEuroscoreOpen(false); notify(en ? `EuroSCORE II ${value}% calculated.` : `EuroSCORE II ${value}% υπολογίστηκε.`, 'success') }} />}{apacheOpen && <ApacheCalculatorDialog age={full.age} onClose={() => setApacheOpen(false)} onUse={(score: number | null) => { set('apache_score', score); setApacheOpen(false); notify(en ? `APACHE II ${score} calculated.` : `APACHE II ${score} υπολογίστηκε.`, 'success') }} />}</Page>
 }
 
 // A field of a saved case, read-only: its label and value, compact.
