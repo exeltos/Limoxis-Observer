@@ -19,6 +19,11 @@ describe('department patients', () => {
     }
     expect(keys(ROLES.DEPARTMENT_MANAGER).slice(0, 2)).toEqual(['myDepartment', 'departmentPatients'])
   })
+  it('takes Surveillance off the Doctor Reviewer’s menu only (owner 01/12/2026)', () => {
+    expect(keys(ROLES.DOCTOR_REVIEWER)).not.toContain('surveillance')
+    expect(can(ROLES.DOCTOR_REVIEWER, CAPABILITIES.VIEW_SURVEILLANCE)).toBe(true)
+    for (const role of [ROLES.INFECTION_CONTROL_MEMBER, ROLES.HOSPITAL_ADMIN]) expect(keys(role)).toContain('surveillance')
+  })
   it('keeps Surveillance for the infection control lead', () => {
     expect(keys(ROLES.INFECTION_CONTROL_LEAD)).toContain('surveillance')
     expect(keys(ROLES.INFECTION_CONTROL_LEAD)).not.toContain('departmentPatients')

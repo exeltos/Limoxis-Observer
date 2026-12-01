@@ -58,7 +58,8 @@ export const navigation: NavItem[]=[
   // «Επιτήρηση» (Surveillance): the patient registry, the surveillance episodes and the outbreak investigations, one section with tabs.
   // The department's roles have neither (owner 01/12/2026: «επιτήρηση μόνο ο προϊστάμενος λοιμώξεων… το τμήμα δεν χρειάζεται
   // να βλέπει εργαστήριο, τρυβλία ή καλλιέργειες εργαζομένων»): they see their department's patients («Ασθενείς») instead.
-  {to:'/surveillance',key:'surveillance',label:'sidebarNav.surveillanceSection',icon:Activity,capability:CAPABILITIES.VIEW_SURVEILLANCE,section:'surveillance',excludeRoles:[ROLES.DEPARTMENT_MANAGER,ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE]},
+  // The Doctor Reviewer has no Surveillance either (owner 01/12/2026: «να τη χάσει μόνο ο ελεγκτής ιατρός»).
+  {to:'/surveillance',key:'surveillance',label:'sidebarNav.surveillanceSection',icon:Activity,capability:CAPABILITIES.VIEW_SURVEILLANCE,section:'surveillance',excludeRoles:[ROLES.DEPARTMENT_MANAGER,ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE,ROLES.DOCTOR_REVIEWER]},
   {to:'/laboratory',key:'laboratory',icon:Beaker,capability:CAPABILITIES.VIEW_LAB,excludeRoles:[ROLES.DEPARTMENT_MANAGER,ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE]},
   {to:'/my-department/patients',key:'departmentPatients',label:'sidebarNav.departmentPatients',icon:UsersRound,capability:CAPABILITIES.VIEW_PATIENTS,roles:[ROLES.DEPARTMENT_MANAGER,ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE]},
   {to:'/prevention',key:'prevention',icon:ShieldCheck,capability:CAPABILITIES.VIEW_PREVENTION,anyCapabilities:preventionAccessCapabilities},
