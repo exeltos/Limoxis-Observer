@@ -126,10 +126,10 @@ describe('risk assessment screens', () => {
     fireEvent.click(register().getByText('R007'))
     // The risk opens as a record (its values, no form); «Επεξεργασία» opens the form.
     expect(await screen.findByText('Μέτρα που ήδη λαμβάνονται')).toBeInTheDocument()
-    expect(screen.queryByRole('combobox', { name: /Πιθανότητα \(L\)/ })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: /^Πιθανότητα/ })).toBeNull()
     expect(screen.getByRole('tab', { name: /Στην πράξη/ })).toBeInTheDocument()
     await startEditing()
-    const residual = (await screen.findAllByRole('combobox', { name: /Πιθανότητα \(L\)/ }))[1]
+    const residual = (await screen.findAllByRole('combobox', { name: /^Πιθανότητα/ }))[1]
     expect(residual).toBeEnabled()
     expect(screen.getByText('Προληπτικά μέτρα που ήδη λαμβάνονται')).toBeInTheDocument()
     // «Ακύρωση» drops the edits, the measure lists included, and returns to the record.
@@ -141,7 +141,7 @@ describe('risk assessment screens', () => {
     await startEditing()
     expect(measure().value).toBe(before)
     // L is a searchable pick: typing 4 and Enter chooses «4 · …».
-    const likelihood = screen.getAllByRole('combobox', { name: /Πιθανότητα \(L\)/ })[1]
+    const likelihood = screen.getAllByRole('combobox', { name: /^Πιθανότητα/ })[1]
     fireEvent.change(likelihood, { target: { value: '4' } })
     fireEvent.keyDown(likelihood, { key: 'Enter' })
     // 4 × 3 = 12: the residual risk becomes High and needs an action plan.

@@ -59,13 +59,13 @@ export function RiskHeatMap({heat,en,title,caption,onCell,active,emptyNote=''}: 
  return <figure className={`risk-heatmap${empty&&emptyNote?' is-empty':''}`}>
   {title&&<figcaption><strong>{title}</strong>{caption&&<span>{caption}</span>}</figcaption>}
   <div className="risk-heatmap-body">
-   <span className="risk-heatmap-axis risk-heatmap-axis-c">{L(en,'Συνέπεια (C)','Consequence (C)')}</span>
+   <span className="risk-heatmap-axis risk-heatmap-axis-c">{L(en,'Συνέπεια','Consequence (C)')}</span>
    <table><tbody>
     {[5,4,3,2,1].map(c=><tr key={c}><th scope="row" title={CONSEQUENCE[c-1][en?'en':'el']}>{c}</th>{[1,2,3,4,5].map(l=>{const score=l*c,count=heat?.[c-1]?.[l-1]||0,isActive=active&&active.l===l&&active.c===c
      return <td key={l} className={`risk-cell risk-cell-${levelForScore(score)}${count?' has-risks':''}${isActive?' is-active':''}`} title={`L${l} × C${c} = ${score} · ${count}`}>{onCell&&count?<button type="button" onClick={()=>onCell({l,c})}>{count}</button>:<span>{count||''}</span>}<small>{score}</small></td>})}</tr>)}
     <tr><th aria-hidden="true"/>{[1,2,3,4,5].map(l=><th key={l} scope="col" title={LIKELIHOOD[l-1][en?'en':'el']}>{l}</th>)}</tr>
    </tbody></table>
-   <span className="risk-heatmap-axis risk-heatmap-axis-l">{L(en,'Πιθανότητα (L)','Likelihood (L)')}</span>
+   <span className="risk-heatmap-axis risk-heatmap-axis-l">{L(en,'Πιθανότητα','Likelihood (L)')}</span>
    {empty&&emptyNote&&<p className="risk-heatmap-empty">{emptyNote}</p>}
   </div>
  </figure>

@@ -25,12 +25,12 @@ export function RiskMethodology({en,risks=[],actions=null,onJci,onPickFmea,retur
   <section className="risk-panel"><header><h3>{L(en,'Μήτρα κινδύνου 5×5 (βαθμός = πιθανότητα × συνέπεια)','5×5 risk matrix (score = L × C)')}</h3><small>A risk matrix for risk managers, NHS National Patient Safety Agency, 2008</small>{actions&&<span className="risk-panel-actions">{actions}</span>}</header>
    <div className="risk-method-matrix">
     <figure className="risk-matrix-figure">
-     <span className="risk-heatmap-axis risk-heatmap-axis-c">{L(en,'Συνέπεια (C) ↑','Consequence (C) ↑')}</span>
+     <span className="risk-heatmap-axis risk-heatmap-axis-c">{L(en,'Συνέπεια ↑','Consequence (C) ↑')}</span>
      <table className="risk-matrix"><tbody>
       {[...CONSEQUENCE].reverse().map(c=><tr key={c.value}><th scope="row"><b>{c.value}</b>{en?c.en:c.el}</th>{LIKELIHOOD.map(l=>{const score=l.value*c.value;return <td key={l.value} className={`risk-cell risk-cell-${levelForScore(score)}`}><strong>{score}</strong></td>})}</tr>)}
       <tr className="risk-matrix-l"><th aria-hidden="true"/>{LIKELIHOOD.map(l=><th key={l.value} scope="col"><b>{l.value}</b>{en?l.en:l.el}</th>)}</tr>
      </tbody></table>
-     <span className="risk-heatmap-axis risk-heatmap-axis-l">{L(en,'Πιθανότητα (L) →','Likelihood (L) →')}</span>
+     <span className="risk-heatmap-axis risk-heatmap-axis-l">{L(en,'Πιθανότητα →','Likelihood (L) →')}</span>
     </figure>
     <table className="data-table risk-level-table"><thead><tr><th>{L(en,'Επίπεδο','Level')}</th><th>{L(en,'Βαθμός','Score')}</th><th>{L(en,'Απαιτούμενη ενέργεια','Required response')}</th><th>{L(en,'Κίνδυνοι (μετά τα μέτρα)','Risks (after measures)')}</th></tr></thead><tbody>
      {[...LEVELS].reverse().map(x=><tr key={x.id}><td><span className="risk-level-name"><span className={`risk-swatch risk-cell-${x.id}`}/><strong>{en?x.en:x.el}</strong></span></td><td>{x.range}</td><td>{en?x.responseEn:x.responseEl}</td><td><strong>{perLevel[x.id]}</strong></td></tr>)}
@@ -38,8 +38,8 @@ export function RiskMethodology({en,risks=[],actions=null,onJci,onPickFmea,retur
    </div>
   </section>
   <div className="risk-two-columns">
-   <section className="risk-panel"><header><h3>{L(en,'Πιθανότητα (L)','Likelihood (L)')}</h3></header><table className="data-table risk-scale-table"><thead><tr><th>L</th><th>{L(en,'Περιγραφή','Description')}</th><th>{L(en,'Συχνότητα','Frequency')}</th><th>{L(en,'Ετήσια πιθανότητα','Annual probability')}</th></tr></thead><tbody>{LIKELIHOOD.map(x=><tr key={x.value}><td><span className="risk-scale-number">{x.value}</span></td><td><strong>{en?x.en:x.el}</strong></td><td>{en?x.frequencyEn:x.frequencyEl}</td><td>{x.annual}</td></tr>)}</tbody></table></section>
-   <section className="risk-panel"><header><h3>{L(en,'Συνέπεια (C)','Consequence (C)')}</h3><small>{L(en,'Επιπτώσεις στην ασφάλεια ασθενών, προσωπικού ή κοινού','Impact on the safety of patients, staff or the public')}</small></header><table className="data-table risk-scale-table"><thead><tr><th>C</th><th>{L(en,'Περιγραφή','Description')}</th><th>{L(en,'Παραδείγματα','Examples')}</th></tr></thead><tbody>{CONSEQUENCE.map(x=><tr key={x.value}><td><span className="risk-scale-number">{x.value}</span></td><td><strong>{en?x.en:x.el}</strong></td><td>{en?x.exampleEn:x.exampleEl}</td></tr>)}</tbody></table></section>
+   <section className="risk-panel"><header><h3>{L(en,'Πιθανότητα','Likelihood (L)')}</h3></header><table className="data-table risk-scale-table"><thead><tr><th>L</th><th>{L(en,'Περιγραφή','Description')}</th><th>{L(en,'Συχνότητα','Frequency')}</th><th>{L(en,'Ετήσια πιθανότητα','Annual probability')}</th></tr></thead><tbody>{LIKELIHOOD.map(x=><tr key={x.value}><td><span className="risk-scale-number">{x.value}</span></td><td><strong>{en?x.en:x.el}</strong></td><td>{en?x.frequencyEn:x.frequencyEl}</td><td>{x.annual}</td></tr>)}</tbody></table></section>
+   <section className="risk-panel"><header><h3>{L(en,'Συνέπεια','Consequence (C)')}</h3><small>{L(en,'Επιπτώσεις στην ασφάλεια ασθενών, προσωπικού ή κοινού','Impact on the safety of patients, staff or the public')}</small></header><table className="data-table risk-scale-table"><thead><tr><th>C</th><th>{L(en,'Περιγραφή','Description')}</th><th>{L(en,'Παραδείγματα','Examples')}</th></tr></thead><tbody>{CONSEQUENCE.map(x=><tr key={x.value}><td><span className="risk-scale-number">{x.value}</span></td><td><strong>{en?x.en:x.el}</strong></td><td>{en?x.exampleEn:x.exampleEl}</td></tr>)}</tbody></table></section>
   </div>
   <section className="risk-panel"><header><h3>{L(en,'Τρία επίπεδα για κάθε κίνδυνο','Three levels for every risk')}</h3><small>{L(en,'Η ίδια σειρά με τη σελίδα του κινδύνου','The same order as the risk page')}</small></header>
    <ol className="risk-flow">{FLOW.map(([id,el,enLabel,textEl,textEn])=>textEl

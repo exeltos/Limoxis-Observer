@@ -87,7 +87,7 @@ export function RiskAnalysis({summary,en,onCell,onOpen,risks=[],indicatorValues=
    <div className="risk-heatmaps">
     {map('inherent',L(en,'Εγγενής','Inherent'),L(en,'Χωρίς μέτρα','Before controls'))}
     {map('residual',L(en,'Υπολειπόμενος','Residual'),L(en,'Με τα υφιστάμενα μέτρα','With existing controls'))}
-    {map('target',L(en,'Στόχος','Target'),L(en,'Μετά τα πρόσθετα μέτρα','After additional measures'),{emptyNote:L(en,'Δεν έχει οριστεί κίνδυνος-στόχος. Ορίστε τον στο μητρώο (L και C μετά τα πρόσθετα μέτρα) και ο χάρτης θα γεμίσει.','No target risk set yet. Set it in the register (L and C after the additional measures) and the map fills in.')})}
+    {map('target',L(en,'Στόχος','Target'),L(en,'Μετά τα πρόσθετα μέτρα','After additional measures'),{emptyNote:L(en,'Δεν έχει οριστεί κίνδυνος-στόχος. Ορίστε τον στο μητρώο (πιθανότητα και συνέπεια μετά τα πρόσθετα μέτρα) και ο χάρτης θα γεμίσει.','No target risk set yet. Set it in the register (L and C after the additional measures) and the map fills in.')})}
    </div>
    <p className="risk-hint">{L(en,'Επιλέξτε ένα κελί για να δείτε τους κινδύνους του στο μητρώο.','Select a cell to see its risks in the register.')}</p>
   </section>

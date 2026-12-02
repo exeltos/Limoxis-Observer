@@ -98,7 +98,7 @@ export const WARNING_LABELS: Record<string,string[]>={
  owner_required:['Λείπει υπεύθυνος υλοποίησης','No owner for the measures'],
  target_required:['Ορίστε κίνδυνο-στόχο','Set a target risk'],
  target_above_residual:['Ο στόχος υπερβαίνει τον υπολειπόμενο κίνδυνο','Target exceeds residual risk'],
- consequence_changed:['Άλλαξε η συνέπεια (C): σημειώστε αιτιολόγηση','Consequence (C) changed: note the reason'],
+ consequence_changed:['Άλλαξε η συνέπεια: σημειώστε αιτιολόγηση','Consequence (C) changed: note the reason'],
 }
 export const warningLabel=(id: string,en: boolean)=>WARNING_LABELS[id]?.[en?1:0]||id
 

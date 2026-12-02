@@ -74,7 +74,7 @@ export function RiskEditor({risk,processes=[],en,readOnly=false,onClose,onSave,o
      <MeasureList title={L(en,'Προληπτικά μέτρα που ήδη λαμβάνονται','Controls already in place')} hint={L(en,'μειώνουν τον εγγενή στον υπολειπόμενο κίνδυνο','they bring the inherent risk down to the residual')} value={draft.existingControls} onChange={(v: string)=>set('existingControls',v)} en={en} disabled={locked}/>
      <ScoreRow kind="residual" draft={draft} s={s} en={en} readOnly={locked} set={set}/>
      {residualLevel&&<p className={`risk-response risk-response-${residualLevel.id}`}><strong>{L(en,'Απαιτούμενη ενέργεια','Required response')}:</strong> {en?residualLevel.responseEn:residualLevel.responseEl}</p>}
-     {s.inherent.c&&s.residual.c&&s.inherent.c!==s.residual.c&&area('consequenceRationale',L(en,'Γιατί άλλαξε η συνέπεια (C) με τα μέτρα;','Why did the consequence (C) change with the controls?'),2)}
+     {s.inherent.c&&s.residual.c&&s.inherent.c!==s.residual.c&&area('consequenceRationale',L(en,'Γιατί άλλαξε η συνέπεια με τα μέτρα;','Why did the consequence (C) change with the controls?'),2)}
      <MeasureList title={L(en,'Απαιτούμενα πρόσθετα μέτρα (σχέδιο δράσης)','Additional measures required (action plan)')} hint={L(en,'οδηγούν στον κίνδυνο-στόχο','they lead to the target risk')} value={draft.additionalMeasures} onChange={(v: string)=>set('additionalMeasures',v)} en={en} disabled={locked}/>
      <ScoreRow kind="target" draft={draft} s={s} en={en} readOnly={locked} set={set}/>
     </div>
@@ -108,8 +108,8 @@ function ScoreRow({kind,draft,s,en,readOnly,set}: {kind: RiskStage,draft: RiskDr
  const [el,enLabel,hintEl,hintEn]=STAGE_LABELS[kind]
  return <div className={`risk-stage risk-stage-${kind}`}>
   <header><strong>{en?enLabel:el}</strong><small>{en?hintEn:hintEl}</small></header>
-  <AxisSelect label={L(en,'Πιθανότητα (L)','Likelihood (L)')} value={draft[`${kind}L`]} onChange={v=>set(`${kind}L`,v)} scale={LIKELIHOOD} en={en} disabled={readOnly}/>
-  <AxisSelect label={L(en,'Συνέπεια (C)','Consequence (C)')} value={draft[`${kind}C`]} onChange={v=>set(`${kind}C`,v)} scale={CONSEQUENCE} en={en} disabled={readOnly}/>
+  <AxisSelect label={L(en,'Πιθανότητα','Likelihood (L)')} value={draft[`${kind}L`]} onChange={v=>set(`${kind}L`,v)} scale={LIKELIHOOD} en={en} disabled={readOnly}/>
+  <AxisSelect label={L(en,'Συνέπεια','Consequence (C)')} value={draft[`${kind}C`]} onChange={v=>set(`${kind}C`,v)} scale={CONSEQUENCE} en={en} disabled={readOnly}/>
   <div className="risk-stage-level"><LevelChip score={s[kind].score} level={s[kind].level} en={en}/></div>
  </div>
 }
