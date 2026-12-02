@@ -18925,6 +18925,10 @@ export type Database = {
         }
         Returns: Json
       }
+      department_document_reads: {
+        Args: { p_organization_id: string }
+        Returns: Json
+      }
       department_register_fast_reads: {
         Args: { p_register_id: string }
         Returns: undefined

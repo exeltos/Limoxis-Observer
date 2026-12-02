@@ -598,6 +598,11 @@
       "authenticated": true,
       "reason": "Adds one «Δράσεις μετά το συμβάν» entry to an incident with its author stamped (name, role, department); only the department's manager, the division director, Quality, the Hospital Admin or the Platform Owner, and only for an incident they may see (anonymous: Quality and the division)."
     },
+    "department_document_reads": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Returns the document distributions and who of the caller's own department (Department Manager) or division (Division Director) has read each; only that department's members, nothing of others."
+    },
     "member_addons": {
       "category": "rpc",
       "authenticated": true,

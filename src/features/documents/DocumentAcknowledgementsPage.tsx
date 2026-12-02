@@ -8,7 +8,7 @@ import { ExportMenu } from '../../design-system/ExportMenu'
 import { ModuleTabs } from '../../design-system/ModuleTabs'
 import { RouteLoading } from '../../design-system/RouteLoading'
 import { useTenant } from '../../core/tenant/TenantContext'
-import { can, CAPABILITIES } from '../../core/permissions/roles'
+import { can, CAPABILITIES, ROLES } from '../../core/permissions/roles'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { useNotifications } from '../../core/notifications/NotificationContext'
@@ -23,6 +23,7 @@ import {
 } from './acknowledgementLog'
 import { type AcknowledgementLog, type AckMember, type DemoEmployee, type Distribution, type DistributionEntry } from './acknowledgementLog'
 import './documentAcknowledgements.css'
+import { DepartmentReadsView } from './DepartmentReadsView'
 
 // A document announcement as the notification context keeps it.
 type NotifAnnouncement = Distribution & { requiresAck?: boolean, acknowledged?: boolean, acknowledgedAt?: string }
@@ -137,6 +138,8 @@ export function DocumentAcknowledgementsPage() {
   if (loadingDocuments) return <RouteLoading />
   const title = en ? 'Read acknowledgements' : 'Επιβεβαιώσεις ανάγνωσης'
 
+  // The Department Manager and the Division Director: the reads of their department (owner 02/12/2026).
+  if (!canSeeAll && (permissionRole === ROLES.DEPARTMENT_MANAGER || permissionRole === ROLES.DIVISION_DIRECTOR)) return <DepartmentReadsView organizationId={organizationId} isDemo={Boolean(isDemo)} language={language} />
   if (!canSeeAll) {
     const mine = (n.visibleAnnouncements as NotifAnnouncement[]).filter((a) => a.requiresAck && String(a.linkPath || '').startsWith(DOCUMENT_LINK_PREFIX))
     return <Page title={en ? 'My protocols to read' : 'Πρωτόκολλα προς ανάγνωση'} subtitle={en ? 'Documents sent to you for read acknowledgement.' : 'Έγγραφα που σας στάλθηκαν για επιβεβαίωση ανάγνωσης.'}>
