@@ -22,7 +22,7 @@ export function RiskMethodology({en,risks=[],actions=null,onJci,onPickFmea,retur
  const fmea=risks.filter(r=>r.prioritized).length
  const highCount=perLevel.high+perLevel.very_high
  return frame(null,<div className="risk-methodology">
-  <section className="risk-panel"><header><h3>{L(en,'Μήτρα κινδύνου 5×5 (βαθμός = L × C)','5×5 risk matrix (score = L × C)')}</h3><small>A risk matrix for risk managers, NHS National Patient Safety Agency, 2008</small>{actions&&<span className="risk-panel-actions">{actions}</span>}</header>
+  <section className="risk-panel"><header><h3>{L(en,'Μήτρα κινδύνου 5×5 (βαθμός = πιθανότητα × συνέπεια)','5×5 risk matrix (score = L × C)')}</h3><small>A risk matrix for risk managers, NHS National Patient Safety Agency, 2008</small>{actions&&<span className="risk-panel-actions">{actions}</span>}</header>
    <div className="risk-method-matrix">
     <figure className="risk-matrix-figure">
      <span className="risk-heatmap-axis risk-heatmap-axis-c">{L(en,'Συνέπεια (C) ↑','Consequence (C) ↑')}</span>
@@ -49,8 +49,8 @@ export function RiskMethodology({en,risks=[],actions=null,onJci,onPickFmea,retur
   <section className="risk-panel"><header><h3>JCI</h3><small>{L(en,'Κεφάλαια και διεθνείς στόχοι ασφάλειας ασθενών (IPSG), με τους κινδύνους αυτής της εκτίμησης. Ο ακριβής κωδικός (ME) καταγράφεται σε κάθε κίνδυνο.','Chapters and International Patient Safety Goals (IPSG), with this assessment’s risks. The exact measurable element (ME) is recorded on each risk.')}</small></header>
    <ul className="risk-jci-grid">{JCI_CHAPTERS.map(x=>{const n=perJci[x.id];return <li key={x.id}><button type="button" className={`${n?'':'is-empty'}${returned===`jci:${x.id}`?' registry-row-returned':''}`.trim()||undefined} disabled={!n||!onJci} onClick={()=>onJci?.(x.id)} title={n?L(en,'Προβολή στο μητρώο','Show in the register'):undefined}><strong>{x.id}</strong><span>{en?x.en:x.el}</span><b>{n}</b></button></li>})}</ul>
    <div className={`risk-fmea-note${fmea?' is-done':''}`}>
-    <span>{L(en,'Το JCI ζητά τουλάχιστον μία προληπτική ανάλυση (π.χ. FMEA) ανά έτος σε διαδικασία υψηλού κινδύνου.','JCI expects at least one proactive analysis (e.g. FMEA) a year on a high-risk process.')}</span>
-    <strong>{fmea?fmea===1?L(en,'Επιλέχθηκε 1 κίνδυνος για FMEA.','1 risk selected for FMEA.'):L(en,`Επιλέχθηκαν ${fmea} κίνδυνοι για FMEA.`,`${fmea} risks selected for FMEA.`):L(en,'Δεν έχει επιλεγεί ακόμη κίνδυνος για FMEA.','No risk selected for FMEA yet.')}</strong>
+    <span>{L(en,'Το JCI ζητά τουλάχιστον μία προληπτική ανάλυση κινδύνου ανά έτος σε διαδικασία υψηλού κινδύνου.','JCI expects at least one proactive analysis (e.g. FMEA) a year on a high-risk process.')}</span>
+    <strong>{fmea?fmea===1?L(en,'Επιλέχθηκε 1 κίνδυνος για προληπτική ανάλυση.','1 risk selected for FMEA.'):L(en,`Επιλέχθηκαν ${fmea} κίνδυνοι για προληπτική ανάλυση.`,`${fmea} risks selected for FMEA.`):L(en,'Δεν έχει επιλεγεί ακόμη κίνδυνος για προληπτική ανάλυση.','No risk selected for FMEA yet.')}</strong>
     {onPickFmea&&highCount>0&&<button type="button" className={returned==='fmea'?'is-returned':undefined} onClick={onPickFmea}>{L(en,`Δείτε τους ${highCount} υψηλούς κινδύνους`,`See the ${highCount} high risks`)} →</button>}
    </div>
   </section>

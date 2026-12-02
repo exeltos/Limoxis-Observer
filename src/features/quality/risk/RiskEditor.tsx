@@ -63,7 +63,7 @@ export function RiskEditor({risk,processes=[],en,readOnly=false,onClose,onSave,o
      <SearchableSelect className="risk-field risk-span-2" label={L(en,'Διεργασία','Process')} value={draft.process??''} disabled={locked} allowCustom onChange={v=>set('process',v)} options={processes.map(p=>({value:p,label:p}))}/>
      <div className="risk-span-2">{field('scope',L(en,'Τμήμα / αφορά','Department / applies to'))}</div>
      <SearchableSelect className="risk-field risk-span-4" label="JCI" value={draft.jci||''} disabled={locked} placeholder="—" clearLabel={locked?'':L(en,'Καθαρισμός','Clear')} emptyLabel={L(en,'Κανένα κεφάλαιο','No chapter')} onChange={v=>set('jci',v||'')} options={JCI_CHAPTERS.map(x=>({value:x.id,label:`${x.id} · ${en?x.en:x.el}`}))}/>
-     <div className="risk-span-2">{field('jciReference',L(en,'Πρότυπο / ME','Standard / ME'),{placeholder:L(en,'π.χ. IPSG.5 ME 2','e.g. IPSG.5 ME 2')})}</div>
+     <div className="risk-span-2">{field('jciReference',L(en,'Πρότυπο / σημείο προτύπου','Standard / ME'),{placeholder:L(en,'π.χ. IPSG.5 ME 2','e.g. IPSG.5 ME 2')})}</div>
     </div>
     {area('hazard',L(en,'Πιθανό ρίσκο / κίνδυνος','Potential risk / hazard'),2)}
    </Step>
@@ -88,7 +88,7 @@ export function RiskEditor({risk,processes=[],en,readOnly=false,onClose,onSave,o
      {field('indicator',L(en,'Κωδικός συμβάντος / άλλος δείκτης','Incident code / other indicator'))}
      <ManualDateField label={L(en,'Προθεσμία','Due date')} value={draft.dueDate||''} onChange={v=>set('dueDate',v||null)} optional disabled={locked}/>
     </div>
-    <fieldset className="risk-fieldset risk-fmea" disabled={locked}><YesNoField label={L(en,'Προληπτική ανάλυση (FMEA)','Proactive analysis (FMEA)')} hint={L(en,'Ο κίνδυνος επιλέγεται για την FMEA της περιόδου.','The risk is selected for the period’s FMEA.')} value={Boolean(draft.prioritized)} onChange={v=>set('prioritized',v)}/></fieldset>
+    <fieldset className="risk-fieldset risk-fmea" disabled={locked}><YesNoField label={L(en,'Προληπτική ανάλυση κινδύνου','Proactive analysis (FMEA)')} hint={L(en,'Ο κίνδυνος επιλέγεται για την προληπτική ανάλυση της περιόδου.','The risk is selected for the period’s FMEA.')} value={Boolean(draft.prioritized)} onChange={v=>set('prioritized',v)}/></fieldset>
     {area('notes',L(en,'Σημειώσεις','Notes'),2)}
     {notes.length>0&&<ul className="risk-warnings">{notes.map(w=><li key={w.id} className={`risk-warning-${w.tone}`}><Info size={14}/>{warningLabel(w.id,en)}</li>)}</ul>}
    </Step>

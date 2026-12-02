@@ -74,7 +74,7 @@ export const RiskReport=forwardRef<HTMLDivElement,RiskReportProps>(function Risk
   <div className="risk-report-closing">
   <section className="risk-report-section risk-report-method"><h2>{no()}{L(en,'Μεθοδολογία','Method')}</h2>
    <div className="risk-report-method-body">
-    <div><p>{L(en,'Βαθμός = πιθανότητα (L) × συνέπεια (C), 1–5 η καθεμία (μήτρα NHS National Patient Safety Agency, 2008).','Score = likelihood (L) × consequence (C), 1–5 each (NHS National Patient Safety Agency matrix, 2008).')}</p><LevelLegend en={en} showResponse/></div>
+    <div><p>{L(en,'Βαθμός = πιθανότητα × συνέπεια, 1–5 η καθεμία.','Score = likelihood (L) × consequence (C), 1–5 each (NHS National Patient Safety Agency matrix, 2008).')}</p><LevelLegend en={en} showResponse/></div>
     <div className="risk-report-matrix">{[5,4,3,2,1].map(c=><div key={c}>{[1,2,3,4,5].map(l=><span key={l} className={`risk-cell-${levelForScore(l*c)}`}>{l*c}</span>)}</div>)}</div>
    </div>
   </section>

@@ -11,7 +11,7 @@ import type { DeviationItem, QualityDraft, QualityRecord, RegisterRow } from './
 export const REGISTER_SOURCES = [
   { value: 'report', label: ['Αναφορά', 'Report'] },
   { value: 'control', label: ['Έλεγχος', 'Control'] },
-  { value: 'bundle', label: ['Bundle', 'Bundle'] },
+  { value: 'bundle', label: ['Δέσμη μέτρων', 'Bundle'] },
   { value: 'training', label: ['Εκπαίδευση', 'Training'] },
 ]
 
