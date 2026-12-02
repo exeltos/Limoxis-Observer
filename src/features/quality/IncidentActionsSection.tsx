@@ -10,7 +10,7 @@ import { addIncidentAction, loadIncidentActions, type IncidentAction } from './i
 // «Δράσεις μετά το συμβάν» of the ΟΔΙΠΥ form (owner 02/12/2026): written by the department's manager, the division
 // director, Quality or the administrator; each entry shows its author (name · role · department · date and time),
 // stamped automatically and never edited — a correction is a new entry.
-export function IncidentActionsSection({ incidentId, language, canWrite, isDemo, demoAuthor }: { incidentId: string | null | undefined, language: string, canWrite: boolean, isDemo: boolean, demoAuthor: { name: string, role: string, department: string } }) {
+export function IncidentActionsSection({ incidentId, language, canWrite, isDemo, demoAuthor, onAdded }: { incidentId: string | null | undefined, language: string, canWrite: boolean, isDemo: boolean, demoAuthor: { name: string, role: string, department: string }, onAdded?: () => void }) {
   const en = language === 'en'
   const { notify } = useFeedback()
   const [rows, setRows] = useState<IncidentAction[]>([])
@@ -26,7 +26,7 @@ export function IncidentActionsSection({ incidentId, language, canWrite, isDemo,
     setBusy(true)
     try {
       const entry = await addIncidentAction(incidentId, text, { isDemo, demoAuthor })
-      setRows(current => [...current, entry]); setText('')
+      setRows(current => [...current, entry]); setText(''); onAdded?.()
       notify(en ? 'The action was recorded.' : 'Η δράση καταγράφηκε.', 'success')
     } catch (error) { notify((error as Error)?.message || (en ? 'The action was not saved.' : 'Η δράση δεν αποθηκεύτηκε.'), 'error') } finally { setBusy(false) }
   }

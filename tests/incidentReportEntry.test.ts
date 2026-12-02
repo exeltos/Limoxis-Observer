@@ -50,6 +50,10 @@ describe('actions after the incident and the kind (owner 02/12/2026)', () => {
     const page = readSource('src/features/quality/MyReportsPage.tsx')
     expect(page).toContain('const teamRole = role === ROLES.DEPARTMENT_MANAGER || role === ROLES.DIVISION_DIRECTOR')
     expect(page).toContain('<IncidentActionsSection incidentId={open.dbId || open.id}')
+    // One list (owner 02/12/2026): the scope switch, the totals as filters, the actions column, pages.
+    expect(page).toContain("useState<'team' | 'mine'>(() => (teamRole ? 'team' : 'mine'))")
+    expect(page).toContain('<RegistryPagination ')
+    expect(page).toContain("total('noAction'")
     expect(readSource('src/features/quality/QualityRecordDocument.tsx')).toContain('actions.length ? actions.map(row =>')
   })
 })

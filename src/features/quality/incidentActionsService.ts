@@ -26,3 +26,13 @@ export async function addIncidentAction(incidentId: string, body: string, { isDe
   const row = (data || {}) as Record<string, string>
   return { id: row.id, body: body.trim(), authorName: row.authorName || '', authorRole: row.authorRole || '', authorDepartment: row.authorDepartment || '', createdAt: row.createdAt || new Date().toISOString() }
 }
+
+// How many actions each incident has (the list's «Δράσεις» column): the rows the account may read.
+export async function loadIncidentActionCounts({ isDemo = false } = {}): Promise<Map<string, number>> {
+  if (isDemo) return new Map([...demo].map(([id, rows]) => [id, rows.length]))
+  const { data, error } = await cloudClient().from('quality_incident_actions').select('incident_id')
+  if (error) throw error
+  const counts = new Map<string, number>()
+  for (const row of data || []) counts.set(row.incident_id, (counts.get(row.incident_id) || 0) + 1)
+  return counts
+}
