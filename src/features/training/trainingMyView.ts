@@ -3,7 +3,7 @@
 // user's home (userHomeModel: the account in a hospital, the sample data's own employee in the Demo). «Του τμήματός μου»
 // and «Όλο το νοσοκομείο» list programmes, never employees (hospitalProgramRows below).
 // Pure functions over the training records, so the screen and the tests agree.
-import { addDay, audienceIncludes, type CalendarScope } from '../calendar/calendarView'
+import { addDay, type CalendarScope } from '../calendar/calendarView'
 import { isOwn, ownCertificatesDue } from '../dashboard/userHomeModel'
 import { foldSearch, matchesSearch } from '../../core/i18n/searchMatch'
 import { computedAssignmentStatus, type TrainingState } from './trainingData'
@@ -234,12 +234,6 @@ export function programOrganisedByHospital(program: Pick<TrainingProgram, 'id' |
   return !name || hospitalWideNames.has(name)
 }
 
-// A central service's programme in a department's list (owner 01/12/2026: «στο τμήμα της ΜΕΘ βλέπω κι άλλων τμημάτων»):
-// only when people of the department were assigned it, or its audience is the whole staff («Όλο το προσωπικό»).
-export function hospitalProgramForDepartment(program: Pick<TrainingProgram, 'id' | 'organizerDepartmentId'> & { audience?: string }, department: TrainingDepartment, participation: TrainingParticipation[], departments: TrainingDepartment[] = [], organizers: Map<string, string> = new Map()) {
-  return programOrganisedByHospital(program, departments, organizers) && (Boolean(programParticipation(program.id, participation, department)) || audienceIncludes(program.audience, []))
-}
-
 // Completed of assigned for the department (or the whole hospital without one); null when nobody was assigned.
 export function programParticipation(programId: string, participation: TrainingParticipation[], department: TrainingDepartment | null = null) {
   const rows = participation.filter(row => row.programId === programId && (!department || inTrainingDepartment(row, department)))
@@ -261,10 +255,10 @@ export interface TrainingProgramOptions { department?: TrainingDepartment | null
 export function hospitalProgramRows(records: Records, own: Own, today: string, { department = null, participation = null, requests = [], departments = [], organizers = new Map(), en = false }: TrainingProgramOptions = {}): TrainingProgramRow[] {
   const mine = new Map(ownTrainingRows(records, own, today).map(row => [String(row.assignment.programId || ''), row]))
   const counts = participation || participationFromAssignments(records)
-  // «Του τμήματός μου»: what the department organised, and a central service's programme the department takes part in or
-  // that is for the whole staff; a programme of another department is not listed, even when someone of the department
-  // attended it (it is in their «Οι δικές μου»).
-  return sortProgramRows(records.programs.filter(program => program.status !== 'cancelled' && (!department || programOrganisedByDepartment(program, department, organizers) || hospitalProgramForDepartment(program, department, counts, departments, organizers))).map(program => ({
+  // «Του τμήματός μου»: only what the department itself organised (owner 02/12/2026: «πάλι βλέπω και άλλων τμημάτων»).
+  // The central services' and the other departments' programmes are in «Όλο το νοσοκομείο»; whoever attended one sees it
+  // in «Οι δικές μου».
+  return sortProgramRows(records.programs.filter(program => program.status !== 'cancelled' && (!department || programOrganisedByDepartment(program, department, organizers))).map(program => ({
     id: program.id, program, title: program.title || '', trainer: program.trainer || program.owner || '', audience: program.audience || '',
     startDate: day(program.startDate), dueDate: day(program.dueDate), state: programState(program, today), own: mine.get(String(program.id)) || null,
     participation: programParticipation(program.id, counts, department), request: latestOwnRequest(requests, program.id, own),
