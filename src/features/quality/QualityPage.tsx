@@ -212,9 +212,12 @@ export function QualityPage({section=''}: { section?: string }={}){
  const goIncidents=(quick: string)=>{setTab('incidents');incidents.clear();if(quick)incidents.set('quick',quick)}
  const goActions=(quick: string)=>{setTab('actions');actionView.set('quick',quick)}
  const goObjectives=()=>{if(!measures){writeSessionValue(RETURN_KEY,'indicators:objectives');navigate('/quality/measures');return}setMeasureView('objectives');setObjectiveFilters(current=>({...current,state:'missed'}))}
+ // «To assess» and the serious adverse events are counted on both tabs, as «Needs a decision now» lists them; each figure opens the tab that has them.
+ const toAssessReports=register.counts.stages.toAssess||0,toAssessIncidents=incidents.counts.stages.toAssess||0
+ const seriousCount=register.counts.sentinel+incidents.counts.sentinel
  const centerFigures=[
-  {key:'open',icon:Clock3,value:register.counts.open,label:L('Αναφορές προς αξιολόγηση','Reports to assess'),tone:'warning',go:()=>goReports('open')},
-  {key:'sentinel',icon:AlertOctagon,value:incidents.counts.sentinel,label:L('Ανοιχτά συμβάντα-φρουροί','Open sentinel events'),status:incidents.counts.sentinel?'danger':'good',target:L('στόχος: 0','target: 0'),go:()=>goIncidents('sentinel')},
+  {key:'open',icon:Clock3,value:toAssessReports+toAssessIncidents,label:L('Αναφορές προς αξιολόγηση','Reports to assess'),tone:'warning',go:()=>toAssessReports||!toAssessIncidents?goReports('toAssess'):goIncidents('toAssess')},
+  {key:'sentinel',icon:AlertOctagon,value:seriousCount,label:L('Ανοιχτά σοβαρά ανεπιθύμητα συμβάντα','Open serious adverse events'),status:seriousCount?'danger':'good',target:L('στόχος: 0','target: 0'),go:()=>incidents.counts.sentinel||!register.counts.sentinel?goIncidents('sentinel'):goReports('sentinel')},
   {key:'overdue',icon:AlertTriangle,value:overdueActions,label:L('Εκπρόθεσμες ενέργειες','Overdue actions'),status:overdueActions?'danger':'good',target:L('στόχος: 0','target: 0'),go:()=>goActions('overdue')},
   {key:'objectives',icon:TrendingDown,value:missedObjectives,loading:objectives.loading,label:L('Στόχοι που δεν επιτυγχάνονται','Objectives not met'),tone:'danger',go:goObjectives},
   // The deviations without an action are counted on «Actions» and «Deviations».
@@ -265,7 +268,7 @@ export function QualityPage({section=''}: { section?: string }={}){
 
  // What each tab asks for: reports and incidents still open, deviations, overdue actions and audits, the high residual risks of the latest assessment, objectives not met and registers gone quiet, equipment and suppliers that need attention.
  const resourcesAttention=(()=>{const equipmentNow=equipmentCounts(resources.equipment),suppliersNow=supplierCounts(resources.suppliers);return (EQUIPMENT_SHOWN?equipmentNow.overdue+equipmentNow.down:0)+suppliersNow.attention+suppliersNow.certificates})()
- const tabCounts: Record<string, number | null>={reports:register.counts.open,incidents:incidents.counts.open,deviations:deviations.counts.total-deviations.counts.closed,actions:actionCount.open,audits:auditCount.overdue,risks:latestRisks?(latestRisks.levels.residual.very_high||0)+(latestRisks.levels.residual.high||0):0,indicators:missedObjectives+staleRegisters,resources:resourcesAttention}
+ const tabCounts: Record<string, number | null>={reports:register.counts.open,incidents:incidents.counts.open,deviations:deviations.counts.total-deviations.counts.closed,actions:actionCount.open,audits:auditCount.open,risks:latestRisks?(latestRisks.levels.residual.very_high||0)+(latestRisks.levels.residual.high||0):0,indicators:missedObjectives+staleRegisters,resources:resourcesAttention}
  const returnValue=tab==='indicators'?`indicators:${measureView}`:tab==='resources'?`resources:${resourceView}`:tab
  const remember=()=>writeSessionValue(RETURN_KEY,returnValue)
  const create=(path: string)=>()=>{remember();goTo(path,{registry:`quality.${tab}`})}

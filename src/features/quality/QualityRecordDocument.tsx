@@ -41,7 +41,7 @@ export function QualityRecordDocument({ recordType, record, linked = [], actions
       [L('Ημερομηνία και ώρα', 'Date and time'), [day(record.date), record.eventTime].filter(Boolean).join(' · ')],
       [L('Αναφέρθηκε από', 'Reported by'), reporterText(record, en) || '—'],
       [L('Υπεύθυνος', 'Responsible'), owners],
-      record.sentinel && [L('Συμβάν-φρουρός: ανάλυση έως', 'Sentinel: analysis due'), day(record.rcaDueDate)],
+      record.sentinel && [L('Σοβαρό ανεπιθύμητο συμβάν: ανάλυση έως', 'Serious adverse event: analysis due'), day(record.rcaDueDate)],
       ...(reachesPatient ? incidentDetailFacts(record, language) : []),
     ],
     findings: [

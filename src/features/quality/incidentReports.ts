@@ -31,7 +31,7 @@ function totalsMeta(rows: RegisterRow[], period: string, en: boolean): ReportFac
     ...(period ? [[en ? 'Period' : 'Περίοδος', period] as ReportFact] : []),
     [en ? 'Incidents' : 'Συμβάντα', String(rows.length)],
     [en ? 'Open / closed' : 'Ανοιχτά / κλειστά', `${rows.filter(isOpen).length} / ${rows.filter((row: RegisterRow) => row.stage === 'closed').length}`],
-    [en ? 'Sentinel events' : 'Συμβάντα-φρουροί', String(rows.filter((row: RegisterRow) => row.sentinel).length)],
+    [en ? 'Serious adverse events' : 'Σοβαρά ανεπιθύμητα συμβάντα', String(rows.filter((row: RegisterRow) => row.sentinel).length)],
   ]
 }
 
@@ -47,7 +47,7 @@ export function incidentRegisterDoc({ rows, groupBy = 'none', language = 'el', c
     ...(groupBy === 'department' ? [] : [{ text: en ? 'Department' : 'Τμήμα', width: '13%' }]),
     { text: en ? 'Stage' : 'Στάδιο', width: '12%' },
   ]
-  const line = (row: RegisterRow) => [row.code + (row.sentinel ? ' · Sentinel' : ''), mid(dmy(row.date)), L.title(row), L.kind(row), L.category(row), ...(groupBy === 'department' ? [] : [L.department(row)]), stageLabel(row.stage, language)]
+  const line = (row: RegisterRow) => [row.code + (row.sentinel ? (en ? ' · Serious adverse' : ' · Σοβαρό ανεπιθύμητο') : ''), mid(dmy(row.date)), L.title(row), L.kind(row), L.category(row), ...(groupBy === 'department' ? [] : [L.department(row)]), stageLabel(row.stage, language)]
   const sorted = [...rows].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
   const keyOf = ({ department: L.department, kind: L.kind, month: (row: RegisterRow) => String(row.date || '').slice(0, 7) } as Record<string, (row: RegisterRow) => string>)[groupBy]
   const groups = new Map()

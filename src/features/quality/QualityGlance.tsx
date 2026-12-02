@@ -104,7 +104,7 @@ export function incidentSummary(record: QualityRecord,{language,t}: {language: s
     items.push({text:harmful?`${vocabularyLabel(IMPACTS,harmLevel(record.impact),language)} (WHO)`:vocabularyLabel(INCIDENT_CLASSES,record.incidentClass||'nearMiss',language),tone:harmful?'danger':undefined})
   }
   items.push({text:`${t('severity')}: ${t(record.severity as string)}`,tone:['high','critical'].includes(record.severity as string)?'danger':undefined})
-  if(record.sentinel)items.push({text:'Sentinel',tone:'danger'})
+  if(record.sentinel)items.push({text:en?'Serious adverse event':'Σοβαρό ανεπιθύμητο συμβάν',tone:'danger'})
   const since=-Number(daysUntil(record.date))
   if(Number.isFinite(since))items.push({text:open?(en?`open ${Math.max(0,since)} ${plural(since,en,'ημέρα','ημέρες','day','days')}`:`ανοιχτό ${Math.max(0,since)} ${plural(since,en,'ημέρα','ημέρες','day','days')}`):(en?'closed':'κλειστό')})
   if(record.sentinel&&open&&record.rcaDueDate){

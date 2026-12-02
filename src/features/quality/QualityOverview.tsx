@@ -6,7 +6,7 @@ import { formatDay } from '../../core/i18n/formatDay'
 import { daysUntil } from './QualityGlance'
 import { isOpenRecord } from './QualityLists'
 import { stageLabel } from './QualityReportRegister'
-import { IMPACTS,INCIDENT_CLASSES,REPORT_KINDS,harmLevel,incidentCategoryLabel,qualityCode,reportKindOf,vocabularyLabel } from './qualityVocabulary'
+import { IMPACTS,INCIDENT_CLASSES,REPORT_KINDS,harmLevel,incidentCategoryLabel,isLegacyRecordNumber,qualityCode,reportKindOf,vocabularyLabel } from './qualityVocabulary'
 import './risk/riskAssessment.css'
 import { CheckboxField } from '../../design-system/CheckboxField'
 import { roleTitleText } from '../../core/i18n/roleTitles'
@@ -18,6 +18,9 @@ import type { ReactNode } from 'react'
 // reports of the last twelve months by month, category, department and harm.
 
 const SOON_DAYS=30
+// Older than this (or brought over from FileMaker), a pending item leaves «Needs a decision now» for one «Old pending items» line (owner, 02/12/2026).
+const OLD_DAYS=180
+const OLD_KEY='old'
 const FIRST=8
 const L=(en: boolean,el: string,enText: string)=>en?enText:el
 const titleOf=(row: QualityDraft | ReportRow,en: boolean)=>(en?row.titleEn:row.title)||row.title||''
@@ -31,7 +34,7 @@ function Chip({value,unit,tone='neutral',title}: { value?: ReactNode, unit?: Rea
 function AttentionList({items,empty,onOpen}: { items: AttentionItem[], empty: string, onOpen: (item: AttentionItem) => void }){
  if(!items.length)return <p className="risk-empty-note">{empty}</p>
  return <ol className="risk-list quality-attention-list">{items.map((item: AttentionItem)=><li key={item.key}><button type="button" onClick={()=>onOpen(item)}>
-  <Chip {...item.chip}/><span><strong>{item.code} · {item.title}</strong><small>{item.meta.filter(Boolean).join(' · ')}</small></span>
+  <Chip {...item.chip}/><span><strong>{[item.code,item.title].filter(Boolean).join(' · ')}</strong><small>{item.meta.filter(Boolean).join(' · ')}</small></span>
  </button></li>)}</ol>
 }
 
@@ -100,21 +103,36 @@ export function QualityOverview({reports,capas,audits,findings=[],language,categ
   const plural=(n: number,one: string,many: string,oneEn: string,manyEn: string)=>en?(n===1?oneEn:manyEn):(n===1?one:many)
   const openReports=reports.filter((row: ReportRow)=>!['closed','voided'].includes(row.stage as string))
   const openCapas=capas.filter(isOpenRecord)
-  const sentinel=openReports.filter((row: ReportRow)=>row.sentinel).map((row: ReportRow)=>{const days=daysUntil(row.record.rcaDueDate);return {key:`s:${row.id}`,type:'incidents',id:row.id,rank:-1000+(days??0),code:row.code,title:titleOf(row,en),
-   chip:days==null?{value:'RCA',tone:'danger'}:days<0?{value:-days,unit:L(en,'ημέρες καθυστέρηση','days late'),tone:'danger',title:L(en,'Ανάλυση ριζικής αιτίας εκπρόθεσμη','Root cause analysis overdue')}:{value:days,unit:L(en,'ημέρες για RCA','days to RCA'),tone:'danger'},
-   meta:['Sentinel',departmentOf(row,en),stageLabel(row.stage,language)]}})
-  const overdue=openCapas.filter((row: QualityRecord)=>row.dueDate&&Number(daysUntil(row.dueDate))<0).map((row: QualityRecord)=>{const late=-Number(daysUntil(row.dueDate));return {key:`c:${row.id}`,type:'capas',id:row.id,rank:-late,code:qualityCode(row,language),title:titleOf(row,en),chip:{value:late,unit:L(en,'ημέρες καθυστέρηση','days late'),tone:'danger'},meta:[L(en,'Εκπρόθεσμη διορθωτική ενέργεια','Overdue corrective action'),departmentOf(row,en),(row.owners?.length?row.owners:[row.owner]).filter(Boolean).map((name: string)=>roleTitleText(name,language)).join(', ')]}})
-  const toAssess=openReports.filter((row: ReportRow)=>row.stage==='toAssess'&&!row.sentinel).map((row: ReportRow)=>{const age=Math.max(0,-(daysUntil(row.date)??0));return {key:`r:${row.id}`,type:'incidents',id:row.id,rank:1000-age,code:row.code,title:titleOf(row,en),chip:{value:age,unit:plural(age,'ημέρα','ημέρες','day','days'),tone:age>7?'warning':'neutral',title:L(en,'Από την αναφορά','Since reported')},meta:[L(en,'Προς αξιολόγηση','To assess'),vocabularyLabel(REPORT_KINDS,row.kind,language),departmentOf(row,en)]}})
-  const decide=[...sentinel,...overdue,...toAssess].sort((a,b)=>a.rank-b.rank)
-  const dueSoon=openCapas.filter((row: QualityRecord)=>{const days=daysUntil(row.dueDate);return days!=null&&days>=0&&days<=SOON_DAYS}).sort((a: QualityRecord,b: QualityRecord)=>String(a.dueDate).localeCompare(String(b.dueDate))).map((row: QualityRecord)=>{const days=daysUntil(row.dueDate) as number;return {key:`d:${row.id}`,type:'capas',id:row.id,days,kind:L(en,'Λήξη ενέργειας','Action due'),code:qualityCode(row,language),title:titleOf(row,en),chip:{value:days===0?L(en,'Σήμερα','Today'):days,unit:days===0?'':plural(days,'ημέρα','ημέρες','day','days'),tone:days<=7?'warning':'neutral'},meta:[formatDay(row.dueDate,language),departmentOf(row,en)]}})
+  // Serious adverse events (sentinel) stay on top whatever their age.
+  const sentinel=openReports.filter((row: ReportRow)=>row.sentinel).map((row: ReportRow)=>{const days=daysUntil(row.record.rcaDueDate);return {key:`s:${row.id}`,type:'incidents',id:row.id,rank:-1000+(days??0),age:0,code:row.code,title:titleOf(row,en),
+   chip:days==null?{value:L(en,'Ανάλυση','RCA'),tone:'danger'}:days<0?{value:-days,unit:L(en,'ημέρες καθυστέρηση','days late'),tone:'danger',title:L(en,'Ανάλυση ριζικής αιτίας εκπρόθεσμη','Root cause analysis overdue')}:{value:days,unit:L(en,'ημέρες για ανάλυση','days to RCA'),tone:'danger'},
+   meta:[L(en,'Σοβαρό ανεπιθύμητο συμβάν','Serious adverse event'),departmentOf(row,en),stageLabel(row.stage,language)]}})
+  const overdueCapas=openCapas.filter((row: QualityRecord)=>row.dueDate&&Number(daysUntil(row.dueDate))<0)
+  const overdue=overdueCapas.map((row: QualityRecord)=>{const late=-Number(daysUntil(row.dueDate));return {key:`c:${row.id}`,type:'capas',id:row.id,rank:-late,age:isLegacyRecordNumber(row.sourceId)?Infinity:late,code:qualityCode(row,language),title:titleOf(row,en),chip:{value:late,unit:L(en,'ημέρες καθυστέρηση','days late'),tone:'danger'},meta:[L(en,'Εκπρόθεσμη διορθωτική ενέργεια','Overdue corrective action'),departmentOf(row,en),(row.owners?.length?row.owners:[row.owner]).filter(Boolean).map((name: string)=>roleTitleText(name,language)).join(', ')]}})
+  const toAssess=openReports.filter((row: ReportRow)=>row.stage==='toAssess'&&!row.sentinel).map((row: ReportRow)=>{const age=Math.max(0,-(daysUntil(row.date)??0));return {key:`r:${row.id}`,type:'incidents',id:row.id,rank:1000-age,age:isLegacyRecordNumber(row.record.sourceId)?Infinity:age,code:row.code,title:titleOf(row,en),chip:{value:age,unit:plural(age,'ημέρα','ημέρες','day','days'),tone:age>7?'warning':'neutral',title:L(en,'Από την αναφορά','Since reported')},meta:[L(en,'Προς αξιολόγηση','To assess'),vocabularyLabel(REPORT_KINDS,row.kind,language),departmentOf(row,en)]}})
   // CAPAs whose effectiveness is to be checked: in verification, or due for the check and still pending.
-  const effectiveness=capas.filter((row: QualityRecord)=>row.lifecycleStatus!=='voided'&&(row.effectivenessStatus||'pending')==='pending'&&(row.effectivenessDue?Number(daysUntil(row.effectivenessDue))<=SOON_DAYS:row.status==='verification')).map((row: QualityRecord)=>{const days=daysUntil(row.effectivenessDue);return {key:`e:${row.id}`,type:'capas',id:row.id,days:days??0,kind:L(en,'Έλεγχος αποτελεσματικότητας','Effectiveness check'),code:qualityCode(row,language),title:titleOf(row,en),chip:days==null?{value:'✓?',tone:'warning'}:days<0?{value:-days,unit:L(en,'ημέρες καθυστέρηση','days late'),tone:'danger'}:{value:days,unit:plural(days,'ημέρα','ημέρες','day','days'),tone:'warning'},meta:[row.status==='verification'?L(en,'Σε επαλήθευση','In verification'):L(en,'Έλεγχος έως','Check by')+' '+formatDay(row.effectivenessDue,language),departmentOf(row,en)]}})
-  const auditsDue=audits.filter((row: QualityRecord)=>!['completed','cancelled'].includes(row.status)&&row.lifecycleStatus!=='voided'&&row.plannedDate&&Number(daysUntil(row.plannedDate))<=SOON_DAYS).sort((a: QualityRecord,b: QualityRecord)=>String(a.plannedDate).localeCompare(String(b.plannedDate))).map((row: QualityRecord)=>{const days=daysUntil(row.plannedDate) as number;return {key:`a:${row.id}`,type:'audits',id:row.id,days,kind:L(en,'Επιθεώρηση','Audit'),code:qualityCode(row,language),title:titleOf(row,en),chip:days<0?{value:-days,unit:L(en,'ημέρες καθυστέρηση','days late'),tone:'danger'}:{value:days===0?L(en,'Σήμερα','Today'):days,unit:days===0?'':plural(days,'ημέρα','ημέρες','day','days'),tone:days<=7?'warning':'neutral'},meta:[formatDay(row.plannedDate,language),departmentOf(row,en),roleTitleText(row.leadAuditor,language)]}})
+  const late=(days: number | null)=>({value:-(days as number),unit:L(en,'ημέρες καθυστέρηση','days late'),tone:'danger'})
+  const checks=capas.filter((row: QualityRecord)=>row.lifecycleStatus!=='voided'&&(row.effectivenessStatus||'pending')==='pending'&&(row.effectivenessDue?Number(daysUntil(row.effectivenessDue))<=SOON_DAYS:row.status==='verification'))
+  const checkItem=(row: QualityRecord)=>{const days=daysUntil(row.effectivenessDue);return {key:`e:${row.id}`,type:'capas',id:row.id,days:days??0,kind:L(en,'Έλεγχος αποτελεσματικότητας','Effectiveness check'),code:qualityCode(row,language),title:titleOf(row,en),chip:days==null?{value:'✓?',tone:'warning'}:days<0?late(days):{value:days,unit:plural(days,'ημέρα','ημέρες','day','days'),tone:'warning'},meta:[row.status==='verification'?L(en,'Σε επαλήθευση','In verification'):L(en,'Έλεγχος έως','Check by')+' '+formatDay(row.effectivenessDue,language),departmentOf(row,en)]}}
+  const isLate=(date: string | undefined)=>Boolean(date)&&Number(daysUntil(date))<0
+  // A check already late goes to «Needs a decision now», once: not for an action already listed there as overdue.
+  const lateChecks=checks.filter((row: QualityRecord)=>isLate(row.effectivenessDue)&&!overdueCapas.some((capa: QualityRecord)=>capa.id===row.id)).map((row: QualityRecord)=>{const item=checkItem(row),days=-item.days;return {...item,rank:-days,age:days,meta:[L(en,'Εκπρόθεσμος έλεγχος αποτελεσματικότητας','Overdue effectiveness check'),...item.meta.slice(1)]}})
+  const openAudits=audits.filter((row: QualityRecord)=>!['completed','cancelled'].includes(row.status)&&row.lifecycleStatus!=='voided'&&row.plannedDate&&Number(daysUntil(row.plannedDate))<=SOON_DAYS)
+  const auditItem=(row: QualityRecord)=>{const days=daysUntil(row.plannedDate) as number;return {key:`a:${row.id}`,type:'audits',id:row.id,days,kind:L(en,'Επιθεώρηση','Audit'),code:qualityCode(row,language),title:titleOf(row,en),chip:days<0?late(days):{value:days===0?L(en,'Σήμερα','Today'):days,unit:days===0?'':plural(days,'ημέρα','ημέρες','day','days'),tone:days<=7?'warning':'neutral'},meta:[formatDay(row.plannedDate,language),departmentOf(row,en),roleTitleText(row.leadAuditor,language)]}}
+  const lateAudits=openAudits.filter((row: QualityRecord)=>isLate(row.plannedDate)).map((row: QualityRecord)=>{const item=auditItem(row),days=-item.days;return {...item,rank:-days,age:days,meta:[L(en,'Εκπρόθεσμη επιθεώρηση','Overdue audit'),...item.meta]}})
+  const pending=[...sentinel,...overdue,...lateChecks,...lateAudits,...toAssess].sort((a,b)=>a.rank-b.rank)
+  const decide=pending.filter(item=>item.age<=OLD_DAYS)
+  const old=pending.filter(item=>item.age>OLD_DAYS)
+  // Only what has not fallen due yet: what is late is in «Needs a decision now».
+  const dueSoon=openCapas.filter((row: QualityRecord)=>{const days=daysUntil(row.dueDate);return days!=null&&days>=0&&days<=SOON_DAYS}).sort((a: QualityRecord,b: QualityRecord)=>String(a.dueDate).localeCompare(String(b.dueDate))).map((row: QualityRecord)=>{const days=daysUntil(row.dueDate) as number;return {key:`d:${row.id}`,type:'capas',id:row.id,days,kind:L(en,'Λήξη ενέργειας','Action due'),code:qualityCode(row,language),title:titleOf(row,en),chip:{value:days===0?L(en,'Σήμερα','Today'):days,unit:days===0?'':plural(days,'ημέρα','ημέρες','day','days'),tone:days<=7?'warning':'neutral'},meta:[formatDay(row.dueDate,language),departmentOf(row,en)]}})
+  const effectiveness=checks.filter((row: QualityRecord)=>!isLate(row.effectivenessDue)).map(checkItem)
+  const auditsDue=openAudits.filter((row: QualityRecord)=>!isLate(row.plannedDate)).sort((a: QualityRecord,b: QualityRecord)=>String(a.plannedDate).localeCompare(String(b.plannedDate))).map(auditItem)
 
   // Off-track objectives are not due in 30 days: the «Objectives not met» figure counts and opens them.
   const next=[...dueSoon,...effectiveness,...auditsDue].sort((a,b)=>(a.days??0)-(b.days??0)).map(item=>({...item,meta:[item.kind,...item.meta]}))
   const readiness=auditReadiness(audits,findings).rows.filter(row=>row.rate!=null)
-  return {decide,next,readiness}
+  const oldRow=old.length?{key:OLD_KEY,type:'',id:'',code:'',title:L(en,'Παλιές εκκρεμότητες','Old pending items'),chip:{value:old.length,tone:'neutral'},meta:[L(en,'Πάνω από 6 μήνες ή από το FileMaker','Over 6 months old or from FileMaker')]}:null
+  return {decide,old,oldRow,next,readiness}
  },[reports,capas,audits,findings,language,en])
 
  // The reports by month and in groups: a period of 3, 6 or 12 months, optionally against the one before it.
@@ -162,14 +180,15 @@ export function QualityOverview({reports,capas,audits,findings=[],language,categ
  const hasFilter=pickedMonths.length>0||category||department
  const clearFilters=()=>{setPickedMonths([]);setCategory(null);setDepartment(null)}
 
- const open=(item: AttentionItem)=>onOpen(item.type,item.id)
+ const [showOld,setShowOld]=useState(false)
+ const open=(item: AttentionItem)=>item.key===OLD_KEY?setShowOld(!showOld):onOpen(item.type,item.id)
  const [allDecide,setAllDecide]=useState(false)
  const [allNext,setAllNext]=useState(false)
  const more=(count: number,shown: boolean,toggle: () => void)=>count>FIRST&&<button type="button" className="quality-panel-all" onClick={toggle}>{shown?L(en,'Λιγότερα','Less'):L(en,`Όλα (${count})`,`All (${count})`)}</button>
  return <div className="risk-analysis quality-overview quality-dash">
   <div className="risk-two-columns risk-analysis-decide">
-   <Panel title={L(en,'Θέλει απόφαση τώρα','Needs a decision now')} caption={L(en,'Συμβάντα-φρουροί, εκπρόθεσμες ενέργειες, αναφορές προς αξιολόγηση','Sentinel events, overdue actions, reports to assess')} count={data.decide.length}>
-    <AttentionList items={allDecide?data.decide:data.decide.slice(0,FIRST)} onOpen={open} empty={L(en,'Τίποτα δεν περιμένει απόφαση.','Nothing is waiting for a decision.')}/>
+   <Panel title={L(en,'Θέλει απόφαση τώρα','Needs a decision now')} caption={L(en,'Σοβαρά ανεπιθύμητα συμβάντα, εκπρόθεσμες ενέργειες και επιθεωρήσεις, αναφορές προς αξιολόγηση','Serious adverse events, overdue actions and audits, reports to assess')} count={data.decide.length}>
+    <AttentionList items={[...(allDecide?data.decide:data.decide.slice(0,FIRST)),...(data.oldRow?[{...data.oldRow,meta:[...data.oldRow.meta,showOld?L(en,'πάτησε για απόκρυψη','click to hide'):L(en,'πάτησε για να ανοίξουν','click to show')]}]:[]),...(showOld?data.old:[])]} onOpen={open} empty={L(en,'Τίποτα δεν περιμένει απόφαση.','Nothing is waiting for a decision.')}/>
     {more(data.decide.length,allDecide,()=>setAllDecide(!allDecide))}
    </Panel>
    <Panel title={L(en,`Επόμενες ${SOON_DAYS} ημέρες`,`Next ${SOON_DAYS} days`)} caption={L(en,'Λήξεις ενεργειών, έλεγχοι αποτελεσματικότητας, επιθεωρήσεις','Actions due, effectiveness checks, audits')} count={data.next.length}>

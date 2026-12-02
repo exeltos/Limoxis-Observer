@@ -85,7 +85,7 @@ export function sectionFacts(source: string, data: ReviewFacts = {}, period: Rev
   if (source === 'incidents') {
     const sentinel = count(incidents, (row) => row.sentinel)
     const closed = count(incidents, (row) => row.status === 'closed')
-    lines.push(en ? `${n(incidents.length, 'report', 'reports')} in the period (${dmy(period.from)}–${dmy(period.to)}); ${closed} closed, ${n(sentinel, 'sentinel event', 'sentinel events')}.` : `${n(incidents.length, 'αναφορά', 'αναφορές')} στην περίοδο ${dmy(period.from)}–${dmy(period.to)}· ${closed} ${w(closed, 'έκλεισε', 'έκλεισαν')}, ${n(sentinel, 'συμβάν-φρουρός', 'συμβάντα-φρουροί')}.`)
+    lines.push(en ? `${n(incidents.length, 'report', 'reports')} in the period (${dmy(period.from)}–${dmy(period.to)}); ${closed} closed, ${n(sentinel, 'serious adverse event', 'serious adverse events')}.` : `${n(incidents.length, 'αναφορά', 'αναφορές')} στην περίοδο ${dmy(period.from)}–${dmy(period.to)}· ${closed} ${w(closed, 'έκλεισε', 'έκλεισαν')}, ${n(sentinel, 'σοβαρό ανεπιθύμητο συμβάν', 'σοβαρά ανεπιθύμητα συμβάντα')}.`)
     const kinds = { clinical: en ? ['clinical', 'clinical'] : ['κλινικό', 'κλινικά'], nonClinical: en ? ['non-clinical', 'non-clinical'] : ['μη κλινικό', 'μη κλινικά'], complaint: en ? ['complaint', 'complaints'] : ['παράπονο', 'παράπονα'], suggestion: en ? ['suggestion', 'suggestions'] : ['πρόταση', 'προτάσεις'] }
     const split = Object.entries(kinds).map(([kind, [one, many]]) => n(count(incidents, (row) => (row.reportKind || 'clinical') === kind), one, many)).join(', ')
     if (incidents.length) lines.push(en ? `By kind: ${split}.` : `Ανά είδος: ${split}.`)

@@ -118,6 +118,12 @@ export function overdueSubActions<T extends Partial<CapaSubAction>>(subActions: 
  return subActions.filter(item=>!item.done&&item.dueDate&&item.dueDate<today)
 }
 
+// What a new deviation opened from an incident starts with: the incident as its source, its department and severity.
+export function findingSourceFor(record: QualityDraft & { id: string },language='el'){
+ const en=language==='en',code=record.displayId||record.id
+ return {source:'incident',sourceId:record.id,departmentId:record.departmentId,department:record.department,departmentEn:record.departmentEn,priority:record.severity,title:(en?'Deviation from ':'Απόκλιση από ')+code}
+}
+
 // What a new CAPA opened from an incident or a finding starts with; a sentinel
 // event's is its root cause analysis, due by the RCA deadline.
 export function capaSourceFor(recordType: string,record: QualityDraft & { id: string },language='el'){
