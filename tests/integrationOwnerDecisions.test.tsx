@@ -13,10 +13,10 @@ const t = key => key
 
 describe('integration: owner decisions', () => {
   afterEach(cleanup)
-  it('has no incident report button in the top bar or at the foot of the sidebar; the reports stay in Quality', () => {
+  it('has no incident report button in the top bar; one at the foot of the sidebar opens «Συμβάντα» (owner 02/12/2026)', () => {
     const shell = read('src/app/AppShell.jsx')
     expect(shell).not.toContain('topbar-report')
-    expect(shell).not.toContain('SidebarIncidentReport')
+    expect(shell).toContain('<SidebarIncidentReport ')
     expect(read('src/app/App.jsx')).toContain('path="quality/my-reports"')
   })
 
