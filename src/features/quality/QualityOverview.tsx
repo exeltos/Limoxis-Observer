@@ -163,7 +163,7 @@ export function QualityOverview({reports,capas,audits,findings=[],language,categ
   // Only incidents whose outcome was recorded (the ΟΔΙΠΥ form does not ask for it).
   const patientIncidents=patientOf(current)?.filter((row: ReportRow)=>row.record.incidentClass)
   const outcomeOf=(row: ReportRow)=>row.record.incidentClass==='harmful'?harmLevel(row.record.impact):row.record.incidentClass||'nearMiss'
-  const outcomeLabel=(key: string)=>INCIDENT_CLASSES.some(item=>item.value===key)?vocabularyLabel(INCIDENT_CLASSES,key,language):`${L(en,'Βλάβη','Harm')}: ${vocabularyLabel(IMPACTS,key,language)}`
+  const outcomeLabel=(key: string)=>INCIDENT_CLASSES.some(item=>item.value===key)?vocabularyLabel(INCIDENT_CLASSES,key,language):vocabularyLabel(IMPACTS,key,language)
   const ORDER=['nearMiss','noHarm','mild','moderate','severe','death']
   const total=current.length,totalBefore=compare?(prevRows() as ReportRow[]).length:null
   return {
@@ -218,7 +218,7 @@ export function QualityOverview({reports,capas,audits,findings=[],language,categ
     <div className="quality-dash-cell"><h4>{L(en,'Ανά κατηγορία','By category')}</h4><BarList rows={stats.byCategory} en={en} picked={category} onPick={setCategory} empty={L(en,'Καμία αναφορά.','No reports.')}/></div>
     <div className="quality-dash-cell"><h4>{L(en,'Ανά τμήμα','By department')}<small>{L(en,'Τα 6 με τις περισσότερες','Top 6')}</small></h4><BarList rows={stats.byDepartment} en={en} picked={department} onPick={setDepartment} empty={L(en,'Καμία αναφορά.','No reports.')}/></div>
     <div className="quality-dash-cell"><h4>{L(en,'Είδος αναφοράς','Kind of report')}</h4><BarList rows={stats.byKind} en={en} empty={L(en,'Καμία αναφορά.','No reports.')}/></div>
-    <div className="quality-dash-cell"><h4>{L(en,'Έκβαση για τον ασθενή','Outcome for the patient')}<small>{L(en,`WHO · ${stats.patient} συμβάντα`,`WHO · ${stats.patient} incidents`)}</small></h4><BarList rows={stats.byOutcome} en={en} empty={L(en,'Κανένα κλινικό ή μη κλινικό συμβάν.','No clinical or non-clinical incident.')}/></div>
+    <div className="quality-dash-cell"><h4>{L(en,'Έκβαση για τον ασθενή','Outcome for the patient')}<small>{L(en,`${stats.patient} συμβάντα`,`${stats.patient} incidents`)}</small></h4><BarList rows={stats.byOutcome} en={en} empty={L(en,'Κανένα κλινικό ή μη κλινικό συμβάν.','No clinical or non-clinical incident.')}/></div>
     <div className="quality-dash-cell quality-dash-links">
      <h4>{L(en,'Ετοιμότητα επιθεωρήσεων','Audit readiness')}</h4>
      {data.readiness.length>0?<ul className="quality-readiness-bars">{data.readiness.map(row=><li key={row.standard}><button type="button" onClick={()=>onGo('readiness')}><span>{standardShort(row.standard)}</span><span className="quality-bar"><i className={(row.rate as number)<80?'is-low':undefined} style={{width:`${row.rate}%`}}/></span><strong>{row.rate}%</strong></button></li>)}</ul>:<p className="risk-empty-note">{L(en,'Καμία επιθεώρηση ακόμη.','No audit yet.')}</p>}

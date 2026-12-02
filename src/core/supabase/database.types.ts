@@ -13336,6 +13336,9 @@ export type Database = {
           involved_people: string | null
           is_anonymous: boolean
           is_sentinel: boolean
+          never_event: string | null
+          patient_informed: string | null
+          patient_informed_on: string | null
           lifecycle_status: string
           linked_admission_id: string | null
           linked_patient_id: string | null
@@ -13391,6 +13394,9 @@ export type Database = {
           involved_people?: string | null
           is_anonymous?: boolean
           is_sentinel?: boolean
+          never_event?: string | null
+          patient_informed?: string | null
+          patient_informed_on?: string | null
           lifecycle_status?: string
           linked_admission_id?: string | null
           linked_patient_id?: string | null
@@ -13446,6 +13452,9 @@ export type Database = {
           involved_people?: string | null
           is_anonymous?: boolean
           is_sentinel?: boolean
+          never_event?: string | null
+          patient_informed?: string | null
+          patient_informed_on?: string | null
           lifecycle_status?: string
           linked_admission_id?: string | null
           linked_patient_id?: string | null

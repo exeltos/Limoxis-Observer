@@ -61,3 +61,20 @@ describe('Quality Center overview lists', () => {
     for (const file of ['QualityOverview.tsx', 'QualityPage.tsx', 'QualityReportRegister.tsx', 'incidentReports.ts', 'QualityRecordDocument.tsx']) expect(readSource(`src/features/quality/${file}`)).not.toMatch(/φρουρ/)
   })
 })
+
+describe('EN 15224 wording on incidents', () => {
+  it('harm in plain words, the never events and whether the patient was told', async () => {
+    const { IMPACTS, NEVER_EVENTS, NEVER_EVENT_GROUPS, PATIENT_INFORMED, neverEventGroupOf } = await import('../src/features/quality/qualityVocabulary')
+    expect(IMPACTS.find(item => item.value === 'moderate')?.label[0]).toBe('Προσωρινή βλάβη: χρειάστηκε νοσηλεία ή παράτασή της')
+    expect(NEVER_EVENT_GROUPS).toHaveLength(7)
+    expect(NEVER_EVENTS).toHaveLength(29)
+    expect(NEVER_EVENTS.every(item => /^[1-7][a-i]?$/.test(item.value))).toBe(true)
+    expect(neverEventGroupOf('4e')?.label[0]).toBe('Φροντίδα ασθενών')
+    expect(PATIENT_INFORMED.map(item => item.value)).toEqual(['yes', 'no', 'notApplicable'])
+    for (const file of ['QualityGlance.tsx', 'QualityRecordPage.tsx', 'QualityRecordDocument.tsx', 'QualityOverview.tsx']) expect(readSource(`src/features/quality/${file}`)).not.toContain('(WHO)')
+    const service = readSource('src/features/quality/qualityService.ts')
+    expect(service).toContain('never_event:record.sentinel&&record.neverEvent||null')
+    expect(service).toContain("patient_informed_on:record.patientInformed==='yes'&&record.patientInformedOn||null")
+    expect(readSource('supabase/migrations/20261231647700_quality_incident_never_event_disclosure.sql')).toContain("check (never_event is null or never_event ~ '^[1-7][a-i]?$')")
+  })
+})

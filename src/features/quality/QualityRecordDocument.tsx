@@ -1,6 +1,6 @@
 import { formatDateTime, formatDay } from '../../core/i18n/formatDay'
 import { useLibraries } from '../management/useLibraries'
-import { AUDIT_TYPES, CAPA_TYPES, EFFECTIVENESS, FINDING_SOURCES, IMPACTS, INCIDENT_CLASSES, REPORT_KINDS, harmLevel, incidentCategoryLabel, qualityCode, reportKindOf, reporterText, visibleSourceId, vocabularyLabel } from './qualityVocabulary'
+import { AUDIT_TYPES, CAPA_TYPES, EFFECTIVENESS, FINDING_SOURCES, IMPACTS, INCIDENT_CLASSES, REPORT_KINDS, harmLevel, incidentCategoryLabel, qualityCode, reportKindOf, reporterText, visibleSourceId, vocabularyLabel, NEVER_EVENTS, PATIENT_INFORMED } from './qualityVocabulary'
 import { recordOwners } from './qualityRecordRules'
 import { AFFECTS, odipyGroupOf, odipyItem, odipyLabel } from './odipyCategories'
 import { ISHIKAWA_CATEGORIES, normalizeAnalysis } from './rootCauseAnalysis'
@@ -36,12 +36,14 @@ export function QualityRecordDocument({ recordType, record, linked = [], actions
       [L('Είδος', 'Kind'), vocabularyLabel(REPORT_KINDS, reportKindOf(record), language)],
       [L('Κατηγορία', 'Category'), incidentCategoryLabel(record.category || 'clinical', libraries.incidentCategories || [], language)],
       reachesPatient && record.incidentClass && [L('Έφτασε στον ασθενή', 'Reached the patient'), vocabularyLabel(INCIDENT_CLASSES, record.incidentClass, language)],
-      reachesPatient && [L('Βλάβη (WHO)', 'Harm (WHO)'), vocabularyLabel(IMPACTS, harmLevel(record.impact), language)],
+      reachesPatient && [L('Βλάβη στον ασθενή', 'Harm to the patient'), vocabularyLabel(IMPACTS, harmLevel(record.impact), language)],
       [t('severity'), t(record.severity)],
       [L('Ημερομηνία και ώρα', 'Date and time'), [day(record.date), record.eventTime].filter(Boolean).join(' · ')],
       [L('Αναφέρθηκε από', 'Reported by'), reporterText(record, en) || '—'],
       [L('Υπεύθυνος', 'Responsible'), owners],
       record.sentinel && [L('Σοβαρό ανεπιθύμητο συμβάν: ανάλυση έως', 'Serious adverse event: analysis due'), day(record.rcaDueDate)],
+      record.sentinel && record.neverEvent && [L('Απευκταίο συμβάν', 'Never event'), vocabularyLabel(NEVER_EVENTS, record.neverEvent, language)],
+      reachesPatient && record.patientInformed && [L('Ενημερώθηκε ο ασθενής ή η οικογένεια', 'Patient or family informed'), [vocabularyLabel(PATIENT_INFORMED, record.patientInformed, language), record.patientInformed === 'yes' ? day(record.patientInformedOn) : ''].filter(Boolean).join(' · ')],
       ...(reachesPatient ? incidentDetailFacts(record, language) : []),
     ],
     findings: [

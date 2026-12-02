@@ -33,7 +33,7 @@ import { SearchableSelect } from '../../design-system/SearchableSelect'
 import { TimeField } from '../../design-system/TimeField'
 import { useLibraries } from '../management/useLibraries'
 import { AFFECTS,isOdipyCategory,odipyGroupOf,odipyGroupOptions,odipyItem,odipyItemOptions } from './odipyCategories'
-import { CAPA_TYPES, CAUSE_CATEGORIES, DEVIATION_KINDS, EFFECTIVENESS, causeCategoriesText, FINDING_SOURCES, IMPACTS, INCIDENT_CLASSES, REPORT_KINDS, harmLevel, incidentCategoryLabel, qualityCode, incidentCategoryOptions, qualityStatusTone, rcaDueDate, reportKindOf, reporterText, severityOptions, concernsPerson, isLegacyRecordNumber, visibleSourceId, vocabularyLabel, vocabularyOptions } from './qualityVocabulary'
+import { CAPA_TYPES, CAUSE_CATEGORIES, DEVIATION_KINDS, EFFECTIVENESS, NEVER_EVENTS, NEVER_EVENT_GROUPS, PATIENT_INFORMED, neverEventGroupOf, causeCategoriesText, FINDING_SOURCES, IMPACTS, INCIDENT_CLASSES, REPORT_KINDS, harmLevel, incidentCategoryLabel, qualityCode, incidentCategoryOptions, qualityStatusTone, rcaDueDate, reportKindOf, reporterText, severityOptions, concernsPerson, isLegacyRecordNumber, visibleSourceId, vocabularyLabel, vocabularyOptions } from './qualityVocabulary'
 import { CheckboxField } from '../../design-system/CheckboxField'
 import { QualityDepartmentField, QualityOwnerField, departmentRef } from './QualityFields'
 import { loadQualityRecord, loadQualityRecords, qualityTable, removeQualityRecordLocal, saveQualityRecord } from './qualityService'
@@ -415,9 +415,16 @@ function QualityDetails({extra=null,autoEdit=false,view='details',recordType,rec
         <EditChoice editing={editing} label={t('status')} value={draft.status} onChange={v=>set('status',v)} options={statusOptions(recordType).map(value=>({value,label:t(value)}))}/>
         {recordType==='incidents'&&editing&&reportKindOf(record)==='report'&&<EditChoice editing label={en?'Kind':'Είδος'} value={reportKindOf(draft)} onChange={v=>setDraft(x=>classify(x,v))} options={vocabularyOptions(REPORT_KINDS,language)}/>}
         <EditChoice editing={editing} label={t('severity')} value={draft.severity} onChange={v=>set('severity',v)} options={severityOptions(t)}/>
-        {draft.incidentClass==='harmful'?<EditChoice editing={editing} label={en?'Harm to the patient (WHO)':'Βλάβη στον ασθενή (WHO)'} value={harmLevel(draft.impact)} onChange={v=>setDraft(x=>withHarm(x,v))} options={vocabularyOptions(IMPACTS.filter(item=>item.value!=='none'),language)}/>:<Detail label={en?'Harm to the patient (WHO)':'Βλάβη στον ασθενή (WHO)'} value={vocabularyLabel(IMPACTS,'none',language)}/>}
+        {draft.incidentClass==='harmful'?<EditChoice editing={editing} label={en?'Harm to the patient':'Βλάβη στον ασθενή'} value={harmLevel(draft.impact)} onChange={v=>setDraft(x=>withHarm(x,v))} options={vocabularyOptions(IMPACTS.filter(item=>item.value!=='none'),language)}/>:<Detail label={en?'Harm to the patient':'Βλάβη στον ασθενή'} value={vocabularyLabel(IMPACTS,'none',language)}/>}
         {editing?<div className="detail-item editable quality-edit-wide"><CheckboxField label={en?'Serious adverse event':'Σοβαρό ανεπιθύμητο συμβάν'} checked={Boolean(draft.sentinel)} onChange={v=>setDraft((x: AnyRecord)=>({...x,sentinel:v,rcaDueDate:v?(x.rcaDueDate||rcaDueDate(x.date)):''}))}/></div>:<Detail label={en?'Serious adverse event':'Σοβαρό ανεπιθύμητο συμβάν'} value={draft.sentinel?(en?'Yes':'Ναι'):(en?'No':'Όχι')}/>}
         {draft.sentinel&&<EditDate editing={editing} label={en?'Root cause analysis due':'Προθεσμία ανάλυσης ριζικής αιτίας'} value={draft.rcaDueDate} onChange={v=>set('rcaDueDate',v)} language={language}/>}
+        {/* EN 15224 (owner, 02/12/2026): which «never event» it is, and whether the patient or the family was told. */}
+        {draft.sentinel&&<>
+          {editing&&<EditChoice editing label={en?'Never event: group':'Απευκταίο συμβάν: ομάδα'} value={neverEventGroupOf(draft.neverEvent)?.value||''} onChange={v=>set('neverEvent',NEVER_EVENTS.find(item=>item.value.charAt(0)===v)?.value||'')} options={vocabularyOptions(NEVER_EVENT_GROUPS,language)}/>}
+          <EditChoice editing={editing} label={en?'Never event':'Απευκταίο συμβάν'} value={draft.neverEvent||''} onChange={v=>set('neverEvent',v)} options={vocabularyOptions(NEVER_EVENTS.filter(item=>!draft.neverEvent||item.value.charAt(0)===String(draft.neverEvent).charAt(0)),language)}/>
+        </>}
+        {['clinical','nonClinical'].includes(reportKindOf(draft))&&<EditChoice editing={editing} label={en?'Patient or family informed':'Ενημερώθηκε ο ασθενής ή η οικογένεια'} value={draft.patientInformed||''} onChange={v=>set('patientInformed',v)} options={vocabularyOptions(PATIENT_INFORMED,language)}/>}
+        {draft.patientInformed==='yes'&&<EditDate editing={editing} label={en?'Informed on':'Ημερομηνία ενημέρωσης'} value={draft.patientInformedOn} onChange={v=>set('patientInformedOn',v)} language={language}/>}
       </>:<>
       {/* Code, title and status are in the record's header; the form edits them. */}
       {editing&&<div className="quality-edit-wide"><EditText editing={editing} label={t('title')} value={language==='el'?draft.title:draft.titleEn} onChange={v=>set(language==='el'?'title':'titleEn',v)}/></div>}
