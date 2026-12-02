@@ -42,7 +42,8 @@ export function DepartmentDocumentsView({ rows, typeLabels }: { rows: DocumentRe
     || canAccessRecord({ departmentId: doc.departmentId || doc.department, department: doc.department }))
   const docs = useMemo(() => groupDocumentFamilies(rows)
     .map(family => family.activePublished || (IN_FORCE.has(String(family.current?.status)) ? family.current : null))
-    .filter((doc): doc is DocumentRecord => Boolean(doc && IN_FORCE.has(String(doc.status)) && (ofDepartment(doc) || ofHospital(doc)))),
+    // The hospital's licences and certificates are not the department's (owner 02/12/2026).
+    .filter((doc): doc is DocumentRecord => Boolean(doc && IN_FORCE.has(String(doc.status)) && doc.type !== 'licence' && (ofDepartment(doc) || ofHospital(doc)))),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [rows, own, ownNames, canAccessRecord])
   // The user's own read: a distribution (an announcement to acknowledge) pointing at the document.

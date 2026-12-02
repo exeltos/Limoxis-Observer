@@ -7,7 +7,7 @@ describe('documents of the department', () => {
   const view = readSource('src/features/documents/DepartmentDocumentsView.tsx')
   it('lists only documents in force, of the department or of the whole hospital', () => {
     expect(view).toContain("const IN_FORCE = new Set(['approved', 'published'])")
-    expect(view).toContain('(ofDepartment(doc) || ofHospital(doc))')
+    expect(view).toContain("doc.type !== 'licence' && (ofDepartment(doc) || ofHospital(doc))")
     expect(readSource('src/features/documents/DocumentsPage.tsx')).toContain('if(!canManage&&departmentRoles.has(String(permissionRole)))return <DepartmentDocumentsView')
   })
   it('marks a document read from the list and hides distribution and history from the department', () => {
