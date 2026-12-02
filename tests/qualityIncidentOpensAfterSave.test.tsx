@@ -36,10 +36,16 @@ async function create(recordType) {
   await waitFor(() => expect(api?.enterSampleDemo).toBeTypeOf('function'))
   act(() => { api.enterSampleDemo() })
   if (recordType === 'incidents') {
-    // The neutral report is one screen: where and when, what happened, send.
+    // The neutral report is one screen: where and when, the incident, what happened, send.
     const department = await screen.findByRole('combobox', { name: /Τμήμα/ })
     fireEvent.change(department, { target: { value: 'ΜΕΘ' } })
     fireEvent.keyDown(department, { key: 'Enter' })
+    // The ΟΔΙΠΥ fields (owner 02/12/2026): whom it concerns and the category.
+    for (const [name, value] of [[/Αφορά σε/, 'Εργαζόμενος'], [/Ομάδα κατηγορίας/, 'Ασφάλεια ασθενούς'], [/Κατηγορία συμβάντος/, 'Πτώση']] as const) {
+      const box = await screen.findByRole('combobox', { name })
+      fireEvent.change(box, { target: { value } })
+      fireEvent.keyDown(box, { key: 'Enter' })
+    }
     fireEvent.change(await screen.findByRole('textbox', { name: /Σύντομος τίτλος/ }), { target: { value: 'Πτώση ασθενούς' } })
     fireEvent.change(screen.getByRole('textbox', { name: /Περιγραφή/ }), { target: { value: 'Ο ασθενής γλίστρησε στο μπάνιο.' } })
     fireEvent.click(await screen.findByRole('button', { name: /Αποστολή αναφοράς/ }))
