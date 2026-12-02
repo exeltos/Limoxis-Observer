@@ -25,6 +25,8 @@
   display:flex!important;
   align-items:center!important;
   gap:3px!important;
+  /* The three shortcuts never cut off: the last one wraps to a second line when the panel is narrow (owner 02/12/2026). */
+  flex-wrap:wrap;
   padding:5px 10px!important;
   border-bottom:1px solid var(--border-brand-898)!important;
   background:var(--surface-subtle)!important;
