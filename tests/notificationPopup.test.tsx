@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { MemoryRouter } from 'react-router-dom'
 
-const state = { unreadItems: [] as Record<string, unknown>[], markRead: vi.fn() }
+const state = { unreadItems: [] as Record<string, unknown>[], operational: [] as Record<string, unknown>[], markRead: vi.fn() }
 vi.mock('../src/core/notifications/NotificationContext', () => ({ useNotifications: () => state }))
 const { LanguageProvider } = await import('../src/core/i18n/LanguageContext')
 const { NotificationPopup } = await import('../src/core/notifications/NotificationPopup')
@@ -29,6 +29,16 @@ describe('notification popup', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ολοκληρώθηκε' }))
     expect(state.markRead).toHaveBeenCalledWith('b')
     expect(screen.queryByText('Θα το δω αργότερα')).toBeNull()
+  })
+  it('never shows the day’s counters (controls today, overdue controls)', async () => {
+    vi.useFakeTimers()
+    sessionStorage.setItem('limoxis.popup.seen.u1', '[]')
+    state.unreadItems = [{ id: 'controlsDueToday', title: 'Έλεγχοι για σήμερα', count: 9 }]
+    state.operational = [{ id: 'controlsDueToday', title: 'Έλεγχοι για σήμερα', count: 9 }]
+    view()
+    await act(async () => { vi.advanceTimersByTime(4500) })
+    expect(screen.queryByText('Έλεγχοι για σήμερα')).toBeNull()
+    state.operational = []
   })
   it('keeps a notification unread with «Θα το δω αργότερα»', async () => {
     vi.useFakeTimers()
