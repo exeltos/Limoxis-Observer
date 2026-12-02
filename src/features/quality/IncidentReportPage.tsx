@@ -95,7 +95,8 @@ export function IncidentReportPage() {
   const fromEpisode = location.state?.episodeSource || null
   const [files, setFiles] = useState<File[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
-  const [draft, setDraft] = useState<IncidentReportDraft>(() => ({ ...emptyIncidentReport(), ...(incidentPrefill(location.state, language) || {}) }))
+  // «Επώνυμη» or «Ανώνυμη αναφορά» from «Συμβάντα» (owner 02/12/2026) opens the form with that choice made.
+  const [draft, setDraft] = useState<IncidentReportDraft>(() => ({ ...emptyIncidentReport(), ...(location.state?.privacy === 'anonymous' ? { privacy: 'anonymous', anonymous: true } : {}), ...(incidentPrefill(location.state, language) || {}) }))
   const [saving, setSaving] = useState(false)
   const [sent, setSent] = useState<QualityRecord | null>(null)
   const set = (key: string, value: unknown) => setDraft(current => ({ ...current, [key]: value }))

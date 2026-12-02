@@ -1,0 +1,8 @@
+/* «Αναφορά συμβάντος» at the foot of the menu (owner 02/12/2026): a warm button of its own, above the recycle bin. */
+.sidebar-incident-report{align-self:stretch;display:flex;align-items:center;gap:7px;margin:6px 10px 2px;padding:8px 10px;border:1px solid color-mix(in srgb,var(--lo-color-warning) 60%,transparent);border-radius:9px;background:color-mix(in srgb,var(--lo-color-warning) 22%,transparent);color:var(--text-inverse);font-size:11.5px;font-weight:750;cursor:pointer;flex:0 0 auto}
+.sidebar-incident-report:hover,.sidebar-incident-report.active{background:color-mix(in srgb,var(--lo-color-warning) 38%,transparent)}
+.sidebar-incident-report-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Icon rail (tablets, the pinned rail): a centred icon, the name in the tooltip. */
+@media (min-width:641px) and (max-width:1100px){.sidebar:not(.sidebar-open) .sidebar-incident-report{align-self:center;margin:6px auto 2px;padding:8px}.sidebar:not(.sidebar-open) .sidebar-incident-report-label{display:none}}
+.sidebar-rail .sidebar:not(.sidebar-open) .sidebar-incident-report{align-self:center;margin:6px auto 2px;padding:8px}
+.sidebar-rail .sidebar:not(.sidebar-open) .sidebar-incident-report-label{display:none}
