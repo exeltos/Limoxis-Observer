@@ -31,3 +31,25 @@ describe('the ΟΔΙΠΥ fields on the report (owner 02/12/2026)', () => {
     expect(form).toContain('className="quality-report-notice"')
   })
 })
+
+describe('actions after the incident and the kind (owner 02/12/2026)', () => {
+  it('asks «Συμβάν ή παρ’ ολίγον συμβάν», required', () => {
+    const form = readSource('src/features/quality/IncidentReportPage.tsx')
+    expect(form).toContain('draft.incidentClass && draft.affects && isOdipyCategory(draft.category)')
+    expect(form).toContain("incidentClass: draft.incidentClass || 'nearMiss',")
+  })
+  it('stamps each action with its author in the database; anonymous reports only for Quality and the division', () => {
+    const sql = readSource('supabase/migrations/20261231647500_quality_incident_actions.sql')
+    expect(sql).toContain("(target_privacy = 'anonymous' and public.current_user_has_org_role(target_org, array['quality_manager', 'division_director']::public.app_role[]))")
+    expect(sql).toContain("(target_privacy <> 'anonymous' and public.current_user_has_org_role(target_org, array['hospital_admin']::public.app_role[]))")
+    expect(sql).toContain('insert into public.quality_incident_actions (organization_id, incident_id, body, author_id, author_name, author_role, author_department)')
+    expect(sql).toContain('= any (private.current_user_division_scope_keys())')
+    expect(sql).not.toMatch(/\b(drop|alter) policy\b/i)
+  })
+  it('lists the department’s incidents for the manager and the division director, with the actions', () => {
+    const page = readSource('src/features/quality/MyReportsPage.tsx')
+    expect(page).toContain('const teamRole = role === ROLES.DEPARTMENT_MANAGER || role === ROLES.DIVISION_DIRECTOR')
+    expect(page).toContain('<IncidentActionsSection incidentId={open.dbId || open.id}')
+    expect(readSource('src/features/quality/QualityRecordDocument.tsx')).toContain('actions.length ? actions.map(row =>')
+  })
+})

@@ -593,6 +593,11 @@
       "authenticated": true,
       "reason": "Worklist «Προς έλεγχο»: lets Hospital Admin / IPC Lead / IPC Member / Doctor Reviewer of the organisation (Surveillance module on) record the surveillance review of a patient's laboratory sample; writes only the surveillance_review_* columns and the link to an episode of the same patient and organisation. The update policy of laboratory_samples is limited to laboratory roles."
     },
+    "add_quality_incident_action": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Adds one «Δράσεις μετά το συμβάν» entry to an incident with its author stamped (name, role, department); only the department's manager, the division director, Quality, the Hospital Admin or the Platform Owner, and only for an incident they may see (anonymous: Quality and the division)."
+    },
     "member_addons": {
       "category": "rpc",
       "authenticated": true,

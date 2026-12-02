@@ -41,7 +41,7 @@ async function create(recordType) {
     fireEvent.change(department, { target: { value: 'ΜΕΘ' } })
     fireEvent.keyDown(department, { key: 'Enter' })
     // The ΟΔΙΠΥ fields (owner 02/12/2026): whom it concerns and the category.
-    for (const [name, value] of [[/Αφορά σε/, 'Εργαζόμενος'], [/Ομάδα κατηγορίας/, 'Ασφάλεια ασθενούς'], [/Κατηγορία συμβάντος/, 'Πτώση']] as const) {
+    for (const [name, value] of [[/^Είδος/, 'Συμβάν χωρίς βλάβη'], [/Αφορά σε/, 'Εργαζόμενος'], [/Ομάδα κατηγορίας/, 'Ασφάλεια ασθενούς'], [/Κατηγορία συμβάντος/, 'Πτώση']] as const) {
       const box = await screen.findByRole('combobox', { name })
       fireEvent.change(box, { target: { value } })
       fireEvent.keyDown(box, { key: 'Enter' })

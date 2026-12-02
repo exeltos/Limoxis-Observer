@@ -13276,6 +13276,42 @@ export type Database = {
           },
         ]
       }
+      quality_incident_actions: {
+        Row: {
+          author_department: string
+          author_id: string | null
+          author_name: string
+          author_role: string
+          body: string
+          created_at: string
+          id: string
+          incident_id: string
+          organization_id: string
+        }
+        Insert: {
+          author_department?: string
+          author_id?: string | null
+          author_name?: string
+          author_role?: string
+          body: string
+          created_at?: string
+          id?: string
+          incident_id: string
+          organization_id: string
+        }
+        Update: {
+          author_department?: string
+          author_id?: string | null
+          author_name?: string
+          author_role?: string
+          body?: string
+          created_at?: string
+          id?: string
+          incident_id?: string
+          organization_id?: string
+        }
+        Relationships: []
+      }
       quality_incidents: {
         Row: {
           affects: string | null
@@ -18128,6 +18164,10 @@ export type Database = {
       }
     }
     Functions: {
+      add_quality_incident_action: {
+        Args: { p_body: string; p_incident_id: string }
+        Returns: Json
+      }
       analysis_amr_susceptibility: {
         Args: {
           p_department_id?: string

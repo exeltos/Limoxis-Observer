@@ -72,6 +72,8 @@ import type { AnyRecord } from '../../types/featureTypes'
 import type { DetailItemData } from '../../design-system/DetailList'
 import type { CategoryItem, QualityDraft, QualityHistoryEntry, QualityRecord, RecordLink } from './qualityTypes'
 import type { IconType } from '../../design-system/types'
+import { loadIncidentActions, type IncidentAction } from './incidentActionsService'
+import { IncidentActionsSection } from './IncidentActionsSection'
 
 const iconMap: Record<string, IconType>={incidents:AlertTriangle,findings:ShieldCheck,capas:CheckSquare2,audits:ClipboardCheck}
 
@@ -95,6 +97,9 @@ export function QualityRecordPage(){
   const openTab=(id: string,edit=false)=>{setAutoEdit(edit);setTab(id)}
   // «Download» is the record as a PDF document (QualityRecordDocument, off screen).
   const documentRef=useRef<HTMLDivElement>(null)
+  // «Δράσεις μετά το συμβάν» (owner 02/12/2026): shown and printed with each author.
+  const [incidentActions,setIncidentActions]=useState<IncidentAction[]>([])
+  useEffect(()=>{let alive=true;if(recordType!=='incidents'||!record?.dbId){setIncidentActions([]);return()=>{alive=false}}loadIncidentActions(record.dbId,{isDemo:Boolean(tenant?.is_demo)}).then(rows=>{if(alive)setIncidentActions(rows)}).catch(()=>{if(alive)setIncidentActions([])});return()=>{alive=false}},[recordType,record?.dbId,tenant?.is_demo])
   // Printed on the shared document layout (hospital band, page X / Y, DEMO mark): real text, not a picture.
   // «Έλαβε γνώση»: a third box for the person a report refers to (shown at once when the record is about a person, else asked).
   const [printAsk,setPrintAsk]=useState<{pdf: boolean} | null>(null)
@@ -167,6 +172,7 @@ export function QualityRecordPage(){
           onSelect={(id: string)=>openTab(id)} onOpenCapa={capa=>goTo(`/quality/capas/${capa.id}`,{returnTo:`/quality/${recordType}/${record.id}`,returnTab:tab})}
           onStep={next=>{if(next.id==='assess'||next.id==='close')openTab('assessment',true);else if(next.id==='capa')goTo('/quality/capas/new',{returnTo:`/quality/${recordType}/${record.id}`,returnTab:'details',state:{qualitySource:capaSourceFor(recordType,record,language)}});else if(next.capa)goTo(`/quality/capas/${next.capa.id}`,{returnTo:`/quality/${recordType}/${record.id}`,returnTab:'details'})}}/>
       </div>:(tab==='details'||tab==='assessment')&&<QualityDetails key={tab} view={tab} recordType={recordType} record={record} linked={linked} setRecord={setRecord} t={t} language={language} canManage={canManage} notify={notify} actor={actor} finalized={finalized} onDeleted={goBack} organizationId={organizationId} extra={audit?<AuditPlanPanel record={record} setRecord={setRecord} organizationId={organizationId} canManage={canManage} finalized={finalized} language={language} notify={notify} actor={actor}/>:null}/>}
+      {tab==='details'&&incident&&record.dbId&&<div className="record-section"><IncidentActionsSection incidentId={record.dbId} language={language} isDemo={Boolean(tenant?.is_demo)} canWrite={canManage&&!finalized} demoAuthor={{name:profile?.fullName||'',role:String(role||''),department:''}}/></div>}
       {tab==='details'&&(incident||recordType==='findings'||recordType==='capas')&&<QualityFilesRow record={record} recordType={recordType} organizationId={organizationId} canAdd={!finalized&&(canAttach||canManage)} onOpen={()=>openTab(recordType==='capas'?'links':'documents')} en={language==='en'}/>}
       {tab==='rootCause'&&recordType==='capas'&&<div className="quality-record-stack"><QualityCapaRootCause record={record} setRecord={setRecord} canManage={canManage} finalized={finalized} organizationId={organizationId} actor={actor} notify={notify} language={language} locale={locale}/></div>}
       {tab==='steps'&&recordType==='capas'&&<div className="quality-record-stack"><QualityCapaSteps record={record} setRecord={setRecord} canManage={canManage} finalized={finalized} organizationId={organizationId} actor={actor} notify={notify} language={language} locale={locale}/>
@@ -178,7 +184,7 @@ export function QualityRecordPage(){
       {tab==='history'&&<QualityHistory record={record} t={t} language={language}/>}
   {printAsk&&<PrintOptionsDialog storageKey="limoxis.quality.record.print" title={language==='en'?'Print the record':'Εκτύπωση εγγραφής'} options={[{key:'acknowledged',label:language==='en'?'«Acknowledged» box (report about a third person)':'Πεδίο «Έλαβε γνώση» (αναφορά σε τρίτο πρόσωπο)',initial:'no',choices:[{value:'no',label:language==='en'?'No':'Όχι'},{value:'yes',label:language==='en'?'Yes':'Ναι'}]}]} onClose={()=>setPrintAsk(null)} onConfirm={values=>{const pdf=printAsk.pdf;setPrintAsk(null);downloadPdf(pdf,values.acknowledged==='yes')}}/>}
   </EntityRecordShell>
-  {canPrint&&<QualityRecordDocument recordType={recordType} record={record} linked={linked} language={language} t={t} documentRef={documentRef}/>}
+  {canPrint&&<QualityRecordDocument recordType={recordType} record={record} linked={linked} actions={incidentActions} language={language} t={t} documentRef={documentRef}/>}
   </Page>
 }
 
