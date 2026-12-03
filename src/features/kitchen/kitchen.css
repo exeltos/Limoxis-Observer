@@ -109,3 +109,11 @@
 .kitchen-today-menu strong{font-weight:700;color:var(--text-strong,inherit)}
 .kitchen-more-link{margin-top:8px;align-self:flex-start;border:0;background:none;padding:0;color:var(--accent);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .kitchen-more-link:hover{text-decoration:underline}
+/* Orders: a received line or a closed order shows its quantity as text (owner, 03/12/2026). */
+.kitchen-order-table td small.kitchen-order-low{color:var(--lo-status-warning-fg);font-weight:600}
+.kitchen-order-fixed{display:inline-block;min-width:60px;padding:0 10px;font-weight:700;text-align:right}
+/* Receipt checks as boxes in one row (owner, 03/12/2026). */
+.kitchen-check-boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 16px;margin:10px 0 6px;padding:12px 14px;border:1px solid var(--lo-color-border);border-radius:var(--radius-sm)}
+.kitchen-check-boxes legend{padding:0 6px;font-size:12px;font-weight:700;color:var(--lo-color-muted)}
+.kitchen-link{border:0;background:none;padding:0;color:var(--accent);font:inherit;cursor:pointer}
+.kitchen-link:hover{text-decoration:underline}

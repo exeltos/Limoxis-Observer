@@ -34,10 +34,14 @@ const supplierNameOf = (state: { suppliers: { id: string, name: string }[] }, or
 // The orders the list shows with its filters (the list and its print / Excel read the same rows).
 export function orderListRows(state: Pick<KitchenPanelProps['state'], 'orders' | 'receipts' | 'suppliers'>, filters: Record<string, string>) {
   return (state.orders || []).map(order => ({ ...order, supplierName: supplierNameOf(state, order), progress: orderProgress(order, state.receipts) }))
-    .filter(row => (!filters.stage || filters.stage === 'all' || (filters.stage === 'open' ? ['draft', 'sent', 'partial'].includes(row.progress.stage) : row.progress.stage === filters.stage))
+    .filter(row => (!filters.stage || filters.stage === 'all' || (filters.stage === 'open' ? ['draft', 'sent', 'partial'].includes(row.progress.stage) : filters.stage === 'awaiting' ? AWAITING.includes(row.progress.stage) : row.progress.stage === filters.stage))
       && (!filters.supplier || filters.supplier === 'all' || row.supplierId === filters.supplier)
       && matches(filters.query, row.code, row.supplierName, ...(row.items || []).map(line => line.productName)))
+    // Those waiting for the delivery first (sent, partly received), then the drafts, then the rest; newest first (owner, 03/12/2026).
+    .sort((a, b) => stageRank(a.progress.stage) - stageRank(b.progress.stage) || String(b.orderedOn || '').localeCompare(String(a.orderedOn || '')) || String(b.code || '').localeCompare(String(a.code || '')))
 }
+const AWAITING: OrderStage[] = ['sent', 'partial']
+const stageRank = (stage: OrderStage) => (AWAITING.includes(stage) ? 0 : stage === 'draft' ? 1 : 2)
 
 export function OrdersPanel({ state, access, filters, setFilters, onDialog, switcher = null }: Pick<KitchenPanelProps, 'state' | 'access' | 'onDialog'> & KitchenFilterProps) {
   const { language } = useLanguage()
@@ -49,7 +53,7 @@ export function OrdersPanel({ state, access, filters, setFilters, onDialog, swit
   return <KitchenList rows={rows} query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search order, supplier, product…' : 'Αναζήτηση παραγγελίας, προμηθευτή, προϊόντος…'} end={switcher}
     activeFilters={active} onClear={() => setFilters(current => ({ ...current, query: '', stage: 'all', supplier: 'all' }))}
     filters={<>
-      <FilterSelect label={en ? 'Status' : 'Κατάσταση'} value={filters.stage || 'all'} onChange={value => set('stage', value)}><option value="all">{en ? 'All' : 'Όλες'}</option><option value="open">{en ? 'Open (to receive)' : 'Ανοιχτές (προς παραλαβή)'}</option>{(Object.keys(ORDER_STAGES) as OrderStage[]).map(stage => <option key={stage} value={stage}>{orderStageLabel(stage, language)}</option>)}</FilterSelect>
+      <FilterSelect label={en ? 'Status' : 'Κατάσταση'} value={filters.stage || 'all'} onChange={value => set('stage', value)}><option value="all">{en ? 'All' : 'Όλες'}</option><option value="awaiting">{en ? 'Awaiting delivery' : 'Αναμένονται'}</option><option value="open">{en ? 'Open (to receive)' : 'Ανοιχτές (προς παραλαβή)'}</option>{(Object.keys(ORDER_STAGES) as OrderStage[]).map(stage => <option key={stage} value={stage}>{orderStageLabel(stage, language)}</option>)}</FilterSelect>
       <FilterSelect label={en ? 'Supplier' : 'Προμηθευτής'} value={filters.supplier || 'all'} onChange={value => set('supplier', value)}><option value="all">{en ? 'All' : 'Όλοι'}</option>{suppliers.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</FilterSelect>
     </>}
     columns={[{ key: 'order', label: en ? 'Order' : 'Παραγγελία' }, { key: 'supplier', label: en ? 'Supplier' : 'Προμηθευτής' }, { key: 'products', label: en ? 'Products' : 'Προϊόντα' }, { key: 'status', label: en ? 'Status' : 'Κατάσταση' }, { key: 'receipts', label: en ? 'Receipts' : 'Παραλαβές' }]}
@@ -93,7 +97,8 @@ export function OrderDialog({ state, organizationId, initial, onClose, onSaved, 
     const others = lines.filter(line => line.productId !== productId)
     set({ items: quantity && Number(quantity) > 0 ? [...lines.map(line => (line.productId === productId ? { ...line, quantity } : line)), ...(lines.some(line => line.productId === productId) ? [] : [{ ...newOrderItem({ id: productId, name, unit }), quantity }])] : others })
   }
-  const shown = candidates.filter(row => !query || matches(query, row.product.name, row.product.supplierCode))
+  // A received or cancelled order is read-only and shows only what it held (owner, 03/12/2026).
+  const shown = candidates.filter(row => (!locked || lines.some(line => line.productId === row.product.id)) && (!query || matches(query, row.product.name, row.product.supplierCode)))
     .sort((a, b) => Number(Boolean(quantityOf(b.product.id))) - Number(Boolean(quantityOf(a.product.id))))
   const extra = lines.filter(line => !candidates.some(row => row.product.id === line.productId))
   const ready = Boolean(draft.supplierId || draft.supplierName) && lines.length > 0
@@ -135,7 +140,8 @@ export function OrderDialog({ state, organizationId, initial, onClose, onSaved, 
   return <ObserverDialog width="wide" title={draft.code ? `${en ? 'Order' : 'Παραγγελία'} ${draft.code}` : (en ? 'New order' : 'Νέα παραγγελία')}
     subtitle={<span className="kitchen-notes"><SignalBadge tone={ORDER_STAGES[stage].tone}>{orderStageLabel(stage, language)}</SignalBadge>{draft.sentAt && stage !== 'draft' && <small>{SENT_VIA[draft.sentVia || '']?.[en ? 1 : 0] || ''} · {draft.sentByName || ''} · {fmtStamp(draft.sentAt, language)}</small>}</span>}
     headerActions={menu} onClose={onClose}
-    footer={<DialogActions onSave={() => { void save() }} disabled={saving || locked || !ready} saveLabel={en ? 'Save' : 'Αποθήκευση'}>
+    footer={<DialogActions onSave={locked ? undefined : () => { void save() }} disabled={saving || !ready} saveLabel={en ? 'Save' : 'Αποθήκευση'}>
+      {locked && <span className="kitchen-muted">{stage === 'cancelled' ? (en ? 'Cancelled: it no longer changes.' : 'Ακυρώθηκε: δεν αλλάζει πια.') : (en ? 'Fully received: it no longer changes.' : 'Ολοκληρώθηκε η παραλαβή: δεν αλλάζει πια.')}</span>}
       {!locked && stage === 'draft' && <>
         <Button variant="secondary" disabled={saving || !ready} onClick={() => { void send('email') }}><Mail size={15} />{en ? 'Send by email' : 'Αποστολή με email'}</Button>
         <Button variant="secondary" disabled={saving || !ready} onClick={() => { void send('phone') }}><Phone size={15} />{en ? 'Ordered by phone' : 'Τηλεφωνική παραγγελία'}</Button>
@@ -149,10 +155,10 @@ export function OrderDialog({ state, organizationId, initial, onClose, onSaved, 
       <ManualDateField label={en ? 'Order date *' : 'Ημερομηνία παραγγελίας *'} value={draft.orderedOn || ''} onChange={value => set({ orderedOn: value })} disabled={locked} />
       <ManualDateField label={en ? 'Delivery' : 'Παράδοση'} value={draft.expectedOn || ''} onChange={value => set({ expectedOn: value })} optional disabled={locked} />
     </FormGrid>
-    <SectionHeader title={en ? 'Products' : 'Προϊόντα'} subtitle={draft.supplierId
+    <SectionHeader title={en ? 'Products' : 'Προϊόντα'} subtitle={locked ? (en ? 'What the order held and what was received.' : 'Τι είχε η παραγγελία και τι παραλήφθηκε.') : draft.supplierId
       ? (en ? 'The supplier\'s products with what is in stock now; those under their «low» limit first. Type a quantity to order.' : 'Τα προϊόντα του προμηθευτή με το τρέχον απόθεμα· πρώτα όσα είναι κάτω από το όριο «χαμηλό». Γράψτε ποσότητα για να παραγγελθεί.')
       : (en ? 'Choose the supplier first.' : 'Επιλέξτε πρώτα προμηθευτή.')}
-      actions={draft.supplierId ? <input className="input kitchen-order-search" placeholder={en ? 'Search product…' : 'Αναζήτηση προϊόντος…'} aria-label={en ? 'Search product' : 'Αναζήτηση προϊόντος'} value={query} onChange={e => setQuery(e.target.value)} /> : null} />
+      actions={draft.supplierId && !locked ? <input className="input kitchen-order-search" placeholder={en ? 'Search product…' : 'Αναζήτηση προϊόντος…'} aria-label={en ? 'Search product' : 'Αναζήτηση προϊόντος'} value={query} onChange={e => setQuery(e.target.value)} /> : null} />
     {draft.supplierId && <div className="kitchen-order-lines">
       <table className="kitchen-order-table">
         <thead><tr><th scope="col">{en ? 'Product' : 'Προϊόν'}</th><th scope="col">{en ? 'In stock' : 'Σε απόθεμα'}</th><th scope="col">{en ? 'Quantity' : 'Ποσότητα'}</th><th scope="col">{en ? 'Unit' : 'Μονάδα'}</th>{progress.receipts.length > 0 && <th scope="col">{en ? 'Received' : 'Παραλήφθηκαν'}</th>}</tr></thead>
@@ -163,8 +169,11 @@ export function OrderDialog({ state, organizationId, initial, onClose, onSaved, 
             const got = progress.lines.find(item => item.line === line)
             return <tr key={row.key} className={line ? 'is-ordered' : ''}>
               <td><strong>{row.name}</strong>{row.code && <small>{row.code}</small>}</td>
-              <td className="nowrap-cell">{row.inStock == null ? '—' : `${fmtQty(row.inStock, language)} ${unitLabel(row.unit, language)}`}{row.isLow && <SignalBadge tone="warning">{en ? 'Low' : 'Χαμηλό'}{row.low != null ? ` < ${fmtQty(row.low, language)}` : ''}</SignalBadge>}</td>
-              <td><input className="input kitchen-order-qty" inputMode="decimal" aria-label={`${en ? 'Quantity' : 'Ποσότητα'} · ${row.name}`} value={line ? String(line.quantity ?? '') : String(quantityOf(row.productId) ?? '')} disabled={locked} onChange={e => setQuantity(row.productId, row.name, row.unit, e.target.value)} /></td>
+              <td className="nowrap-cell">{row.inStock == null ? '—' : `${fmtQty(row.inStock, language)} ${unitLabel(row.unit, language)}`}{row.isLow && <small className="kitchen-order-low">{en ? 'low' : 'χαμηλό'}{row.low != null ? (en ? `, under ${fmtQty(row.low, language)}` : `, κάτω από ${fmtQty(row.low, language)}`) : ''}</small>}</td>
+              {/* A line already received does not change (owner, 03/12/2026); a locked order shows its quantities as text. */}
+              <td>{locked || (got && got.received > 0)
+                ? <span className="kitchen-order-fixed" title={locked ? undefined : (en ? 'Received: it no longer changes.' : 'Παραλήφθηκε: δεν αλλάζει πια.')}>{line ? fmtQty(line.quantity, language) : '—'}</span>
+                : <input className="input kitchen-order-qty" inputMode="decimal" aria-label={`${en ? 'Quantity' : 'Ποσότητα'} · ${row.name}`} value={line ? String(line.quantity ?? '') : String(quantityOf(row.productId) ?? '')} onChange={e => setQuantity(row.productId, row.name, row.unit, e.target.value)} />}</td>
               <td>{unitLabel(row.unit, language)}</td>
               {progress.receipts.length > 0 && <td className="nowrap-cell">{got ? `${fmtQty(got.received, language)}${got.remaining > 0 ? ` · ${en ? 'remaining' : 'υπόλοιπο'} ${fmtQty(got.remaining, language)}` : ''}` : '—'}</td>}
             </tr>

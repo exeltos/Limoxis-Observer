@@ -11,6 +11,7 @@ import { SignalBadge } from '../../design-system/StatusBadge'
 import { Button } from '../../design-system/Button'
 import { IconButton } from '../../design-system/IconButton'
 import { ExportMenu } from '../../design-system/ExportMenu'
+import { OverflowMenu } from '../../design-system/OverflowMenu'
 import { DocumentsWorkspace } from '../../design-system/DocumentsWorkspace'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
@@ -87,7 +88,7 @@ export function KitchenReceiptRecordPage() {
           <td>{item.accepted === false ? <><SignalBadge tone="danger">{en ? 'Rejected' : 'Απορρίφθηκε'}</SignalBadge><small className="kitchen-action-text" title={item.rejectionReason}>{item.rejectionReason}</small></> : <SignalBadge tone="success">{en ? 'Accepted' : 'Αποδεκτό'}</SignalBadge>}</td>
           <td className="nowrap-cell">{item.stock ? `${fmtQty(item.stock.used, language)} ${unitLabel(item.unit, language)}` : '—'}</td>
           <td className="nowrap-cell">{item.stock ? <><strong>{fmtQty(item.stock.remaining, language)} {unitLabel(item.unit, language)}</strong><StockNotes row={item.stock} language={language} /></> : '—'}</td>
-          <td>{item.stock && <IconButton size="sm" label={en ? 'Traceability' : 'Ιχνηλάτηση'} onClick={() => setTrace(item.id)}><Route size={14} /></IconButton>}</td>
+          <td>{item.stock && <OverflowMenu label={en ? 'Batch actions' : 'Ενέργειες παρτίδας'} items={[{ id: 'trace', icon: Route, label: en ? 'Traceability' : 'Ιχνηλάτηση', onClick: () => setTrace(item.id) }]} />}</td>
         </> }} />
     </RecordTabPanel>}
     {tab === 'checks' && <RecordTabPanel title={en ? 'Receipt checks' : 'Έλεγχοι παραλαβής'}>
@@ -109,7 +110,7 @@ export function KitchenReceiptRecordPage() {
     {tab === 'details' && <RecordTabPanel title={en ? 'Details' : 'Στοιχεία'}>
       <div className="record-view-stack">
       <RecordDetailsGrid fields={[{ label: en ? 'Code' : 'Κωδικός', value: receipt.code }, { label: en ? 'Supplier' : 'Προμηθευτής', value: receipt.supplierName || '—', meta: receipt.supplierId ? '' : (en ? 'Not linked to the suppliers registry' : 'Χωρίς σύνδεση με το μητρώο προμηθευτών') }, { label: en ? 'Date · time' : 'Ημερομηνία · ώρα', value: `${fmtDay(receipt.receivedOn)}${receipt.receivedTime ? ` · ${receipt.receivedTime}` : ''}` },
-        { label: en ? 'Order number (reference)' : 'Αριθμός παραγγελίας (αναφορά)', value: receipt.orderReference || '—' }, { label: en ? 'Received by' : 'Παρέλαβε', value: receipt.receiverName || '—' }, { label: en ? 'Recorded' : 'Καταχωρίστηκε', value: fmtStamp(receipt.createdAt, language) || '—', meta: '' }]} />
+        { label: en ? 'Order' : 'Παραγγελία', value: receipt.orderReference || '—' }, { label: en ? 'Received by' : 'Παρέλαβε', value: receipt.receiverName || '—' }, { label: en ? 'Recorded' : 'Καταχωρίστηκε', value: fmtStamp(receipt.createdAt, language) || '—', meta: '' }]} />
       {receipt.supplierId && <div><Button variant="secondary" onClick={() => navigate(`/quality/suppliers/${receipt.supplierId}`)}><Truck size={15} />{en ? 'Supplier record' : 'Καρτέλα προμηθευτή'}</Button></div>}
       </div>
     </RecordTabPanel>}

@@ -140,7 +140,12 @@ export function ReceiptsPanel({ state, access, onDialog, filters, setFilters, sw
     rowProps={row => ({ className: 'registry-row-clickable', onClick: () => navigate(`/kitchen/receipts/${row.id}`) })}
     renderRow={row => { const bad = RECEIPT_CHECK_FIELDS.filter(item => row[item.field] === 'noncompliant'); return <>
       <td className="nowrap-cell"><strong>{fmtDay(row.receivedOn)}{row.receivedTime ? ` · ${row.receivedTime}` : ''}</strong><small>{row.code}</small></td>
-      <td>{row.supplierName || '—'}{row.orderReference && <small>{en ? 'Order' : 'Παραγγελία'} {row.orderReference}</small>}</td>
+      <td>{row.supplierName || '—'}{(() => {
+        // A linked order opens from here (owner, 03/12/2026); an old reference (FileMaker) stays text.
+        const order = row.orderId ? (state.orders || []).find(item => item.id === row.orderId) : null
+        if (order && onDialog) return <small><button type="button" className="kitchen-link" onClick={event => { event.stopPropagation(); onDialog({ type: 'order', initial: order }) }}>{en ? 'Order' : 'Παραγγελία'} {order.code}</button></small>
+        return row.orderReference ? <small>{en ? 'Order' : 'Παραγγελία'} {row.orderReference}</small> : null
+      })()}</td>
       <td>{(row.items || []).length ? (row.items || []).slice(0, 2).map(item => item.productName).join(' · ') : '—'}{(row.items || []).length > 2 && <small>+{row.items.length - 2}</small>}</td>
       <td>{bad.length ? <span className="kitchen-notes">{bad.map(item => <SignalBadge key={item.field} tone="danger">{item.label[en ? 1 : 0]}</SignalBadge>)}</span> : row.limitStatus === 'out' ? <LimitBadge status="out" language={language} /> : row.limitStatus === 'in' ? (en ? 'All compliant' : 'Όλοι σε συμμόρφωση') : '—'}{row.measuredTemperature !== '' && row.measuredTemperature != null && <small>{fmtTemp(row.measuredTemperature, language)}</small>}</td>
       <td><SignalBadge tone={receiptResultTone(row.result)}>{receiptResultLabel(row.result, language)}</SignalBadge></td>

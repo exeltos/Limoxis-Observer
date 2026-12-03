@@ -156,7 +156,7 @@ export function demoOrders(receipts: KitchenReceipt[]): KitchenOrder[] {
     { id: 'ko-3', code: 'PRG-0003', orderedOn: day(0), supplierId: 'sup-demo-8', supplierName: '', status: 'draft', sentVia: '', sentAt: '', sentByName: '', expectedOn: day(1), notes: 'Για τη Δευτέρα.', source: 'demo',
       items: [line('koi-5', 'kp-8', 15), line('koi-6', 'kp-10', 40)] },
   ]
-  for (const [receiptId, orderId] of [['kr-5', 'ko-1'], ['kr-6', 'ko-2']]) { const receipt = receipts.find(row => row.id === receiptId); if (receipt) receipt.orderId = orderId }
+  for (const [receiptId, orderId] of [['kr-5', 'ko-1'], ['kr-6', 'ko-2']]) { const receipt = receipts.find(row => row.id === receiptId); if (receipt) { receipt.orderId = orderId; receipt.orderReference = orderId === 'ko-1' ? 'PRG-0001' : 'PRG-0002' } }
   return orders
 }
 
