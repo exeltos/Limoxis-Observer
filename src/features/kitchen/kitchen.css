@@ -103,3 +103,9 @@
    (13px), όχι κολλημένα στα άκρα της. */
 .kitchen-record-shell .record-tab-panel-body>.record-view-stack{padding:4px 13px 16px}
 .kitchen-record-shell .record-tab-panel-body>.record-metric-strip{margin:4px 13px 12px;width:auto}
+/* Today: one line per meal, the meal in bold (owner, 03/12/2026). */
+.kitchen-today-menu{display:grid;gap:4px;margin:4px 0 10px;font-size:13px;line-height:1.5}
+.kitchen-today-menu p{margin:0;display:flex;gap:8px;flex-wrap:wrap}
+.kitchen-today-menu strong{font-weight:700;color:var(--text-strong,inherit)}
+.kitchen-more-link{margin-top:8px;align-self:flex-start;border:0;background:none;padding:0;color:var(--accent);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.kitchen-more-link:hover{text-decoration:underline}

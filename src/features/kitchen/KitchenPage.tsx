@@ -124,9 +124,9 @@ export function KitchenPage() {
   const tabs = [
     { value: 'today', label: en ? 'Today' : 'Σήμερα', icon: LayoutDashboard },
     { value: 'receipts', label: en ? 'Orders & receipts' : 'Παραγγελίες & Παραλαβές', icon: Truck },
-    { value: 'storage', label: en ? 'Storage' : 'Αποθήκη', icon: Package, count: summary!.expiring.filter(row => row.expired).length },
+    { value: 'storage', label: en ? 'Storage' : 'Αποθήκη', icon: Package, count: summary!.expiring.filter(row => row.expired).length, countTitle: en ? 'Expired batches in stock: {n}' : 'Παρτίδες σε απόθεμα που έληξαν: {n}' },
     { value: 'production', label: en ? 'Production' : 'Παραγωγή', icon: CalendarClock },
-    { value: 'safety', label: en ? 'Verification & recall' : 'Επαλήθευση & Ανάκληση', icon: ShieldCheck, count: summary!.toVerify + (recall.overdue ? 1 : 0) },
+    { value: 'safety', label: en ? 'Verification & recall' : 'Επαλήθευση & Ανάκληση', icon: ShieldCheck, count: summary!.toVerify + (recall.overdue ? 1 : 0), countTitle: `${en ? 'To act on: {n}' : 'Προς ενέργεια: {n}'} (${[summary!.toVerify ? (en ? `production days to verify ${summary!.toVerify}` : `ημέρες παραγωγής προς επαλήθευση ${summary!.toVerify}`) : '', recall.overdue ? (en ? 'overdue recall drill' : 'άσκηση ανάκλησης που καθυστερεί') : ''].filter(Boolean).join(', ')})` },
     { value: 'haccp', label: en ? 'HACCP plan' : 'Σχέδιο HACCP', icon: ClipboardList },
   ]
   // One row of views under a tab (no switch inside a switch).

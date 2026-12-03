@@ -8,8 +8,8 @@ import './CanonicalTabs.css'
 // count: an optional number that needs attention, shown next to the label.
 export interface CanonicalTab { value: string; label: ReactNode; icon?: IconType; count?: number | null; countTitle?: string }
 const countOf=(item: CanonicalTab)=>item.count??0
-// countTitle: what the number counts, shown on hover («92 ανοιχτά συμβάντα»).
-const countHint=(item: CanonicalTab)=>item.countTitle?`${item.count} ${item.countTitle}`:undefined
+// countTitle: what the number counts, shown on hover («92 ανοιχτά συμβάντα»); with {n}, the number goes there («Έληξαν: 1»).
+const countHint=(item: CanonicalTab)=>!item.countTitle?undefined:item.countTitle.includes('{n}')?item.countTitle.replace('{n}',String(item.count)):`${item.count} ${item.countTitle}`
 
 // On a desktop the tabs stay on one line: the ones that do not fit go under «Περισσότερα ▾»
 // at the end (it shows the active tab's name while that tab is among them). Tablets and
