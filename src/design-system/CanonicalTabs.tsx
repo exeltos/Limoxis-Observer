@@ -6,8 +6,10 @@ import type { IconType } from './types'
 import './CanonicalTabs.css'
 
 // count: an optional number that needs attention, shown next to the label.
-export interface CanonicalTab { value: string; label: ReactNode; icon?: IconType; count?: number | null }
+export interface CanonicalTab { value: string; label: ReactNode; icon?: IconType; count?: number | null; countTitle?: string }
 const countOf=(item: CanonicalTab)=>item.count??0
+// countTitle: what the number counts, shown on hover («92 ανοιχτά συμβάντα»).
+const countHint=(item: CanonicalTab)=>item.countTitle?`${item.count} ${item.countTitle}`:undefined
 
 // On a desktop the tabs stay on one line: the ones that do not fit go under «Περισσότερα ▾»
 // at the end (it shows the active tab's name while that tab is among them). Tablets and
@@ -80,7 +82,7 @@ function MoreTabs({items,value,onChange}: TabsChoice){
     <button ref={triggerRef} type="button" role="tab" aria-selected={Boolean(active)} className={`lo-tabs-more-trigger${active?' active':''}`} aria-haspopup="menu" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>
       {active?.icon?<active.icon aria-hidden="true"/>:<MoreHorizontal aria-hidden="true"/>}<span>{active?active.label:label}</span>{count>0&&<b className="canonical-tab-count">{count}</b>}<ChevronDown className="lo-tabs-more-chevron" aria-hidden="true"/>
     </button>
-    {open&&<div className="lo-tabs-more-menu" role="menu" aria-label={label}>{items.map(item=>{const Icon=item.icon;return <button key={item.value} type="button" role="menuitem" tabIndex={-1} aria-current={item.value===value?'true':undefined} onClick={()=>{setOpen(false);onChange(item.value)}}>{Icon&&<Icon aria-hidden="true"/>}<span>{item.label}</span>{countOf(item)>0&&<b className="canonical-tab-count">{item.count}</b>}</button>})}</div>}
+    {open&&<div className="lo-tabs-more-menu" role="menu" aria-label={label}>{items.map(item=>{const Icon=item.icon;return <button key={item.value} type="button" role="menuitem" tabIndex={-1} aria-current={item.value===value?'true':undefined} title={countOf(item)>0?countHint(item):undefined} onClick={()=>{setOpen(false);onChange(item.value)}}>{Icon&&<Icon aria-hidden="true"/>}<span>{item.label}</span>{countOf(item)>0&&<b className="canonical-tab-count">{item.count}</b>}</button>})}</div>}
   </div>
 }
 
@@ -94,7 +96,7 @@ export function CanonicalTabs({items,moreItems=[],value,onChange,ariaLabel,class
   const shown=visible==null?items:items.slice(0,visible)
   const folded=[...(visible==null?[]:items.slice(visible)),...moreItems]
   return <nav ref={stripRef} className={`canonical-tabs ${className}`.trim()} role="tablist" aria-label={ariaLabel}>
-    {shown.map((item,index)=>{const Icon=item.icon;return <button key={item.value} data-tab-index={index} type="button" role="tab" className={`canonical-tab ${value===item.value?'active':''}`} aria-selected={value===item.value} onClick={()=>onChange(item.value)}>{Icon&&<Icon aria-hidden="true"/>}<span>{item.label}</span>{countOf(item)>0&&<b className="canonical-tab-count">{item.count}</b>}</button>})}
+    {shown.map((item,index)=>{const Icon=item.icon;return <button key={item.value} data-tab-index={index} type="button" role="tab" className={`canonical-tab ${value===item.value?'active':''}`} aria-selected={value===item.value} title={countOf(item)>0?countHint(item):undefined} onClick={()=>onChange(item.value)}>{Icon&&<Icon aria-hidden="true"/>}<span>{item.label}</span>{countOf(item)>0&&<b className="canonical-tab-count">{item.count}</b>}</button>})}
     {folded.length>0&&<MoreTabs items={folded} value={value} onChange={onChange}/>}
   </nav>
 }

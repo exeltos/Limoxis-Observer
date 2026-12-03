@@ -128,5 +128,5 @@ export function findingSourceFor(record: QualityDraft & { id: string },language=
 // event's is its root cause analysis, due by the RCA deadline.
 export function capaSourceFor(recordType: string,record: QualityDraft & { id: string },language='el'){
  const en=language==='en',code=record.displayId||record.id
- return {source:recordType==='incidents'?'incident':'finding',sourceId:record.id,departmentId:record.departmentId,department:record.department,departmentEn:record.departmentEn,priority:record.sentinel?'critical':record.severity,dueDate:record.sentinel?record.rcaDueDate:undefined,title:record.sentinel?(en?`Root cause analysis: ${code}`:`Ανάλυση ριζικής αιτίας: ${code}`):(en?'CAPA for ':'Διορθωτική ενέργεια για ')+code}
+ return {source:recordType==='incidents'?'incident':'finding',sourceId:record.id,departmentId:record.departmentId,department:record.department,departmentEn:record.departmentEn,priority:record.sentinel?'critical':record.severity,dueDate:record.sentinel?record.rcaDueDate:undefined,title:record.sentinel?(en?`Root cause analysis: ${code}`:`Ανάλυση βασικής αιτίας: ${code}`):(en?'CAPA for ':'Διορθωτική ενέργεια για ')+code}
 }

@@ -72,15 +72,15 @@ type DossierData = { histories: Awaited<ReturnType<typeof loadObjectiveHistories
 // Deviation → corrective action → effectiveness → closure.
 const TABS=[
  {value:'overview',icon:LayoutDashboard,label:['Επισκόπηση','Overview']},
- {value:'reports',icon:AlertTriangle,label:['Αναφορές','Reports']},
- {value:'incidents',icon:AlertOctagon,label:['Συμβάντα','Incidents']},
- {value:'deviations',icon:FileWarning,label:['Αποκλίσεις','Deviations'],manage:true},
- {value:'actions',icon:CheckSquare2,label:['Ενέργειες','Actions']},
- {value:'audits',icon:ClipboardCheck,label:['Επιθεωρήσεις','Audits']},
- {value:'risks',icon:ShieldAlert,label:['Κίνδυνοι','Risks']},
+ {value:'reports',icon:AlertTriangle,label:['Νέες αναφορές','New reports'],countTitle:['ανοιχτές αναφορές προς αξιολόγηση','open reports to assess']},
+ {value:'incidents',icon:AlertOctagon,label:['Συμβάντα σε διερεύνηση','Incidents under investigation'],countTitle:['ανοιχτά συμβάντα','open incidents']},
+ {value:'deviations',icon:FileWarning,label:['Αποκλίσεις','Deviations'],countTitle:['αποκλίσεις που δεν έκλεισαν','deviations not closed'],manage:true},
+ {value:'actions',icon:CheckSquare2,label:['Ενέργειες','Actions'],countTitle:['ανοιχτές ενέργειες','open actions']},
+ {value:'audits',icon:ClipboardCheck,label:['Επιθεωρήσεις','Audits'],countTitle:['επιθεωρήσεις που δεν ολοκληρώθηκαν','audits not completed']},
+ {value:'risks',icon:ShieldAlert,label:['Κίνδυνοι','Risks'],countTitle:['υψηλοί και πολύ υψηλοί κίνδυνοι μετά τα μέτρα','high and very high residual risks']},
  {value:'indicators',icon:Target,label:['Δείκτες & Στόχοι','Indicators & objectives']},
  // Equipment is kept (its pages and data) but not shown here for now: the tab holds the suppliers.
- {value:'resources',icon:Truck,label:['Προμηθευτές','Suppliers']},
+ {value:'resources',icon:Truck,label:['Προμηθευτές','Suppliers'],countTitle:['προμηθευτές ή πιστοποιητικά που θέλουν προσοχή','suppliers or certificates needing attention']},
 ]
 const INDICATOR_OPTIONS=[
  {value:'indicators',icon:Gauge,label:['Δείκτες','Indicators']},
@@ -93,7 +93,7 @@ const MEASURE_CREATE: Record<string, string>={indicators:'indicator',registers:'
 const EQUIPMENT_SHOWN=false
 const RESOURCE_OPTIONS=[
  ...(EQUIPMENT_SHOWN?[{value:'equipment',icon:Stethoscope,label:['Εξοπλισμός','Equipment']}]:[]),
- {value:'suppliers',icon:Truck,label:['Προμηθευτές','Suppliers']},
+ {value:'suppliers',icon:Truck,label:['Προμηθευτές','Suppliers'],countTitle:['προμηθευτές ή πιστοποιητικά που θέλουν προσοχή','suppliers or certificates needing attention']},
 ]
 const ACTION_DEFAULTS={query:'',kind:'all',status:'all',department:'all',source:'all',quick:null,dueFrom:'',dueTo:''}
 const AUDIT_DEFAULTS={query:'',status:'all',type:'all',standard:'all',department:'all',cycle:'all',mode:'programme',quick:null}
@@ -356,7 +356,7 @@ export function QualityPage({section=''}: { section?: string }={}){
    {tab==='resources'&&resourceView==='suppliers'&&suppliersOn&&canManage&&<Button variant="secondary" onClick={()=>{writeSessionValue(RETURN_KEY,'resources:suppliers');goTo('/quality/suppliers/templates')}}><ListChecks size={15} aria-hidden="true"/>{L('Πρότυπα αξιολόγησης','Evaluation templates')}</Button>}
    <CreateAction options={createOptions} label={tab==='resources'&&resourceView==='suppliers'?L('Νέος προμηθευτής','New supplier'):L('Δημιουργία','Create')}/>
   </div>}>
-  {!measures&&<CanonicalTabs items={TABS.filter(item=>item.value!=='indicators'&&(!item.manage||canManage)&&(item.value!=='resources'||EQUIPMENT_SHOWN||suppliersOn)).map(item=>({value:item.value,icon:item.icon,label:item.label[en?1:0],count:tabCounts[item.value]||0}))} value={tab} onChange={setTab} ariaLabel={t('quality')}/>}
+  {!measures&&<CanonicalTabs items={TABS.filter(item=>item.value!=='indicators'&&(!item.manage||canManage)&&(item.value!=='resources'||EQUIPMENT_SHOWN||suppliersOn)).map(item=>({value:item.value,icon:item.icon,label:item.label[en?1:0],count:tabCounts[item.value]||0,countTitle:item.countTitle?.[en?1:0]}))} value={tab} onChange={setTab} ariaLabel={t('quality')}/>}
   {tab==='indicators'&&<CanonicalTabs items={INDICATOR_OPTIONS.map(option=>({value:option.value,icon:option.icon,label:option.label[en?1:0]}))} value={measureView} onChange={setMeasureView} ariaLabel={L('Δείκτες & Στόχοι','Indicators & objectives')}/>}
   {tab==='resources'&&suppliersOn&&RESOURCE_OPTIONS.length>1&&<CanonicalTabs items={RESOURCE_OPTIONS.map(option=>({value:option.value,icon:option.icon,label:option.label[en?1:0]}))} value={resourceView} onChange={setResourceView} ariaLabel={L('Πόροι','Resources')}/>}
   {tab==='audits'&&<CanonicalTabs className="lo-subtabs" items={AUDIT_VIEWS.map(item=>({value:item.id,icon:item.icon,label:item.label[en?1:0]}))} value={AUDIT_VIEWS.some(item=>item.id===auditView.filters.mode)?auditView.filters.mode:'programme'} onChange={value=>auditView.set('mode',value)} ariaLabel={L('Επιθεωρήσεις','Audits')}/>}

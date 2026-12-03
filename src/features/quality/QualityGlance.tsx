@@ -59,7 +59,7 @@ export function glanceItems(recordType: string,record: QualityRecord,{language,t
        :record.severity?{id:'severity',label:t('severity'),value:t(record.severity as string),tone:severityTone}:null,
       age(en?'Since the event':'Από το συμβάν',record.date,{en,language,open}),
       followUps(en?'Corrective actions':'Διορθωτικές ενέργειες',linked,{en,open:open&&kind!=='suggestion',noneText:en?'None yet':'Καμία ακόμη'}),
-      record.sentinel?deadline(en?'Root cause analysis':'Ανάλυση ριζικής αιτίας',record.rcaDueDate,{en,language,done:!open,doneText:en?'Closed':'Έκλεισε'}):{id:'severity',label:t('severity'),value:t(record.severity as string),tone:severityTone},
+      record.sentinel?deadline(en?'Root cause analysis':'Ανάλυση βασικής αιτίας',record.rcaDueDate,{en,language,done:!open,doneText:en?'Closed':'Έκλεισε'}):{id:'severity',label:t('severity'),value:t(record.severity as string),tone:severityTone},
     ].filter(Boolean).filter((item,index,list)=>list.findIndex(other=>other.id===item.id)===index) as RecordMetric[]
   }
   if(recordType==='findings')return [

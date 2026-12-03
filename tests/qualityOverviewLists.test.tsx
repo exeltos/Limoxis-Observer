@@ -58,7 +58,12 @@ describe('Quality Center overview lists', () => {
     expect(record).toContain("if(recordType==='incidents'&&draft.status!=='reported'&&reportKindOf(draft)==='report')")
     expect(record).toContain("goTo('/quality/findings/new'")
     expect(readSource('src/features/quality/QualityLists.tsx')).toContain('const SOON_DAYS=30')
-    for (const file of ['QualityOverview.tsx', 'QualityPage.tsx', 'QualityReportRegister.tsx', 'incidentReports.ts', 'QualityRecordDocument.tsx']) expect(readSource(`src/features/quality/${file}`)).not.toMatch(/φρουρ/)
+    // Tab names say before and after the assessment; each figure says on hover what it counts.
+    expect(page).toContain("label:['Νέες αναφορές','New reports']")
+    expect(page).toContain("label:['Συμβάντα σε διερεύνηση','Incidents under investigation']")
+    expect(page).toContain('countTitle:item.countTitle?.[en?1:0]')
+    expect(readSource('src/design-system/CanonicalTabs.tsx')).toContain('title={countOf(item)>0?countHint(item):undefined}')
+    for (const file of ['QualityOverview.tsx', 'QualityPage.tsx', 'QualityReportRegister.tsx', 'incidentReports.ts', 'QualityRecordDocument.tsx']) expect(readSource(`src/features/quality/${file}`)).not.toMatch(/φρουρ|ριζικής/)
   })
 })
 
