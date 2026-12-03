@@ -7,7 +7,9 @@ describe('kitchen orders and receipts', () => {
   const dialogs = readSource('src/features/kitchen/KitchenDialogs.tsx')
   it('a received order is read-only; a received line does not change; those awaiting delivery first', () => {
     expect(orders).toContain('onSave={locked ? undefined :')
-    expect(orders).toContain('{locked || (got && got.received > 0)')
+    expect(orders).toContain("const locked = !canRecord || stage !== 'draft'")
+    expect(orders).toContain('function OrderReadOnly(')
+    expect(orders).toContain('progress.receipts.every(receipt => !(receipt.items || []).length)')
     expect(orders).toContain("const AWAITING: OrderStage[] = ['sent', 'partial']")
     expect(orders).toContain("<option value=\"awaiting\">")
     expect(orders).toContain('className="kitchen-order-low"')

@@ -117,3 +117,11 @@
 .kitchen-check-boxes legend{padding:0 6px;font-size:12px;font-weight:700;color:var(--lo-color-muted)}
 .kitchen-link{border:0;background:none;padding:0;color:var(--accent);font:inherit;cursor:pointer}
 .kitchen-link:hover{text-decoration:underline}
+/* A sent or received order, read-only: its details in boxes with room, then its products (owner, 03/12/2026). */
+.kitchen-order-view{display:grid;gap:14px}
+.kitchen-order-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0}
+.kitchen-order-facts>div{padding:10px 14px;border:1px solid var(--lo-color-border);border-radius:var(--radius-sm);background:var(--lo-color-surface)}
+.kitchen-order-facts dt{font-size:11.5px;font-weight:700;color:var(--lo-color-muted)}
+.kitchen-order-facts dd{margin:3px 0 0;font-size:13.5px;font-weight:700;white-space:pre-wrap}
+.kitchen-order-lines+.field{margin-top:12px}
+.kitchen-order-readonly td{padding:9px 12px}

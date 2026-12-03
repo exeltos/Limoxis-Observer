@@ -84,7 +84,8 @@ export function OrderDialog({ state, organizationId, initial, onClose, onSaved, 
   const set = (next: Partial<KitchenOrderInput>) => setDraft(current => ({ ...current, ...next }))
   const progress = orderProgress(draft, state.receipts)
   const stage = progress.stage
-  const locked = !canRecord || stage === 'cancelled' || stage === 'received'
+  // Only a draft changes: once sent (or partly received) the order is fixed (owner, 03/12/2026); it is shown read-only.
+  const locked = !canRecord || stage !== 'draft'
   const supplier = state.suppliers.find(row => row.id === draft.supplierId)
   // Only the kitchen's suppliers (owner 01/12/2026); an older order keeps its own supplier even when it is not one of them.
   const suppliers = [...(state.suppliers || [])].filter(row => row.category === 'kitchen' || row.id === draft.supplierId).sort((a, b) => a.name.localeCompare(b.name, 'el'))
@@ -141,13 +142,14 @@ export function OrderDialog({ state, organizationId, initial, onClose, onSaved, 
     subtitle={<span className="kitchen-notes"><SignalBadge tone={ORDER_STAGES[stage].tone}>{orderStageLabel(stage, language)}</SignalBadge>{draft.sentAt && stage !== 'draft' && <small>{SENT_VIA[draft.sentVia || '']?.[en ? 1 : 0] || ''} · {draft.sentByName || ''} · {fmtStamp(draft.sentAt, language)}</small>}</span>}
     headerActions={menu} onClose={onClose}
     footer={<DialogActions onSave={locked ? undefined : () => { void save() }} disabled={saving || !ready} saveLabel={en ? 'Save' : 'Αποθήκευση'}>
-      {locked && <span className="kitchen-muted">{stage === 'cancelled' ? (en ? 'Cancelled: it no longer changes.' : 'Ακυρώθηκε: δεν αλλάζει πια.') : (en ? 'Fully received: it no longer changes.' : 'Ολοκληρώθηκε η παραλαβή: δεν αλλάζει πια.')}</span>}
+      {locked && canRecord && <span className="kitchen-muted">{stage === 'cancelled' ? (en ? 'Cancelled: it no longer changes.' : 'Ακυρώθηκε: δεν αλλάζει πια.') : stage === 'received' ? (en ? 'Fully received: it no longer changes.' : 'Ολοκληρώθηκε η παραλαβή: δεν αλλάζει πια.') : (en ? 'Sent: it no longer changes; a missing product is a new order.' : 'Στάλθηκε: δεν αλλάζει πια· ό,τι λείπει γίνεται νέα παραγγελία.')}</span>}
       {!locked && stage === 'draft' && <>
         <Button variant="secondary" disabled={saving || !ready} onClick={() => { void send('email') }}><Mail size={15} />{en ? 'Send by email' : 'Αποστολή με email'}</Button>
         <Button variant="secondary" disabled={saving || !ready} onClick={() => { void send('phone') }}><Phone size={15} />{en ? 'Ordered by phone' : 'Τηλεφωνική παραγγελία'}</Button>
       </>}
       {canRecord && draft.id && ['sent', 'partial'].includes(stage) && <Button variant="secondary" onClick={() => onReceive(receiptFromOrder({ ...draft, supplierName: supplier?.name || draft.supplierName } as KitchenOrder, state.receipts as KitchenReceipt[], state.products))}><Truck size={15} />{en ? 'Receipt' : 'Παραλαβή'}</Button>}
     </DialogActions>}>
+    {locked ? <OrderReadOnly draft={draft} supplierName={supplier?.name || draft.supplierName || ''} progress={progress} language={language} /> : <>
     <FormGrid columns={3}>
       <SearchableSelect label={en ? 'Supplier *' : 'Προμηθευτής *'} value={draft.supplierId || draft.supplierName || ''} disabled={locked || progress.receipts.length > 0}
         options={suppliers.map(item => ({ value: item.id, label: item.name, description: [item.phone, item.email].filter(Boolean).join(' · ') }))}
@@ -184,5 +186,39 @@ export function OrderDialog({ state, organizationId, initial, onClose, onSaved, 
     </div>}
     <Field label={en ? 'Notes' : 'Σημειώσεις'}><textarea rows={2} value={draft.notes || ''} disabled={locked} onChange={e => set({ notes: e.target.value })} /></Field>
     {lines.length > 0 && <p className="kitchen-muted">{en ? `${lines.length} products in the order.` : `${lines.length} προϊόντα στην παραγγελία.`}</p>}
+    </>}
   </ObserverDialog>
+}
+
+
+// A sent, received or cancelled order, read-only (owner, 03/12/2026): its details, then each product with what came.
+function OrderReadOnly({ draft, supplierName, progress, language }: { draft: KitchenOrderInput, supplierName: string, progress: ReturnType<typeof orderProgress>, language: string }) {
+  const en = language === 'en'
+  // FileMaker kept most receipts without their products: the order was closed there, the lines were not written.
+  const noLines = progress.stage === 'received' && progress.receipts.length > 0 && progress.receipts.every(receipt => !(receipt.items || []).length)
+  const state = (row: { ordered: number, received: number }) => {
+    if (row.received >= row.ordered - 0.0005 && row.received > 0) return <SignalBadge tone="success">{en ? 'Received' : 'Ήρθε'}</SignalBadge>
+    if (row.received > 0) return <SignalBadge tone="warning">{en ? `${fmtQty(row.received, language)} of ${fmtQty(row.ordered, language)}` : `${fmtQty(row.received, language)} από ${fmtQty(row.ordered, language)}`}</SignalBadge>
+    if (noLines) return <SignalBadge tone="neutral">{en ? 'Closed' : 'Έκλεισε'}</SignalBadge>
+    if (progress.stage === 'cancelled') return '—'
+    return <SignalBadge tone="info">{en ? 'Awaited' : 'Αναμένεται'}</SignalBadge>
+  }
+  return <div className="kitchen-order-view">
+    <dl className="kitchen-order-facts">
+      {[[en ? 'Supplier' : 'Προμηθευτής', supplierName], [en ? 'Order date' : 'Ημερομηνία παραγγελίας', fmtDay(draft.orderedOn)], ...(draft.expectedOn ? [[en ? 'Delivery' : 'Παράδοση', fmtDay(draft.expectedOn)]] : []), [en ? 'Receipts' : 'Παραλαβές', progress.receipts.map(receipt => receipt.code).join(' · ') || '—']].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || '—'}</dd></div>)}
+    </dl>
+    <div className="kitchen-order-lines">
+      <table className="kitchen-order-table kitchen-order-readonly">
+        <thead><tr><th scope="col">{en ? 'Product' : 'Προϊόν'}</th><th scope="col">{en ? 'Ordered' : 'Παραγγέλθηκαν'}</th><th scope="col">{en ? 'Received' : 'Παραλήφθηκαν'}</th><th scope="col">{en ? 'State' : 'Κατάσταση'}</th></tr></thead>
+        <tbody>{progress.lines.map((row, index) => <tr key={row.line.id || row.line.productId || index}>
+          <td><strong>{row.line.productName}</strong></td>
+          <td className="nowrap-cell">{fmtQty(row.ordered, language)} {unitLabel(row.line.unit, language)}</td>
+          <td className="nowrap-cell">{row.received > 0 ? `${fmtQty(row.received, language)} ${unitLabel(row.line.unit, language)}` : '—'}</td>
+          <td>{state(row)}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    {noLines && <p className="kitchen-muted">{en ? 'Received in FileMaker without its products: the order was closed there.' : 'Παραλήφθηκε στο FileMaker χωρίς γραμμές προϊόντων: η παραγγελία έκλεισε εκεί.'}</p>}
+    {draft.notes && <dl className="kitchen-order-facts"><div><dt>{en ? 'Notes' : 'Σημειώσεις'}</dt><dd>{draft.notes}</dd></div></dl>}
+  </div>
 }
