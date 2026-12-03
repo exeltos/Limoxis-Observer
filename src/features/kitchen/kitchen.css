@@ -99,6 +99,7 @@
 /* Καρτέλα παραλαβής και ιχνηλάτηση (owner 01/12/2026): περιθώρια ώστε τίποτα να μην ακουμπά το άκρο ή τον πίνακα από πάνω. */
 .kitchen-files .documents-workspace-note{display:none}
 .kitchen-trace-facts{padding-bottom:20px}
+.lo-section-header.kitchen-trace-gap{margin-top:20px}
 /* Καρτέλα παραλαβής (owner 01/12/2026): τα κουτιά με τα πεδία και τα νούμερα μέσα στην κάρτα, με το περιθώριο του τίτλου
    (13px), όχι κολλημένα στα άκρα της. */
 .kitchen-record-shell .record-tab-panel-body>.record-view-stack{padding:4px 13px 16px}

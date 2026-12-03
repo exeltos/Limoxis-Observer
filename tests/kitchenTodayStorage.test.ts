@@ -19,4 +19,13 @@ describe('kitchen Today and Storage', () => {
     expect(panels).toContain('const hasCodes = products.some(item => item.supplierCode)')
     expect(readSource('src/features/kitchen/KitchenPage.tsx')).toContain("'Παρτίδες σε απόθεμα που έληξαν: {n}'")
   })
+  it('Storage: attention first, expiry notes in «Expiry», unit on the remaining, click to trace or edit, stock per product', () => {
+    expect(panels).toContain('.sort((a, b) => attentionRank(a) - attentionRank(b) ||')
+    expect(panels).toContain('<StockNotes row={row} language={language} part="quantity" />')
+    expect(panels).toContain('<small><StockNotes row={row} language={language} part="expiry" /></small>')
+    expect(panels).toContain('<strong>{fmtQty(row.remaining, language)} {unitLabel(row.unit, language)}</strong>')
+    expect(panels).toContain("onClick: () => onTrace(row.receiptItemId)")
+    expect(panels).toContain("label: en ? 'In stock' : 'Σε απόθεμα'")
+    expect(panels).toContain("onClick: access.canManage ? () => onDialog({ type: 'product', initial: { ...item } }) : undefined")
+  })
 })
