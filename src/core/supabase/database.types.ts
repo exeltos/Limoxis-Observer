@@ -15115,6 +15115,7 @@ export type Database = {
           evaluation_months: number | null
           id: string
           legal_name: string | null
+          merged_into: string | null
           name: string
           notes: string | null
           organization_id: string
@@ -15142,6 +15143,7 @@ export type Database = {
           evaluation_months?: number | null
           id?: string
           legal_name?: string | null
+          merged_into?: string | null
           name: string
           notes?: string | null
           organization_id: string
@@ -15169,6 +15171,7 @@ export type Database = {
           evaluation_months?: number | null
           id?: string
           legal_name?: string | null
+          merged_into?: string | null
           name?: string
           notes?: string | null
           organization_id?: string

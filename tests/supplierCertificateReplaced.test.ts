@@ -60,4 +60,11 @@ describe('Supplier certificates: the replaced ones leave the list', () => {
     expect(sql).toContain('a.deleted_at is not null')
     expect(sql).not.toMatch(/^\s*(delete|drop|revoke)\b/im)
   })
+  // Owner, 04/12/2026: «merge the duplicate suppliers». The nightly import follows the merge.
+  it('a supplier merged into another: the import brings its records to the one kept', () => {
+    const sql = read('supabase/migrations/20261231648200_supplier_merged_into.sql')
+    expect(sql).toContain('add column if not exists merged_into uuid')
+    expect(sql.match(/coalesce\(s0\.merged_into, s0\.id\)/g)?.length).toBe(6)
+    expect(sql).not.toMatch(/^\s*(delete|drop|revoke)\b/im)
+  })
 })
