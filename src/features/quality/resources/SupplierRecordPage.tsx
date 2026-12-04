@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode, type SetStateAction } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { AlertTriangle, CheckSquare2, ClipboardList, Eye, FilePlus2, FolderOpen, Paperclip, Pencil, Plus, Send, Stethoscope, Star, Trash2, Truck, Users } from 'lucide-react'
+import { AlertTriangle, CheckSquare2, ChevronDown, ChevronRight, ClipboardList, Eye, FilePlus2, FolderOpen, History, Paperclip, Pencil, Plus, Replace, RotateCcw, Send, Stethoscope, Star, Trash2, Truck, Users } from 'lucide-react'
 import { Page } from '../../../design-system/Page'
 import { EntityRecordShell } from '../../../design-system/EntityRecordShell'
 import { RecordTabPanel } from '../../../design-system/RecordTabPanel'
@@ -8,6 +8,7 @@ import { FormCard, FormGrid } from '../../../design-system/FormCard'
 import { Field } from '../../../design-system/Field'
 import { ManualDateField } from '../../../design-system/ManualDateField'
 import { ChoiceField } from '../../../design-system/ChoiceField'
+import { CheckboxField } from '../../../design-system/CheckboxField'
 import { SearchableSelect } from '../../../design-system/SearchableSelect'
 import { ExportMenu } from '../../../design-system/ExportMenu'
 import { ObserverDialog, DialogActions } from '../../../design-system/ObserverDialog'
@@ -29,7 +30,7 @@ import { reportExports } from '../../../core/export/reportDocument'
 import { useContextualNavigation } from '../../../core/navigation/useContextualNavigation'
 import { useResources, useResourceAccess, supplierNotes } from './ResourcesPanel'
 import { removeSupplier, saveSupplier } from './resourceService'
-import { APPROVALS, CERTIFICATION_TYPES, CRITERIA, CRITICALITY, DOCUMENT_KINDS, NONCONFORMITY_SEVERITIES, SCORE_STEPS, SUPPLIER_CATEGORIES, approvalLabel, approvalTone, certificationState, certificationStateLabel, certificationStateTone, criticalityLabel, documentKindLabel, equipmentStateLabel, equipmentStateTone, evaluationApproval, evaluationPercent, newCertification, newContact, newEvaluation, newNonconformity, newSupplier, severityLabel, severityTone, supplierCapaSource, supplierCategoryLabel, supplierCategoryOf, supplierProblems } from './resourceModel'
+import { APPROVALS, CERTIFICATION_TYPES, CRITERIA, CRITICALITY, DOCUMENT_KINDS, NONCONFORMITY_SEVERITIES, SCORE_STEPS, SUPPLIER_CATEGORIES, approvalLabel, approvalTone, certificationState, certificationStateLabel, certificationStateTone, criticalityLabel, currentCertifications, documentKindLabel, isReplaced, replaceCandidates, replacementOf, equipmentStateLabel, equipmentStateTone, evaluationApproval, evaluationPercent, newCertification, newContact, newEvaluation, newNonconformity, newSupplier, severityLabel, severityTone, supplierCapaSource, supplierCategoryLabel, supplierCategoryOf, supplierProblems } from './resourceModel'
 import { applyTemplate, everyCriterionScored, evaluationFromTemplate, evaluationTemplates, formatPercent, isTemplateEvaluation, resultFor, templateFor, weightedScore } from './supplierTemplates'
 import { supplierEvaluationDocument, thresholdText } from './supplierEvaluationReport'
 import { SupplierTemplatesPage } from './SupplierTemplatesPage'
@@ -42,7 +43,8 @@ import { LinkedActions } from '../LinkedActions'
 import { printReport, type ReportDoc } from '../../../core/export/reportDocument'
 import { TableSkeleton } from '../../../design-system/LoadingSkeleton'
 import { hospitalToday } from '../../../core/dates/hospitalDate'
-import type { CertificationDraft, Evaluation, EvaluationTemplate, Nonconformity, RenewalQueueRow, Supplier, SupplierDocumentRow, SupplierFile, SupplierItemEditing, SupplierListEntry, SupplierListField, SupplierRow } from './resourceTypes'
+import { isUuid, newRowId } from '../qualityRelations'
+import type { Certification, CertificationDraft, Evaluation, EvaluationTemplate, Nonconformity, RenewalQueueRow, Supplier, SupplierDocumentRow, SupplierFile, SupplierItemEditing, SupplierListEntry, SupplierListField, SupplierRow } from './resourceTypes'
 
 // The record shell keeps only the export control and the edit / delete actions of the
 // header (these go to «…»); a primary domain action marked `utility` stays visible
@@ -78,6 +80,9 @@ function SupplierRecord({ supplierId }: { supplierId?: string }) {
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState<SupplierItemEditing | null>(null)
   const [renewing, setRenewing] = useState<RenewalQueueRow[] | null>(null)
+  // «Replaced by…» on an old certificate, or «Does it replace an older one?» after a new one.
+  const [replacing, setReplacing] = useState<Replacing | null>(null)
+  const [showOlder, setShowOlder] = useState(false)
   // The details of a saved supplier open read-only; «Edit» (in the card's ⋯) opens them.
   const [editingDetails, setEditingDetails] = useState(false)
   const renewals = useCertificateRequests(!isNew && access.canViewAll)
@@ -131,6 +136,8 @@ function SupplierRecord({ supplierId }: { supplierId?: string }) {
   async function saveDocument(item: CertificationDraft) {
     if (!draft) return false
     const { pendingFile, ...cert } = item
+    const added = !(draft.certifications || []).some(entry => entry.id === cert.id)
+    if (added && !isUuid(cert.id)) cert.id = newRowId()
     const previous = supplierFiles.files.find(file => file.id === (draft.certifications || []).find(entry => entry.id === cert.id)?.attachmentId) || null
     let uploaded: SupplierFile | null = null
     if (pendingFile) {
@@ -142,6 +149,9 @@ function SupplierRecord({ supplierId }: { supplierId?: string }) {
       supplierFiles.setFiles(current => [...current.filter(file => !previous || file.id !== previous.id), uploaded])
       if (previous && previous.id !== uploaded.id) await removeSupplierFile(supplierFiles.cloud, previous).catch(error => console.error(error))
     }
+    // A new document of a kind the supplier already has: «Does it replace the older one?» (owner, 04/12/2026).
+    const candidates = added && ok ? replaceCandidates(cert, [...(draft.certifications || []), cert]) : []
+    if (candidates.length) setReplacing({ mode: 'new', cert, options: candidates, selected: candidates.filter(other => certificationState(other) === 'expired').map(other => other.id) })
     return ok
   }
   // Deleting a document deletes its file too (a file without details: only the file).
@@ -162,7 +172,33 @@ function SupplierRecord({ supplierId }: { supplierId?: string }) {
 
   const evaluations = [...(draft.evaluations || [])].sort(byNewest('evaluatedOn'))
   const certifications = draft.certifications || []
-  const documents = supplierDocumentRows(certifications, supplierFiles.files)
+  // An old certificate replaced by a newer one goes to «Older», under the list.
+  const allDocuments = supplierDocumentRows(certifications, supplierFiles.files)
+  const documents = allDocuments.filter(doc => !doc.cert || !isReplaced(doc.cert, certifications))
+  const olderDocuments = allDocuments.filter(doc => doc.cert && isReplaced(doc.cert, certifications))
+  const current = currentCertifications(certifications)
+  // What an old document can be marked replaced by: another current one of the same kind, the newest first.
+  const sameKind = (cert: Certification) => current.filter(other => other.id !== cert.id && other.type === cert.type).sort((a, b) => String(b.expiresOn || '').localeCompare(String(a.expiresOn || '')))
+  const markReplaced = (cert: Certification) => { const options = sameKind(cert); setReplacing({ mode: 'old', cert, options, selected: options[0] ? [options[0].id] : [] }) }
+  const saveReplacing = async (value: Replacing) => {
+    const next = certifications.map(item => (value.mode === 'old' ? (item.id === value.cert.id ? { ...item, replacedBy: value.selected[0] } : item) : (value.selected.includes(item.id) ? { ...item, replacedBy: value.cert.id } : item)))
+    if (await persist({ ...draft, certifications: next }, en ? 'Moved to «Older».' : 'Μεταφέρθηκε στα «Παλαιότερα».')) setReplacing(null)
+  }
+  const restore = (cert: Certification) => persist({ ...draft, certifications: certifications.map(item => (item.id === cert.id ? { ...item, replacedBy: '' } : item)) }, en ? 'Back in the list.' : 'Επέστρεψε στη λίστα.')
+  const documentRow = (doc: SupplierDocumentRow, older = false) => { const cert = doc.cert; const state = cert ? certificationState(cert) : null; const renewal = cert && !older ? renewalRows.get(cert.id) : null; const replacement = older && cert ? replacementOf(cert, certifications) || current.find(other => other.type === cert.type && String(other.expiresOn || '') > String(cert.expiresOn)) : null; const open = () => (cert && !locked ? editDocument(doc) : viewFile(doc.file)); return <div key={doc.key} className={`attachment-row attachment-row-v2${older ? ' supplier-document-older' : ''}`}>
+          <div className="attachment-file-info">
+            <strong className="attachment-open-target" role="button" tabIndex={0} onClick={open} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open() } }}>{cert ? cert.type : doc.file.description || doc.file.name}</strong>
+            <div><span className="attachment-category">{cert ? documentKindLabel(cert.kind, language) : (en ? 'File' : 'Αρχείο')}</span>{cert?.expiresOn && (older ? <StatusBadge tone="neutral">{`${formatDay(cert.expiresOn, language)} · ${en ? 'Replaced' : 'Αντικαταστάθηκε'}`}</StatusBadge> : <StatusBadge tone={certificationStateTone(state)}>{`${formatDay(cert.expiresOn, language)} · ${certificationStateLabel(state, language)}`}</StatusBadge>)}{renewal?.item && <StatusBadge tone={itemStatusTone(renewal.item.status)}>{en ? 'Renewal' : 'Ανανέωση'}: {itemStatusLabel(renewal.item.status, language)}</StatusBadge>}<small>{[cert && cert.title !== cert.type && cert.title, cert?.number, cert?.issuer, doc.file?.name, replacement && `${en ? 'new' : 'νέο'}: ${[replacement.number || replacement.type, replacement.expiresOn && `${en ? 'expires' : 'λήξη'} ${formatDay(replacement.expiresOn, language)}`].filter(Boolean).join(', ')}`].filter(Boolean).join(' · ')}</small></div>
+          </div>
+          <div className="attachment-actions"><OverflowMenu label={en ? 'Document actions' : 'Ενέργειες εγγράφου'} items={[
+            doc.file && { id: 'view', label: en ? 'View the file' : 'Προβολή αρχείου', icon: Eye, onClick: () => viewFile(doc.file) },
+            !locked && { id: 'edit', label: en ? 'Edit' : 'Επεξεργασία', icon: Pencil, onClick: () => editDocument(doc) },
+            !locked && cert && !older && canRequestRenewal(renewal as RenewalQueueRow) && { id: 'renew', label: en ? 'Request renewal' : 'Αίτημα ανανέωσης', icon: Send, onClick: () => setRenewing([renewal as RenewalQueueRow]) },
+            !locked && cert && !older && sameKind(cert).length > 0 && { id: 'replaced', label: en ? 'Replaced by…' : 'Αντικαταστάθηκε από…', icon: Replace, onClick: () => markReplaced(cert) },
+            !locked && cert && older && cert.replacedBy && { id: 'restore', label: en ? 'Back to the list' : 'Επαναφορά στη λίστα', icon: RotateCcw, onClick: () => restore(cert) },
+            !locked && { id: 'delete', label: en ? 'Delete' : 'Διαγραφή', icon: Trash2, tone: 'danger', separatorBefore: true, onClick: () => removeDocument(doc) },
+          ].filter(Boolean)} /></div>
+        </div> }
   const addDocument = !locked && <ActionButton tone="neutral" label={en ? 'Add a document' : 'Προσθήκη εγγράφου'} onClick={() => setEditing({ field: 'certifications', item: newCertification() })}><FilePlus2 size={15} /><span>{en ? 'Add a document' : 'Προσθήκη εγγράφου'}</span></ActionButton>
   const contacts = draft.contacts || []
   const nonconformities = [...(draft.nonconformities || [])].sort(byNewest('date'))
@@ -234,19 +270,13 @@ function SupplierRecord({ supplierId }: { supplierId?: string }) {
       {/* The same box as every record's attachments: one card per document, its «⋯», and «Add» at the foot. */}
       <div className="resource-pad"><div className="attachment-field attachment-field-v2">
         {documents.length === 0 && <div className="attachment-empty-row"><Paperclip size={16} aria-hidden="true" /><span>{en ? 'No documents yet.' : 'Δεν υπάρχουν έγγραφα.'}</span>{addDocument}</div>}
-        {documents.length > 0 && <div className="attachment-list">{documents.map(doc => { const cert = doc.cert; const state = cert ? certificationState(cert) : null; const renewal = cert ? renewalRows.get(cert.id) : null; const open = () => (cert && !locked ? editDocument(doc) : viewFile(doc.file)); return <div key={doc.key} className="attachment-row attachment-row-v2">
-          <div className="attachment-file-info">
-            <strong className="attachment-open-target" role="button" tabIndex={0} onClick={open} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open() } }}>{cert ? cert.type : doc.file.description || doc.file.name}</strong>
-            <div><span className="attachment-category">{cert ? documentKindLabel(cert.kind, language) : (en ? 'File' : 'Αρχείο')}</span>{cert?.expiresOn && <StatusBadge tone={certificationStateTone(state)}>{`${formatDay(cert.expiresOn, language)} · ${certificationStateLabel(state, language)}`}</StatusBadge>}{renewal?.item && <StatusBadge tone={itemStatusTone(renewal.item.status)}>{en ? 'Renewal' : 'Ανανέωση'}: {itemStatusLabel(renewal.item.status, language)}</StatusBadge>}<small>{[cert && cert.title !== cert.type && cert.title, cert?.number, cert?.issuer, doc.file?.name].filter(Boolean).join(' · ')}</small></div>
-          </div>
-          <div className="attachment-actions"><OverflowMenu label={en ? 'Document actions' : 'Ενέργειες εγγράφου'} items={[
-            doc.file && { id: 'view', label: en ? 'View the file' : 'Προβολή αρχείου', icon: Eye, onClick: () => viewFile(doc.file) },
-            !locked && { id: 'edit', label: en ? 'Edit' : 'Επεξεργασία', icon: Pencil, onClick: () => editDocument(doc) },
-            !locked && cert && canRequestRenewal(renewal as RenewalQueueRow) && { id: 'renew', label: en ? 'Request renewal' : 'Αίτημα ανανέωσης', icon: Send, onClick: () => setRenewing([renewal as RenewalQueueRow]) },
-            !locked && { id: 'delete', label: en ? 'Delete' : 'Διαγραφή', icon: Trash2, tone: 'danger', separatorBefore: true, onClick: () => removeDocument(doc) },
-          ].filter(Boolean)} /></div>
-        </div> })}</div>}
+        {documents.length > 0 && <div className="attachment-list">{documents.map(doc => documentRow(doc))}</div>}
         {documents.length > 0 && addDocument && <div className="attachment-add-row">{addDocument}</div>}
+        {/* Replaced certificates: closed under the list, kept for the inspections. */}
+        {olderDocuments.length > 0 && <div className="supplier-documents-older">
+          <button type="button" className="supplier-documents-older-toggle" aria-expanded={showOlder} onClick={() => setShowOlder(open => !open)}>{showOlder ? <ChevronDown size={15} /> : <ChevronRight size={15} />}<History size={15} /><span>{en ? `Older (${olderDocuments.length})` : `Παλαιότερα (${olderDocuments.length})`}</span></button>
+          {showOlder && <div className="attachment-list">{olderDocuments.map(doc => documentRow(doc, true))}</div>}
+        </div>}
       </div></div>
     </RecordTabPanel>}
     {tab === 'contacts' && row && <RecordTabPanel title={en ? 'Contact persons' : 'Πρόσωπα επικοινωνίας'} subtitle={en ? 'Who to call for orders, quality and technical support.' : 'Με ποιον επικοινωνείτε για παραγγελίες, ποιότητα και τεχνική υποστήριξη.'} actions={add('contacts', newContact)}>
@@ -308,6 +338,7 @@ function SupplierRecord({ supplierId }: { supplierId?: string }) {
       </div>
     </RecordTabPanel>}
     {renewing && <RenewalSendDialog rows={renewing} canSend={access.canSend} onClose={() => setRenewing(null)} onDone={async () => { setRenewing(null); await renewals.reload() }} />}
+    {replacing && <ReplaceDialog replacing={replacing} setReplacing={setReplacing} language={language} saving={saving} onSave={saveReplacing} />}
     {editing && <ItemDialog editing={editing} setEditing={setEditing} language={language} saving={saving} templates={templates} category={supplierCategoryOf(draft.category)} files={supplierFiles.files} onViewFile={viewFile} onSave={async () => { if (await (editing.field === 'certifications' ? saveDocument(editing.item as CertificationDraft) : saveItem(editing.field, editing.item))) setEditing(null) }}  exists={(draft[editing.field] || []).some((entry: { id: string }) => entry.id === editing.item.id)} onRemove={access.canManage ? async () => { if (await dropItem(editing.field, editing.item)) setEditing(null) } : null}
       onCapa={editing.field === 'nonconformities' && editing.item.status !== 'closed' ? () => openCapa(editing.item as Nonconformity) : null}
       onPrint={editing.field === 'evaluations' ? () => { if (!printReport(supplierEvaluationDocument(row as SupplierRow, editing.item as Evaluation, { language, nextEvaluation: row?.nextEvaluation, months: row?.evaluationMonths, templates }) as ReportDoc)) blocked() } : null} />}
@@ -337,6 +368,30 @@ function DocumentFileField({ item, set, files, onView, en }: { item: SupplierLis
 const SHOW_EQUIPMENT = false
 
 const TITLES: Record<string, string[]> = { evaluations: ['Αξιολόγηση προμηθευτή', 'Supplier evaluation'], certifications: ['Έγγραφο', 'Document'], nonconformities: ['Μη συμμόρφωση', 'Nonconformity'], contacts: ['Πρόσωπο επικοινωνίας', 'Contact person'] }
+
+// «Replaced by…»: an old certificate and the newer one that replaced it ('old'); or, after a new
+// document is added, the older ones of the same kind it replaces ('new').
+interface Replacing { mode: 'old' | 'new', cert: Certification, options: Certification[], selected: string[] }
+const certificateLabel = (cert: Certification, language: string) => [cert.type, cert.title && cert.title !== cert.type && cert.title, cert.number, cert.expiresOn && `${language === 'en' ? 'expires' : 'λήξη'} ${formatDay(cert.expiresOn, language)}`].filter(Boolean).join(' · ')
+
+function ReplaceDialog({ replacing, setReplacing, language, saving, onSave }: { replacing: Replacing, setReplacing: Dispatch<SetStateAction<Replacing | null>>, language: string, saving: boolean, onSave: (value: Replacing) => void | Promise<void> }) {
+  const en = language === 'en'
+  const { mode, cert, options, selected } = replacing
+  const toggle = (id: string, on: boolean) => setReplacing(current => current && ({ ...current, selected: on ? [...current.selected, id] : current.selected.filter(item => item !== id) }))
+  return <ObserverDialog title={mode === 'old' ? (en ? 'Replaced by…' : 'Αντικαταστάθηκε από…') : (en ? 'Does it replace an older one?' : 'Αντικαθιστά παλαιότερο;')} onClose={() => setReplacing(null)}
+    footer={<DialogActions onSave={() => onSave(replacing)} saveLabel={en ? 'Replace' : 'Αντικατάσταση'} disabled={saving || !selected.length}>
+      <Button variant="secondary" onClick={() => setReplacing(null)}>{mode === 'new' ? (en ? 'No' : 'Όχι') : (en ? 'Cancel' : 'Άκυρο')}</Button>
+    </DialogActions>}>
+    <div className="resource-event-form">
+      <p className="supplier-replace-text">{mode === 'old'
+        ? (en ? `«${certificateLabel(cert, language)}» goes to «Older» and is no longer asked for renewal. The newer one:` : `Το «${certificateLabel(cert, language)}» πηγαίνει στα «Παλαιότερα» και δεν ζητείται πια για ανανέωση. Το νεότερο:`)
+        : (en ? `The new «${certificateLabel(cert, language)}» replaces the ones ticked; they go to «Older».` : `Το νέο «${certificateLabel(cert, language)}» αντικαθιστά όσα επιλέξετε· πηγαίνουν στα «Παλαιότερα».`)}</p>
+      {mode === 'old'
+        ? <ChoiceField label={en ? 'Replaced by' : 'Αντικαταστάθηκε από'} value={selected[0] || ''} options={options.map(other => ({ value: other.id, label: certificateLabel(other, language) }))} onChange={value => setReplacing(current => current && ({ ...current, selected: [value] }))} />
+        : <div className="supplier-replace-options">{options.map(other => <CheckboxField key={other.id} label={certificateLabel(other, language)} checked={selected.includes(other.id)} onChange={on => toggle(other.id, on)} />)}</div>}
+    </div>
+  </ObserverDialog>
+}
 
 interface ItemDialogProps {
   editing: SupplierItemEditing

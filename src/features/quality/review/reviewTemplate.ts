@@ -4,7 +4,7 @@
 // objectives), so the minutes start from the facts instead of a blank page.
 import { auditReviewSummary } from '../audits/auditModel'
 import { standardShort } from '../audits/auditStandards'
-import { certificationState, evaluationApproval } from '../resources/resourceModel'
+import { certificationState, currentCertifications, evaluationApproval } from '../resources/resourceModel'
 import { normalizeOpportunity, summarizeRisks } from '../risk/riskModel'
 import { satisfactionCounts } from '../surveys/surveyModel'
 import { groupStatus, type MeetingGroup } from '../meetings/meetingModel'
@@ -156,7 +156,7 @@ export function sectionFacts(source: string, data: ReviewFacts = {}, period: Rev
       const results = evaluations.map(evaluationApproval)
       const approved = count(results, (r: unknown) => r === 'approved'), conditional = count(results, (r: unknown) => r === 'conditional'), rejected = count(results, (r: unknown) => r === 'rejected')
       lines.push(en ? `${n(suppliers.length, 'active supplier', 'active suppliers')}; ${n(evaluations.length, 'evaluation', 'evaluations')} in the period: ${approved} approved, ${conditional} conditional, ${rejected} rejected.` : `${n(suppliers.length, 'ενεργός προμηθευτής', 'ενεργοί προμηθευτές')}· ${n(evaluations.length, 'αξιολόγηση', 'αξιολογήσεις')} στην περίοδο: ${approved} ${w(approved, 'εγκρίθηκε', 'εγκρίθηκαν')}, ${conditional} υπό όρους, ${rejected} ${w(rejected, 'απορρίφθηκε', 'απορρίφθηκαν')}.`)
-      const expired = suppliers.flatMap((supplier) => (supplier.certifications || []).filter((cert) => certificationState(cert, period.to) === 'expired')).length
+      const expired = suppliers.flatMap((supplier) => currentCertifications(supplier.certifications).filter((cert) => certificationState(cert, period.to) === 'expired')).length
       const issues = suppliers.flatMap((supplier) => supplier.nonconformities || [])
       const recent = count(issues, (issue) => inPeriod(issue.date, period)), open = count(issues, (issue) => issue.status === 'open')
       lines.push(en ? `${n(expired, 'expired certificate', 'expired certificates')}; ${n(recent, 'supplier nonconformity', 'supplier nonconformities')} in the period, ${open} open.` : `${n(expired, 'ληγμένο πιστοποιητικό', 'ληγμένα πιστοποιητικά')}· ${n(recent, 'μη συμμόρφωση προμηθευτή', 'μη συμμορφώσεις προμηθευτών')} στην περίοδο, ${n(open, 'ανοιχτή', 'ανοιχτές')}.`)

@@ -1,7 +1,7 @@
-import { certificationState, daysBetween, todayIso } from './resourceModel'
+import { certificationState, daysBetween, isReplaced, isSuperseded, todayIso } from './resourceModel'
 import { formatDay } from '../../../core/i18n/formatDay'
 import { matchesSearch } from '../../../core/i18n/searchMatch'
-import type { AttachmentDbRow, CertificateRequest, CertificateRequestDbRow, CertificateSnapshot, Certification, RenewalGroup, RenewalGroupBase, RenewalQueueRow, RenewalSendGroup, RenewalSubmission, RequestItem, RequestItemDbRow, RequestItemWithRequest, SendHistoryEntry, Supplier, SupplierAccess } from './resourceTypes'
+import type { AttachmentDbRow, CertificateRequest, CertificateRequestDbRow, CertificateSnapshot, RenewalGroup, RenewalGroupBase, RenewalQueueRow, RenewalSendGroup, RenewalSubmission, RequestItem, RequestItemDbRow, RequestItemWithRequest, SendHistoryEntry, Supplier, SupplierAccess } from './resourceTypes'
 
 // Renewal of expired supplier certificates by e-mail
 // (20261129100000_quality_supplier_certificate_request_items.sql): one request (one
@@ -104,14 +104,8 @@ export function linkState(request: CertificateRequest | null, now = new Date()) 
 // 60 days) of the active suppliers, with their addresses, their latest item and its
 // request. A certificate can be selected when no item is in progress (the address can
 // be typed in the approval when the supplier has none).
-// An ISO certificate is replaced by a later one of the same standard (an old version
-// of a renewed certificate is not to be renewed); other kinds can coexist (many CE).
-const SUPERSEDING_TYPES = ['ISO 9001', 'ISO 13485', 'ISO 14001', 'ISO 45001', 'ISO 22000 / HACCP', 'ISO 15189 / ISO 17025']
-export function isSuperseded(certification: Certification, certifications: Certification[] = []) {
-  if (!SUPERSEDING_TYPES.includes(certification?.type) || !certification.expiresOn) return false
-  return certifications.some(other => other !== certification && other.type === certification.type && String(other.expiresOn || '') > String(certification.expiresOn))
-}
-
+// An old certificate replaced by a newer one is not to be renewed (resourceModel).
+export { isSuperseded }
 export function renewalQueue(suppliers: Supplier[] = [], requests: CertificateRequest[] = [], { expiring = false, today = todayIso() } = {}) {
   const latest = latestItemByCertificate(requests)
   const rows: RenewalQueueRow[] = []
@@ -125,7 +119,7 @@ export function renewalQueue(suppliers: Supplier[] = [], requests: CertificateRe
       const request = item?.request || null
       const pending = isOpenItem(item)
       if (state !== 'expired' && !(expiring && state === 'expiring') && !pending) continue
-      if (!pending && isSuperseded(certification, certifications)) continue
+      if (!pending && isReplaced(certification, certifications)) continue
       rows.push({
         key: certification.id, supplierId: supplier.id, supplierCode: supplier.code || '', supplierName: supplier.name || '', certification, state,
         days: certification.expiresOn ? daysBetween(today, certification.expiresOn) : null, recipients, recipient: (pending && request?.recipientEmail) || recipients[0] || '', item, request,

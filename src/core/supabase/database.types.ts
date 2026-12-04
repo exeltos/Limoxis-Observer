@@ -14574,6 +14574,7 @@ export type Database = {
           id: string
           issuer: string | null
           organization_id: string
+          replaced_by: string | null
           supplier_id: string
           title: string | null
           updated_at: string
@@ -14590,6 +14591,7 @@ export type Database = {
           id?: string
           issuer?: string | null
           organization_id: string
+          replaced_by?: string | null
           supplier_id: string
           title?: string | null
           updated_at?: string
@@ -14606,6 +14608,7 @@ export type Database = {
           id?: string
           issuer?: string | null
           organization_id?: string
+          replaced_by?: string | null
           supplier_id?: string
           title?: string | null
           updated_at?: string
