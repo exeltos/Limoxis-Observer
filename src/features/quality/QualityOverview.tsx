@@ -131,7 +131,7 @@ export function QualityOverview({reports,capas,audits,findings=[],language,categ
   // Off-track objectives are not due in 30 days: the «Objectives not met» figure counts and opens them.
   const next=[...dueSoon,...effectiveness,...auditsDue].sort((a,b)=>(a.days??0)-(b.days??0)).map(item=>({...item,meta:[item.kind,...item.meta]}))
   const readiness=auditReadiness(audits,findings).rows.filter(row=>row.rate!=null)
-  const oldRow=old.length?{key:OLD_KEY,type:'',id:'',code:'',title:L(en,'Παλιές εκκρεμότητες','Old pending items'),chip:{value:old.length,tone:'neutral'},meta:[L(en,'Πάνω από 6 μήνες ή από το FileMaker','Over 6 months old or from FileMaker')]}:null
+  const oldRow=old.length?{key:OLD_KEY,type:'',id:'',code:'',title:L(en,'Παλιές εκκρεμότητες','Old pending items'),chip:{value:old.length,tone:'neutral'},meta:[L(en,'Πάνω από 6 μήνες ή παλιές καταχωρίσεις','Over 6 months old or older records')]}:null
   return {decide,old,oldRow,next,readiness}
  },[reports,capas,audits,findings,language,en])
 

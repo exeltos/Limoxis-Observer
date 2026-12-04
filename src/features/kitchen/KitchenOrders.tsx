@@ -218,7 +218,7 @@ function OrderReadOnly({ draft, supplierName, progress, language }: { draft: Kit
         </tr>)}</tbody>
       </table>
     </div>
-    {noLines && <p className="kitchen-muted">{en ? 'Received in FileMaker without its products: the order was closed there.' : 'Παραλήφθηκε στο FileMaker χωρίς γραμμές προϊόντων: η παραγγελία έκλεισε εκεί.'}</p>}
+    {noLines && <p className="kitchen-muted">{en ? 'Received without its products recorded; the order was closed.' : 'Παραλήφθηκε χωρίς καταγραφή προϊόντων· η παραγγελία έκλεισε.'}</p>}
     {draft.notes && <dl className="kitchen-order-facts"><div><dt>{en ? 'Notes' : 'Σημειώσεις'}</dt><dd>{draft.notes}</dd></div></dl>}
   </div>
 }

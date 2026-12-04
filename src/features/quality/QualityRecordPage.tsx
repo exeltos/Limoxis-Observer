@@ -190,7 +190,7 @@ export function QualityRecordPage(){
 }
 
 // What an incident links to besides its corrective actions (those are in the panel beside it).
-const hasRecordLinks=(record: QualityRecord)=>Boolean((record.linkedPatient&&!/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(record.linkedPatient))||record.linkedSurveillance||record.sourceId||record.findingIds?.length)
+const hasRecordLinks=(record: QualityRecord)=>Boolean((record.linkedPatient&&!/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(record.linkedPatient))||record.linkedSurveillance||(record.sourceId&&!isLegacyRecordNumber(record.sourceId))||record.findingIds?.length)
 const STAGE_TONE={toAssess:'warning',investigating:'info',action:'info',effectiveness:'info',toClose:'success',closed:'neutral',voided:'neutral'}
 
 // An incident as the platform's one list of values (sections, no boxes): what happened, who reported and owns it, and what was filled in.
@@ -527,8 +527,7 @@ function QualityLinks({recordType,record,t,language,organizationId}: { recordTyp
   else if(source?.path)links.push({label:sourceKindLabel(source.kind,language),id:source.code||record.sourceId as string,path:source.path})
   // A committee decision brought over without its meeting has no page to open.
   else if(source?.kind==='committee')links.push({label:sourceKindLabel('committee',language),id:language==='en'?'Committee decision (brought over without its meeting)':'Απόφαση επιτροπής (μεταφέρθηκε χωρίς τη συνεδρίαση)',external:true})
-  // A bare number is the reference of an imported record (nothing to open).
-  else if(record.sourceId)links.push({label:language==='en'?'Source':'Πηγή',id:language==='en'?'Imported from FileMaker':'Εισαγωγή από FileMaker',external:true})
+  // A bare number is the reference of an older record: nothing to open and nothing shown (owner, 04/12/2026).
   if(record.findingIds?.length)record.findingIds.forEach((id: string)=>links.push({label:t('qualityRecords.finding'),id,path:`/quality/findings/${id}`}))
   const navigationOptions={returnTo:`/quality/${recordType}/${record.id||record.code}`,returnTab:'links'}
   const openLinked=(path: string)=>goTo(path,navigationOptions)
@@ -560,7 +559,7 @@ const historyTitle=(entry: QualityHistoryEntry,t: (key: string) => string,en: bo
 const historyActor=(actor: unknown,en: boolean)=>String(actor||'').replace(/^Reconciliation (?:από|from)\s+/i,en?'Reconciled with the file ':'Συμφωνήθηκε με το αρχείο ')
 // Classifying a report starts its assessment: «Reported» becomes «Under review» (owner, 02/12/2026).
 function classify(record: AnyRecord,kind: string){return {...record,reportKind:kind,status:kind!=='report'&&record.status==='reported'?'underReview':record.status}}
-function QualityHistory({record,t,language}: { record: QualityRecord, t: (key: string) => string, language: string }){const en=language==='en';const imported=isLegacyRecordNumber(record.sourceId)&&record.createdAt?[{at:record.createdAt,title:en?`Imported from FileMaker #${String(record.sourceId).trim()}`:`Εισαγωγή από FileMaker #${String(record.sourceId).trim()}`,meta:[]}]:[];const events=[...(record.history||[])].sort((a,b)=>new Date(b.at as string).getTime()-new Date(a.at as string).getTime()).map(x=>({at:x.at,title:historyTitle(x,t,en),detail:[x.note,x.detail].find(value=>typeof value==='string'),meta:[historyActor(x.actor,en)]}));return <HistoryTimeline title={t('history')} subtitle={en?'Who changed the record and when.':'Ποιος άλλαξε την εγγραφή και πότε.'} events={[...events,...imported]} when={value=>formatDateTime(value,language)} emptyText={t('noData')}/>}
+function QualityHistory({record,t,language}: { record: QualityRecord, t: (key: string) => string, language: string }){const en=language==='en';const imported=isLegacyRecordNumber(record.sourceId)&&record.createdAt?[{at:record.createdAt,title:en?`Record no. ${String(record.sourceId).trim()}`:`Καταχώριση αρ. ${String(record.sourceId).trim()}`,meta:[]}]:[];const events=[...(record.history||[])].sort((a,b)=>new Date(b.at as string).getTime()-new Date(a.at as string).getTime()).map(x=>({at:x.at,title:historyTitle(x,t,en),detail:[x.note,x.detail].find(value=>typeof value==='string'),meta:[historyActor(x.actor,en)]}));return <HistoryTimeline title={t('history')} subtitle={en?'Who changed the record and when.':'Ποιος άλλαξε την εγγραφή και πότε.'} events={[...events,...imported]} when={value=>formatDateTime(value,language)} emptyText={t('noData')}/>}
 function Detail({label,value}: { label: string, value?: ReactNode }){if(!value&&value!==0)return null;return <div className="detail-item"><span className="lo-field-label">{label}</span><strong>{value||'—'}</strong></div>}
 // A longer text (people involved, causes, notes): a few lines, the full width of the form.
 function EditArea({label,value,onChange}: { label: string, value: string, onChange: (value: string) => void }){return <div className="detail-item editable quality-edit-wide"><Field label={label}><textarea rows={3} value={value||''} onChange={e=>onChange(e.target.value)}/></Field></div>}
