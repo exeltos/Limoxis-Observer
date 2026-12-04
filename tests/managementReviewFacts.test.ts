@@ -36,8 +36,8 @@ describe('management review: facts from the other screens', () => {
 
   it('writes one in the singular and more in the plural, in Greek and in English', () => {
     const incidents = [{ date: '2026-08-01', status: 'closed', sentinel: true }, { date: '2026-08-02', status: 'open' }]
-    expect(sectionFacts('incidents', { incidents }, period)[0]).toContain('2 αναφορές στην περίοδο 1/7/2026–30/9/2026· 1 έκλεισε, 1 συμβάν-φρουρός.')
-    expect(sectionFacts('incidents', { incidents }, period, 'en')[0]).toContain('2 reports in the period (1/7/2026–30/9/2026); 1 closed, 1 sentinel event.')
+    expect(sectionFacts('incidents', { incidents }, period)[0]).toContain('2 αναφορές στην περίοδο 1/7/2026–30/9/2026· 1 έκλεισε, 1 σοβαρό ανεπιθύμητο συμβάν.')
+    expect(sectionFacts('incidents', { incidents }, period, 'en')[0]).toContain('2 reports in the period (1/7/2026–30/9/2026); 1 closed, 1 serious adverse event.')
     const previous: Pick<Review, 'actions'> = { actions: [{ status: 'done' }, { status: 'open' }] } as never
     expect(sectionFacts('previousActions', { previous }, period)[0]).toBe('Από τις 2 ενέργειες της προηγούμενης ανασκόπησης ολοκληρώθηκε 1· 1 παραμένει ανοιχτή.')
     expect(sectionFacts('previousActions', { previous }, period, 'en')[0]).toBe('1 of 2 actions of the previous review is done; 1 remains open.')

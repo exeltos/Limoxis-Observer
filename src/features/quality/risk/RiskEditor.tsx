@@ -63,7 +63,7 @@ export function RiskEditor({risk,processes=[],en,readOnly=false,onClose,onSave,o
      <SearchableSelect className="risk-field risk-span-2" label={L(en,'Διεργασία','Process')} value={draft.process??''} disabled={locked} allowCustom onChange={v=>set('process',v)} options={processes.map(p=>({value:p,label:p}))}/>
      <div className="risk-span-2">{field('scope',L(en,'Τμήμα / αφορά','Department / applies to'))}</div>
      <SearchableSelect className="risk-field risk-span-4" label="JCI" value={draft.jci||''} disabled={locked} placeholder="—" clearLabel={locked?'':L(en,'Καθαρισμός','Clear')} emptyLabel={L(en,'Κανένα κεφάλαιο','No chapter')} onChange={v=>set('jci',v||'')} options={JCI_CHAPTERS.map(x=>({value:x.id,label:`${x.id} · ${en?x.en:x.el}`}))}/>
-     <div className="risk-span-2">{field('jciReference',L(en,'Πρότυπο / ME','Standard / ME'),{placeholder:L(en,'π.χ. IPSG.5 ME 2','e.g. IPSG.5 ME 2')})}</div>
+     <div className="risk-span-2">{field('jciReference',L(en,'Πρότυπο / σημείο προτύπου','Standard / ME'),{placeholder:L(en,'π.χ. IPSG.5 ME 2','e.g. IPSG.5 ME 2')})}</div>
     </div>
     {area('hazard',L(en,'Πιθανό ρίσκο / κίνδυνος','Potential risk / hazard'),2)}
    </Step>
@@ -74,7 +74,7 @@ export function RiskEditor({risk,processes=[],en,readOnly=false,onClose,onSave,o
      <MeasureList title={L(en,'Προληπτικά μέτρα που ήδη λαμβάνονται','Controls already in place')} hint={L(en,'μειώνουν τον εγγενή στον υπολειπόμενο κίνδυνο','they bring the inherent risk down to the residual')} value={draft.existingControls} onChange={(v: string)=>set('existingControls',v)} en={en} disabled={locked}/>
      <ScoreRow kind="residual" draft={draft} s={s} en={en} readOnly={locked} set={set}/>
      {residualLevel&&<p className={`risk-response risk-response-${residualLevel.id}`}><strong>{L(en,'Απαιτούμενη ενέργεια','Required response')}:</strong> {en?residualLevel.responseEn:residualLevel.responseEl}</p>}
-     {s.inherent.c&&s.residual.c&&s.inherent.c!==s.residual.c&&area('consequenceRationale',L(en,'Γιατί άλλαξε η συνέπεια (C) με τα μέτρα;','Why did the consequence (C) change with the controls?'),2)}
+     {s.inherent.c&&s.residual.c&&s.inherent.c!==s.residual.c&&area('consequenceRationale',L(en,'Γιατί άλλαξε η συνέπεια με τα μέτρα;','Why did the consequence (C) change with the controls?'),2)}
      <MeasureList title={L(en,'Απαιτούμενα πρόσθετα μέτρα (σχέδιο δράσης)','Additional measures required (action plan)')} hint={L(en,'οδηγούν στον κίνδυνο-στόχο','they lead to the target risk')} value={draft.additionalMeasures} onChange={(v: string)=>set('additionalMeasures',v)} en={en} disabled={locked}/>
      <ScoreRow kind="target" draft={draft} s={s} en={en} readOnly={locked} set={set}/>
     </div>
@@ -88,7 +88,7 @@ export function RiskEditor({risk,processes=[],en,readOnly=false,onClose,onSave,o
      {field('indicator',L(en,'Κωδικός συμβάντος / άλλος δείκτης','Incident code / other indicator'))}
      <ManualDateField label={L(en,'Προθεσμία','Due date')} value={draft.dueDate||''} onChange={v=>set('dueDate',v||null)} optional disabled={locked}/>
     </div>
-    <fieldset className="risk-fieldset risk-fmea" disabled={locked}><YesNoField label={L(en,'Προληπτική ανάλυση (FMEA)','Proactive analysis (FMEA)')} hint={L(en,'Ο κίνδυνος επιλέγεται για την FMEA της περιόδου.','The risk is selected for the period’s FMEA.')} value={Boolean(draft.prioritized)} onChange={v=>set('prioritized',v)}/></fieldset>
+    <fieldset className="risk-fieldset risk-fmea" disabled={locked}><YesNoField label={L(en,'Προληπτική ανάλυση κινδύνου','Proactive analysis (FMEA)')} hint={L(en,'Ο κίνδυνος επιλέγεται για την προληπτική ανάλυση της περιόδου.','The risk is selected for the period’s FMEA.')} value={Boolean(draft.prioritized)} onChange={v=>set('prioritized',v)}/></fieldset>
     {area('notes',L(en,'Σημειώσεις','Notes'),2)}
     {notes.length>0&&<ul className="risk-warnings">{notes.map(w=><li key={w.id} className={`risk-warning-${w.tone}`}><Info size={14}/>{warningLabel(w.id,en)}</li>)}</ul>}
    </Step>
@@ -108,8 +108,8 @@ function ScoreRow({kind,draft,s,en,readOnly,set}: {kind: RiskStage,draft: RiskDr
  const [el,enLabel,hintEl,hintEn]=STAGE_LABELS[kind]
  return <div className={`risk-stage risk-stage-${kind}`}>
   <header><strong>{en?enLabel:el}</strong><small>{en?hintEn:hintEl}</small></header>
-  <AxisSelect label={L(en,'Πιθανότητα (L)','Likelihood (L)')} value={draft[`${kind}L`]} onChange={v=>set(`${kind}L`,v)} scale={LIKELIHOOD} en={en} disabled={readOnly}/>
-  <AxisSelect label={L(en,'Συνέπεια (C)','Consequence (C)')} value={draft[`${kind}C`]} onChange={v=>set(`${kind}C`,v)} scale={CONSEQUENCE} en={en} disabled={readOnly}/>
+  <AxisSelect label={L(en,'Πιθανότητα','Likelihood (L)')} value={draft[`${kind}L`]} onChange={v=>set(`${kind}L`,v)} scale={LIKELIHOOD} en={en} disabled={readOnly}/>
+  <AxisSelect label={L(en,'Συνέπεια','Consequence (C)')} value={draft[`${kind}C`]} onChange={v=>set(`${kind}C`,v)} scale={CONSEQUENCE} en={en} disabled={readOnly}/>
   <div className="risk-stage-level"><LevelChip score={s[kind].score} level={s[kind].level} en={en}/></div>
  </div>
 }

@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react'
 import { FigureCards } from '../../design-system/FigureCards'
 import { useNavigate } from 'react-router-dom'
-import { AlertTriangle, ChefHat, ClipboardCheck, EyeOff, Package, Pencil, Plus, RotateCcw, Route, Trash2, Truck, Undo2 } from 'lucide-react'
+import { AlertTriangle, EyeOff, Pencil, Plus, RotateCcw, Route, Trash2, Truck, Undo2 } from 'lucide-react'
+import { OverflowMenu } from '../../design-system/OverflowMenu'
 import { Button } from '../../design-system/Button'
 import { IconButton } from '../../design-system/IconButton'
 import { SignalBadge } from '../../design-system/StatusBadge'
 import { SectionHeader } from '../../design-system/SectionHeader'
 import { RegistryTable } from '../../design-system/RegistryTable'
 import { RecordDetailsGrid } from '../../design-system/RecordDetailsGrid'
-import { ModeSwitch } from '../../design-system/ModeSwitch'
-import { FilterDate, FilterSelect } from '../../design-system/FilterBar'
+import { FilterBar, FilterDate, FilterSelect } from '../../design-system/FilterBar'
 import { ObserverDialog, DialogActions } from '../../design-system/ObserverDialog'
 import { ExportMenu } from '../../design-system/ExportMenu'
 import { FormGrid } from '../../design-system/FormCard'
@@ -20,7 +20,7 @@ import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { reportExports } from '../../core/export/reportDocument'
 import { KitchenList, LimitBadge, matches, useKitchenActor, useKitchenTrace, type KitchenFilterProps, type KitchenPanelProps } from './KitchenShared'
 import { limitText } from './kitchenLimits'
-import { RECEIPT_CHECK_FIELDS, shortDay, RECEIPT_RESULTS, STORAGES, PRODUCT_CATEGORIES, categoryLabel, newReceipt, fmtQty, fmtTemp, haccpReviewDue, receiptResultLabel, receiptResultTone, storageLabel, todayKey, traceBatch, unitLabel, verificationQueue, weekdayLabel, weekdayOf, dayRecords, addDays, newProduct, newMenu } from './kitchenModel'
+import { RECEIPT_CHECK_FIELDS, defrostUseBy, receiptItemView, fmtStampShort, menuSummary, menuUsage, shortDay, RECEIPT_RESULTS, STORAGES, PRODUCT_CATEGORIES, categoryLabel, newReceipt, fmtQty, fmtTemp, haccpReviewDue, receiptResultLabel, receiptResultTone, storageLabel, todayKey, traceBatch, unitLabel, verificationQueue, weekdayLabel, weekdayOf, dayRecords, addDays, newProduct, newMenu } from './kitchenModel'
 import { kitchenErrorMessage, removeEntry, reopen, saveSettings, saveSimple, signOff } from './kitchenService'
 import { traceabilityDocument } from './kitchenReports'
 import type { overview } from './kitchenModel'
@@ -33,8 +33,6 @@ const inPeriod = (date: string, from: string, to: string) => (!from || String(da
 // What the Today tab shows (overview of the loaded kitchen).
 export type KitchenSummary = ReturnType<typeof overview<KitchenState>>
 // The product list: the products grouped by supplier, each group under its heading row.
-type ProductRow = KitchenProduct & { supplierName: string, categoryLabel: string }
-type ProductListRow = ProductRow | { id: string, group: string, count: number }
 type KitchenHazard = 'hazardBiological' | 'hazardChemical' | 'hazardPhysical' | 'hazardAllergen'
 
 // An entry out of limits can become a quality deviation (the incident report, prefilled).
@@ -48,30 +46,32 @@ export function useDeviationReport() {
 // --- Today ---------------------------------------------------------------------------------------
 // What needs action, on one screen: today's day, what is out of limits, the days waiting for verification.
 
-export function OverviewPanel({ state, summary, access, onOpenDay, onTab, onStockAttention }: Pick<KitchenPanelProps, 'state' | 'access' | 'onOpenDay'> & { summary: KitchenSummary, onTab: (tab: string) => void, onStockAttention: () => void }) {
+export function OverviewPanel({ summary, access, onTab, onStockAttention }: Pick<KitchenPanelProps, 'access'> & { summary: KitchenSummary, onTab: (tab: string) => void, onStockAttention: () => void }) {
   const { language } = useLanguage()
   const en = language === 'en'
   const navigate = useNavigate()
   const report = useDeviationReport()
   const kindLabel: Record<string, string> = { receipt: en ? 'Receipt' : 'Παραλαβή', thermal: en ? 'Heat treatment' : 'Θερμική επεξεργασία', defrost: en ? 'Defrosting' : 'Απόψυξη', pureeing: en ? 'Pureeing' : 'Πολτοποίηση' }
   const production = summary.production
-  const queue = verificationQueue(state, { today: summary.today, since: addDays(summary.today, -30) })
+  // Out of limits: the first six; the figure card opens them all (owner, 03/12/2026).
+  const [allOut, setAllOut] = useState(false)
   const todayRows = [
     ...summary.receipts.map(row => ({ id: `r-${row.id}`, kind: en ? 'Receipt' : 'Παραλαβή', what: `${shortDay(row.receivedOn)} · ${row.supplierName || '—'}`, when: row.receivedTime, status: row.limitStatus, path: `/kitchen/receipts/${row.id}` })),
     ...summary.thermal.map(row => ({ id: `t-${row.id}`, kind: en ? 'Heat' : 'Ζέστη', what: row.dishName, when: row.processTime, status: row.limitStatus, path: row.productionId ? `/kitchen/days/${row.productionId}` : '' })),
-    ...summary.defrosting.map(row => ({ id: `d-${row.id}`, kind: en ? 'Defrost' : 'Απόψυξη', what: `${row.productName}${row.endedAt ? '' : ` · ${en ? 'in progress' : 'σε εξέλιξη'}`}`, when: timeOf(row.endedAt || row.startedAt), status: row.limitStatus, path: row.productionId ? `/kitchen/days/${row.productionId}` : production ? `/kitchen/days/${production.id}` : '' })),
+    ...summary.defrosting.map(row => ({ id: `d-${row.id}`, kind: en ? 'Defrost' : 'Απόψυξη', what: `${row.productName}${row.endedAt ? ` · ${en ? 'use by' : 'χρήση έως'} ${fmtStampShort(defrostUseBy(row.endedAt))}` : ` · ${en ? 'in progress' : 'σε εξέλιξη'}`}`, when: timeOf(row.endedAt || row.startedAt), status: row.limitStatus, path: row.productionId ? `/kitchen/days/${row.productionId}` : production ? `/kitchen/days/${production.id}` : '' })),
     ...summary.pureeing.map(row => ({ id: `p-${row.id}`, kind: en ? 'Pureeing' : 'Πολτοποίηση', what: row.productName, when: '', status: row.limitStatus, path: row.productionId ? `/kitchen/days/${row.productionId}` : '' })),
   ]
   return <div className="kitchen-overview">
     <FigureCards className="kitchen-attention" label={en ? 'What needs action' : 'Τι χρειάζεται ενέργεια'}>
-      <span className={summary.outOfLimits.length ? 'is-alert' : ''}><strong>{summary.outOfLimits.length}</strong>{en ? 'out of limits (30 d)' : 'εκτός ορίων (30 ημ.)'}</span>
-      <button type="button" className={summary.expiring.length ? 'is-alert' : ''} onClick={onStockAttention}><strong>{summary.expiring.length}</strong>{en ? 'expire soon / expired' : 'λήγουν / έληξαν'}</button>
-      <button type="button" className={summary.toVerify ? 'is-alert' : ''} onClick={() => onTab('safety')}><strong>{summary.toVerify}</strong>{en ? 'days to verify' : 'ημέρες προς επαλήθευση'}</button>
+      <button type="button" className={summary.outOfLimits.length ? 'is-alert' : ''} aria-pressed={allOut} onClick={() => setAllOut(value => !value)}><strong>{summary.outOfLimits.length}</strong>{en ? 'Out of limits in the last 30 days' : 'Εκτός ορίων τις τελευταίες 30 ημέρες'}</button>
+      <button type="button" className={summary.expiring.length ? 'is-alert' : ''} onClick={onStockAttention}><strong>{summary.expiring.length}</strong>{en ? 'Products expiring or expired' : 'Προϊόντα που λήγουν ή έληξαν'}</button>
+      <button type="button" className={summary.toVerify ? 'is-alert' : ''} onClick={() => onTab('safety')}><strong>{summary.toVerify}</strong>{en ? 'Production days to verify' : 'Ημέρες παραγωγής προς επαλήθευση'}</button>
+      {summary.defrostWatch.length > 0 && <button type="button" className={summary.defrostWatch.some(item => item.kind !== 'use') ? 'is-alert' : ''} onClick={() => navigate('/kitchen?tab=production&view=defrosting')} title={defrostWatchText(summary.defrostWatch, en)}><strong>{summary.defrostWatch.length}</strong>{en ? 'Defrosted: use within 24 hours' : 'Αποψυγμένα: χρήση μέσα σε 24 ώρες'}</button>}
     </FigureCards>
     <section className="kitchen-card">
       <SectionHeader title={`${en ? 'Today' : 'Σήμερα'} · ${weekdayLabel(weekdayOf(summary.today), language)} ${fmtDay(summary.today)}`} subtitle={production ? (production.verifiedAt ? `${en ? 'Signed off by' : 'Επαληθεύτηκε από'} ${production.verifiedByName || '—'}` : (en ? 'Production day open' : 'Η ημέρα παραγωγής είναι ανοιχτή')) : (en ? 'No production day yet' : 'Δεν έχει ανοίξει ημέρα παραγωγής')} />
-      {production?.menuText && <pre className="kitchen-menu-text is-compact">{production.menuText}</pre>}
-      <RegistryTable className="kitchen-table" rows={todayRows.slice(0, 4)} rowKey={row => row.id} columns={[{ key: 'kind', label: en ? 'Record' : 'Καταγραφή' }, { key: 'what', label: en ? 'What' : 'Τι' }, { key: 'when', label: en ? 'Time' : 'Ώρα' }, { key: 'status', label: en ? 'Limits' : 'Όρια' }]}
+      {production?.menuText && <div className="kitchen-today-menu">{menuSummary(production.menuText, 6).map((group, index) => <p key={index}>{group.heading && <strong>{group.heading}</strong>}<span>{group.dishes.join(' · ')}{group.more ? ` +${group.more}` : ''}</span></p>)}</div>}
+      <RegistryTable className="kitchen-table" rows={todayRows.slice(0, 4)} rowKey={row => row.id} columns={[{ key: 'kind', label: en ? 'Record' : 'Καταγραφή' }, { key: 'what', label: en ? 'Description' : 'Περιγραφή' }, { key: 'when', label: en ? 'Time' : 'Ώρα' }, { key: 'status', label: en ? 'Limits' : 'Όρια' }]}
         emptyTitle={en ? 'Nothing recorded today' : 'Τίποτα καταγεγραμμένο σήμερα'} emptyText={en ? 'Receipts, heat parameters, defrosting and pureeing of today appear here.' : 'Εδώ εμφανίζονται οι σημερινές παραλαβές, θερμοκρασίες, αποψύξεις και πολτοποιήσεις.'}
         rowProps={row => (row.path ? { className: 'registry-row-clickable', onClick: () => navigate(row.path) } : {})}
         renderRow={row => <><td>{row.kind}</td><td>{row.what}</td><td className="nowrap-cell">{row.when || '—'}</td><td><LimitBadge status={row.status} language={language} /></td></>} />
@@ -80,34 +80,39 @@ export function OverviewPanel({ state, summary, access, onOpenDay, onTab, onStoc
     <div className="kitchen-overview-side">
       <section className="kitchen-card">
         <SectionHeader title={en ? 'Out of limits (30 days)' : 'Εκτός ορίων (30 ημέρες)'} subtitle={en ? `${summary.outOfLimitsAll} in the whole history` : `${summary.outOfLimitsAll} σε όλο το ιστορικό`} />
-        <RegistryTable className="kitchen-table" rows={summary.outOfLimits.slice(0, 3)} rowKey={row => `${row.kind}-${row.id}`} columns={[{ key: 'date', label: en ? 'Date' : 'Ημερομηνία' }, { key: 'record', label: en ? 'Record' : 'Καταγραφή' }, { key: 'action', label: en ? 'Corrective action' : 'Διορθωτική ενέργεια' }, { key: 'report', label: '' }]}
+        <RegistryTable className="kitchen-table" rows={allOut ? summary.outOfLimits : summary.outOfLimits.slice(0, 6)} rowKey={row => `${row.kind}-${row.id}`} columns={[{ key: 'date', label: en ? 'Date' : 'Ημερομηνία' }, { key: 'record', label: en ? 'Record' : 'Καταγραφή' }, { key: 'action', label: en ? 'Corrective action' : 'Διορθωτική ενέργεια' }, { key: 'report', label: '' }]}
           emptyTitle={en ? 'Every measurement within limits' : 'Όλες οι μετρήσεις εντός ορίων'}
           renderRow={row => <>
             <td className="nowrap-cell">{fmtDay(row.date)}</td>
             <td><strong>{row.title}</strong><small>{kindLabel[row.kind]}{row.detail ? ` · ${row.detail}` : ''}</small></td>
             <td className="kitchen-text-cell">{row.action ? <span className="kitchen-clamp" title={row.action}>{row.action}</span> : <SignalBadge tone="danger">{en ? 'Missing' : 'Λείπει'}</SignalBadge>}</td>
-            <td>{access.canRecord && <IconButton size="sm" label={en ? 'Report a deviation' : 'Αναφορά απόκλισης'} onClick={() => report(row.title, [`${kindLabel[row.kind]} · ${fmtDay(row.date)}`, row.detail, row.action && `${en ? 'Corrective action' : 'Διορθωτική ενέργεια'}: ${row.action}`], row.date)}><AlertTriangle size={14} /></IconButton>}</td>
+            <td>{access.canRecord && <Button variant="secondary" title={en ? 'Report a deviation' : 'Αναφορά απόκλισης'} onClick={() => report(row.title, [`${kindLabel[row.kind]} · ${fmtDay(row.date)}`, row.detail, row.action && `${en ? 'Corrective action' : 'Διορθωτική ενέργεια'}: ${row.action}`], row.date)}><AlertTriangle size={14} />{en ? 'Deviation' : 'Απόκλιση'}</Button>}</td>
           </>} />
-      </section>
-      <section className="kitchen-card">
-        <SectionHeader title={en ? 'Days to verify' : 'Ημέρες προς επαλήθευση'} subtitle={en ? 'Days waiting for the sign-off (30 days).' : 'Ημέρες που περιμένουν επαλήθευση (30 ημέρες).'} />
-        <RegistryTable className="kitchen-table" rows={queue.slice(0, 3).map(row => ({ ...row, id: row.production.id }))} rowKey={row => row.id} columns={[{ key: 'day', label: en ? 'Day' : 'Ημέρα' }, { key: 'records', label: en ? 'Records' : 'Καταγραφές' }, { key: 'out', label: en ? 'Out of limits' : 'Εκτός ορίων' }]}
-          emptyTitle={en ? 'Nothing to verify' : 'Τίποτα προς επαλήθευση'}
-          rowProps={row => ({ className: 'registry-row-clickable', onClick: () => onOpenDay(row.production.id) })}
-          renderRow={row => <><td className="nowrap-cell"><strong>{fmtDay(row.production.productionDate)}</strong><small>{weekdayLabel(weekdayOf(row.production.productionDate), language)}</small></td><td>{row.total}</td><td>{row.outOfLimits ? <SignalBadge tone="danger">{row.outOfLimits}</SignalBadge> : '—'}</td></>} />
+        {summary.outOfLimits.length > 6 && <button type="button" className="kitchen-more-link" onClick={() => setAllOut(value => !value)}>{allOut ? (en ? 'Show fewer' : 'Λιγότερα') : (en ? `All ${summary.outOfLimits.length}` : `Όλα τα ${summary.outOfLimits.length}`)}</button>}
       </section>
     </div>
   </div>
 }
 
-export function StockNotes({ row, language }: { row: KitchenBatch, language: string }) {
+// The defrosts to watch, one per line (the title of the Today card).
+function defrostWatchText(items: KitchenSummary['defrostWatch'], en: boolean) {
+  return items.map(item => `${item.row.productName}: ${item.kind === 'running' ? (en ? `defrosting for ${item.hours} h (over 72 h)` : `σε απόψυξη ${item.hours} ώρες (πάνω από 72)`)
+    : item.kind === 'overdue' ? (en ? `use time passed ${fmtStampShort(item.useBy)} with stock left` : `έληξε ο χρόνος χρήσης ${fmtStampShort(item.useBy)} με υπόλοιπο`)
+    : (en ? `use by ${fmtStampShort(item.useBy)}` : `χρήση έως ${fmtStampShort(item.useBy)}`)}`).join('\n')
+}
+
+// part: 'expiry' shows only the expiry notes (the «Expiry» column), 'quantity' only the stock notes (owner, 03/12/2026).
+export function StockNotes({ row, language, part }: { row: KitchenBatch, language: string, part?: 'expiry' | 'quantity' }) {
   const en = language === 'en'
+  const expiry = part !== 'quantity', quantity = part !== 'expiry'
   return <span className="kitchen-notes">
-    {!row.inStock && <SignalBadge tone="neutral">{en ? 'Rejected' : 'Απορρίφθηκε'}</SignalBadge>}
-    {row.expired && <SignalBadge tone="danger">{en ? 'Expired' : 'Έληξε'}</SignalBadge>}
-    {row.expiring && <SignalBadge tone="warning">{row.daysLeft === 0 ? (en ? 'Expires today' : 'Λήγει σήμερα') : (en ? `Expires in ${row.daysLeft} d` : `Λήγει σε ${row.daysLeft} ημ.`)}</SignalBadge>}
-    {row.low && <SignalBadge tone="info">{en ? 'Low stock' : 'Χαμηλό απόθεμα'}</SignalBadge>}
-    {row.overused && <SignalBadge tone="warning">{en ? 'To check · used more than received' : 'Προς έλεγχο · υπερκατανάλωση'}</SignalBadge>}
+    {quantity && !row.inStock && <SignalBadge tone="neutral">{en ? 'Rejected' : 'Απορρίφθηκε'}</SignalBadge>}
+    {expiry && row.expired && <SignalBadge tone="danger">{en ? 'Expired' : 'Έληξε'}</SignalBadge>}
+    {expiry && row.expiring && <SignalBadge tone="warning">{row.daysLeft === 0 ? (en ? 'Expires today' : 'Λήγει σήμερα') : (en ? `Expires in ${row.daysLeft} d` : `Λήγει σε ${row.daysLeft} ημ.`)}</SignalBadge>}
+    {expiry && row.defrosted && (row.useExpired ? <SignalBadge tone="danger">{en ? 'Defrosted · use time passed' : 'Αποψυγμένο · έληξε ο χρόνος χρήσης'}</SignalBadge>
+      : <SignalBadge tone="info">{en ? 'Defrosted · do not refreeze' : 'Αποψυγμένο · όχι επανακατάψυξη'}</SignalBadge>)}
+    {quantity && row.low && <SignalBadge tone="info">{en ? 'Low stock' : 'Χαμηλό απόθεμα'}</SignalBadge>}
+    {quantity && row.overused && <SignalBadge tone="warning">{en ? 'To check · used more than received' : 'Προς έλεγχο · υπερκατανάλωση'}</SignalBadge>}
   </span>
 }
 
@@ -137,7 +142,12 @@ export function ReceiptsPanel({ state, access, onDialog, filters, setFilters, sw
     rowProps={row => ({ className: 'registry-row-clickable', onClick: () => navigate(`/kitchen/receipts/${row.id}`) })}
     renderRow={row => { const bad = RECEIPT_CHECK_FIELDS.filter(item => row[item.field] === 'noncompliant'); return <>
       <td className="nowrap-cell"><strong>{fmtDay(row.receivedOn)}{row.receivedTime ? ` · ${row.receivedTime}` : ''}</strong><small>{row.code}</small></td>
-      <td>{row.supplierName || '—'}{row.orderReference && <small>{en ? 'Order' : 'Παραγγελία'} {row.orderReference}</small>}</td>
+      <td>{row.supplierName || '—'}{(() => {
+        // A linked order opens from here (owner, 03/12/2026); an old reference (FileMaker) stays text.
+        const order = row.orderId ? (state.orders || []).find(item => item.id === row.orderId) : null
+        if (order && onDialog) return <small><button type="button" className="kitchen-link" onClick={event => { event.stopPropagation(); onDialog({ type: 'order', initial: order }) }}>{en ? 'Order' : 'Παραγγελία'} {order.code}</button></small>
+        return row.orderReference ? <small>{en ? 'Order' : 'Παραγγελία'} {row.orderReference}</small> : null
+      })()}</td>
       <td>{(row.items || []).length ? (row.items || []).slice(0, 2).map(item => item.productName).join(' · ') : '—'}{(row.items || []).length > 2 && <small>+{row.items.length - 2}</small>}</td>
       <td>{bad.length ? <span className="kitchen-notes">{bad.map(item => <SignalBadge key={item.field} tone="danger">{item.label[en ? 1 : 0]}</SignalBadge>)}</span> : row.limitStatus === 'out' ? <LimitBadge status="out" language={language} /> : row.limitStatus === 'in' ? (en ? 'All compliant' : 'Όλοι σε συμμόρφωση') : '—'}{row.measuredTemperature !== '' && row.measuredTemperature != null && <small>{fmtTemp(row.measuredTemperature, language)}</small>}</td>
       <td><SignalBadge tone={receiptResultTone(row.result)}>{receiptResultLabel(row.result, language)}</SignalBadge></td>
@@ -146,23 +156,29 @@ export function ReceiptsPanel({ state, access, onDialog, filters, setFilters, sw
 
 // --- Stock and catalogue ----------------------------------------------------------------------
 
-export function StockPanel({ state, stock, access, filters, setFilters, onDialog, onTrace, reload, organizationId, view = 'stock', switcher = null, onView }: Pick<KitchenPanelProps, 'state' | 'stock' | 'access' | 'onDialog' | 'onTrace' | 'reload' | 'organizationId'> & KitchenFilterProps & { view?: string | null, onView: (view: string) => void }) {
+// What needs attention comes first: expired or past its use time, then expiring soon (owner, 03/12/2026).
+const attentionRank = (row: KitchenBatch) => !row.inStock || !((row.remaining || 0) > 0.0005) ? 2 : row.expired || row.useExpired ? 0 : row.expiring ? 1 : 2
+
+export function StockPanel({ state, stock, access, filters, setFilters, onDialog, onTrace, reload, organizationId, view = 'stock', switcher = null }: Pick<KitchenPanelProps, 'state' | 'stock' | 'access' | 'onDialog' | 'onTrace' | 'reload' | 'organizationId'> & KitchenFilterProps & { view?: string | null }) {
   const { language } = useLanguage()
   const en = language === 'en'
   const { confirm, notify } = useFeedback()
   const set = (key: string, value: string) => setFilters(current => ({ ...current, [key]: value }))
   const suppliers = new Map<string, string>((state.suppliers || []).map(item => [item.id, item.name]))
   const rows = stock.filter(row => (filters.show === 'all' || (filters.show === 'in' && row.inStock && row.remaining > 0.0005) || (filters.show === 'attention' && (row.expiring || row.expired || row.low || row.overused))) && (filters.storage === 'all' || row.storage === filters.storage) && matches(filters.query, row.productName, row.supplierName, row.batchCode, row.lotLabel, row.receiptCode, fmtDay(row.receivedOn), fmtDay(row.expiryOn), row.storage))
-    .sort((a, b) => String(b.receivedOn).localeCompare(String(a.receivedOn)) || String(a.productName).localeCompare(String(b.productName), 'el'))
+    .sort((a, b) => attentionRank(a) - attentionRank(b) || String(b.receivedOn).localeCompare(String(a.receivedOn)) || String(a.productName).localeCompare(String(b.productName), 'el'))
+  // What each product has in stock: the sum of its batches still in stock (owner, 03/12/2026).
+  const inStockOf = new Map<string, number>()
+  for (const row of stock) if (row.productId && row.inStock && row.remaining > 0.0005) inStockOf.set(row.productId, (inStockOf.get(row.productId) || 0) + row.remaining)
   const products = (state.products || []).map(item => ({ ...item, supplierName: suppliers.get(item.supplierId) || '', categoryLabel: categoryLabel(item.category, language) }))
-    .filter(item => (filters.category === 'all' || item.category === filters.category) && matches(filters.query, item.name, item.supplierName, item.supplierCode, item.categoryLabel))
-    .sort((a, b) => (a.supplierName ? 0 : 1) - (b.supplierName ? 0 : 1) || String(a.supplierName).localeCompare(String(b.supplierName), 'el') || Number(a.active === false) - Number(b.active === false) || a.name.localeCompare(b.name, 'el'))
+    .filter(item => (filters.category === 'all' || item.category === filters.category) && (!filters.supplier || filters.supplier === 'all' || (filters.supplier === 'none' ? !item.supplierId : item.supplierId === filters.supplier)) && matches(filters.query, item.name, item.supplierName, item.supplierCode, item.categoryLabel))
+    .sort((a, b) => Number(a.active === false) - Number(b.active === false) || a.name.localeCompare(b.name, 'el'))
+  // The suppliers of the catalogue, for the «Supplier» filter (owner, 27/11/2026: one list, filtered by company).
+  const productSuppliers = [...new Map((state.products || []).filter(item => item.supplierId && suppliers.has(item.supplierId)).map(item => [item.supplierId, suppliers.get(item.supplierId) as string])).entries()]
+    .sort((a, b) => a[1].localeCompare(b[1], 'el'))
   // A product already received cannot be deleted (its batches keep the traceability): it is made inactive and leaves new
   // receipts (owner, 27/11/2026); one never received can still be deleted.
   const received = new Set((state.receipts || []).flatMap(receipt => (receipt.items || []).map(item => item.productId)).filter(Boolean))
-  // Grouped by supplier, as FileMaker's «ΛΙΣΤΑ ΠΡΟΪΟΝΤΩΝ».
-  const grouped = products.flatMap((item, index): ProductListRow[] => (index === 0 || products[index - 1].supplierName !== item.supplierName ? [{ id: `group-${item.supplierName || 'none'}-${index}`, group: item.supplierName || (en ? 'No supplier' : 'Χωρίς προμηθευτή'), count: products.filter(other => other.supplierName === item.supplierName).length }, item] : [item]))
-  const inner = <ModeSwitch ariaLabel={en ? 'Stock view' : 'Προβολή αποθέματος'} value={view} onChange={onView} options={[{ value: 'stock', label: en ? 'Received products' : 'Παραληφθέντα προϊόντα', icon: Package }, { value: 'products', label: en ? 'Product list' : 'Λίστα προϊόντων', icon: ClipboardCheck }]} />
   async function removeProduct(item: { id: string }) {
     if (!await confirm({ title: en ? 'Delete product' : 'Διαγραφή προϊόντος', message: en ? 'The product leaves the catalogue; receipts keep its name. A product no longer bought is better made inactive.' : 'Το προϊόν φεύγει από τη λίστα· οι παραλαβές κρατούν το όνομά του. Για προϊόν που δεν αγοράζεται πια, προτιμήστε «Ανενεργό».', confirmLabel: en ? 'Delete' : 'Διαγραφή', danger: true })) return
     try { await removeEntry(organizationId, 'kitchen_products', item.id); await reload() } catch (error) { notify(kitchenErrorMessage(error, language), 'error') }
@@ -170,29 +186,43 @@ export function StockPanel({ state, stock, access, filters, setFilters, onDialog
   async function setProductActive(item: KitchenProduct, active: boolean) {
     try { await saveSimple(organizationId, 'kitchen_products', { ...item, active }); await reload() } catch (error) { notify(kitchenErrorMessage(error, language), 'error') }
   }
-  if (view === 'products') return <KitchenList rows={grouped} query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search…' : 'Αναζήτηση…'} activeFilters={filters.category !== 'all' ? 1 : 0}
-    onClear={() => setFilters(current => ({ ...current, query: '', category: 'all' }))} end={<>{switcher}{inner}{access.canManage && <Button onClick={() => onDialog({ type: 'product', initial: newProduct() })}><Plus size={15} />{en ? 'Product' : 'Προϊόν'}</Button>}</>}
-    filters={<FilterSelect label={en ? 'Category' : 'Κατηγορία'} value={filters.category} onChange={value => set('category', value)}><option value="all">{en ? 'All' : 'Όλες'}</option>{PRODUCT_CATEGORIES.map(item => <option key={item.value} value={item.value}>{item.label[en ? 1 : 0]}</option>)}</FilterSelect>}
-    columns={[{ key: 'code', label: en ? 'Supplier code' : 'Κωδικός προμηθευτή' }, { key: 'name', label: en ? 'Product' : 'Ονομασία / περιγραφή προϊόντος' }, { key: 'category', label: en ? 'Category' : 'Κατηγορία' }, { key: 'storage', label: en ? 'Storage' : 'Αποθήκευση' }, { key: 'actions', label: '' }]}
-    rowProps={item => ('group' in item ? { className: 'kitchen-group-row' } : item.active === false ? { className: 'kitchen-inactive-row' } : {})}
+  // The supplier's code shows only when a product has one (owner, 03/12/2026).
+  const hasCodes = products.some(item => item.supplierCode)
+  if (view === 'products') return <KitchenList rows={products} query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search…' : 'Αναζήτηση…'} activeFilters={(filters.category !== 'all' ? 1 : 0) + (filters.supplier && filters.supplier !== 'all' ? 1 : 0)}
+    onClear={() => setFilters(current => ({ ...current, query: '', category: 'all', supplier: 'all' }))} end={<>{switcher}{access.canManage && <Button onClick={() => onDialog({ type: 'product', initial: newProduct() })}><Plus size={15} />{en ? 'Product' : 'Προϊόν'}</Button>}</>}
+    filters={<><FilterSelect label={en ? 'Supplier' : 'Προμηθευτής'} value={filters.supplier || 'all'} onChange={value => set('supplier', value)}><option value="all">{en ? 'All' : 'Όλοι'}</option>{productSuppliers.map(([id, name]) => <option key={id} value={id}>{name}</option>)}<option value="none">{en ? 'No supplier' : 'Χωρίς προμηθευτή'}</option></FilterSelect><FilterSelect label={en ? 'Category' : 'Κατηγορία'} value={filters.category} onChange={value => set('category', value)}><option value="all">{en ? 'All' : 'Όλες'}</option>{PRODUCT_CATEGORIES.map(item => <option key={item.value} value={item.value}>{item.label[en ? 1 : 0]}</option>)}</FilterSelect></>}
+    columns={[{ key: 'name', label: en ? 'Product' : 'Ονομασία / περιγραφή προϊόντος' }, ...(hasCodes ? [{ key: 'code', label: en ? 'Supplier code' : 'Κωδικός προμηθευτή' }] : []), { key: 'supplier', label: en ? 'Supplier' : 'Προμηθευτής' }, { key: 'category', label: en ? 'Category' : 'Κατηγορία' }, { key: 'storage', label: en ? 'Storage' : 'Αποθήκευση' }, { key: 'stock', label: en ? 'In stock' : 'Σε απόθεμα' }, { key: 'actions', label: '' }]}
+    rowProps={item => ({ className: [item.active === false ? 'kitchen-inactive-row' : '', access.canManage ? 'registry-row-clickable' : ''].filter(Boolean).join(' ') || undefined, onClick: access.canManage ? () => onDialog({ type: 'product', initial: { ...item } }) : undefined })}
     empty={!products.length} emptyTitle={en ? 'No products' : 'Δεν υπάρχουν προϊόντα'} emptyText={en ? 'The products the kitchen receives, with their storage and supplier.' : 'Τα προϊόντα που παραλαμβάνει η κουζίνα, με την αποθήκευση και τον προμηθευτή τους.'}
-    renderRow={item => 'group' in item ? <td colSpan={5}><strong>{item.group}</strong><small>{item.count} {en ? 'products' : 'προϊόντα'}</small></td> : <>
-      <td className="nowrap-cell">{item.supplierCode || '—'}</td>
+    renderRow={item => <>
       <td><strong>{item.name}</strong>{item.active === false && <small>{en ? 'Inactive' : 'Ανενεργό'}</small>}</td>
-      <td>{item.categoryLabel}</td><td>{storageLabel(item.storage, language)}{item.lowStockQuantity !== '' && item.lowStockQuantity != null && <small>{en ? 'low at' : 'χαμηλό κάτω από'} {fmtQty(item.lowStockQuantity, language)} {unitLabel(item.unit, language)}</small>}</td>
-      <td><div className="row-actions">{access.canManage && <IconButton size="sm" label={en ? 'Edit' : 'Επεξεργασία'} onClick={() => onDialog({ type: 'product', initial: { ...item } })}><Pencil size={14} /></IconButton>}{access.canManage && (received.has(item.id)
-        ? (item.active === false
-          ? <IconButton size="sm" label={en ? 'Make active' : 'Ενεργοποίηση'} onClick={() => setProductActive(item, true)}><RotateCcw size={14} /></IconButton>
-          : <IconButton size="sm" label={en ? 'Make inactive (it has receipts, so it is not deleted)' : 'Απενεργοποίηση (έχει παραλαβές, δεν διαγράφεται)'} onClick={() => setProductActive(item, false)}><EyeOff size={14} /></IconButton>)
-        : <IconButton size="sm" tone="danger" label={en ? 'Delete' : 'Διαγραφή'} onClick={() => removeProduct(item)}><Trash2 size={14} /></IconButton>)}</div></td>
+      {hasCodes && <td className="nowrap-cell">{item.supplierCode || '—'}</td>}
+      <td>{item.supplierName || '—'}</td>
+      <td>{item.categoryLabel}</td><td>{storageLabel(item.storage, language)}</td>
+      <td className="nowrap-cell">{(() => {
+        const has = inStockOf.get(item.id) || 0
+        const limit = item.lowStockQuantity !== '' && item.lowStockQuantity != null ? Number(item.lowStockQuantity) : null
+        const text = has ? `${fmtQty(has, language)} ${unitLabel(item.unit, language)}` : '—'
+        if (limit == null) return text
+        return has < limit ? <><strong>{text}</strong><small>{en ? 'Low stock · limit' : 'Χαμηλό απόθεμα · όριο'} {fmtQty(limit, language)}</small></> : <>{text}<small>{en ? 'low below' : 'χαμηλό κάτω από'} {fmtQty(limit, language)}</small></>
+      })()}</td>
+      <td>{access.canManage && <OverflowMenu label={en ? 'Product actions' : 'Ενέργειες προϊόντος'} items={[
+        { id: 'edit', icon: Pencil, label: en ? 'Edit' : 'Επεξεργασία', onClick: () => onDialog({ type: 'product', initial: { ...item } }) },
+        received.has(item.id)
+          ? (item.active === false
+            ? { id: 'activate', icon: RotateCcw, label: en ? 'Make active' : 'Ενεργοποίηση', onClick: () => setProductActive(item, true) }
+            : { id: 'deactivate', icon: EyeOff, label: en ? 'Make inactive' : 'Απενεργοποίηση', description: en ? 'It has receipts, so it is not deleted.' : 'Έχει παραλαβές, γι’ αυτό δεν διαγράφεται.', onClick: () => setProductActive(item, false) })
+          : { id: 'delete', icon: Trash2, tone: 'danger', label: en ? 'Delete' : 'Διαγραφή', separatorBefore: true, onClick: () => removeProduct(item) },
+      ]} />}</td>
     </>} />
   return <KitchenList rows={rows} query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search…' : 'Αναζήτηση…'} activeFilters={(filters.show !== 'in' ? 1 : 0) + (filters.storage !== 'all' ? 1 : 0)}
-    onClear={() => setFilters(current => ({ ...current, query: '', show: 'in', storage: 'all' }))} end={<>{switcher}{inner}</>}
+    onClear={() => setFilters(current => ({ ...current, query: '', show: 'in', storage: 'all' }))} end={switcher}
     filters={<>
       <FilterSelect label={en ? 'Show' : 'Εμφάνιση'} value={filters.show} onChange={value => set('show', value)}><option value="in">{en ? 'In stock' : 'Σε απόθεμα'}</option><option value="attention">{en ? 'Expiry, low, overuse' : 'Λήξεις, χαμηλό, υπερκατανάλωση'}</option><option value="all">{en ? 'Every batch' : 'Όλες οι παρτίδες'}</option></FilterSelect>
       <FilterSelect label={en ? 'Storage' : 'Αποθήκευση'} value={filters.storage} onChange={value => set('storage', value)}><option value="all">{en ? 'All' : 'Όλες'}</option>{STORAGES.map(item => <option key={item.value} value={item.value}>{item.label[en ? 1 : 0]}</option>)}</FilterSelect>
     </>}
     columns={[{ key: 'received', label: en ? 'Received' : 'Ημ/νία παραλαβής' }, { key: 'product', label: en ? 'Product' : 'Προϊόν' }, { key: 'supplier', label: en ? 'Supplier' : 'Προμηθευτής' }, { key: 'qty', label: en ? 'Quantity' : 'Ποσότητα' }, { key: 'used', label: en ? 'Used' : 'Καταναλώσεις' }, { key: 'left', label: en ? 'Remaining' : 'Υπόλοιπο' }, { key: 'expiry', label: en ? 'Expiry' : 'Λήξη' }, { key: 'actions', label: '' }]}
+    rowProps={row => (row.receiptItemId ? { className: 'registry-row-clickable', onClick: () => onTrace(row.receiptItemId) } : {})}
     empty={!rows.length} emptyTitle={en ? 'No batches in stock' : 'Δεν υπάρχουν παρτίδες σε απόθεμα'} emptyText={en ? 'Each product of an accepted receipt is a batch here; what production uses comes off it.' : 'Κάθε προϊόν αποδεκτής παραλαβής είναι εδώ μια παρτίδα· ό,τι χρησιμοποιεί η παραγωγή αφαιρείται από αυτήν.'}
     renderRow={row => <>
       <td className="nowrap-cell">{fmtDay(row.receivedOn)}<small>{row.receiptCode}</small></td>
@@ -200,12 +230,12 @@ export function StockPanel({ state, stock, access, filters, setFilters, onDialog
       <td>{row.supplierName || '—'}</td>
       <td className="nowrap-cell">{fmtQty(row.received, language)} {unitLabel(row.unit, language)}</td>
       <td className="nowrap-cell">{row.used ? fmtQty(row.used, language) : '—'}{row.writtenOff > 0 && <small>{en ? 'withdrawn' : 'απόσυρση'} {fmtQty(row.writtenOff, language)}</small>}</td>
-      <td className="nowrap-cell"><strong>{fmtQty(row.remaining, language)}</strong><StockNotes row={row} language={language} /></td>
-      <td className="nowrap-cell">{fmtDay(row.expiryOn)}</td>
-      <td><div className="row-actions">
-        <IconButton size="sm" label={en ? 'Traceability' : 'Ιχνηλάτηση'} onClick={() => onTrace(row.receiptItemId)}><Route size={14} /></IconButton>
-        {access.canRecord && row.inStock && row.remaining > 0.0005 && <Button variant="secondary" onClick={() => onDialog({ type: 'writeoff', batch: row })}><Undo2 size={15} />{en ? 'Withdraw' : 'Απόσυρση'}</Button>}
-      </div></td>
+      <td className="nowrap-cell"><strong>{fmtQty(row.remaining, language)} {unitLabel(row.unit, language)}</strong><StockNotes row={row} language={language} part="quantity" /></td>
+      <td className="nowrap-cell">{row.defrosted && row.useBy ? <>{en ? 'Use by' : 'Χρήση έως'} {fmtStampShort(row.useBy)}<small>{en ? 'Expiry' : 'Λήξη'} {fmtDay(row.expiryOn)}</small></> : fmtDay(row.expiryOn)}<small><StockNotes row={row} language={language} part="expiry" /></small></td>
+      <td><OverflowMenu label={en ? 'Batch actions' : 'Ενέργειες παρτίδας'} items={[
+        { id: 'trace', icon: Route, label: en ? 'Traceability' : 'Ιχνηλάτηση', onClick: () => onTrace(row.receiptItemId) },
+        access.canRecord && row.inStock && row.remaining > 0.0005 && { id: 'withdraw', icon: Undo2, label: en ? 'Withdraw' : 'Απόσυρση', onClick: () => onDialog({ type: 'writeoff', batch: row }) },
+      ]} /></td>
     </>} />
 }
 
@@ -221,33 +251,49 @@ export function TraceDialog({ state: loaded, organizationId = null, receiptItemI
   const trace = useMemo(() => traceBatch(state, receiptItemId), [state, receiptItemId])
   const b = trace.batch
   const blocked = () => notify(en ? 'Allow pop-ups to print.' : 'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.', 'error')
+  const u = (value: unknown) => `${fmtQty(value, language)} ${unitLabel(b?.unit, language)}`
   return <ObserverDialog width="wide" title={en ? 'Traceability' : 'Ιχνηλάτηση'} subtitle={b ? `${b.productName} · ${b.receiptCode}` : ''} onClose={onClose} footer={<DialogActions><ExportMenu {...reportExports(() => traceabilityDocument(trace, { language }), { onBlocked: blocked })} /></DialogActions>}>
-    {b && <RecordDetailsGrid fields={[{ label: en ? 'Supplier' : 'Προμηθευτής', value: b.supplierName }, { label: en ? 'Received' : 'Παραλαβή', value: `${fmtDay(b.receivedOn)} · ${b.receiptCode}` }, { label: en ? 'Batch' : 'Παρτίδα', value: b.batchCode || b.lotLabel }, { label: en ? 'Expiry' : 'Λήξη', value: fmtDay(b.expiryOn) },
-      { label: en ? 'Received qty' : 'Ποσότητα', value: `${fmtQty(b.received, language)} ${unitLabel(b.unit, language)}` }, { label: en ? 'Used' : 'Καταναλώσεις', value: fmtQty(b.used, language) }, { label: en ? 'Withdrawn' : 'Απόσυρση', value: fmtQty(b.writtenOff, language) }, { label: en ? 'Remaining' : 'Υπόλοιπο', value: fmtQty(b.remaining, language) }]} />}
+    {b && <div className="kitchen-trace-facts"><RecordDetailsGrid fields={[{ label: en ? 'Supplier' : 'Προμηθευτής', value: b.supplierName }, { label: en ? 'Received' : 'Παραλαβή', value: `${fmtDay(b.receivedOn)} · ${b.receiptCode}` }, { label: en ? 'Batch' : 'Παρτίδα', value: receiptItemView(b).batch || '—' }, { label: en ? 'Expiry' : 'Λήξη', value: fmtDay(b.expiryOn) },
+      { label: en ? 'Received qty' : 'Ποσότητα', value: `${fmtQty(b.received, language)} ${unitLabel(b.unit, language)}` }, { label: en ? 'Used' : 'Καταναλώσεις', value: u(b.used) }, { label: en ? 'Withdrawn' : 'Απόσυρση', value: u(b.writtenOff) }, { label: en ? 'Remaining' : 'Υπόλοιπο', value: u(b.remaining) }]} /></div>}
     <SectionHeader title={en ? 'Where it was used' : 'Πού χρησιμοποιήθηκε'} />
     <RegistryTable className="kitchen-table" rows={trace.uses} rowKey={row => row.id} columns={[{ key: 'day', label: en ? 'Day' : 'Ημέρα' }, { key: 'dish', label: en ? 'Dish' : 'Πιάτο' }, { key: 'qty', label: en ? 'Quantity' : 'Ποσότητα' }, { key: 'by', label: en ? 'By' : 'Από' }]}
       emptyTitle={en ? 'Not used yet' : 'Δεν έχει χρησιμοποιηθεί'} rowProps={row => (row.productionId ? { className: 'registry-row-clickable', onClick: () => { onClose(); navigate(`/kitchen/days/${row.productionId}`) } } : {})}
       renderRow={row => <><td className="nowrap-cell">{fmtDay(row.usedOn)}</td><td>{row.dishName || '—'}</td><td className="nowrap-cell">{fmtQty(row.quantity, language)} {unitLabel(row.unit, language)}</td><td>{row.recordedByName || '—'}</td></>} />
-    {trace.writeoffs.length > 0 && <><SectionHeader title={en ? 'Withdrawn / discarded' : 'Απόσυρση / απόρριψη'} />
+    {trace.writeoffs.length > 0 && <><SectionHeader className="kitchen-trace-gap" title={en ? 'Withdrawn / discarded' : 'Απόσυρση / απόρριψη'} />
       <RegistryTable className="kitchen-table" rows={trace.writeoffs} rowKey={row => row.id} columns={[{ key: 'day', label: en ? 'Day' : 'Ημέρα' }, { key: 'qty', label: en ? 'Quantity' : 'Ποσότητα' }, { key: 'notes', label: en ? 'Notes' : 'Σημειώσεις' }]}
-        renderRow={row => <><td className="nowrap-cell">{fmtDay(row.writtenOffOn)}</td><td>{fmtQty(row.quantity, language)}</td><td>{row.notes || '—'}</td></>} /></>}
+        renderRow={row => <><td className="nowrap-cell">{fmtDay(row.writtenOffOn)}</td><td className="nowrap-cell">{u(row.quantity)}</td><td>{row.notes || '—'}</td></>} /></>}
   </ObserverDialog>
 }
 
 // --- Menu & plan -----------------------------------------------------------------------------
 
-export function PlanPanel({ state, access, filters, setFilters, onDialog, onOpenDay }: Pick<KitchenPanelProps, 'state' | 'access' | 'onDialog' | 'onOpenDay'> & KitchenFilterProps) {
+export function PlanPanel({ state, access, filters, setFilters, onDialog, onOpenDay, view = 'days', switcher = null }: Pick<KitchenPanelProps, 'state' | 'access' | 'onDialog' | 'onOpenDay'> & KitchenFilterProps & { view?: string | null }) {
   const { language } = useLanguage()
   const en = language === 'en'
   const set = (key: string, value: string) => setFilters(current => ({ ...current, [key]: value }))
-  const view = filters.view || 'days'
-  const switcher = <ModeSwitch ariaLabel={en ? 'View' : 'Προβολή'} value={view} onChange={value => set('view', value)} options={[{ value: 'days', label: en ? 'Production days' : 'Ημέρες παραγωγής', icon: ChefHat }, { value: 'menus', label: en ? 'Standard menus' : 'Τυπικά μενού', icon: ClipboardCheck }]} />
   if (view === 'menus') {
+    // The standard menus as cards, one per weekday: the meals with their dishes and how many days took it; a click opens
+    // the menu for editing (owner 29/11/2026, phase B3).
     const menus = [...state.menus].filter(item => matches(filters.query, item.name, item.menuText)).sort((a, b) => (Number(a.weekday) || 9) - (Number(b.weekday) || 9))
-    return <KitchenList rows={menus} query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search menu…' : 'Αναζήτηση μενού…'} onClear={() => set('query', '')} end={<>{switcher}{access.canManage && <Button onClick={() => onDialog({ type: 'menu', initial: newMenu() })}><Plus size={15} />{en ? 'Menu' : 'Μενού'}</Button>}</>}
-      columns={[{ key: 'day', label: en ? 'Day' : 'Ημέρα' }, { key: 'menu', label: en ? 'Menu' : 'Μενού' }, { key: 'actions', label: '' }]} empty={!menus.length} emptyTitle={en ? 'No standard menus' : 'Δεν υπάρχουν τυπικά μενού'} emptyText={en ? 'One menu per weekday: a new production day starts from it.' : 'Ένα μενού ανά ημέρα της εβδομάδας: από αυτό ξεκινά κάθε νέα ημέρα παραγωγής.'}
-      renderRow={item => <><td className="nowrap-cell"><strong>{item.name}</strong><small>{item.weekday ? weekdayLabel(Number(item.weekday), language) : (en ? 'Any day' : 'Οποιαδήποτε ημέρα')}{item.active === false ? ` · ${en ? 'inactive' : 'ανενεργό'}` : ''}</small></td><td><pre className="kitchen-menu-text is-compact">{item.menuText || '—'}</pre></td>
-        <td>{access.canManage && <IconButton size="sm" label={en ? 'Edit' : 'Επεξεργασία'} onClick={() => onDialog({ type: 'menu', initial: { ...item, weekday: item.weekday ? String(item.weekday) : '' } })}><Pencil size={14} /></IconButton>}</td></>} />
+    const toolbar = <>{switcher}{access.canManage && <Button onClick={() => onDialog({ type: 'menu', initial: newMenu() })}><Plus size={15} />{en ? 'Menu' : 'Μενού'}</Button>}</>
+    if (!menus.length) return <KitchenList rows={[]} query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search menu…' : 'Αναζήτηση μενού…'} onClear={() => set('query', '')} end={toolbar}
+      columns={[{ key: 'menu', label: en ? 'Menu' : 'Μενού' }]} renderRow={() => null} empty emptyTitle={en ? 'No standard menus' : 'Δεν υπάρχουν τυπικά μενού'} emptyText={en ? 'One menu per weekday: a new production day starts from it.' : 'Ένα μενού ανά ημέρα της εβδομάδας: από αυτό ξεκινά κάθε νέα ημέρα παραγωγής.'} />
+    const open = (item: typeof menus[number]) => onDialog({ type: 'menu', initial: { ...item, weekday: item.weekday ? String(item.weekday) : '' } })
+    return <>
+      <FilterBar query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search menu…' : 'Αναζήτηση μενού…'} onClear={() => set('query', '')} end={toolbar} />
+      <div className="kitchen-menu-cards">
+        {menus.map(item => {
+          const usage = menuUsage(state, item.id)
+          const day = item.weekday ? weekdayLabel(Number(item.weekday), language) : (en ? 'Any day' : 'Οποιαδήποτε ημέρα')
+          const body = <>
+            <span className="kitchen-menu-card-head"><strong>{item.name}</strong>{day !== item.name && <small>{day}</small>}{item.active === false && <SignalBadge tone="neutral">{en ? 'Inactive' : 'Ανενεργό'}</SignalBadge>}</span>
+            {menuSummary(item.menuText, 12).map((group, index) => <span key={index} className="kitchen-menu-card-meal">{group.heading && <span className="kitchen-menu-meal">{group.heading}</span>}{group.dishes.map((dish, d) => <span key={d}>{dish}</span>)}</span>)}
+            <small className="kitchen-menu-card-use">{usage.days ? `${usage.days} ${usage.days === 1 ? (en ? 'day' : 'ημέρα') : (en ? 'days' : 'ημέρες')} · ${en ? 'last' : 'τελευταία'} ${fmtDay(usage.last)}` : (en ? 'Not used yet' : 'Δεν έχει χρησιμοποιηθεί')}</small>
+          </>
+          return access.canManage ? <button key={item.id} type="button" className="kitchen-menu-card is-clickable" onClick={() => open(item)}>{body}</button> : <div key={item.id} className="kitchen-menu-card">{body}</div>
+        })}
+      </div>
+    </>
   }
   const today = todayKey()
   const days = state.productions.map(item => ({ ...item, records: dayRecords(state, item) }))

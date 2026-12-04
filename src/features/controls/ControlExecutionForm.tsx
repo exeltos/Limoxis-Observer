@@ -164,7 +164,8 @@ function ExecutionFields({state,record,department}:{state:ExecutionState,record:
  const {en,language,mode,expiryControl,allOk,setAllOk,rows,setRow,addRow,removeRow,setRows,libraries,history,notes,setNotes,resultText,setResultText,checkedPoints,setCheckedPoints,hasFinding,isEditing,evidence,setEvidence,evidenceRequired}=state
  const guidance=[[en?'Goal':'Στόχος',record.goal],[en?'Acceptance criteria':'Κριτήρια αποδοχής',record.acceptanceCriteria],[en?'Instructions':'Οδηγίες',record.description],[en?'Guidance notes':'Σημειώσεις καθοδήγησης',record.guideNotes]].filter(([,text])=>text)
  return <>
-  {guidance.map(([label,text])=><div key={label} className="control-exec-instructions"><span className="lo-field-label">{label}</span><p>{text}</p></div>)}
+  {/* Goal, criteria and instructions in one small box, a line each (owner 01/12/2026): the list below gets the room. */}
+  {guidance.length>0&&<div className="control-exec-instructions control-exec-guidance">{guidance.map(([label,text])=><p key={label}><strong>{label}:</strong> {text}</p>)}</div>}
   <LastEntry state={state} record={record}/>
   {expiryControl&&<div className="control-expiry-outcome"><ModeSwitch ariaLabel={en?'Result':'Αποτέλεσμα'} value={allOk?'ok':'items'} onChange={value=>setAllOk(value==='ok')} options={[{value:'ok',label:en?'All in order':'Όλα εντάξει',icon:CheckCircle2},{value:'items',label:en?'Record items':'Καταγραφή υλικών',icon:ListChecks}]}/><small>{en?'«All in order»: nothing expired, expiring or missing. Record items only when something must be noted.':'«Όλα εντάξει»: δεν βρέθηκε ληγμένο, κοντόληκτο ή ελλιπές υλικό. Καταγραφή υλικών μόνο όταν κάτι πρέπει να σημειωθεί.'}</small></div>}
   {expiryControl&&allOk

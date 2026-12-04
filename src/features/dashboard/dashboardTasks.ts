@@ -64,7 +64,7 @@ const TASKS: Record<string, Task[]> = {
   department_manager: [
     ['controlsDueToday', 'Έλεγχοι για σήμερα', 'Controls due today', '/controls?due=today'],
     ['overdueControls', 'Εκπρόθεσμοι έλεγχοι τμήματος', 'Overdue department controls', '/controls'],
-    ['pendingSamples', 'Εκκρεμή δείγματα τμήματος', 'Pending department samples', '/laboratory'],
+    // No «Εκκρεμή δείγματα τμήματος»: the department does not work in the Laboratory (owner 01/12/2026).
     ['selfAssessmentsOpen', 'Αυτοαξιολογήσεις προς συμπλήρωση', 'Self-assessments to complete', '/my-department/self-assessment'],
   ],
   occupational_physician: [

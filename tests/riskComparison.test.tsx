@@ -22,7 +22,7 @@ describe('RiskComparison', () => {
     const onOpen = vi.fn()
     const current = period('b', 2026, 2, 3)
     render(<RiskComparison assessment={current} assessments={[current, period('a', 2025, 3, 3)]} en={false} locale="el-GR" onOpen={onOpen}/>)
-    expect(screen.getByText('L')).toBeInTheDocument()
+    expect(document.querySelector('.risk-axis-change b')).toHaveTextContent('Πιθανότητα')
     expect(screen.getByText('3 → 2', { exact: false })).toBeInTheDocument()
     expect(document.querySelector('.risk-trend-chart')).toBeNull()
     fireEvent.click(screen.getByText('Πτώση ασθενούς'))

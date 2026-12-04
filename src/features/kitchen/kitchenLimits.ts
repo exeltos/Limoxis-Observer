@@ -6,7 +6,7 @@ import type { KitchenDefrost, KitchenLimit, KitchenLimitCheck, KitchenLimitDefau
 export const LIMIT_KEYS = Object.freeze(['receipt_chilled', 'receipt_frozen', 'receipt_hot', 'cooking_core', 'chilling', 'reheating', 'frying_oil', 'defrost'])
 
 // The defaults: chilled receipt ≤ 5 °C, frozen ≤ −18 °C, hot food ≥ 63 °C, cooking core
-// ≥ 75 °C, chilling to ≤ 10 °C within 2 hours, reheating ≥ 75 °C, frying oil ≤ 180 °C,
+// ≥ 75 °C, chilling to ≤ 10 °C within 2 hours, reheating ≥ 75 °C, frying oil ≤ 175 °C (Reg. 2017/2158, acrylamide),
 // defrosting ends at ≤ 5 °C within 72 hours.
 export const DEFAULT_LIMITS = Object.freeze<KitchenLimitDefault[]>([
   { limitKey: 'receipt_chilled', label: ['Παραλαβή ψυχόμενου', 'Chilled receipt'], minValue: null, maxValue: 5, withinMinutes: null },
@@ -15,7 +15,7 @@ export const DEFAULT_LIMITS = Object.freeze<KitchenLimitDefault[]>([
   { limitKey: 'cooking_core', label: ['Μαγείρεμα (θερμοκρασία πυρήνα)', 'Cooking (core temperature)'], minValue: 75, maxValue: null, withinMinutes: null },
   { limitKey: 'chilling', label: ['Ψύξη μετά το μαγείρεμα', 'Chilling after cooking'], minValue: null, maxValue: 10, withinMinutes: 120 },
   { limitKey: 'reheating', label: ['Αναθέρμανση', 'Reheating'], minValue: 75, maxValue: null, withinMinutes: null },
-  { limitKey: 'frying_oil', label: ['Τηγάνισμα (θερμοκρασία λαδιού)', 'Frying (oil temperature)'], minValue: null, maxValue: 180, withinMinutes: null },
+  { limitKey: 'frying_oil', label: ['Τηγάνισμα (θερμοκρασία λαδιού)', 'Frying (oil temperature)'], minValue: null, maxValue: 175, withinMinutes: null },
   { limitKey: 'defrost', label: ['Απόψυξη (θερμοκρασία στο τέλος)', 'Defrosting (end temperature)'], minValue: null, maxValue: 5, withinMinutes: 4320 },
 ])
 

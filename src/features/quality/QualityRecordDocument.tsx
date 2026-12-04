@@ -1,6 +1,6 @@
 import { formatDateTime, formatDay } from '../../core/i18n/formatDay'
 import { useLibraries } from '../management/useLibraries'
-import { AUDIT_TYPES, CAPA_TYPES, EFFECTIVENESS, FINDING_SOURCES, IMPACTS, INCIDENT_CLASSES, REPORT_KINDS, harmLevel, incidentCategoryLabel, qualityCode, reportKindOf, reporterText, visibleSourceId, vocabularyLabel } from './qualityVocabulary'
+import { AUDIT_TYPES, CAPA_TYPES, EFFECTIVENESS, FINDING_SOURCES, IMPACTS, INCIDENT_CLASSES, REPORT_KINDS, harmLevel, incidentCategoryLabel, qualityCode, reportKindOf, reporterText, visibleSourceId, vocabularyLabel, NEVER_EVENTS, PATIENT_INFORMED } from './qualityVocabulary'
 import { recordOwners } from './qualityRecordRules'
 import { AFFECTS, odipyGroupOf, odipyItem, odipyLabel } from './odipyCategories'
 import { ISHIKAWA_CATEGORIES, normalizeAnalysis } from './rootCauseAnalysis'
@@ -8,6 +8,8 @@ import { glanceItems } from './QualityGlance'
 import { incidentDetailFacts } from './incidentDetails'
 import type { AuditChecklistItem, CapaProgressEntry, CapaSubAction, QualityRecord } from './qualityTypes'
 import type { ReactNode, RefObject } from 'react'
+import type { IncidentAction } from './incidentActionsService'
+import { roleLabel } from '../../core/permissions/roleLabels'
 
 const KIND: Record<string, string[]> = { incidents: ['Συμβάν', 'Incident'], findings: ['Εύρημα', 'Finding'], capas: ['Διορθωτική ενέργεια', 'Corrective action'], audits: ['Επιθεώρηση', 'Audit'] }
 const ANSWER: Record<string, string[]> = { yes: ['Ναι', 'Yes'], no: ['Όχι', 'No'], na: ['Δ/Ε', 'N/A'] }
@@ -16,7 +18,7 @@ const ANSWER: Record<string, string[]> = { yes: ['Ναι', 'Yes'], no: ['Όχι'
 // stands, its details and texts, what follows it and its history. Rendered off
 // screen; its HTML is printed on the shared document layout (reportDocument),
 // which adds the hospital band, the signatures and the page footer.
-export function QualityRecordDocument({ recordType, record, linked = [], language, t: translate, documentRef }: { recordType: string, record: QualityRecord, linked?: QualityRecord[], language: string, t: (key: string) => string, documentRef: RefObject<HTMLDivElement> }) {
+export function QualityRecordDocument({ recordType, record, linked = [], actions = [], language, t: translate, documentRef }: { recordType: string, record: QualityRecord, linked?: QualityRecord[], actions?: IncidentAction[], language: string, t: (key: string) => string, documentRef: RefObject<HTMLDivElement> }) {
   // Missing values (no priority, an event without a name) read as «—», never as an error.
   const t = (value: string | undefined) => (value ? translate(value) : '—')
   const en = language === 'en'
@@ -34,12 +36,14 @@ export function QualityRecordDocument({ recordType, record, linked = [], languag
       [L('Είδος', 'Kind'), vocabularyLabel(REPORT_KINDS, reportKindOf(record), language)],
       [L('Κατηγορία', 'Category'), incidentCategoryLabel(record.category || 'clinical', libraries.incidentCategories || [], language)],
       reachesPatient && record.incidentClass && [L('Έφτασε στον ασθενή', 'Reached the patient'), vocabularyLabel(INCIDENT_CLASSES, record.incidentClass, language)],
-      reachesPatient && [L('Βλάβη (WHO)', 'Harm (WHO)'), vocabularyLabel(IMPACTS, harmLevel(record.impact), language)],
+      reachesPatient && [L('Βλάβη στον ασθενή', 'Harm to the patient'), vocabularyLabel(IMPACTS, harmLevel(record.impact), language)],
       [t('severity'), t(record.severity)],
       [L('Ημερομηνία και ώρα', 'Date and time'), [day(record.date), record.eventTime].filter(Boolean).join(' · ')],
       [L('Αναφέρθηκε από', 'Reported by'), reporterText(record, en) || '—'],
       [L('Υπεύθυνος', 'Responsible'), owners],
-      record.sentinel && [L('Συμβάν-φρουρός: ανάλυση έως', 'Sentinel: analysis due'), day(record.rcaDueDate)],
+      record.sentinel && [L('Σοβαρό ανεπιθύμητο συμβάν: ανάλυση έως', 'Serious adverse event: analysis due'), day(record.rcaDueDate)],
+      record.sentinel && record.neverEvent && [L('Απευκταίο συμβάν', 'Never event'), vocabularyLabel(NEVER_EVENTS, record.neverEvent, language)],
+      reachesPatient && record.patientInformed && [L('Ενημερώθηκε ο ασθενής ή η οικογένεια', 'Patient or family informed'), [vocabularyLabel(PATIENT_INFORMED, record.patientInformed, language), record.patientInformed === 'yes' ? day(record.patientInformedOn) : ''].filter(Boolean).join(' · ')],
       ...(reachesPatient ? incidentDetailFacts(record, language) : []),
     ],
     findings: [
@@ -115,7 +119,8 @@ export function QualityRecordDocument({ recordType, record, linked = [], languag
       {factList(eventFacts as [string, ReactNode][])}
       {block(L('Περιγραφή συμβάντος', 'Description of the event'), text(record.description, record.descriptionEn))}
       {block(L('Ονοματεπώνυμο και ιδιότητες εμπλεκομένων', 'People involved'), people)}
-      {block(L('Δράσεις μετά το συμβάν', 'Actions after the event'), text(record.immediateActions, record.immediateActionsEn), L('Συμπληρώνεται από τον Προϊστάμενο ή Τομεάρχη', 'Completed by the head of the department or sector'))}
+      {/* The actions written after the incident, each with its author (owner 02/12/2026); before any, the reporter's immediate actions. */}
+      {block(L('Δράσεις μετά το συμβάν', 'Actions after the event'), actions.length ? actions.map(row => `${row.body} — ${[row.authorName, roleLabel(row.authorRole, language), row.authorDepartment, formatDateTime(row.createdAt, language)].filter(Boolean).join(' · ')}`).join('\n') : text(record.immediateActions, record.immediateActionsEn), L('Συμπληρώνεται από τον Προϊστάμενο ή Τομεάρχη', 'Completed by the head of the department or sector'))}
       {block(L('Ανασκόπηση από το Γραφείο Ποιότητας', 'Review by the Quality Office'), review)}
       {linked.length > 0 && <>
         <h3>{L('Διορθωτικές ενέργειες', 'Corrective actions')}</h3>

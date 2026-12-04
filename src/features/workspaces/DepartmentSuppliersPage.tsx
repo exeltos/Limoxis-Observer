@@ -10,7 +10,7 @@ import { TableSkeleton } from '../../design-system/LoadingSkeleton'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { formatDay } from '../../core/i18n/formatDay'
 import { useResources } from '../quality/resources/ResourcesPanel'
-import { approvalLabel,approvalTone,certificationStateLabel,certificationStateTone,supplierCategoryLabel } from '../quality/resources/resourceModel'
+import { approvalLabel,approvalTone,certificationStateLabel,certificationStateTone,currentCertifications,supplierCategoryLabel } from '../quality/resources/resourceModel'
 import { formatPercent } from '../quality/resources/supplierTemplates'
 
 // /my-department/suppliers — the suppliers the Quality team assigned to the department, read only:
@@ -28,12 +28,12 @@ export function DepartmentSuppliersPage(){
   <section className="surface registry-workspace workspace-column workspace-fill">
    <FilterBar query={query} onQueryChange={setQuery} placeholder={en?'Search supplier…':'Αναζήτηση προμηθευτή…'}/>
    {list.loading?<TableSkeleton/>:<div className="scroll-table"><table className="data-table sticky-table"><thead><tr><th>{en?'Supplier':'Προμηθευτής'}</th><th>{en?'Last evaluation':'Τελευταία αξιολόγηση'}</th><th>{en?'Next evaluation':'Επόμενη αξιολόγηση'}</th><th>{en?'Certificates':'Πιστοποιητικά'}</th></tr></thead><tbody>
-    {rows.map(row=>{const certs=(row.certifications||[]).filter(item=>item.expiresOn).sort((a,b)=>String(a.expiresOn).localeCompare(String(b.expiresOn)))[0]
+    {rows.map(row=>{const certs=currentCertifications(row.certifications||[]).filter(item=>item.expiresOn).sort((a,b)=>String(a.expiresOn).localeCompare(String(b.expiresOn)))[0]
      return <tr key={row.id}>
       <td><strong>{row.name}</strong><small>{supplierCategoryLabel(row.category,language)}</small></td>
       <td>{row.latestEvaluation?<><StatusBadge tone={approvalTone(row.approval)}>{approvalLabel(row.approval,language)}{row.score!=null?` · ${formatPercent(row.score,language)}`:''}</StatusBadge><small>{formatDay(row.latestEvaluation.evaluatedOn,language)}{row.latestEvaluation.templateName?` · ${row.latestEvaluation.templateName}`:''}</small></>:<StatusBadge tone={approvalTone('unevaluated')}>{approvalLabel('unevaluated',language)}</StatusBadge>}</td>
       <td>{row.nextEvaluation?formatDay(row.nextEvaluation,language):'—'}{row.evaluationDue&&<small className="quality-overdue-text">{en?'due':'προς αξιολόγηση'}</small>}</td>
-      <td>{(row.certifications||[]).length}{row.expiredCertificates>0&&<> · <StatusBadge tone={certificationStateTone('expired')}>{row.expiredCertificates} {certificationStateLabel('expired',language).toLowerCase()}</StatusBadge></>}{row.expiringCertificates>0&&<> · <StatusBadge tone={certificationStateTone('expiring')}>{row.expiringCertificates} {certificationStateLabel('expiring',language).toLowerCase()}</StatusBadge></>}{certs&&<small>{en?'Next expiry':'Πρώτη λήξη'}: {formatDay(certs.expiresOn,language)}</small>}</td>
+      <td>{currentCertifications(row.certifications||[]).length}{row.expiredCertificates>0&&<> · <StatusBadge tone={certificationStateTone('expired')}>{row.expiredCertificates} {certificationStateLabel('expired',language).toLowerCase()}</StatusBadge></>}{row.expiringCertificates>0&&<> · <StatusBadge tone={certificationStateTone('expiring')}>{row.expiringCertificates} {certificationStateLabel('expiring',language).toLowerCase()}</StatusBadge></>}{certs&&<small>{en?'Next expiry':'Πρώτη λήξη'}: {formatDay(certs.expiresOn,language)}</small>}</td>
      </tr>})}
    </tbody></table>{!rows.length&&<RegistryEmptyState icon={Truck} title={en?'No suppliers assigned to the department':'Δεν έχουν ανατεθεί προμηθευτές στο τμήμα'} text={en?'The Quality team assigns the suppliers each department uses.':'Η Ποιότητα ορίζει ποιους προμηθευτές χρησιμοποιεί κάθε τμήμα.'}/>}</div>}
   </section>

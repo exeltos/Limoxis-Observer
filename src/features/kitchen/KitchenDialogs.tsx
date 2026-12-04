@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { ObserverDialog, DialogActions } from '../../design-system/ObserverDialog'
 import { FormGrid } from '../../design-system/FormCard'
@@ -17,9 +17,13 @@ import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { LimitBadge, LiveLimit, useKitchenActor } from './KitchenShared'
 import { defrostStatus, fryingStatus, itemStatus, limitText, needsCorrectiveAction, pureeingStatus, receiptStatus, thermalStatuses } from './kitchenLimits'
-import { receiptTitle, DEFROST_METHODS, DIETS, MEALS, PRODUCT_CATEGORIES, PUREE_METHODS, RECEIPT_CHECK_FIELDS, CHECK_RESULTS, STORAGES, TEMPERATURE_CLASSES, UNITS, WEEKDAYS, WRITEOFF_REASONS, availableBatches, batchProblem, fifoAdvice, fmtQty, menuForDay, newReceiptItem, options, receiptProblems, receiptResultLabel, receiptResultTone, unitLabel } from './kitchenModel'
+import { receiptTitle, DEFROST_METHODS, DIETS, MEALS, PRODUCT_CATEGORIES, PUREE_METHODS, RECEIPT_CHECK_FIELDS, STORAGES, TEMPERATURE_CLASSES, UNITS, WEEKDAYS, WRITEOFF_REASONS, availableBatches, batchProblem, fifoAdvice, fmtQty, isKitchenSupplier, menuForDay, newReceiptItem, options, receiptClassOf, receiptProblems, receiptResultLabel, receiptResultTone, unitLabel } from './kitchenModel'
 import { defrostEntry, kitchenErrorMessage, saveEntry, saveProduction, saveReceipt, saveSimple, saveWriteoff, saveLimits } from './kitchenService'
 import { hospitalToday } from '../../core/dates/hospitalDate'
+import { reportExports } from '../../core/export/reportDocument'
+import { ExportMenu } from '../../design-system/ExportMenu'
+import { receiptDocument } from './kitchenReports'
+import { orderProgress, receiptFromOrder } from './kitchenOrders'
 import type { KitchenDefrostDraft, KitchenHaccpStep, KitchenLimit, KitchenMeal, KitchenMenu, KitchenNumber, KitchenProduct, KitchenProduction, KitchenPureeing, KitchenReceipt, KitchenReceiptItem, KitchenScreenState, KitchenStockRow, KitchenThermal, KitchenUsage, KitchenWriteoff } from './kitchenTypes'
 
 const selectText = (en: boolean) => ({ emptyLabel: en ? 'No match' : 'Δεν βρέθηκε', clearLabel: en ? 'Clear' : 'Καθαρισμός' })
@@ -54,6 +58,15 @@ function CorrectiveAction({ status, value, onChange, language }: { status?: stri
   </Field>
 }
 
+// A receipt's product list: the supplier's own products first (owner 01/12/2026), then the rest.
+const receiptProductOptions = (products: KitchenProduct[], supplierId: string | undefined, en: boolean) => {
+  const all = productOptions(products, en)
+  if (!supplierId) return all
+  const own = new Set(products.filter(item => item.supplierId === supplierId).map(item => item.id))
+  const mine = all.filter(option => own.has(option.value)), rest = all.filter(option => !own.has(option.value))
+  if (!mine.length) return all
+  return [...mine.map((option, index) => ({ ...option, group: index === 0 ? (en ? 'The supplier’s products' : 'Προϊόντα του προμηθευτή') : '' })), ...rest.map((option, index) => ({ ...option, divider: index === 0, group: index === 0 ? (en ? 'Other products' : 'Άλλα προϊόντα') : '' }))]
+}
 const productOptions = (products: KitchenProduct[], en: boolean) => products.filter(item => item.active !== false).map(item => ({ value: item.id, label: item.name, description: [item.supplierCode, item.unit && unitLabel(item.unit, en ? 'en' : 'el')].filter(Boolean).join(' · ') }))
 
 // --- Receipt -------------------------------------------------------------------------------
@@ -66,58 +79,93 @@ export function ReceiptDialog({ state, organizationId, initial, onClose, onSaved
   const actor = useKitchenActor()
   const [draft, setDraft] = useState<KitchenReceipt>(() => ({ ...initial, receiverName: initial.receiverName || actor.name, items: initial.items?.length ? initial.items : [newReceiptItem()] }))
   const [saving, run] = useSave(onSaved)
-  const set = (next: Partial<KitchenReceipt>) => setDraft(current => ({ ...current, ...next }))
-  const setItem = (index: number, next: Partial<KitchenReceiptItem>) => setDraft(current => ({ ...current, items: current.items.map((item, at: number) => (at === index ? { ...item, ...next } : item)) }))
+  // The goods follow the products' storage until the user picks them (an edited receipt keeps its own).
+  const [classChosen, setClassChosen] = useState(Boolean(initial.id))
+  const withClass = (next: KitchenReceipt) => (classChosen ? next : { ...next, temperatureClass: receiptClassOf(next.items.filter(item => String(item.productName || '').trim()).map(item => item.storage)) })
+  const set = (next: Partial<KitchenReceipt>) => setDraft(current => (next.items ? withClass({ ...current, ...next }) : { ...current, ...next }))
+  const setItem = (index: number, next: Partial<KitchenReceiptItem>) => setDraft(current => withClass({ ...current, items: current.items.map((item, at: number) => (at === index ? { ...item, ...next } : item)) }))
   const live = receiptStatus(state.limits, draft, draft.items.filter(item => item.productName))
   const problems = receiptProblems(draft, language, live.status)
-  const suppliers = [...(state.suppliers || [])].sort((a, b) => (a.category === 'kitchen' ? 0 : 1) - (b.category === 'kitchen' ? 0 : 1) || a.name.localeCompare(b.name, 'el'))
+  // Only the kitchen's suppliers (owner 01/12/2026); an older receipt keeps its own.
+  const suppliers = [...(state.suppliers || [])].filter(row => isKitchenSupplier(row) || row.id === draft.supplierId).sort((a, b) => a.name.localeCompare(b.name, 'el'))
   const classKey = ({ chilled: 'receipt_chilled', frozen: 'receipt_frozen', hot: 'receipt_hot' } as Record<string, string>)[draft.temperatureClass]
+  // The orders waiting for this delivery (sent or partly received), of the chosen supplier (owner, 03/12/2026: as FileMaker's
+  // «Επιλογή Παραγγελίας»): choosing one links it and fills the products still to come.
+  const openOrders = (state.orders || []).filter(order => (!draft.supplierId || order.supplierId === draft.supplierId) && (order.id === draft.orderId || ['sent', 'partial'].includes(orderProgress(order, state.receipts).stage)))
+    .sort((a, b) => String(b.orderedOn || '').localeCompare(String(a.orderedOn || '')))
+  const chooseOrder = (value: string | null) => {
+    const order = openOrders.find(item => item.id === value)
+    if (!order) { set({ orderId: '', orderReference: value || '' }); return }
+    const filled = receiptFromOrder(order, (state.receipts || []).filter(item => item.id !== draft.id), state.products || [])
+    const empty = !draft.items.some(item => String(item.productName || '').trim())
+    set({ orderId: order.id, orderReference: order.code || '', supplierId: filled.supplierId || draft.supplierId, supplierName: filled.supplierName || draft.supplierName, ...(empty && filled.items.length ? { items: filled.items } : {}) })
+  }
+  // The checks are boxes ticked when compliant; the temperature and the expiry follow what is typed (owner, 03/12/2026).
+  const setTemperature = (value: string) => { const next = { ...draft, measuredTemperature: value }; const t = receiptStatus(state.limits, next, next.items.filter(item => item.productName)).temperature; set({ measuredTemperature: value, ...(t === 'out' ? { temperatureCheck: 'noncompliant' } : t === 'in' ? { temperatureCheck: 'compliant' } : {}) }) }
+  const expiredItem = draft.items.some(item => item.expiryOn && draft.receivedOn && String(item.expiryOn) < String(draft.receivedOn))
+  const anyNonconforming = RECEIPT_CHECK_FIELDS.some(item => draft[item.field] === 'noncompliant') || draft.items.some(item => item.accepted === false) || draft.accepted === false || live.status === 'out' || expiredItem
   const save = () => run(async () => { await saveReceipt(organizationId, { ...draft, items: draft.items.filter(item => String(item.productName || '').trim()) }); onClose() }, en ? 'Receipt saved.' : 'Η παραλαβή αποθηκεύτηκε.')
-  return <ObserverDialog width="wide" title={initial.id ? receiptTitle(initial, language) : (en ? 'New receipt' : 'Νέα παραλαβή')} subtitle={en ? 'Receipt checks, temperature and the products received. Checked against the limits as you type.' : 'Έλεγχοι παραλαβής, θερμοκρασία και τα προϊόντα. Ελέγχονται με τα όρια καθώς γράφετε.'} onClose={onClose}
+  // Print / PDF of the receipt as it is on the screen, also before it is saved (to sign at the delivery).
+  const { notify } = useFeedback()
+  const exports = reportExports(() => receiptDocument(draft, { language, result: live.result }), { onBlocked: () => notify(en ? 'Allow pop-ups to print.' : 'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.', 'error') })
+  return <ObserverDialog width="workspace" title={initial.id ? receiptTitle(initial, language) : (en ? 'New receipt' : 'Νέα παραλαβή')} subtitle={en ? 'Receipt checks, temperature and the products received. Checked against the limits as you type.' : 'Έλεγχοι παραλαβής, θερμοκρασία και τα προϊόντα. Ελέγχονται με τα όρια καθώς γράφετε.'}
+    headerActions={<div className="row-actions"><ExportMenu {...exports} /></div>} onClose={onClose}
     footer={<DialogActions onSave={save} disabled={saving || problems.length > 0} saveLabel={initial.id ? (en ? 'Save' : 'Αποθήκευση') : (en ? 'Register receipt' : 'Καταχώριση παραλαβής')}>
       <span className="kitchen-dialog-result"><SignalBadge tone={receiptResultTone(live.result)}>{receiptResultLabel(live.result, language)}</SignalBadge>{problems.length > 0 && <small>{en ? 'Missing' : 'Λείπει'}: {problems.join(' · ')}</small>}</span>
     </DialogActions>}>
     <FormGrid columns={3}>
       <SearchableSelect label={en ? 'Supplier *' : 'Προμηθευτής *'} value={draft.supplierId || draft.supplierName} allowCustom customLabel={value => `«${value}»`}
-        options={suppliers.map(item => ({ value: item.id, label: item.name, description: item.category === 'kitchen' ? (en ? 'Kitchen' : 'Κουζίνα') : '' }))}
+        options={suppliers.map(item => ({ value: item.id, label: item.name, description: [item.phone, item.email].filter(Boolean).join(' · ') }))}
         onChange={value => { const found = suppliers.find(item => item.id === value); set(found ? { supplierId: found.id, supplierName: found.name } : { supplierId: '', supplierName: value || '' }) }} {...selectText(en)} />
       <ManualDateField label={en ? 'Date *' : 'Ημερομηνία *'} value={draft.receivedOn} onChange={value => set({ receivedOn: value })} />
       <TimeField label={en ? 'Time' : 'Ώρα'} value={draft.receivedTime} onChange={value => set({ receivedTime: value })} />
-      <Field label={en ? 'Order number (reference)' : 'Αριθμός παραγγελίας (αναφορά)'}><input value={draft.orderReference || ''} onChange={e => set({ orderReference: e.target.value })} /></Field>
+      <SearchableSelect label={en ? 'Order' : 'Παραγγελία'} value={draft.orderId || draft.orderReference || ''} allowCustom customLabel={value => `«${value}»`}
+        placeholder={en ? 'No order' : 'Χωρίς παραγγελία'}
+        options={openOrders.map(order => ({ value: order.id, label: `${order.code} · ${day(order.orderedOn)}`, description: (order.items || []).slice(0, 3).map(line => line.productName).join(' · ') }))}
+        onChange={chooseOrder} {...selectText(en)} />
       <Field label={en ? 'Received by' : 'Παρέλαβε'}><input value={draft.receiverName || ''} onChange={e => set({ receiverName: e.target.value })} /></Field>
-      <ChoiceField label={en ? 'Status' : 'Κατάσταση'} value={draft.status} options={[{ value: 'completed', label: en ? 'Receipt completed' : 'Ολοκλήρωση παραλαβής' }, { value: 'in_progress', label: en ? 'In progress' : 'Σε εξέλιξη' }]} onChange={value => set({ status: value })} />
+      <ChoiceField label={en ? 'The receipt' : 'Η παραλαβή'} value={draft.status} options={[{ value: 'completed', label: en ? 'Completed' : 'Ολοκληρώθηκε' }, { value: 'in_progress', label: en ? 'In progress' : 'Σε εξέλιξη' }]} onChange={value => set({ status: value })} />
     </FormGrid>
     <SectionHeader title={en ? 'Receipt checks' : 'Έλεγχοι παραλαβής'} subtitle={en ? 'A nonconformity needs a note or a corrective action.' : 'Μια μη συμμόρφωση χρειάζεται παρατήρηση ή διορθωτική ενέργεια.'} />
     <FormGrid columns={3}>
-      <ChoiceField label={en ? 'Goods' : 'Είδος φορτίου'} value={draft.temperatureClass} options={options(TEMPERATURE_CLASSES, language)} onChange={value => set({ temperatureClass: value })} />
-      <Field label={en ? 'Measured temperature (°C)' : 'Μετρημένη θερμοκρασία (°C)'}><input inputMode="decimal" value={draft.measuredTemperature ?? ''} disabled={!classKey} onChange={e => set({ measuredTemperature: e.target.value.replace(',', '.') })} /></Field>
+      <ChoiceField label={en ? 'Goods' : 'Είδος φορτίου'} value={draft.temperatureClass} options={options(TEMPERATURE_CLASSES, language)} onChange={value => { setClassChosen(true); set({ temperatureClass: value }) }} />
+      <Field label={en ? 'Measured temperature (°C)' : 'Μετρημένη θερμοκρασία (°C)'}><input inputMode="decimal" value={draft.measuredTemperature ?? ''} disabled={!classKey} onChange={e => setTemperature(e.target.value.replace(',', '.'))} /></Field>
       <div className="kitchen-live-slot">{classKey ? <LiveLimit status={live.temperature} limits={state.limits} limitKey={classKey} language={language} /> : <span className="kitchen-muted">{en ? 'No temperature limit for ambient goods.' : 'Χωρίς όριο θερμοκρασίας για τα είδη περιβάλλοντος.'}</span>}</div>
-      {RECEIPT_CHECK_FIELDS.map(item => <ChoiceField key={item.field} label={item.label[en ? 1 : 0]} value={draft[item.field] || ''} options={options(CHECK_RESULTS, language)} onChange={value => set({ [item.field]: value })} />)}
-      <CheckboxField label={en ? 'Receipt accepted' : 'Παραλαβή αποδεκτή'} checked={draft.accepted !== false} onChange={checked => set({ accepted: checked })} hint={draft.accepted === false ? (en ? 'A rejected receipt adds no stock.' : 'Παραλαβή που απορρίπτεται δεν προσθέτει απόθεμα.') : ''} />
     </FormGrid>
+    <fieldset className="kitchen-check-boxes">
+      <legend>{en ? 'Compliant (untick what is not)' : 'Σε συμμόρφωση (ξετσεκάρετε ό,τι δεν είναι)'}</legend>
+      {RECEIPT_CHECK_FIELDS.map(item => <CheckboxField key={item.field} label={item.label[en ? 1 : 0]} checked={draft[item.field] !== 'noncompliant'} onChange={checked => set({ [item.field]: checked ? 'compliant' : 'noncompliant' })}
+        hint={item.field === 'expiryCheck' && expiredItem && draft[item.field] !== 'noncompliant' ? (en ? 'A product is past its expiry.' : 'Ένα προϊόν έχει λήξει.') : ''} />)}
+      <CheckboxField label={en ? 'Receipt accepted' : 'Παραλαβή αποδεκτή'} checked={draft.accepted !== false} onChange={checked => set({ accepted: checked })} hint={draft.accepted === false ? (en ? 'A rejected receipt adds no stock.' : 'Παραλαβή που απορρίπτεται δεν προσθέτει απόθεμα.') : ''} />
+    </fieldset>
     <SectionHeader title={en ? 'Products' : 'Προϊόντα'} subtitle={en ? 'Each product is a batch in stock: batch, expiry, quantity and its temperature.' : 'Κάθε προϊόν είναι μια παρτίδα στο απόθεμα: παρτίδα, λήξη, ποσότητα και θερμοκρασία.'}
       actions={<Button variant="secondary" onClick={() => set({ items: [...draft.items, newReceiptItem()] })}><Plus size={15} />{en ? 'Product' : 'Προϊόν'}</Button>} />
-    <div className="kitchen-item-list">
-      {draft.items.map((item, index: number) => { const status = itemStatus(state.limits, item); return <div key={item.id || `new-${index}`} className={`kitchen-item-row ${item.accepted === false ? 'is-rejected' : ''}`}>
-        <FormGrid columns={3}>
-          <SearchableSelect label={`${index + 1}. ${en ? 'Product *' : 'Προϊόν *'}`} value={item.productId || item.productName} allowCustom customLabel={value => `«${value}»`} options={productOptions(state.products || [], en)}
-            onChange={value => { const found = (state.products || []).find(p => p.id === value); setItem(index, found ? { productId: found.id, productName: found.name, unit: found.unit, storage: found.storage } : { productId: '', productName: value || '' }) }} {...selectText(en)} />
-          <Field label={en ? 'Batch / lot' : 'Παρτίδα / κωδικοποίηση'}><input value={item.batchCode || ''} onChange={e => setItem(index, { batchCode: e.target.value })} /></Field>
-          <ManualDateField label={en ? 'Expiry' : 'Λήξη'} value={item.expiryOn} onChange={value => setItem(index, { expiryOn: value })} optional />
-          <Field label={en ? 'Quantity' : 'Ποσότητα'}><input inputMode="decimal" value={item.quantity ?? ''} onChange={e => setItem(index, { quantity: e.target.value.replace(',', '.') })} /></Field>
-          <ChoiceField label={en ? 'Unit' : 'Μονάδα'} value={item.unit} options={options(UNITS, language)} onChange={value => setItem(index, { unit: value })} />
-          <ChoiceField label={en ? 'Storage' : 'Αποθήκευση'} value={item.storage || 'chilled'} options={options(STORAGES, language)} onChange={value => setItem(index, { storage: value })} />
-          <Field label={en ? 'Temperature (°C)' : 'Θερμοκρασία (°C)'}><input inputMode="decimal" value={item.temperature ?? ''} disabled={item.storage === 'ambient'} onChange={e => setItem(index, { temperature: e.target.value.replace(',', '.') })} /></Field>
-          <div className="kitchen-live-slot">{item.storage !== 'ambient' && <LiveLimit status={status} limits={state.limits} limitKey={item.storage === 'frozen' ? 'receipt_frozen' : 'receipt_chilled'} language={language} />}</div>
-          <div className="kitchen-item-accept">
-            <CheckboxField label={en ? 'Product accepted' : 'Προϊόν αποδεκτό'} checked={item.accepted !== false} onChange={checked => setItem(index, { accepted: checked, rejectionReason: checked ? '' : item.rejectionReason || (status === 'out' ? (en ? 'Temperature out of limits' : 'Θερμοκρασία εκτός ορίων') : '') })} />
-            {draft.items.length > 1 && <IconButton size="sm" tone="danger" label={en ? 'Remove product' : 'Αφαίρεση προϊόντος'} onClick={() => set({ items: draft.items.filter((_: unknown, at: number) => at !== index) })}><Trash2 size={14} /></IconButton>}
-          </div>
-        </FormGrid>
-        {item.accepted === false && <Field label={en ? 'Reason of rejection *' : 'Αιτία απόρριψης *'}><input value={item.rejectionReason || ''} onChange={e => setItem(index, { rejectionReason: e.target.value })} /></Field>}
-      </div> })}
+    {/* One line per product (owner 01/12/2026): product, batch, expiry, quantity, unit, storage, temperature, accepted. */}
+    <div className="kitchen-order-lines kitchen-receipt-lines">
+      <table className="kitchen-order-table kitchen-receipt-table">
+        <thead><tr><th scope="col">#</th><th scope="col">{en ? 'Product *' : 'Προϊόν *'}</th><th scope="col">{en ? 'Batch / lot' : 'Παρτίδα'}</th><th scope="col">{en ? 'Expiry' : 'Λήξη'}</th><th scope="col">{en ? 'Quantity' : 'Ποσότητα'}</th><th scope="col">{en ? 'Unit' : 'Μονάδα'}</th><th scope="col">{en ? 'Storage' : 'Αποθήκευση'}</th><th scope="col">°C</th><th scope="col">{en ? 'OK' : 'Δεκτό'}</th><th scope="col"><span className="kitchen-sr">{en ? 'Remove' : 'Αφαίρεση'}</span></th></tr></thead>
+        <tbody>
+          {draft.items.map((item, index: number) => { const status = itemStatus(state.limits, item); const name = item.productName || `${index + 1}`; return <Fragment key={item.id || `new-${index}`}>
+            <tr className={item.accepted === false ? 'is-rejected' : ''}>
+              <td className="kitchen-muted">{index + 1}</td>
+              <td className="kitchen-receipt-product"><SearchableSelect label={`${index + 1}. ${en ? 'Product *' : 'Προϊόν *'}`} hideLabel value={item.productId || item.productName} allowCustom customLabel={value => `«${value}»`} options={receiptProductOptions(state.products || [], draft.supplierId, en)}
+                onChange={value => { const found = (state.products || []).find(p => p.id === value); setItem(index, found ? { productId: found.id, productName: found.name, unit: found.unit, storage: found.storage } : { productId: '', productName: value || '' }) }} {...selectText(en)} /></td>
+              <td><input className="input" aria-label={`${en ? 'Batch' : 'Παρτίδα'} · ${name}`} value={item.batchCode || ''} onChange={e => setItem(index, { batchCode: e.target.value })} /></td>
+              <td className="kitchen-receipt-date"><ManualDateField label={`${en ? 'Expiry' : 'Λήξη'} · ${name}`} value={item.expiryOn} onChange={value => setItem(index, { expiryOn: value })} /></td>
+              <td><input className="input kitchen-order-qty" inputMode="decimal" aria-label={`${en ? 'Quantity' : 'Ποσότητα'} · ${name}`} value={item.quantity ?? ''} onChange={e => setItem(index, { quantity: e.target.value.replace(',', '.') })} /></td>
+              <td><ChoiceField label={`${en ? 'Unit' : 'Μονάδα'} · ${name}`} hideLabel value={item.unit} options={options(UNITS, language)} onChange={value => setItem(index, { unit: value })} /></td>
+              <td><ChoiceField label={`${en ? 'Storage' : 'Αποθήκευση'} · ${name}`} hideLabel value={item.storage || 'chilled'} options={options(STORAGES, language)} onChange={value => setItem(index, { storage: value })} /></td>
+              <td className="nowrap-cell">{item.storage === 'ambient' ? <span className="kitchen-muted">—</span> : <><input className="input kitchen-receipt-temp" inputMode="decimal" aria-label={`${en ? 'Temperature' : 'Θερμοκρασία'} · ${name}`} value={item.temperature ?? ''} onChange={e => setItem(index, { temperature: e.target.value.replace(',', '.') })} />{status === 'out' && <LimitBadge status={status} language={language} />}</>}</td>
+              <td><CheckboxField ariaLabel={`${en ? 'Product accepted' : 'Προϊόν αποδεκτό'} · ${name}`} checked={item.accepted !== false} onChange={checked => { setItem(index, { accepted: checked, rejectionReason: checked ? '' : item.rejectionReason || (status === 'out' ? (en ? 'Temperature out of limits' : 'Θερμοκρασία εκτός ορίων') : '') }) }} /></td>
+              <td>{draft.items.length > 1 && <IconButton size="sm" tone="danger" label={`${en ? 'Remove product' : 'Αφαίρεση προϊόντος'} · ${name}`} onClick={() => set({ items: draft.items.filter((_: unknown, at: number) => at !== index) })}><Trash2 size={14} /></IconButton>}</td>
+            </tr>
+            {item.accepted === false && <tr className="is-rejected"><td /><td colSpan={9}><input className="input" aria-label={`${en ? 'Reason of rejection *' : 'Αιτία απόρριψης *'} · ${name}`} placeholder={en ? 'Reason of rejection *' : 'Αιτία απόρριψης *'} value={item.rejectionReason || ''} onChange={e => setItem(index, { rejectionReason: e.target.value })} /></td></tr>}
+          </Fragment> })}
+        </tbody>
+      </table>
     </div>
-    <Field label={en ? 'Quality control remarks' : 'Παρατηρήσεις ποιοτικού ελέγχου'}><textarea rows={2} value={draft.qualityNotes || ''} onChange={e => set({ qualityNotes: e.target.value })} /></Field>
+    {/* The remarks only when something is not compliant (owner, 03/12/2026). */}
+    {(anyNonconforming || draft.qualityNotes) && <Field label={en ? 'Quality control remarks' : 'Παρατηρήσεις ποιοτικού ελέγχου'}><textarea rows={2} value={draft.qualityNotes || ''} onChange={e => set({ qualityNotes: e.target.value })} /></Field>}
     <CorrectiveAction status={live.status} value={draft.correctiveAction} onChange={value => set({ correctiveAction: value })} language={language} />
   </ObserverDialog>
 }
@@ -168,7 +216,8 @@ export function DefrostDialog({ state, organizationId, initial, stock = [], onCl
   const entry = defrostEntry(draft)
   const status = defrostStatus(state.limits, entry)
   const products = [...(state.products || [])].filter(item => item.active !== false).sort((a, b) => (a.storage === 'frozen' ? 0 : 1) - (b.storage === 'frozen' ? 0 : 1) || a.name.localeCompare(b.name, 'el'))
-  const batches = stock.filter(row => row.inStock && row.remaining > 0 && (!draft.productId || row.productId === draft.productId))
+  // A batch already defrosted is not frozen and defrosted again (HACCP): only its own defrosting keeps it.
+  const batches = stock.filter(row => row.inStock && row.remaining > 0 && (!row.defrosted || row.receiptItemId === initial.receiptItemId) && (!draft.productId || row.productId === draft.productId))
   const endBeforeStart = entry.endedAt && entry.startedAt && entry.endedAt < entry.startedAt
   const missing = !String(draft.productName || '').trim() || !draft.startDay || endBeforeStart || needsCorrectiveAction(status, draft.correctiveAction)
   const hours = entry.endedAt && entry.startedAt ? Math.round((new Date(entry.endedAt).getTime() - new Date(entry.startedAt).getTime()) / 360000) / 10 : null

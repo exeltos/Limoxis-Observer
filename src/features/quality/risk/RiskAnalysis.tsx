@@ -87,7 +87,7 @@ export function RiskAnalysis({summary,en,onCell,onOpen,risks=[],indicatorValues=
    <div className="risk-heatmaps">
     {map('inherent',L(en,'Εγγενής','Inherent'),L(en,'Χωρίς μέτρα','Before controls'))}
     {map('residual',L(en,'Υπολειπόμενος','Residual'),L(en,'Με τα υφιστάμενα μέτρα','With existing controls'))}
-    {map('target',L(en,'Στόχος','Target'),L(en,'Μετά τα πρόσθετα μέτρα','After additional measures'),{emptyNote:L(en,'Δεν έχει οριστεί κίνδυνος-στόχος. Ορίστε τον στο μητρώο (L και C μετά τα πρόσθετα μέτρα) και ο χάρτης θα γεμίσει.','No target risk set yet. Set it in the register (L and C after the additional measures) and the map fills in.')})}
+    {map('target',L(en,'Στόχος','Target'),L(en,'Μετά τα πρόσθετα μέτρα','After additional measures'),{emptyNote:L(en,'Δεν έχει οριστεί κίνδυνος-στόχος. Ορίστε τον στο μητρώο (πιθανότητα και συνέπεια μετά τα πρόσθετα μέτρα) και ο χάρτης θα γεμίσει.','No target risk set yet. Set it in the register (L and C after the additional measures) and the map fills in.')})}
    </div>
    <p className="risk-hint">{L(en,'Επιλέξτε ένα κελί για να δείτε τους κινδύνους του στο μητρώο.','Select a cell to see its risks in the register.')}</p>
   </section>
@@ -95,7 +95,7 @@ export function RiskAnalysis({summary,en,onCell,onOpen,risks=[],indicatorValues=
    <section className="risk-panel"><header><h3>{L(en,'Κίνδυνοι προτεραιότητας','Priority risks')}</h3><small>{L(en,'Υψηλός ή πολύ υψηλός υπολειπόμενος κίνδυνος','High or very high residual risk')}</small></header><RiskList risks={summary.priorities.slice(0,12)} en={en} onOpen={onOpen} returned={returned} empty={L(en,'Κανένας υψηλός υπολειπόμενος κίνδυνος.','No high residual risk.')}/></section>
    <div className="risk-analysis-side">
     <section className="risk-panel"><header><h3>{L(en,'Χωρίς σχέδιο δράσης','Without an action plan')}</h3><small>{L(en,'Υψηλοί υπολειπόμενοι χωρίς πρόσθετα μέτρα','High residual risks without additional measures')}</small></header><RiskList risks={summary.withoutPlan} en={en} onOpen={onOpen} returned={returned} empty={L(en,'Όλοι οι υψηλοί κίνδυνοι έχουν σχέδιο δράσης.','Every high risk has an action plan.')}/></section>
-    <section className="risk-panel"><header><h3>{L(en,'Επιλεγμένοι για FMEA','Selected for FMEA')}</h3><small>{L(en,'Προληπτική ανάλυση της περιόδου','This period’s proactive analysis')}</small></header><RiskList risks={summary.prioritized} en={en} onOpen={onOpen} returned={returned} empty={L(en,'Δεν έχει επιλεγεί κίνδυνος. Επιλέξτε τον μέσα στον κίνδυνο (Παρακολούθηση → FMEA).','No risk selected yet. Select it in the risk (Monitoring → FMEA).')}/></section>
+    <section className="risk-panel"><header><h3>{L(en,'Επιλεγμένοι για προληπτική ανάλυση','Selected for FMEA')}</h3><small>{L(en,'Προληπτική ανάλυση της περιόδου','This period’s proactive analysis')}</small></header><RiskList risks={summary.prioritized} en={en} onOpen={onOpen} returned={returned} empty={L(en,'Δεν έχει επιλεγεί κίνδυνος. Επιλέξτε τον μέσα στον κίνδυνο (Παρακολούθηση → Προληπτική ανάλυση κινδύνου).','No risk selected yet. Select it in the risk (Monitoring → FMEA).')}/></section>
    </div>
   </div>
   <RiskIndicatorTable risks={risks} values={indicatorValues} en={en} onOpen={onOpen}/>

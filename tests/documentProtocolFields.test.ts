@@ -5,14 +5,14 @@ import { readSource } from './helpers/readSource'
 
 describe('protocol fields of controlled documents', () => {
   it('reads both columns into the record', () => {
-    expect(protocolFieldsFromRow({ protocol_kind: 'medical', clinical_area: 'Μαιευτική' })).toEqual({ protocolKind: 'medical', clinicalArea: 'Μαιευτική' })
-    expect(protocolFieldsFromRow({})).toEqual({ protocolKind: '', clinicalArea: '' })
+    expect(protocolFieldsFromRow({ protocol_kind: 'medical', clinical_area: 'Μαιευτική' })).toEqual({ protocolKind: 'medical', clinicalArea: 'Μαιευτική', sourceIssuer: '', sourceUrl: '' })
+    expect(protocolFieldsFromRow({})).toEqual({ protocolKind: '', clinicalArea: '', sourceIssuer: '', sourceUrl: '' })
   })
 
   it('writes them only for protocols, trimmed, with a known kind', () => {
-    expect(protocolFieldsToRow({ type: 'protocol', protocolKind: 'medical', clinicalArea: '  Επείγοντα   - ΚΑΡΠΑ ' })).toEqual({ protocol_kind: 'medical', clinical_area: 'Επείγοντα - ΚΑΡΠΑ' })
-    expect(protocolFieldsToRow({ type: 'protocol', protocolKind: 'unknown', clinicalArea: '' })).toEqual({ protocol_kind: null, clinical_area: null })
-    expect(protocolFieldsToRow({ type: 'policy', protocolKind: 'medical', clinicalArea: 'Μαιευτική' })).toEqual({ protocol_kind: null, clinical_area: null })
+    expect(protocolFieldsToRow({ type: 'protocol', protocolKind: 'medical', clinicalArea: '  Επείγοντα   - ΚΑΡΠΑ ' })).toEqual({ protocol_kind: 'medical', clinical_area: 'Επείγοντα - ΚΑΡΠΑ', source_issuer: null, source_url: null })
+    expect(protocolFieldsToRow({ type: 'protocol', protocolKind: 'unknown', clinicalArea: '' })).toEqual({ protocol_kind: null, clinical_area: null, source_issuer: null, source_url: null })
+    expect(protocolFieldsToRow({ type: 'policy', protocolKind: 'medical', clinicalArea: 'Μαιευτική' })).toEqual({ protocol_kind: null, clinical_area: null, source_issuer: null, source_url: null })
     expect(protocolFieldsToRow({ type: 'protocol', clinicalArea: 'x'.repeat(200) }).clinical_area).toHaveLength(120)
   })
 
@@ -43,5 +43,12 @@ describe('protocol fields in the schema and the service', () => {
     expect(migration).toMatch(/'medical','nursing','administrative','manual'/)
     expect(service).toMatch(/document_type,protocol_kind,clinical_area,/)
     expect(service.match(/protocolFieldsToRow\(/g)).toHaveLength(3)
+  })
+
+  it('keeps the official source of a protocol: the issuer and an http(s) link only', () => {
+    expect(protocolFieldsToRow({ type: 'protocol', protocolKind: 'midwifery', sourceIssuer: ' RCOG  Green-top 42 ', sourceUrl: 'https://www.rcog.org.uk/guidance/x' }))
+      .toEqual({ protocol_kind: 'midwifery', clinical_area: null, source_issuer: 'RCOG Green-top 42', source_url: 'https://www.rcog.org.uk/guidance/x' })
+    expect(protocolFieldsToRow({ type: 'protocol', sourceUrl: 'javascript:alert(1)' }).source_url).toBeNull()
+    expect(protocolFieldsFromRow({ source_issuer: 'NICE NG235', source_url: 'https://www.nice.org.uk/guidance/ng235' })).toMatchObject({ sourceIssuer: 'NICE NG235', sourceUrl: 'https://www.nice.org.uk/guidance/ng235' })
   })
 })

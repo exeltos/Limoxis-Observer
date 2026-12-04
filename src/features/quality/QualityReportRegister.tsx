@@ -192,7 +192,7 @@ export function reportRegisterExport(rows: RegisterRow[],{language,t,categories}
  const en=language==='en'
  return {
   name:en?'reports':'anafores',
-  headers:en?['Code','Date','Classification','Category','Title','Department','Responsible','Stage','Status','Sentinel','Description','People involved','Patient record no.','Room','Causes','Notes']:['Κωδικός','Ημερομηνία','Ταξινόμηση','Κατηγορία','Τίτλος','Τμήμα','Υπεύθυνος','Στάδιο','Κατάσταση','Sentinel','Περιγραφή','Εμπλεκόμενοι','Κωδικός ασθενή','Θάλαμος','Αίτια','Σημειώσεις'],
+  headers:en?['Code','Date','Classification','Category','Title','Department','Responsible','Stage','Status','Sentinel','Description','People involved','Patient record no.','Room','Causes','Notes']:['Κωδικός','Ημερομηνία','Ταξινόμηση','Κατηγορία','Τίτλος','Τμήμα','Υπεύθυνος','Στάδιο','Κατάσταση','Σοβαρό ανεπιθύμητο','Περιγραφή','Εμπλεκόμενοι','Κωδικός ασθενή','Θάλαμος','Αίτια','Σημειώσεις'],
   rows:rows.map((row: RegisterRow)=>{const r: Partial<QualityRecord>=row.record||{};return [row.code,row.date,kindText(row.kind,language),incidentCategoryLabel(row.category,categories,language),en?row.titleEn:row.title,en?row.departmentEn:row.department,row.owner,stageLabel(row.stage,language),t(row.status),row.sentinel?(en?'Yes':'Ναι'):'',(en?r.descriptionEn:r.description)||'',r.involvedPeople||'',r.patientReference||'',r.room||'',r.rootCause||'',r.notes||'']}),
  }
 }
@@ -280,7 +280,7 @@ export function ReportRegister({view,loading,language,t,categories,registry,onOp
   {key:'all',always:true,value:base.length,label:en?'incidents':'συμβάντα',active:!filters.quick,onClick:()=>set('quick',null)},
   {key:'open',value:base.filter(isOpen).length,label:en?'open':'ανοιχτά',active:filters.quick==='open',onClick:toggle('open')},
   {key:'closed',value:base.filter((row: RegisterRow)=>row.stage==='closed').length,label:en?'closed':'κλειστά',active:filters.quick==='closed',onClick:toggle('closed')},
-  {key:'sentinel',value:base.filter((row: RegisterRow)=>row.sentinel&&isOpen(row)).length,label:'sentinel',active:filters.quick==='sentinel',onClick:toggle('sentinel')},
+  {key:'sentinel',value:base.filter((row: RegisterRow)=>row.sentinel&&isOpen(row)).length,label:en?'serious adverse':'σοβαρά ανεπιθύμητα',active:filters.quick==='sentinel',onClick:toggle('sentinel')},
  ]}/>:null
  return <>
   <FilterBar query={filters.query} onQueryChange={value=>set('query',value)} placeholder={en?'Search…':'Αναζήτηση…'} activeAdvancedCount={advanced} onClear={view.clear} end={end}>
@@ -292,7 +292,7 @@ export function ReportRegister({view,loading,language,t,categories,registry,onOp
     emptyTitle={en?'No records':'Δεν υπάρχουν εγγραφές'} emptyText={en?'Reports appear in the inbox first; after Quality classifies them they move to the incident register.':'Οι νέες αναφορές εμφανίζονται πρώτα στο inbox· μετά την ταξινόμηση από την Ποιότητα μεταφέρονται στο μητρώο Συμβάντων.'}
     rowProps={row=>({...(registry?.rowProps(row.id)||{}),className:`${registry?.rowProps(row.id)?.className||''}${row.sentinel&&row.stage!=='closed'?' quality-row-sentinel':''}`.trim(),onClick:()=>onOpenReport(row,paging.sorted)})}
     renderRow={row=>{const Icon=KIND_ICON[row.kind as string]||FileWarning;return <>
-     <td><strong>{row.code}</strong>{row.sentinel?<StatusBadge tone="danger" icon={AlertOctagon}>Sentinel</StatusBadge>:row.severity&&<small>{t(row.severity)}</small>}</td>
+     <td><strong>{row.code}</strong>{row.sentinel?<StatusBadge tone="danger" icon={AlertOctagon}>{en?'Serious adverse':'Σοβαρό ανεπιθύμητο'}</StatusBadge>:row.severity&&<small>{t(row.severity)}</small>}</td>
      <td>{en?row.titleEn:row.title}{row.category&&row.kind!=='report'&&<small>{incidentCategoryLabel(row.category,categories,language)}</small>}</td>
      {!inbox&&<td><span className="quality-register-kind"><Icon size={14} aria-hidden="true"/>{kindText(row.kind,language)}</span></td>}
      <td>{(en?row.departmentEn:row.department)||'—'}</td>

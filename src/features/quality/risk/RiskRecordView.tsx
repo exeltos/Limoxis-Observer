@@ -92,7 +92,7 @@ export function RiskRecordView({risk,assessment,organizationId,en,canEdit,indica
     {label:L(en,'Προθεσμία','Due date'),value:risk.dueDate?formatDay(risk.dueDate,language):''},
     {label:L(en,'Συχνότητα ελέγχου','Review frequency'),value:txt(risk,'reviewFrequency',en)},
     {label:L(en,'Δείκτες','Indicators'),value:indicators.length?<span className="risk-view-indicators">{indicators.map((key: string)=><IndicatorChip key={key} indicatorKey={key} values={indicatorValues} en={en}/>)}</span>:'',wide:true},
-    {label:L(en,'Προληπτική ανάλυση (FMEA)','Proactive analysis (FMEA)'),value:risk.prioritized?L(en,'Ναι','Yes'):''},
+    {label:L(en,'Προληπτική ανάλυση κινδύνου','Proactive analysis (FMEA)'),value:risk.prioritized?L(en,'Ναι','Yes'):''},
     {label:L(en,'Σημειώσεις','Notes'),value:txt(risk,'notes',en),wide:true},
    ].filter(item=>item.value)},
   ]}/>

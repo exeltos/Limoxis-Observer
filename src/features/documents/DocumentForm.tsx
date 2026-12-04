@@ -1,6 +1,6 @@
 import { DetailFields } from '../../design-system/DetailList'
 import { ManualDateField } from '../../design-system/ManualDateField'
-import { PROTOCOL_KINDS } from './protocolFields'
+import { PROTOCOL_KINDS, safeSourceUrl } from './protocolFields'
 import { SearchableSelect } from '../../design-system/SearchableSelect'
 import { MultiSelect } from '../../design-system/MultiSelect'
 import { REQUIRED_BY, MAX_RENEWAL_MONTHS } from './licenceFields'
@@ -30,6 +30,8 @@ export function DocumentForm({value,onChange,language='el',departments=[],ownerN
   <label className="field"><span className="lo-field-label">{en?'Version *':'Έκδοση *'}</span><input value={v.version||''} disabled={readOnly||!allowVersionEdit} onChange={e=>set('version',e.target.value)} placeholder="1.0"/></label>
   <SearchableSelect className={`field ${protocol||licence?'':'document-span-2'}`} label={en?'Department / scope':'Τμήμα / πεδίο εφαρμογής'} value={v.departmentId||departments.find(d=>d.name===v.department)?.id||''} disabled={readOnly} onChange={x=>{const id=x||null;onChange?.({...v,departmentId:id,department:departments.find(d=>d.id===id)?.name||''})}} options={[{value:'',label:en?'Whole hospital / not specified':'Όλο το νοσοκομείο / χωρίς συγκεκριμένο τμήμα'},...departments.map(row=>({value:row.id,label:row.name}))]}/>
   {protocol&&<SearchableSelect className="field" label={en?'Protocol kind':'Είδος πρωτοκόλλου'} value={v.protocolKind||''} disabled={readOnly} onChange={x=>set('protocolKind',x||'')} options={[{value:'',label:en?'Not specified':'Χωρίς είδος'},...Object.entries(PROTOCOL_KINDS[language]||PROTOCOL_KINDS.el).map(([key,label])=>({value:key,label}))]}/>}
+  {protocol&&<label className="field"><span className="lo-field-label">{en?'Issuer / source':'Φορέας / πηγή'}</span><input value={v.sourceIssuer||''} disabled={readOnly} maxLength={200} onChange={e=>set('sourceIssuer',e.target.value)} placeholder={en?'e.g. RCOG Green-top 42':'π.χ. RCOG Green-top 42'}/></label>}
+  {protocol&&<label className="field document-span-2"><span className="lo-field-label">{en?'Official link':'Επίσημος σύνδεσμος'}</span><input type="url" value={v.sourceUrl||''} disabled={readOnly} maxLength={500} onChange={e=>set('sourceUrl',e.target.value)} placeholder="https://"/></label>}
   {protocol&&<label className="field document-span-3"><span className="lo-field-label">{en?'Clinical area':'Κλινικό πεδίο'}</span><input value={v.clinicalArea||''} disabled={readOnly} maxLength={120} onChange={e=>set('clinicalArea',e.target.value)} placeholder={en?'e.g. Obstetrics':'π.χ. Μαιευτική'}/></label>}
   {licence&&<label className="field"><span className="lo-field-label">{en?'Renewal every (months)':'Ανανέωση κάθε (μήνες)'}</span><input type="number" min="1" max={MAX_RENEWAL_MONTHS} step="1" value={v.renewalMonths??''} disabled={readOnly} onChange={e=>set('renewalMonths',e.target.value)} placeholder="12"/></label>}
   {licence&&<MultiSelect className="field document-span-3" tags search={false} label={en?'Required by':'Απαιτείται από'} options={Object.entries(requiredLabels).map(([key,label])=>({value:key,label}))} selected={v.requiredBy||[]} disabled={readOnly} onChange={next=>set('requiredBy',Object.keys(requiredLabels).filter(key=>next.includes(key)))} placeholder={en?'Not specified':'Χωρίς ένδειξη'}/>}
@@ -56,6 +58,8 @@ export function DocumentDetails({value,language='el',departments=[],ownerName=''
   {label:en?'Owner':'Υπεύθυνος',value:ownerName,hidden:!ownerName},
   {label:en?'Protocol kind':'Είδος πρωτοκόλλου',value:(PROTOCOL_KINDS[language]||PROTOCOL_KINDS.el)[v.protocolKind as string]||v.protocolKind,hidden:!protocol||!v.protocolKind},
   {label:en?'Clinical area':'Κλινικό πεδίο',value:v.clinicalArea,hidden:!protocol||!v.clinicalArea},
+  {label:en?'Issuer / source':'Φορέας / πηγή',value:v.sourceIssuer,hidden:!protocol||!v.sourceIssuer},
+  {label:en?'Official link':'Επίσημος σύνδεσμος',value:safeSourceUrl(v.sourceUrl)?<a href={safeSourceUrl(v.sourceUrl)} target="_blank" rel="noopener noreferrer">{en?'Open on the issuer\'s site':'Άνοιγμα στον ιστότοπο του φορέα'}</a>:'',hidden:!protocol||!safeSourceUrl(v.sourceUrl)},
   {label:en?'Renewal every':'Ανανέωση κάθε',value:`${v.renewalMonths} ${en?'months':'μήνες'}`,hidden:!licence||!v.renewalMonths},
   {label:en?'Required by':'Απαιτείται από',value:(v.requiredBy||[]).map((key: string)=>requiredLabels[key]||key).join(', '),hidden:!licence||!(v.requiredBy||[]).length},
   {label:licence?(en?'Issue date':'Ημερομηνία έκδοσης'):(en?'Effective date':'Ημερομηνία ισχύος'),value:day(v.effectiveDate),hidden:!v.effectiveDate},

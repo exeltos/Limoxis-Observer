@@ -1,4 +1,5 @@
 import { hospitalToday } from '../../core/dates/hospitalDate'
+import { FOOD_LEGISLATION } from './foodLegislationCatalogue'
 import type { ComplianceMark, LegislationCandidate, LegislationRow, LegislationSource, LegislationText, LegislationVersion } from './legislationModel'
 // The demo's legislation: a few texts every hospital knows, with requirements
 // written as a hospital would check them (a summary, not the text of the law),
@@ -8,6 +9,7 @@ import type { ComplianceMark, LegislationCandidate, LegislationRow, LegislationS
 const day = (offset: number, from = hospitalToday()) => { const date = new Date(`${from}T12:00:00Z`); date.setUTCDate(date.getUTCDate() + offset); return date.toISOString().slice(0, 10) }
 interface Requirement { id: string, text: string }
 const req = (id: string, text: string): Requirement => ({ id, text })
+const food852 = () => FOOD_LEGISLATION.find(item => item.code === 'LEG-004')!
 
 const WASTE_V1 = [
   req('w1', 'Εσωτερικό σχέδιο διαχείρισης αποβλήτων της μονάδας, εγκεκριμένο και επικαιροποιημένο.'),
@@ -21,14 +23,15 @@ const WASTE_V2 = WASTE_V1.map(item => (item.id === 'w4' ? req('w4', 'Μητρώ�
 // (The first text's requirements change between its two versions: WASTE_V1, WASTE_V2.)
 const TEXTS: (Omit<LegislationText, 'titleEn' | 'version' | 'publishedAt' | 'requirements'> & { requirements?: Requirement[] })[] = [
   { id: 'leg-demo-1', code: 'LEG-001', title: 'Μέτρα και όροι για τη διαχείριση αποβλήτων υγειονομικών μονάδων', kind: 'ministerial_decision', reference: 'ΚΥΑ 146163/2012 · ΦΕΚ Β΄ 1537/08.05.2012', issuer: 'Συναρμόδια Υπουργεία', issuedOn: '2012-05-08', topics: ['waste'], summary: 'Διαλογή, συσκευασία, αποθήκευση, μεταφορά και επεξεργασία των αποβλήτων υγειονομικών μονάδων, με εσωτερικό σχέδιο διαχείρισης και μητρώο.', url: '', status: 'in_force' },
-  { id: 'leg-demo-2', code: 'LEG-002', title: 'Ποιότητα του νερού ανθρώπινης κατανάλωσης σε συμμόρφωση με την Οδηγία (ΕΕ) 2020/2184', kind: 'ministerial_decision', reference: 'ΚΥΑ Δ1(δ)/ΓΠ οικ. 27829/2023 · ΦΕΚ Β΄ 3525/2023', issuer: 'Συναρμόδια Υπουργεία', issuedOn: '', topics: ['water'], summary: 'Τα νοσοκομεία είναι κτίρια προτεραιότητας για την εκτίμηση κινδύνου των εσωτερικών δικτύων και την παρακολούθηση της Legionella.', url: '', status: 'in_force',
+  { id: 'leg-demo-2', code: 'LEG-002', title: 'Ποιότητα του νερού ανθρώπινης κατανάλωσης σε συμμόρφωση με την Οδηγία (ΕΕ) 2020/2184', kind: 'ministerial_decision', reference: 'ΚΥΑ Δ1(δ)/ΓΠ οικ. 27829/2023 · ΦΕΚ Β΄ 3525/2023 · τροποποίηση ΚΥΑ Δ1(δ)/ΓΠ οικ. 35986/2025 · ΦΕΚ Β΄ 4401/13.08.2025', issuer: 'Συναρμόδια Υπουργεία', issuedOn: '', topics: ['water', 'food'], summary: 'Τα νοσοκομεία είναι κτίρια προτεραιότητας για την εκτίμηση κινδύνου των εσωτερικών δικτύων και την παρακολούθηση της Legionella.', url: '', status: 'in_force',
     requirements: [req('n1', 'Εκτίμηση και διαχείριση κινδύνου του εσωτερικού δικτύου ύδρευσης, ιδίως για τη Legionella.'), req('n2', 'Παρακολούθηση της Legionella στα σημεία κινδύνου του δικτύου, με αρχείο αποτελεσμάτων.'), req('n3', 'Συντήρηση δεξαμενών, θερμαντήρων και δικτύου, με αρχείο εργασιών.')] },
-  { id: 'leg-demo-3', code: 'LEG-003', title: 'Υγιεινή των τροφίμων', kind: 'eu_regulation', reference: 'Κανονισμός (ΕΚ) 852/2004', issuer: 'Ευρωπαϊκό Κοινοβούλιο και Συμβούλιο', issuedOn: '2004-04-29', topics: ['food'], summary: 'Γενικοί κανόνες υγιεινής για τις επιχειρήσεις τροφίμων, με διαδικασίες βασισμένες στις αρχές HACCP.', url: '', status: 'in_force',
-    requirements: [req('f1', 'Σύστημα αυτοελέγχου με βάση τις αρχές HACCP για το μαγειρείο και τη διανομή γευμάτων.'), req('f2', 'Εκπαίδευση των χειριστών τροφίμων στην υγιεινή.'), req('f3', 'Αρχεία θερμοκρασιών ψυγείων, θαλάμων και διανομής.')] },
+  // 852/2004 as the platform's library has it (with Reg. 2021/382), and the other food texts of the catalogue below.
+  { ...food852(), id: 'leg-demo-3', code: 'LEG-003', topics: ['food'], status: 'in_force' },
   { id: 'leg-demo-4', code: 'LEG-004', title: 'Συστήματα διαχείρισης της ποιότητας: απαιτήσεις', kind: 'standard', reference: 'ΕΛΟΤ EN ISO 9001:2015', issuer: 'ISO / ΕΛΟΤ', issuedOn: '2015-09-15', topics: ['quality'], summary: 'Οι απαιτήσεις για ένα σύστημα διαχείρισης της ποιότητας, όπου πιστοποιείται η μονάδα ή τμήμα της.', url: '', status: 'in_force',
     requirements: [req('q1', 'Πολιτική και στόχοι ποιότητας, γνωστοποιημένοι στο προσωπικό (§5.2, §6.2).'), req('q2', 'Πρόγραμμα εσωτερικών επιθεωρήσεων (§9.2).'), req('q3', 'Ανασκόπηση από τη Διοίκηση σε προγραμματισμένα διαστήματα (§9.3).'), req('q4', 'Αξιολόγηση και επαναξιολόγηση εξωτερικών παρόχων (§8.4).'), req('q5', 'Διορθωτικές ενέργειες με έλεγχο αποτελεσματικότητας (§10.2).')] },
   { id: 'leg-demo-5', code: 'LEG-005', title: 'Μέτρα εφαρμογής του Γενικού Κανονισμού για την Προστασία Δεδομένων', kind: 'law', reference: 'Ν. 4624/2019 · ΦΕΚ Α΄ 137/2019', issuer: 'Βουλή των Ελλήνων', issuedOn: '2019-08-29', topics: ['data'], summary: 'Η εφαρμογή του Κανονισμού (ΕΕ) 2016/679 στην Ελλάδα, με ειδικές διατάξεις για τα δεδομένα υγείας.', url: '', status: 'in_force',
     requirements: [req('d1', 'Ορισμός Υπεύθυνου Προστασίας Δεδομένων.'), req('d2', 'Αρχείο δραστηριοτήτων επεξεργασίας.'), req('d3', 'Διαδικασία για την παραβίαση δεδομένων και την ενημέρωση της Αρχής.')] },
+  ...FOOD_LEGISLATION.filter(item => item.code !== 'LEG-004').map(item => ({ ...item, id: `leg-demo-${item.code.toLowerCase()}`, topics: ['food'], status: 'in_force' })),
 ]
 
 export interface LegislationState { library: LegislationText[], versions: LegislationVersion[], rows: LegislationRow[], candidates: LegislationCandidate[], sources: LegislationSource[] }
@@ -43,7 +46,9 @@ export function demoLegislation(): LegislationState {
   const mark = (status: string, extra: ComplianceMark = {}) => ({ status, evidence: '', note: '', checkedOn: day(-40), ...extra })
   const rows: LegislationRow[] = [
     { id: 'ol-demo-1', textId: 'leg-demo-1', applicable: true, acceptedVersion: 1, responsible: 'Υπεύθυνη Ποιότητας', nextReviewOn: day(200), notes: '', compliance: { w1: mark('compliant', { evidence: 'Σχέδιο διαχείρισης αποβλήτων, έκδοση 3' }), w2: mark('compliant'), w3: mark('partial', { note: 'Ο χώρος δεν έχει ψύξη για αποθήκευση πέραν των 5 ημερών.' }), w4: mark('compliant', { evidence: 'Μητρώο αποβλήτων, παραστατικά αναδόχου' }), w5: mark('compliant') } },
-    { id: 'ol-demo-3', textId: 'leg-demo-3', applicable: true, acceptedVersion: 1, responsible: 'Προϊστάμενος Διατροφής', nextReviewOn: day(120), notes: '', compliance: { f1: mark('compliant', { evidence: 'Εγχειρίδιο HACCP' }), f2: mark('compliant'), f3: mark('compliant') } },
+    { id: 'ol-demo-3', textId: 'leg-demo-3', applicable: true, acceptedVersion: 1, responsible: 'Προϊστάμενος Διατροφής', nextReviewOn: day(120), notes: '', compliance: { 'leg-004-r1': mark('compliant', { evidence: 'Εγχειρίδιο HACCP' }), 'leg-004-r2': mark('compliant'), 'leg-004-r3': mark('compliant'), 'leg-004-r4': mark('compliant', { evidence: 'Πρόγραμμα καθαρισμού και απεντόμωσης' }), 'leg-004-r5': mark('partial', { note: 'Λείπει η σήμανση αλλεργιογόνων στη διανομή.' }) } },
+    { id: 'ol-demo-food-1', textId: 'leg-demo-leg-009', applicable: true, acceptedVersion: 1, responsible: 'Προϊστάμενος Διατροφής', nextReviewOn: day(160), notes: '', compliance: { 'leg-009-r1': mark('compliant'), 'leg-009-r2': mark('compliant', { evidence: 'Παραλαβές με παρτίδα στην Κουζίνα' }), 'leg-009-r3': mark('compliant'), 'leg-009-r4': mark('compliant'), 'leg-009-r5': mark('compliant', { evidence: 'Ασκήσεις ανάκλησης' }) } },
+    { id: 'ol-demo-food-2', textId: 'leg-demo-leg-018', applicable: true, acceptedVersion: 1, responsible: 'Προϊστάμενος Διατροφής', nextReviewOn: day(90), notes: '', compliance: { 'leg-018-r1': mark('compliant'), 'leg-018-r2': mark('non_compliant', { note: 'Δύο πιστοποιητικά έληξαν.' }) } },
     { id: 'ol-demo-4', textId: 'leg-demo-4', applicable: true, acceptedVersion: 1, responsible: 'Υπεύθυνη Ποιότητας', nextReviewOn: day(-12), notes: '', compliance: { q1: mark('compliant'), q2: mark('compliant', { evidence: 'Πρόγραμμα επιθεωρήσεων έτους' }), q3: mark('partial', { note: 'Η τελευταία ανασκόπηση έγινε πριν από 14 μήνες.' }), q4: mark('non_compliant', { note: 'Δεν έχουν αξιολογηθεί οι προμηθευτές καθαριότητας και σίτισης.' }), q5: mark('compliant') } },
     { id: 'ol-demo-5', textId: 'leg-demo-5', applicable: true, acceptedVersion: 1, responsible: 'Υπεύθυνος Προστασίας Δεδομένων', nextReviewOn: day(300), notes: '', compliance: { d1: mark('compliant'), d2: mark('compliant') } },
   ]

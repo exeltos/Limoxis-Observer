@@ -23,7 +23,7 @@ function Delta({value,lowerIsBetter=true,en}: {value: number|null|undefined,lowe
 function AxisChange({row,en}: {row: ComparisonRow,en: boolean}){
  if(!row.previous||row.status==='new'||row.status==='removed')return <span className="risk-axis-none">—</span>
  const now=scored(row.risk).residual,then=scored(row.previous).residual
- const parts=([['L',then.l,now.l],['C',then.c,now.c]] as [string,number|null,number|null][]).filter(([,a,b])=>a!==b&&a!=null&&b!=null)
+ const parts=([[L(en,'Πιθανότητα','L'),then.l,now.l],[L(en,'Συνέπεια','C'),then.c,now.c]] as [string,number|null,number|null][]).filter(([,a,b])=>a!==b&&a!=null&&b!=null)
  if(!parts.length)return <span className="risk-axis-none">{L(en,'Καμία αλλαγή','No change')}</span>
  return <span className="risk-axis-change">{parts.map(([axis,a,b])=><span key={axis} className={(b as number)<(a as number)?'is-better':'is-worse'}><b>{axis}</b> {a} → {b}</span>)}</span>
 }

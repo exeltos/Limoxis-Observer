@@ -34,13 +34,64 @@ export const REPORT_KINDS = [
 // before used minor / major, read here as mild / severe.
 export const IMPACTS = [
   { value: 'none', label: ['Χωρίς βλάβη', 'No harm'] },
-  { value: 'mild', label: ['Ήπια', 'Mild'] },
-  { value: 'moderate', label: ['Μέτρια', 'Moderate'] },
-  { value: 'severe', label: ['Σοβαρή', 'Severe'] },
+  // In plain words, as the EN 15224 seminar's «severity of medical errors» (owner, 02/12/2026); the values stay the WHO levels.
+  { value: 'mild', label: ['Προσωρινή βλάβη: χρειάστηκε ιατρική παρέμβαση', 'Temporary harm: medical intervention needed'] },
+  { value: 'moderate', label: ['Προσωρινή βλάβη: χρειάστηκε νοσηλεία ή παράτασή της', 'Temporary harm: hospital stay or a longer one needed'] },
+  { value: 'severe', label: ['Παρέμβαση για να διατηρηθεί στη ζωή ή μόνιμη αναπηρία', 'Intervention to sustain life, or permanent disability'] },
   { value: 'death', label: ['Θάνατος', 'Death'] },
 ]
 const LEGACY_IMPACT: Record<string, string> = { minor: 'mild', major: 'severe' }
 export const harmLevel = (value: string | undefined) => LEGACY_IMPACT[value as string] || value || 'none'
+
+// «Never events» (απευκταία συμβάντα): the list of the EN 15224 seminar (TÜV HELLAS), 7 groups, 1a–7d.
+// A serious adverse event can say which one it is.
+export const NEVER_EVENT_GROUPS = [
+  { value: '1', label: ['Χειρουργικά / επεμβατικά', 'Surgical or invasive'] },
+  { value: '2', label: ['Προϊόν ή συσκευή', 'Product or device'] },
+  { value: '3', label: ['Προστασία ασθενών', 'Patient protection'] },
+  { value: '4', label: ['Φροντίδα ασθενών', 'Care management'] },
+  { value: '5', label: ['Περιβάλλον', 'Environment'] },
+  { value: '6', label: ['Ακτινολογικά', 'Radiological'] },
+  { value: '7', label: ['Πιθανά εγκληματικά', 'Potentially criminal'] },
+]
+export const NEVER_EVENTS = [
+  { value: '1a', label: ['Επέμβαση σε λάθος σημείο', 'Procedure on the wrong site'] },
+  { value: '1b', label: ['Επέμβαση σε λάθος ασθενή', 'Procedure on the wrong patient'] },
+  { value: '1c', label: ['Λάθος επέμβαση', 'Wrong procedure'] },
+  { value: '1d', label: ['Ξένο σώμα που έμεινε μετά την επέμβαση', 'Foreign object left after a procedure'] },
+  { value: '1e', label: ['Θάνατος κατά ή αμέσως μετά την επέμβαση', 'Death during or right after a procedure'] },
+  { value: '2a', label: ['Μολυσμένο φάρμακο, συσκευή ή βιολογικό προϊόν', 'Contaminated drug, device or biologic'] },
+  { value: '2b', label: ['Συσκευή εκτός της προβλεπόμενης χρήσης', 'Device used or working outside its intended use'] },
+  { value: '2c', label: ['Ενδοαγγειακή εμβολή αέρα', 'Intravascular air embolism'] },
+  { value: '3a', label: ['Έξοδος ασθενή χωρίς ικανότητα απόφασης σε μη εξουσιοδοτημένο', 'Patient unable to decide discharged to an unauthorised person'] },
+  { value: '3b', label: ['Εξαφάνιση ασθενή', 'Patient disappearance'] },
+  { value: '3c', label: ['Αυτοκτονία, απόπειρα ή αυτοτραυματισμός', 'Suicide, attempt or self-harm'] },
+  { value: '4a', label: ['Σφάλμα φαρμακευτικής αγωγής', 'Medication error'] },
+  { value: '4b', label: ['Σφάλμα χορήγησης αίματος', 'Blood transfusion error'] },
+  { value: '4c', label: ['Μητέρα: θάνατος ή βλάβη στον τοκετό (χαμηλός κίνδυνος)', 'Mother: death or harm in a low-risk delivery'] },
+  { value: '4d', label: ['Νεογνό: θάνατος ή βλάβη (χαμηλός κίνδυνος)', 'Newborn: death or harm (low-risk pregnancy)'] },
+  { value: '4e', label: ['Πτώση στον χώρο του νοσοκομείου', 'Fall in the hospital'] },
+  { value: '4f', label: ['Έλκος πίεσης σταδίου 3, 4 ή μη σταδιοποιήσιμο', 'Pressure ulcer stage 3, 4 or unstageable'] },
+  { value: '4g', label: ['Τεχνητή γονιμοποίηση με λάθος δότη ή ωάριο', 'Artificial insemination with the wrong donor or egg'] },
+  { value: '4h', label: ['Οριστική απώλεια αναντικατάστατου δείγματος', 'Irreplaceable specimen permanently lost'] },
+  { value: '4i', label: ['Αποτελέσματα εξετάσεων που δεν παρακολουθήθηκαν ή δεν ανακοινώθηκαν', 'Test results not followed up or not communicated'] },
+  { value: '5a', label: ['Ηλεκτροπληξία', 'Electric shock'] },
+  { value: '5b', label: ['Οξυγόνο ή άλλο αέριο: λείπει, λάθος ή μολυσμένο', 'Oxygen or other gas missing, wrong or contaminated'] },
+  { value: '5c', label: ['Έγκαυμα', 'Burn'] },
+  { value: '5d', label: ['Περιορισμοί ή κιγκλιδώματα κρεβατιού', 'Restraints or bed rails'] },
+  { value: '6', label: ['Μεταλλικό αντικείμενο στον μαγνητικό τομογράφο', 'Metallic object in the MRI area'] },
+  { value: '7a', label: ['Φροντίδα από κάποιον που υποδύεται επαγγελματία υγείας', 'Care by someone impersonating a health professional'] },
+  { value: '7b', label: ['Απαγωγή ασθενή', 'Abduction of a patient'] },
+  { value: '7c', label: ['Σεξουαλική κακοποίηση ή επίθεση', 'Sexual abuse or assault'] },
+  { value: '7d', label: ['Σωματική επίθεση', 'Physical assault'] },
+]
+export const neverEventGroupOf = (value: string | undefined) => NEVER_EVENT_GROUPS.find(group => group.value === String(value || '').charAt(0))
+// «Ενημερώθηκε ο ασθενής ή η οικογένεια;» (EN 15224).
+export const PATIENT_INFORMED = [
+  { value: 'yes', label: ['Ναι', 'Yes'] },
+  { value: 'no', label: ['Όχι ακόμη', 'Not yet'] },
+  { value: 'notApplicable', label: ['Δεν χρειάζεται', 'Not needed'] },
+]
 
 // A sentinel event (JCI): death or severe harm. It needs a root cause analysis
 // within 45 days of being known.

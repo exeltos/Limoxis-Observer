@@ -55,7 +55,7 @@ const matches=(row: QualityDraft,query: string | null | undefined,en=false,extra
 // The corrective and preventive actions, each with the record it came from (a
 // finding, a report, a control, a bundle, a training, a risk or a review); and
 // the findings no action handles yet, so none is left behind.
-const SOON_DAYS=14
+const SOON_DAYS=30
 const dayDiff=(date: string | undefined)=>date?Math.round((Date.parse(`${String(date).slice(0,10)}T12:00:00Z`)-Date.parse(`${today()}T12:00:00Z`))/86400000):null
 export const isDueSoonAction=(row: ActionRow)=>row.kind==='capa'&&isOpenRecord(row)&&(d=>d!=null&&d>=0&&d<=SOON_DAYS)(dayDiff(row.dueDate))
 export const isVerificationAction=(row: ActionRow)=>row.kind==='capa'&&row.lifecycleStatus!=='voided'&&(row.status==='verification'||(['closed','completed'].includes(row.status)&&(row.effectivenessStatus||'pending')==='pending'&&Boolean(row.effectivenessDue)&&(row.effectivenessDue as string)<=today()))
@@ -128,7 +128,7 @@ export function ActionsList({rows,view,loading,language,t,registry,onOpen,onOpen
   {key:'all',always:true,value:base.length,label:en?'actions':'ενέργειες',active:!filters.quick,onClick:()=>set('quick',null)},
   {key:'open',value:base.filter((row: ActionRow)=>isOpenRecord(row)).length,label:en?'open':'ανοιχτές',active:filters.quick==='open',onClick:toggle('open')},
   {key:'overdue',value:base.filter(isOverdueAction).length,label:en?'overdue':'εκπρόθεσμες',active:filters.quick==='overdue',onClick:toggle('overdue')},
-  {key:'dueSoon',value:base.filter(isDueSoonAction).length,label:en?'due in 14 days':'λήγουν σε 14 ημ.',active:filters.quick==='dueSoon',onClick:toggle('dueSoon')},
+  {key:'dueSoon',value:base.filter(isDueSoonAction).length,label:en?`due in ${SOON_DAYS} days`:`λήγουν σε ${SOON_DAYS} ημ.`,active:filters.quick==='dueSoon',onClick:toggle('dueSoon')},
   {key:'verification',value:base.filter(isVerificationAction).length,label:en?'effectiveness check':'έλεγχος αποτελεσματικότητας',active:filters.quick==='verification',onClick:toggle('verification')},
  ]}/>
  return <>
@@ -163,6 +163,7 @@ export function ActionsList({rows,view,loading,language,t,registry,onOpen,onOpen
 
 const isPendingAudit=(row: AuditRow)=>!['completed','cancelled'].includes(row.status)&&row.lifecycleStatus!=='voided'
 const AUDIT_QUICK: Record<string, (row: AuditRow) => boolean>={
+ open:isPendingAudit,
  planned:(row: AuditRow)=>isPendingAudit(row)&&String(row.plannedDate||'').slice(0,4)===today().slice(0,4),
  month:(row: AuditRow)=>isPendingAudit(row)&&String(row.plannedDate||'').slice(0,7)===today().slice(0,7),
  overdue:(row: AuditRow)=>isPendingAudit(row)&&Boolean(row.plannedDate)&&(row.plannedDate as string)<today(),

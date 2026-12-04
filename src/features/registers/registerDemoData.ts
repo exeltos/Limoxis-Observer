@@ -176,6 +176,7 @@ export function demoRegisterEntries(today = hospitalToday()) {
         admission_reason: cardiac ? pick(icuRandom, [['cardiac_surgery', 6], ['cardiac', 2]]) : pick(icuRandom, [['respiratory', 4], ['sepsis', 3], ['postop', 3], ['neuro', 1], ['trauma', 1], ['other', 1]]),
         requisition: icuRandom() < 0.05,
         readmission_48h: icuRandom() < 0.025,
+        severity_scales: cardiac ? ['apache', 'euroscore'] : ['apache'],
         apache_score: apache,
         apache_postop: cardiac || icuRandom() < 0.3,
         euroscore: cardiac ? Math.round((1 + icuRandom() * 7) * 10) / 10 : null,

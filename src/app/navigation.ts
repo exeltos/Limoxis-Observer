@@ -1,4 +1,4 @@
-import { Activity, Award, CalendarClock, Target, Truck, BarChart3, Beaker, BookOpenCheck, Building2, CalendarCheck, CalendarDays, CalendarRange, ChefHat, ClipboardCheck, ClipboardList, FileText, ListChecks, Gauge, GraduationCap, Home, LayoutDashboard, LibraryBig, LineChart, MessagesSquare, Network, Pill, ShieldCheck, Stethoscope, UserSearch, Users } from 'lucide-react'
+import { Activity, UsersRound, Award, CalendarClock, Target, Truck, BarChart3, Beaker, BookOpenCheck, Building2, CalendarCheck, CalendarDays, CalendarRange, ChefHat, ClipboardCheck, ClipboardList, FileText, ListChecks, Gauge, GraduationCap, Home, LayoutDashboard, LibraryBig, LineChart, MessagesSquare, Network, Pill, ShieldCheck, Stethoscope, UserSearch, Users } from 'lucide-react'
 import { CAPABILITIES, MANAGEMENT_CAPABILITIES, ROLES, can, canAny, isProfileDisabled } from '../core/permissions/roles'
 import { sectionTabsFor } from '../core/navigation/sectionTabs'
 import type { LucideIcon } from 'lucide-react'
@@ -56,8 +56,12 @@ export const navigation: NavItem[]=[
   // «Τμήματα Διεύθυνσης»: the Division Director's departments, one row each (read only).
   {to:'/division',key:'divisionDepartments',label:'sidebarNav.divisionDepartments',icon:Network,capability:CAPABILITIES.VIEW_MY_DEPARTMENT,roles:[ROLES.DIVISION_DIRECTOR]},
   // «Επιτήρηση» (Surveillance): the patient registry, the surveillance episodes and the outbreak investigations, one section with tabs.
-  {to:'/surveillance',key:'surveillance',label:'sidebarNav.surveillanceSection',icon:Activity,capability:CAPABILITIES.VIEW_SURVEILLANCE,section:'surveillance'},
-  {to:'/laboratory',key:'laboratory',icon:Beaker,capability:CAPABILITIES.VIEW_LAB},
+  // The department's roles have neither (owner 01/12/2026: «επιτήρηση μόνο ο προϊστάμενος λοιμώξεων… το τμήμα δεν χρειάζεται
+  // να βλέπει εργαστήριο, τρυβλία ή καλλιέργειες εργαζομένων»): they see their department's patients («Ασθενείς») instead.
+  // The Doctor Reviewer has no Surveillance either (owner 01/12/2026: «να τη χάσει μόνο ο ελεγκτής ιατρός»).
+  {to:'/surveillance',key:'surveillance',label:'sidebarNav.surveillanceSection',icon:Activity,capability:CAPABILITIES.VIEW_SURVEILLANCE,section:'surveillance',excludeRoles:[ROLES.DEPARTMENT_MANAGER,ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE,ROLES.DOCTOR_REVIEWER]},
+  {to:'/laboratory',key:'laboratory',icon:Beaker,capability:CAPABILITIES.VIEW_LAB,excludeRoles:[ROLES.DEPARTMENT_MANAGER,ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE]},
+  {to:'/my-department/patients',key:'departmentPatients',label:'sidebarNav.departmentPatients',icon:UsersRound,capability:CAPABILITIES.VIEW_PATIENTS,roles:[ROLES.DEPARTMENT_MANAGER,ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE]},
   {to:'/prevention',key:'prevention',icon:ShieldCheck,capability:CAPABILITIES.VIEW_PREVENTION,anyCapabilities:preventionAccessCapabilities},
   {to:'/controls',key:'controls',icon:ClipboardCheck,capability:CAPABILITIES.VIEW_CONTROLS},
   // «Καλλιέργειες» (Culture programme): an entry of its own under «Controls» (indented), for the infection control lead and the administrator.
@@ -162,19 +166,19 @@ const roleMenuPolicy: Readonly<Record<string, ListPolicy | GroupedPolicy>>=Objec
     ['management','pharmacy','occupationalHealth'],
   ),
   [ROLES.DEPARTMENT_MANAGER]:policy(
-    ['myDepartment','departmentCalendar','departmentMeetings','rosters','controls','surveillance','laboratory','departmentRegisters','departmentSuppliers','departmentSelfAssessment','employees','calendar'],
+    ['myDepartment','departmentPatients','departmentCalendar','departmentMeetings','rosters','controls','departmentRegisters','departmentSuppliers','departmentSelfAssessment','employees','calendar'],
     ['training','documents','library'],
     // The hospital's indicators are not the department's: its numbers are on «Το τμήμα μου».
     ['indicators','management','pharmacy','occupationalHealth'],
   ),
   [ROLES.LINK_NURSE]:policy(
-    ['myDepartment','departmentCalendar','departmentMeetings','rosters','surveillance','prevention','controls','calendar'],
-    ['employees','indicators','training','documents','library','laboratory','quality','meetings'],
+    ['myDepartment','departmentPatients','departmentCalendar','departmentMeetings','rosters','prevention','controls','calendar'],
+    ['employees','indicators','training','documents','library','quality','meetings'],
     ['management','pharmacy','occupationalHealth'],
   ),
   [ROLES.DEPARTMENT_USER]:policy(
-    ['myDepartment','departmentCalendar','departmentMeetings','rosters','controls','calendar'],
-    ['training','documents','library','laboratory','quality','meetings'],
+    ['myDepartment','departmentPatients','departmentCalendar','departmentMeetings','rosters','controls','calendar'],
+    ['training','documents','library','quality','meetings'],
     ['management','pharmacy','occupationalHealth'],
   ),
   [ROLES.HR_OFFICE]:policy(
@@ -295,7 +299,8 @@ export function navigationFor({role,addOns=[],customCapabilities=[],hasAssignmen
     // A merged section is shown when at least one of its tabs is open to the role.
     item.section?sectionTabsFor(item.section,{role,addOns,customCapabilities}).length>0:
     isProfileDisabled(item.capability as string)?false:
-    item.unlessCapability&&!item.keepForRoles?.includes(role as string)&&can(role,item.unlessCapability,addOns,customCapabilities)?false:
+    // The role decides (not an extra role): a department user who is also «Σύνδεσμος ποιότητας» keeps the department's entries.
+    item.unlessCapability&&!item.keepForRoles?.includes(role as string)&&can(role,item.unlessCapability,[],customCapabilities)?false:
     item.key==='controls'&&hasAssignments?true:
     item.anyCapabilities?canAny(role,item.anyCapabilities,addOns,customCapabilities):
     can(role,item.capability as string,addOns,customCapabilities)

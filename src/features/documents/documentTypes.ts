@@ -15,6 +15,9 @@ export type DocumentRecord = {
   // A protocol's kind and clinical area; a licence's renewal and what requires it.
   protocolKind?: string
   clinicalArea?: string
+  // A protocol's official source: issuer and address (protocolFields).
+  sourceIssuer?: string
+  sourceUrl?: string
   renewalMonths?: number | string
   requiredBy?: string[]
   departmentId?: string | null

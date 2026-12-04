@@ -134,10 +134,10 @@ describe('one calendar', () => {
 
 describe('incident report button and indicators', () => {
   afterEach(cleanup)
-  it('has no incident report button at the foot of the sidebar any more (owner decision 29/10)', () => {
+  it('has the incident report button at the foot of the sidebar again (owner decision 02/12/2026, replacing 29/10)', () => {
     const shell = read('src/app/AppShell.jsx')
-    expect(shell).not.toContain('SidebarIncidentReport')
-    expect(shell).not.toContain('canReportIncident')
+    expect(shell).toContain('<SidebarIncidentReport ')
+    expect(shell).toContain('canReportIncident')
   })
 
   it('sends old /indicators links of the leadership to Indicators & objectives (or the dashboard) and keeps the list for the others', () => {

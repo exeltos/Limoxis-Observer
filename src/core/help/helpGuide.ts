@@ -303,7 +303,7 @@ export const guideContent = {
       start: l('Σχέδιο HACCP › ορίστε τα κρίσιμα όρια· Αποθήκη › Παραλαβή: καταχωρήστε την πρώτη παραλαβή· Σήμερα › Σημερινή παραγωγή: ανοίξτε την ημέρα.', 'HACCP plan › set the critical limits; Storage › Receipt: record the first receipt; Today › Production of the day: open the day.'),
     },
     suppliers: {
-      what: l('Μητρώο προμηθευτών με αξιολογήσεις και πιστοποιητικά, ειδοποίηση για ληγμένα πιστοποιητικά και φόρμα αντικατάστασης για τον προμηθευτή.', 'Supplier register with evaluations and certificates, expired-certificate notices and a replacement form for the supplier.'),
+      what: l('Μητρώο προμηθευτών με αξιολογήσεις και πιστοποιητικά, ειδοποίηση για ληγμένα πιστοποιητικά και φόρμα αντικατάστασης για τον προμηθευτή· τα πιστοποιητικά που αντικαταστάθηκαν πηγαίνουν στα «Παλαιότερα».', 'Supplier register with evaluations and certificates, expired-certificate notices and a replacement form for the supplier; replaced certificates go to «Older».'),
       users: l('Υπεύθυνος Ποιότητας, Διαχειριστής Νοσοκομείου.', 'Quality Manager, Hospital Admin.'),
       needs: null,
       analysis: l('Καρτέλα «Ποιότητα & ασφάλεια τροφίμων»: πιστοποιητικά που λήγουν ή έληξαν.', 'Tab “Food quality & safety”: certificates expiring or expired.'),

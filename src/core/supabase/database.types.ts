@@ -2621,6 +2621,7 @@ export type Database = {
         Row: {
           assignee_id: string | null
           control_id: string
+          created_at: string
           department_id: string
           frequency_config: Json | null
           id: string
@@ -2633,6 +2634,7 @@ export type Database = {
         Insert: {
           assignee_id?: string | null
           control_id: string
+          created_at?: string
           department_id: string
           frequency_config?: Json | null
           id?: string
@@ -2645,6 +2647,7 @@ export type Database = {
         Update: {
           assignee_id?: string | null
           control_id?: string
+          created_at?: string
           department_id?: string
           frequency_config?: Json | null
           id?: string
@@ -3030,6 +3033,8 @@ export type Database = {
           review_date: string | null
           revision_of_id: string | null
           revision_reason: string | null
+          source_issuer: string | null
+          source_url: string | null
           status: string
           supersedes_id: string | null
           title: string
@@ -3060,6 +3065,8 @@ export type Database = {
           review_date?: string | null
           revision_of_id?: string | null
           revision_reason?: string | null
+          source_issuer?: string | null
+          source_url?: string | null
           status?: string
           supersedes_id?: string | null
           title: string
@@ -3090,6 +3097,8 @@ export type Database = {
           review_date?: string | null
           revision_of_id?: string | null
           revision_reason?: string | null
+          source_issuer?: string | null
+          source_url?: string | null
           status?: string
           supersedes_id?: string | null
           title?: string
@@ -3977,6 +3986,7 @@ export type Database = {
           organization_id: string
           patient_days_separate: boolean
           patient_days_tracked: boolean
+          is_kitchen: boolean
         }
         Insert: {
           code?: string | null
@@ -3988,6 +3998,7 @@ export type Database = {
           organization_id: string
           patient_days_separate?: boolean
           patient_days_tracked?: boolean
+          is_kitchen?: boolean
         }
         Update: {
           code?: string | null
@@ -3999,6 +4010,7 @@ export type Database = {
           organization_id?: string
           patient_days_separate?: boolean
           patient_days_tracked?: boolean
+          is_kitchen?: boolean
         }
         Relationships: [
           {
@@ -6583,6 +6595,114 @@ export type Database = {
           },
         ]
       }
+      kitchen_order_items: {
+        Row: {
+          created_at: string
+          external_id: string | null
+          id: string
+          notes: string | null
+          order_id: string
+          organization_id: string
+          position: number
+          product_id: string | null
+          product_name: string
+          quantity: number | null
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          external_id?: string | null
+          id?: string
+          notes?: string | null
+          order_id: string
+          organization_id: string
+          position?: number
+          product_id?: string | null
+          product_name: string
+          quantity?: number | null
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          external_id?: string | null
+          id?: string
+          notes?: string | null
+          order_id?: string
+          organization_id?: string
+          position?: number
+          product_id?: string | null
+          product_name?: string
+          quantity?: number | null
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      kitchen_orders: {
+        Row: {
+          code: string
+          created_at: string
+          closed_at: string | null
+          external_id: string | null
+          created_by: string | null
+          expected_on: string | null
+          id: string
+          notes: string | null
+          ordered_on: string
+          organization_id: string
+          sent_at: string | null
+          sent_by_name: string | null
+          sent_via: string | null
+          source: string
+          status: string
+          supplier_id: string | null
+          supplier_name: string | null
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          closed_at?: string | null
+          external_id?: string | null
+          created_by?: string | null
+          expected_on?: string | null
+          id?: string
+          notes?: string | null
+          ordered_on?: string
+          organization_id: string
+          sent_at?: string | null
+          sent_by_name?: string | null
+          sent_via?: string | null
+          source?: string
+          status?: string
+          supplier_id?: string | null
+          supplier_name?: string | null
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          closed_at?: string | null
+          external_id?: string | null
+          created_by?: string | null
+          expected_on?: string | null
+          id?: string
+          notes?: string | null
+          ordered_on?: string
+          organization_id?: string
+          sent_at?: string | null
+          sent_by_name?: string | null
+          sent_via?: string | null
+          source?: string
+          status?: string
+          supplier_id?: string | null
+          supplier_name?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       kitchen_production_meals: {
         Row: {
           created_at: string
@@ -7055,6 +7175,7 @@ export type Database = {
           accepted: boolean
           batch_code: string | null
           created_at: string
+          external_id: string | null
           expiry_on: string | null
           id: string
           lot_label: string | null
@@ -7078,6 +7199,7 @@ export type Database = {
           accepted?: boolean
           batch_code?: string | null
           created_at?: string
+          external_id?: string | null
           expiry_on?: string | null
           id?: string
           lot_label?: string | null
@@ -7101,6 +7223,7 @@ export type Database = {
           accepted?: boolean
           batch_code?: string | null
           created_at?: string
+          external_id?: string | null
           expiry_on?: string | null
           id?: string
           lot_label?: string | null
@@ -7144,12 +7267,14 @@ export type Database = {
           coding_check: string | null
           corrective_action: string | null
           created_at: string
+          external_id: string | null
           created_by: string | null
           expiry_check: string | null
           id: string
           limit_status: string | null
           measured_temperature: number | null
           measured_temperature_text: string | null
+          order_id: string | null
           order_reference: string | null
           organization_id: string
           packaging_check: string | null
@@ -7176,12 +7301,14 @@ export type Database = {
           coding_check?: string | null
           corrective_action?: string | null
           created_at?: string
+          external_id?: string | null
           created_by?: string | null
           expiry_check?: string | null
           id?: string
           limit_status?: string | null
           measured_temperature?: number | null
           measured_temperature_text?: string | null
+          order_id?: string | null
           order_reference?: string | null
           organization_id: string
           packaging_check?: string | null
@@ -7208,12 +7335,14 @@ export type Database = {
           coding_check?: string | null
           corrective_action?: string | null
           created_at?: string
+          external_id?: string | null
           created_by?: string | null
           expiry_check?: string | null
           id?: string
           limit_status?: string | null
           measured_temperature?: number | null
           measured_temperature_text?: string | null
+          order_id?: string | null
           order_reference?: string | null
           organization_id?: string
           packaging_check?: string | null
@@ -13147,6 +13276,42 @@ export type Database = {
           },
         ]
       }
+      quality_incident_actions: {
+        Row: {
+          author_department: string
+          author_id: string | null
+          author_name: string
+          author_role: string
+          body: string
+          created_at: string
+          id: string
+          incident_id: string
+          organization_id: string
+        }
+        Insert: {
+          author_department?: string
+          author_id?: string | null
+          author_name?: string
+          author_role?: string
+          body: string
+          created_at?: string
+          id?: string
+          incident_id: string
+          organization_id: string
+        }
+        Update: {
+          author_department?: string
+          author_id?: string | null
+          author_name?: string
+          author_role?: string
+          body?: string
+          created_at?: string
+          id?: string
+          incident_id?: string
+          organization_id?: string
+        }
+        Relationships: []
+      }
       quality_incidents: {
         Row: {
           affects: string | null
@@ -13171,6 +13336,9 @@ export type Database = {
           involved_people: string | null
           is_anonymous: boolean
           is_sentinel: boolean
+          never_event: string | null
+          patient_informed: string | null
+          patient_informed_on: string | null
           lifecycle_status: string
           linked_admission_id: string | null
           linked_patient_id: string | null
@@ -13226,6 +13394,9 @@ export type Database = {
           involved_people?: string | null
           is_anonymous?: boolean
           is_sentinel?: boolean
+          never_event?: string | null
+          patient_informed?: string | null
+          patient_informed_on?: string | null
           lifecycle_status?: string
           linked_admission_id?: string | null
           linked_patient_id?: string | null
@@ -13281,6 +13452,9 @@ export type Database = {
           involved_people?: string | null
           is_anonymous?: boolean
           is_sentinel?: boolean
+          never_event?: string | null
+          patient_informed?: string | null
+          patient_informed_on?: string | null
           lifecycle_status?: string
           linked_admission_id?: string | null
           linked_patient_id?: string | null
@@ -14400,6 +14574,7 @@ export type Database = {
           id: string
           issuer: string | null
           organization_id: string
+          replaced_by: string | null
           supplier_id: string
           title: string | null
           updated_at: string
@@ -14416,6 +14591,7 @@ export type Database = {
           id?: string
           issuer?: string | null
           organization_id: string
+          replaced_by?: string | null
           supplier_id: string
           title?: string | null
           updated_at?: string
@@ -14432,6 +14608,7 @@ export type Database = {
           id?: string
           issuer?: string | null
           organization_id?: string
+          replaced_by?: string | null
           supplier_id?: string
           title?: string | null
           updated_at?: string
@@ -14938,6 +15115,7 @@ export type Database = {
           evaluation_months: number | null
           id: string
           legal_name: string | null
+          merged_into: string | null
           name: string
           notes: string | null
           organization_id: string
@@ -14965,6 +15143,7 @@ export type Database = {
           evaluation_months?: number | null
           id?: string
           legal_name?: string | null
+          merged_into?: string | null
           name: string
           notes?: string | null
           organization_id: string
@@ -14992,6 +15171,7 @@ export type Database = {
           evaluation_months?: number | null
           id?: string
           legal_name?: string | null
+          merged_into?: string | null
           name?: string
           notes?: string | null
           organization_id?: string
@@ -17999,6 +18179,10 @@ export type Database = {
       }
     }
     Functions: {
+      add_quality_incident_action: {
+        Args: { p_body: string; p_incident_id: string }
+        Returns: Json
+      }
       analysis_amr_susceptibility: {
         Args: {
           p_department_id?: string
@@ -18756,6 +18940,10 @@ export type Database = {
         }
         Returns: Json
       }
+      department_document_reads: {
+        Args: { p_organization_id: string }
+        Returns: Json
+      }
       department_register_fast_reads: {
         Args: { p_register_id: string }
         Returns: undefined
@@ -18922,6 +19110,13 @@ export type Database = {
       }
       lira_fold: { Args: { p_text: string }; Returns: string }
       normalize_person_name: { Args: { p_name: string }; Returns: string }
+      member_addons: {
+        Args: { p_organization_id: string }
+        Returns: {
+          capability: string
+          membership_id: string
+        }[]
+      }
       organization_member_access: {
         Args: { p_organization_id: string }
         Returns: {
@@ -19380,6 +19575,15 @@ export type Database = {
           p_user_id: string
         }
         Returns: boolean
+      }
+      set_member_addon: {
+        Args: {
+          p_addon: string
+          p_enabled: boolean
+          p_membership_id: string
+          p_organization_id: string
+        }
+        Returns: Json
       }
       set_member_supplier_renewal_sender: {
         Args: {

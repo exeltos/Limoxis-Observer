@@ -107,13 +107,16 @@ describe('priority work of a role', () => {
 
 describe('work the user cannot open', () => {
   it('is left out, so a task never leads to «no access»', () => {
-    const metrics = { controlsDueToday: 1, overdueControls: 2, pendingSamples: 3 }
-    const withoutLab = dashboardTasks('department_manager', metrics, 'el', {
+    const metrics = { overdueControls: 2, criticalUncommunicated: 3 }
+    const withoutLab = dashboardTasks('infection_control_lead', metrics, 'el', {
       canUse: capability => capability !== 'view_lab',
     })
-    expect(withoutLab.map(task => task.to)).toEqual(['/controls?due=today', '/controls'])
-    const withLab = dashboardTasks('department_manager', metrics, 'el', { canUse: () => true })
+    expect(withoutLab.map(task => task.to)).toEqual(['/controls'])
+    const withLab = dashboardTasks('infection_control_lead', metrics, 'el', { canUse: () => true })
     expect(withLab.map(task => task.to)).toContain('/laboratory')
+    // The department does not work in the Laboratory (owner 01/12/2026): no «Εκκρεμή δείγματα τμήματος».
+    const manager = dashboardTasks('department_manager', { controlsDueToday: 1, overdueControls: 2, pendingSamples: 3 }, 'el', { canUse: () => true })
+    expect(manager.map(task => task.to)).toEqual(['/controls?due=today', '/controls'])
   })
 
   it("gives the Link Nurse their department's controls and isolation reassessments", () => {

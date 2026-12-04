@@ -10,6 +10,7 @@ import { RegistryTable } from '../../design-system/RegistryTable'
 import { SearchableSelect } from '../../design-system/SearchableSelect'
 import { SectionHeader } from '../../design-system/SectionHeader'
 import { SignalBadge } from '../../design-system/StatusBadge'
+import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { libraryOptions } from '../management/useLibraries'
 import { ITEM_CATEGORIES,ITEM_FORMS,expiryState,expiryWindow,formKey,formLabel,noteText,quantityShort } from './controlExpiry'
 import { EXPIRY_FINDINGS,expiryFindingCode,expiryFindingLabel } from './controlVocabulary'
@@ -50,6 +51,14 @@ export function ControlExpiryEntry({record,rows,setRow,addRow,removeRow,keepFirs
  const forms=formOptions(libraries,language)
  const findingOptions=EXPIRY_FINDINGS.map(code=>({value:code,label:expiryFindingLabel(code,language)}))
  const select={emptyLabel:en?'No match':'Καμία αντιστοιχία',customLabel:(text:string)=>en?`Use «${text}»`:`Χρήση «${text}»`}
+ const {confirm}=useFeedback()
+ // «Αφαίρεση από τη λίστα» asks first (owner 01/12/2026); «Επαναφορά στη λίστα» does not. Either way it counts only on «Αποθήκευση».
+ async function toggleRemoved(row:StructuredRow,index:number){
+  if(row.removedAt){setRow(index,'removedAt','');return}
+  const name=String(row.item||'').trim()||(en?'this item':'αυτό το υλικό')
+  if(!await confirm({title:en?'Remove from the list':'Αφαίρεση από τη λίστα',message:en?`Remove «${name}» from the list (used, withdrawn)? It takes effect when you save.`:`Να αφαιρεθεί το «${name}» από τη λίστα (χρησιμοποιήθηκε, αποσύρθηκε); Ισχύει με την «Αποθήκευση».`,confirmLabel:en?'Remove':'Αφαίρεση',danger:true}))return
+  setRow(index,'removedAt',new Date().toISOString())
+ }
  function changeMode(next:string){if(next==='single'&&rows.length>1)keepFirstRow();setMode(next)}
  const itemField=(row:StructuredRow,index:number,hideLabel?:boolean)=><SearchableSelect hideLabel={hideLabel} label={en?'Item / Medicine *':'Υλικό / Φάρμακο *'} value={row.item||''} options={items.options} recentValues={items.recent} recentLabel={en?'Recorded before':'Έχουν καταγραφεί'} onChange={v=>setRow(index,'item',v)} allowCustom placeholder={en?'Search the list or type':'Αναζήτηση στη λίστα ή πληκτρολόγηση'} {...select}/>
  const formField=(row:StructuredRow,index:number,hideLabel?:boolean)=><SearchableSelect hideLabel={hideLabel} label={en?'Form':'Είδος'} value={formKey(row.form)} options={forms} onChange={v=>setRow(index,'form',v)} placeholder="—" {...select} clearLabel={en?'Clear':'Καθαρισμός'}/>
@@ -58,18 +67,18 @@ export function ControlExpiryEntry({record,rows,setRow,addRow,removeRow,keepFirs
  const dateTone=(row:StructuredRow)=>{const {state}=expiryState(row?.expiry,window);return state==='expired'?'control-expiry-date-expired':state==='expiring'?'control-expiry-date-expiring':''}
  const statusTitle=(row:StructuredRow)=>{const {state,days}=expiryState(row?.expiry,window);return state==='expired'?(en?`Expired ${-days!} days ago`:`Έληξε πριν ${-days!} ημ.`):state==='expiring'?(en?`Expires in ${days} days`:`Λήγει σε ${days} ημ.`):state==='ok'?(en?'In date':'Εντός'):undefined}
  const columns=[
-     {key:'item',label:en?'Item / Medicine':'Υλικό / Φάρμακο'},{key:'form',label:en?'Form':'Είδος'},{key:'expected',label:en?'Expected':'Προβλεπ.'},{key:'quantity',label:en?'Found':'Βρέθηκε'},{key:'expiry',label:en?'Expiry date':'Λήξη'},{key:'finding',label:en?'Finding':'Εύρημα'},{key:'note',label:en?'Item note':'Παρατήρηση υλικού'},{key:'actions',label:'',ariaLabel:en?'Actions':'Ενέργειες',className:'control-exec-action-col'},
+     {key:'item',label:en?'Item / Medicine':'Υλικό / Φάρμακο'},{key:'expected',label:en?'Expected':'Προβλεπ.'},{key:'quantity',label:en?'Found':'Βρέθηκε'},{key:'expiry',label:en?'Expiry date':'Λήξη'},{key:'finding',label:en?'Finding':'Εύρημα'},{key:'note',label:en?'Item note':'Παρατήρηση υλικού'},{key:'actions',label:'',ariaLabel:en?'Actions':'Ενέργειες',className:'control-exec-action-col'},
     ]
  const renderEntry=(row:StructuredRow,index:number)=><>
      <td>{row.fromCatalogue?<strong className="control-catalogue-item">{row.item}</strong>:itemField(row,index,true)}</td>
-     <td>{row.fromCatalogue?<span className="control-catalogue-form">{formLabel(row.form,language)||'—'}</span>:formField(row,index,true)}</td>
-     <td className="control-expiry-expected">{row.expected||'—'}</td>
+     {/* «Προβλεπ.»: the quantity with its form («10 Φύσιγγα»), one column instead of two (owner 01/12/2026). */}
+     <td className="control-expiry-expected">{row.fromCatalogue?<><strong>{row.expected||'—'}</strong> <span className="control-catalogue-form">{formLabel(row.form,language)||''}</span></>:formField(row,index,true)}</td>
      <td><input type="number" min="0" inputMode="numeric" aria-label={en?'Quantity found':'Ποσότητα που βρέθηκε'} className={quantityShort(row)?'is-out-of-range':undefined} value={row.quantity||''} onChange={e=>setRow(index,'quantity',e.target.value)}/></td>
      <td title={statusTitle(row)}><ManualDateField className={`table-date-field ${dateTone(row)}`} value={row.expiry||''} onChange={v=>setRow(index,'expiry',v)}/></td>
      <td>{findingField(row,index,true)}</td>
      <td><input aria-label={en?'Item note':'Παρατήρηση υλικού'} value={noteText(row,language)} onChange={e=>{setRow(index,'note',e.target.value);setRow(index,'noteEn','')}}/></td>
      <td className="control-exec-action-col">{row.fromCatalogue
-      ?<IconButton size="sm" tone={row.removedAt?'primary':'neutral'} label={row.removedAt?(en?'Keep on the list':'Επαναφορά στη λίστα'):(en?'Removed from the list (used, withdrawn)':'Αφαίρεση από τη λίστα (χρησιμοποιήθηκε, αποσύρθηκε)')} onClick={()=>setRow(index,'removedAt',row.removedAt?'':new Date().toISOString())}>{row.removedAt?<Undo2 size={14}/>:<PackageX size={14}/>}</IconButton>
+      ?<IconButton size="sm" tone={row.removedAt?'primary':'neutral'} label={row.removedAt?(en?'Keep on the list':'Επαναφορά στη λίστα'):(en?'Removed from the list (used, withdrawn)':'Αφαίρεση από τη λίστα (χρησιμοποιήθηκε, αποσύρθηκε)')} onClick={()=>toggleRemoved(row,index)}>{row.removedAt?<Undo2 size={14}/>:<PackageX size={14}/>}</IconButton>
       :<IconButton size="sm" tone="danger" label={en?'Remove row':'Αφαίρεση γραμμής'} onClick={()=>removeRow(index)}><Trash2 size={14}/></IconButton>}</td>
     </>
  // Medicines and supplies each get their own table once the list says which is which.

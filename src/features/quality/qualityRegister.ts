@@ -11,7 +11,7 @@ import type { DeviationItem, QualityDraft, QualityRecord, RegisterRow } from './
 export const REGISTER_SOURCES = [
   { value: 'report', label: ['Αναφορά', 'Report'] },
   { value: 'control', label: ['Έλεγχος', 'Control'] },
-  { value: 'bundle', label: ['Bundle', 'Bundle'] },
+  { value: 'bundle', label: ['Δέσμη μέτρων', 'Bundle'] },
   { value: 'training', label: ['Εκπαίδευση', 'Training'] },
 ]
 
@@ -80,7 +80,7 @@ export function filterRegister(rows: RegisterRow[], { query = '', kind = 'all', 
     .filter((row: RegisterRow) => stage === 'all' || row.stage === stage)
     .filter((row: RegisterRow) => category === 'all' || row.category === category)
     .filter((row: RegisterRow) => department === 'all' || (language === 'en' ? row.departmentEn : row.department) === department)
-    .filter((row: RegisterRow) => !quick || (quick === 'open' ? row.type === 'report' && row.status !== 'closed' : quick === 'sentinel' ? row.sentinel : quick === 'deviations' ? row.type === 'deviation' : quick === 'closed' ? row.status === 'closed' : INCIDENT_STAGES.includes(quick) ? row.stage === quick : true))
+    .filter((row: RegisterRow) => !quick || (quick === 'open' ? row.type === 'report' && !['closed', 'voided'].includes(row.stage as string) : quick === 'sentinel' ? row.sentinel && !['closed', 'voided'].includes(row.stage as string) : quick === 'deviations' ? row.type === 'deviation' : quick === 'closed' ? row.status === 'closed' : INCIDENT_STAGES.includes(quick) ? row.stage === quick : true))
 }
 
 export function registerCounts(rows: RegisterRow[]) {

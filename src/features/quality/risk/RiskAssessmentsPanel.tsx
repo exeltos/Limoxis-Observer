@@ -171,7 +171,7 @@ function ImportPreviewDialog({preview,en,onClose,onConfirm}: {preview: ImportPre
   <section className="risk-import-preview">
    <h4>{L(en,`Διορθώσεις κατά την εισαγωγή (${preview.fixes.length})`,`Corrections on import (${preview.fixes.length})`)}</h4>
    {preview.fixes.length>0?<>
-    <p className="risk-hint">{L(en,'Ο βαθμός και η κατηγορία υπολογίζονται από L × C με τις ζώνες NHS· οι διεργασίες ενοποιούνται και τα λεκτικά διορθώνονται.','Score and level are computed from L × C with the NHS bands; processes are unified and spelling is corrected.')}</p>
+    <p className="risk-hint">{L(en,'Ο βαθμός και η κατηγορία υπολογίζονται από πιθανότητα × συνέπεια· οι διεργασίες ενοποιούνται και τα λεκτικά διορθώνονται.','Score and level are computed from L × C with the NHS bands; processes are unified and spelling is corrected.')}</p>
     {byRisk.length>0&&<table className="data-table risk-import-fixes"><thead><tr><th>{L(en,'Κωδ.','Code')}</th><th>{L(en,'Τι διορθώνεται','What is corrected')}</th></tr></thead><tbody>
      {byRisk.map(r=><tr key={r.key}><td><strong>{r.key}</strong></td><td><ul>{r.items.map((f,i: number)=><li key={i}><span>{FIELD_LABELS[f.field]?.[en?1:0]||f.field}:</span> <s>{String(f.before)}</s> → <strong>{after(f)}</strong></li>)}</ul></td></tr>)}
     </tbody></table>}
