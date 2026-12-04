@@ -67,4 +67,13 @@ describe('Supplier certificates: the replaced ones leave the list', () => {
     expect(sql.match(/coalesce\(s0\.merged_into, s0\.id\)/g)?.length).toBe(6)
     expect(sql).not.toMatch(/^\s*(delete|drop|revoke)\b/im)
   })
+
+  // Owner, 04/12/2026: a deleted certificate without a file came back with the nightly sync.
+  it('a supplier document deleted in the platform is remembered and not brought back', () => {
+    const sql = read('supabase/migrations/20261231648300_fm_sync_keeps_deleted_documents.sql')
+    expect(sql).toContain('after delete on public.quality_supplier_certifications')
+    expect(sql).toContain('not exists (select 1 from private.fm_deleted_supplier_documents z where z.supplier_id = s.id')
+    expect(sql).not.toMatch(/^\s*(delete|drop|revoke)\b/im)
+  })
 })
+
