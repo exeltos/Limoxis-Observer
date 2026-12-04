@@ -30,7 +30,9 @@ describe('Kitchen critical limits', () => {
     // Up to 120 °C a frying value is the core, above it the oil.
     expect(fryingStatus(limits, 87)).toBe('in')
     expect(fryingStatus(limits, 70)).toBe('out')
-    expect(fryingStatus(limits, 180)).toBe('in')
+    // Reg. 2017/2158 (acrylamide): oil up to 175 °C (owner, 04/12/2026).
+    expect(fryingStatus(limits, 175)).toBe('in')
+    expect(fryingStatus(limits, 180)).toBe('out')
     expect(fryingStatus(limits, 190)).toBe('out')
     expect(defrostStatus(limits, { endTemp: 4, startedAt: '2026-10-18T20:00:00Z', endedAt: '2026-10-19T08:00:00Z' })).toBe('in')
     expect(defrostStatus(limits, { endTemp: 6, startedAt: '2026-10-18T20:00:00Z', endedAt: '2026-10-19T08:00:00Z' })).toBe('out')
@@ -79,8 +81,10 @@ describe('Kitchen critical limits', () => {
 
   it('keeps the same defaults as the database', () => {
     const sql = readSource('supabase/migrations/20261123110000_kitchen_module.sql')
+    // The defaults as last replaced (frying ≤ 175 °C, owner 04/12/2026).
+    const defaults = readSource('supabase/migrations/20261231648100_kitchen_frying_limit_175.sql')
     for (const item of DEFAULT_LIMITS) {
-      const row = sql.match(new RegExp(`\\('${item.limitKey}', '[^']+', ([^,]+), ([^,]+), ([^)]+)\\)`))
+      const row = defaults.match(new RegExp(`\\('${item.limitKey}', '[^']+', ([^,]+), ([^,]+), ([^)]+)\\)`))
       expect(row, item.limitKey).not.toBeNull()
       const value = text => (/null/.test(text) ? null : Number(text.replace(/::\w+/, '')))
       expect([value(row[1]), value(row[2]), value(row[3])]).toEqual([item.minValue, item.maxValue, item.withinMinutes])
