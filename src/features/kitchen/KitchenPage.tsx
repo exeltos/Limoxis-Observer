@@ -29,7 +29,7 @@ const initialFilters = () => ({
   orders: { query: '', stage: 'all', supplier: 'all' },
   stock: { query: '', show: 'in', storage: 'all', category: 'all', supplier: 'all' },
   plan: { query: '', when: 'all', from: '', to: '' },
-  legislation: { query: '', state: 'all' },
+  legislation: { query: '', state: 'all', kind: 'all' },
   defrosting: { query: '', from: '', to: '', limits: 'all' },
   pureeing: { query: '', from: '', to: '', limits: 'all', group: 'day' },
   verification: { query: '', range: '30' },
@@ -106,7 +106,7 @@ export function KitchenPage() {
       recordsText: [`${row.receipts.length} ${en ? 'receipts' : 'παραλαβές'}`, `${row.usage.length} ${en ? 'materials' : 'α΄ ύλες'}`, `${row.thermal.length} ${en ? 'heat' : 'ζέστη'}`, `${row.pureeing.length} ${en ? 'pureeing' : 'πολτοποιήσεις'}`, `${row.defrosting.length} ${en ? 'defrosts' : 'αποψύξεις'}`].join(' · '),
       verifiedText: en ? 'Pending' : 'Εκκρεμεί' })), en ? 'Days to verify' : 'Ημέρες προς επαλήθευση')
       : kitchenListMenu('recall', () => (state.recallDrills || []).map(row => ({ ...row, subject: drillSubject(row, state, language) })), en ? 'Recall drills' : 'Ασκήσεις ανάκλησης'),
-    haccp: view === 'legislation' ? registryMenu(() => foodLegislationExport(filterFoodLegislation(foodLegislation.entries, filters.legislation.query, filters.legislation.state, language), language), { language, kind: en ? 'Kitchen' : 'Κουζίνα', title: `${en ? 'Kitchen' : 'Κουζίνα'} · ${en ? 'Legislation' : 'Νομοθεσία'}`, onBlocked: blocked })
+    haccp: view === 'legislation' ? registryMenu(() => foodLegislationExport(filterFoodLegislation(foodLegislation.entries, filters.legislation.query, filters.legislation.state, language, filters.legislation.kind), language), { language, kind: en ? 'Kitchen' : 'Κουζίνα', title: `${en ? 'Kitchen' : 'Κουζίνα'} · ${en ? 'Legislation' : 'Νομοθεσία'}`, onBlocked: blocked })
       : reportExports(() => haccpPlanDocument(state, { language }), { word: true, onBlocked: blocked }),
   }
   const exportProps = exportsFor[tab] || {}
@@ -154,7 +154,7 @@ export function KitchenPage() {
         ? <RecallPanel {...props} {...pair(filtersFor('recall'))} switcher={safetySwitch} />
         : <VerificationPanel {...props} {...pair(filtersFor('verification'))} switcher={safetySwitch} />)}
       {tab === 'haccp' && (view === 'legislation'
-        ? <KitchenLegislationPanel entries={foodLegislation.entries} loading={foodLegislation.loading} query={filters.legislation.query} state={filters.legislation.state} onFilters={next => setAllFilters(current => ({ ...current, legislation: { ...current.legislation, ...next } }))} onOpen={id => navigate(`/kitchen/legislation/${id}`)} switcher={haccpSwitch} />
+        ? <KitchenLegislationPanel entries={foodLegislation.entries} loading={foodLegislation.loading} query={filters.legislation.query} state={filters.legislation.state} kind={filters.legislation.kind} onFilters={next => setAllFilters(current => ({ ...current, legislation: { ...current.legislation, ...next } }))} onOpen={id => navigate(`/kitchen/legislation/${id}`)} switcher={haccpSwitch} />
         : <><div className="kitchen-view-bar">{haccpSwitch}</div><HaccpPanel {...props} /></>)}
     </section>
     <KitchenDialogHost dialog={dialog} setDialog={setDialog} state={state} stock={stock} dishes={dishes} organizationId={organizationId} reload={reload} onOpenDay={openDay} />

@@ -121,14 +121,14 @@ export interface KitchenListItem { id?: string; receiptItemId?: string }
 interface KitchenListProps<T extends KitchenListItem> {
   rows: T[]; query: string; onQueryChange: (query: string) => void; placeholder?: string; filters?: ReactNode; activeFilters?: number; onClear?: () => void
   columns: RegistryColumn<T>[]; renderRow: (row: T) => ReactNode; rowProps?: (row: T) => HTMLAttributes<HTMLTableRowElement> | null | undefined
-  empty?: boolean; emptyTitle?: ReactNode; emptyText?: ReactNode; emptyIcon?: IconType; emptyAction?: EmptyStateAction | null; end?: ReactNode; className?: string
+  empty?: boolean; emptyTitle?: ReactNode; emptyText?: ReactNode; emptyIcon?: IconType; emptyAction?: EmptyStateAction | null; end?: ReactNode; className?: string; initialPageSize?: number
 }
 
 // A kitchen list: search, filters, the table and pagination, as the registries.
-export function KitchenList<T extends KitchenListItem>({ rows, query, onQueryChange, placeholder, filters = null, activeFilters = 0, onClear, columns, renderRow, rowProps, empty, emptyTitle, emptyText, emptyIcon, emptyAction, end = null, className = '' }: KitchenListProps<T>) {
+export function KitchenList<T extends KitchenListItem>({ rows, query, onQueryChange, placeholder, filters = null, activeFilters = 0, onClear, columns, renderRow, rowProps, empty, emptyTitle, emptyText, emptyIcon, emptyAction, end = null, className = '', initialPageSize = 15 }: KitchenListProps<T>) {
   const { language } = useLanguage()
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(15)
+  const [pageSize, setPageSize] = useState(initialPageSize)
   useEffect(() => setPage(1), [query, activeFilters, pageSize, rows.length])
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize)), safePage = Math.min(page, totalPages)
   return <>

@@ -40,6 +40,9 @@ describe('Kitchen: food legislation', () => {
     expect(foodComplianceText(hygiene, 'en')).toBe('4 of 6')
     expect(filterFoodLegislation(entries, '', 'non_compliant', 'el').map(entry => entry.text.code)).toEqual(['LEG-018'])
     expect(filterFoodLegislation(entries, 'ακρυλαμ', 'all', 'el').map(entry => entry.text.code)).toEqual(['LEG-014'])
+    // The guidelines and standards were on a second page (owner, 04/12/2026): all on one page, with a «Kind» filter.
+    expect(filterFoodLegislation(entries, '', 'all', 'el', 'guideline').map(entry => entry.text.code).sort()).toEqual(['LEG-016', 'LEG-021', 'LEG-024', 'LEG-025'])
+    expect(read('src/features/kitchen/KitchenLegislation.tsx')).toContain('initialPageSize={25}')
     expect(foodLegislationExport(entries, 'el')).toMatchObject({ name: 'nomothesia-kouzinas' })
   })
 
