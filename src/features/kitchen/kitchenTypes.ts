@@ -93,7 +93,7 @@ export interface KitchenProduct extends KitchenSaved {
 export interface KitchenMenu extends KitchenSaved { name: string, weekday: KitchenNumber, menuText: string, active: boolean | null, notes: string, source?: KitchenSource }
 
 // A kitchen supplier (from the quality office's suppliers).
-export interface KitchenSupplier { id: string, name: string, category: string | null, status: string | null, email?: string | null, phone?: string | null }
+export interface KitchenSupplier { id: string, name: string, category: string | null, status: string | null, email?: string | null, phone?: string | null, kitchen?: boolean }
 
 // --- Orders --------------------------------------------------------------------------------
 
@@ -553,4 +553,4 @@ export interface KitchenEntries {
 export type KitchenTable = keyof KitchenEntries
 // A row of a kitchen table (database.types).
 export type KitchenDbRow<T extends KitchenTable> = Tables<T>
-export type KitchenSupplierRow = Pick<Tables<'quality_suppliers'>, 'id' | 'name' | 'category' | 'status' | 'email' | 'phone'>
+export type KitchenSupplierRow = Pick<Tables<'quality_suppliers'>, 'id' | 'name' | 'category' | 'status' | 'email' | 'phone' | 'department_ids'>

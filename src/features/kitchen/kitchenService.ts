@@ -165,14 +165,18 @@ function loadKitchenConfig(organizationId: string | null | undefined, now = Date
   const promise = Promise.all([
     supabase.from('kitchen_settings').select('*').eq('organization_id', organizationId as string).maybeSingle().then(must),
     byOrg('kitchen_limits', organizationId, 'limit_key'), byOrg('kitchen_haccp_steps', organizationId, 'position'), byOrg('kitchen_products', organizationId, 'name'), byOrg('kitchen_menus', organizationId, 'weekday'),
-    selectAll<KitchenSupplierRow>(() => supabase.from('quality_suppliers').select('id,name,category,status,email,phone').eq('organization_id', organizationId as string).order('name').order('id')).catch(() => []),
-  ]).then(([settings, limits, steps, products, menus, suppliers]) => ({
+    selectAll<KitchenSupplierRow>(() => supabase.from('quality_suppliers').select('id,name,category,status,email,phone,department_ids').eq('organization_id', organizationId as string).order('name').order('id')).catch(() => []),
+    supabase.from('departments').select('id').eq('organization_id', organizationId as string).eq('is_kitchen', true).then(({ data }) => (data || []).map(row => row.id), () => [] as string[]),
+  ]).then(([settings, limits, steps, products, menus, suppliers, kitchenDepartments]) => ({
     settings: settings ? fromRow('kitchen_settings', settings) : { ...DEFAULT_SETTINGS },
     limits: resolveLimits(limits.map(row => fromRow('kitchen_limits', row))),
     steps: steps.map(row => fromRow('kitchen_haccp_steps', row)),
     products: products.map(row => fromRow('kitchen_products', row)),
     menus: menus.map(row => fromRow('kitchen_menus', row)),
-    suppliers: suppliers.map(row => ({ id: row.id, name: row.name, category: row.category, status: row.status, email: row.email, phone: row.phone })),
+    // A supplier of the kitchen: category «Κουζίνα», or linked to a kitchen department (owner, 04/12/2026: a cleaning
+    // company that also serves the kitchen).
+    suppliers: suppliers.map(row => ({ id: row.id, name: row.name, category: row.category, status: row.status, email: row.email, phone: row.phone,
+      kitchen: row.category === 'kitchen' || (row.category !== 'certification_body' && (row.department_ids || []).some(id => kitchenDepartments.includes(id))) })),
   }))
   configCache.set(organizationId, { promise, expires: now + KITCHEN_CONFIG_TTL_MS })
   promise.catch(() => { if (configCache.get(organizationId)?.promise === promise) configCache.delete(organizationId) })

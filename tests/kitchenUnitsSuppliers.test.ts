@@ -23,7 +23,7 @@ describe('kitchen units and suppliers', () => {
     expect(sql).toContain("'kitchen_products', private.fm_sync_kitchen_products()")
   })
   it('offers only the kitchen suppliers in an order, keeping an older order its own', () => {
-    expect(readSource('src/features/kitchen/KitchenOrders.tsx')).toContain(".filter(row => row.category === 'kitchen' || row.id === draft.supplierId)")
+    expect(readSource('src/features/kitchen/KitchenOrders.tsx')).toContain(".filter(row => isKitchenSupplier(row) || row.id === draft.supplierId)")
   })
 })
 
@@ -64,7 +64,7 @@ describe('the receipt screens (owner 01/12/2026)', () => {
     const dialogs = readSource('src/features/kitchen/KitchenDialogs.tsx')
     expect(dialogs).toContain('kitchen-receipt-table')
     expect(dialogs).toContain('receiptProductOptions(state.products || [], draft.supplierId, en)')
-    expect(dialogs).toContain(".filter(row => row.category === 'kitchen' || row.id === draft.supplierId)")
+    expect(dialogs).toContain(".filter(row => isKitchenSupplier(row) || row.id === draft.supplierId)")
     const record = readSource('src/features/kitchen/KitchenReceiptRecordPage.tsx')
     expect(record).toContain("label: en ? 'Used' : 'Χρησιμοποιήθηκαν'")
     expect(record).toContain("label: en ? 'Remaining' : 'Υπόλοιπο'")

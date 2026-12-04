@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_LIMITS, checkLimit, defrostStatus, fryingStatus, limitText, needsCorrectiveAction, parseChill, parseTemperature, pureeingStatus, receiptStatus, resolveLimits, statusLabel, thermalStatuses } from '../src/features/kitchen/kitchenLimits'
-import { addDays, availableBatches, batchProblem, dayRecords, fifoAdvice, kitchenCalendarItems, overview, receiptProblems, stockRows, todayKey, traceBatch, traceDish, verificationQueue, withStatuses } from '../src/features/kitchen/kitchenModel'
+import { addDays, availableBatches, batchProblem, dayRecords, fifoAdvice, isKitchenSupplier, kitchenCalendarItems, overview, receiptProblems, stockRows, todayKey, traceBatch, traceDish, verificationQueue, withStatuses } from '../src/features/kitchen/kitchenModel'
 import { kitchenDemoState, DEFAULT_HACCP_STEPS } from '../src/features/kitchen/kitchenDemoData'
 import { dailyHaccpDocument, receiptsLogDocument, traceabilityDocument } from '../src/features/kitchen/kitchenReports'
 import { fromRow, kitchenErrorMessage, loadKitchen, reopen, saveEntry, saveProduction, saveReceipt, signOff, toRow } from '../src/features/kitchen/kitchenService'
@@ -221,4 +221,17 @@ describe('Kitchen service', () => {
     expect(saved.code).toBe('PAR-0008')
     expect(saved).toMatchObject({ limitStatus: 'out', result: 'accepted_with_remarks' })
   })
+
+  // Owner, 04/12/2026: a cleaning company that also serves the kitchen is offered in its orders.
+  it('a supplier of the kitchen: category «Kitchen» or linked to a kitchen department', () => {
+    expect(isKitchenSupplier({ category: 'kitchen' })).toBe(true)
+    expect(isKitchenSupplier({ category: 'consumables', kitchen: true })).toBe(true)
+    expect(isKitchenSupplier({ category: 'consumables' })).toBe(false)
+    const service = readSource(new URL('../src/features/kitchen/kitchenService.ts', import.meta.url))
+    expect(service).toContain(".eq('is_kitchen', true)")
+    expect(service).toContain('(row.department_ids || []).some(id => kitchenDepartments.includes(id))')
+    // the certification body of the kitchen is not a supplier to order from
+    expect(service).toContain("row.category !== 'certification_body' && ")
+  })
 })
+

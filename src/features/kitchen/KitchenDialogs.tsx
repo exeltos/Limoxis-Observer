@@ -17,7 +17,7 @@ import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { LimitBadge, LiveLimit, useKitchenActor } from './KitchenShared'
 import { defrostStatus, fryingStatus, itemStatus, limitText, needsCorrectiveAction, pureeingStatus, receiptStatus, thermalStatuses } from './kitchenLimits'
-import { receiptTitle, DEFROST_METHODS, DIETS, MEALS, PRODUCT_CATEGORIES, PUREE_METHODS, RECEIPT_CHECK_FIELDS, STORAGES, TEMPERATURE_CLASSES, UNITS, WEEKDAYS, WRITEOFF_REASONS, availableBatches, batchProblem, fifoAdvice, fmtQty, menuForDay, newReceiptItem, options, receiptClassOf, receiptProblems, receiptResultLabel, receiptResultTone, unitLabel } from './kitchenModel'
+import { receiptTitle, DEFROST_METHODS, DIETS, MEALS, PRODUCT_CATEGORIES, PUREE_METHODS, RECEIPT_CHECK_FIELDS, STORAGES, TEMPERATURE_CLASSES, UNITS, WEEKDAYS, WRITEOFF_REASONS, availableBatches, batchProblem, fifoAdvice, fmtQty, isKitchenSupplier, menuForDay, newReceiptItem, options, receiptClassOf, receiptProblems, receiptResultLabel, receiptResultTone, unitLabel } from './kitchenModel'
 import { defrostEntry, kitchenErrorMessage, saveEntry, saveProduction, saveReceipt, saveSimple, saveWriteoff, saveLimits } from './kitchenService'
 import { hospitalToday } from '../../core/dates/hospitalDate'
 import { reportExports } from '../../core/export/reportDocument'
@@ -87,7 +87,7 @@ export function ReceiptDialog({ state, organizationId, initial, onClose, onSaved
   const live = receiptStatus(state.limits, draft, draft.items.filter(item => item.productName))
   const problems = receiptProblems(draft, language, live.status)
   // Only the kitchen's suppliers (owner 01/12/2026); an older receipt keeps its own.
-  const suppliers = [...(state.suppliers || [])].filter(row => row.category === 'kitchen' || row.id === draft.supplierId).sort((a, b) => a.name.localeCompare(b.name, 'el'))
+  const suppliers = [...(state.suppliers || [])].filter(row => isKitchenSupplier(row) || row.id === draft.supplierId).sort((a, b) => a.name.localeCompare(b.name, 'el'))
   const classKey = ({ chilled: 'receipt_chilled', frozen: 'receipt_frozen', hot: 'receipt_hot' } as Record<string, string>)[draft.temperatureClass]
   // The orders waiting for this delivery (sent or partly received), of the chosen supplier (owner, 03/12/2026: as FileMaker's
   // «Επιλογή Παραγγελίας»): choosing one links it and fills the products still to come.

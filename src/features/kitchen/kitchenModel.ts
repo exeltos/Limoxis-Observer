@@ -8,6 +8,9 @@ const L = (el: string, en: string) => [el, en]
 const listOf = <S extends KitchenStateInput, K extends KitchenListKey>(state: S, key: K): KitchenRows<S, K>[] => state[key] || []
 const pick = (list: readonly KitchenOption[], value: unknown, language: string): string => list.find(item => item.value === value)?.label[language === 'en' ? 1 : 0] || value as string || '—'
 
+// The suppliers offered in an order or a receipt: those of the kitchen (category «Κουζίνα» or a kitchen department).
+export const isKitchenSupplier = (row: { category?: string | null, kitchen?: boolean }) => row.category === 'kitchen' || !!row.kitchen
+
 export const CHECK_RESULTS = Object.freeze([{ value: 'compliant', label: L('Συμμόρφωση', 'Compliant') }, { value: 'noncompliant', label: L('Μη συμμόρφωση', 'Nonconforming') }])
 export const RECEIPT_CHECK_FIELDS = Object.freeze<{ field: KitchenReceiptCheck, label: KitchenLabel }[]>([
   { field: 'temperatureCheck', label: L('Θερμοκρασία', 'Temperature') },

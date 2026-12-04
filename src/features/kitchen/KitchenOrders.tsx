@@ -20,7 +20,7 @@ import { reportExports } from '../../core/export/reportDocument'
 import { ExportMenu } from '../../design-system/ExportMenu'
 import { KitchenList, matches, useKitchenActor, type KitchenFilterProps, type KitchenPanelProps } from './KitchenShared'
 import { fmtDay, fmtStamp } from './KitchenPanels'
-import { fmtQty, unitLabel } from './kitchenModel'
+import { fmtQty, isKitchenSupplier, unitLabel } from './kitchenModel'
 import { ORDER_STAGES, SENT_VIA, newOrderItem, orderCandidates, orderProgress, orderStageLabel, orderText, receiptFromOrder, type OrderStage } from './kitchenOrders'
 import { orderDocument } from './kitchenReports'
 import { kitchenErrorMessage, removeEntry, saveOrder } from './kitchenService'
@@ -88,7 +88,7 @@ export function OrderDialog({ state, organizationId, initial, onClose, onSaved, 
   const locked = !canRecord || stage !== 'draft'
   const supplier = state.suppliers.find(row => row.id === draft.supplierId)
   // Only the kitchen's suppliers (owner 01/12/2026); an older order keeps its own supplier even when it is not one of them.
-  const suppliers = [...(state.suppliers || [])].filter(row => row.category === 'kitchen' || row.id === draft.supplierId).sort((a, b) => a.name.localeCompare(b.name, 'el'))
+  const suppliers = [...(state.suppliers || [])].filter(row => isKitchenSupplier(row) || row.id === draft.supplierId).sort((a, b) => a.name.localeCompare(b.name, 'el'))
   const candidates = useMemo(() => (draft.supplierId ? orderCandidates(state, draft.supplierId) : []), [state, draft.supplierId])
   // The lines: what the order holds first, then the supplier's other products (those under their «low» threshold first).
   const lines = draft.items || []
