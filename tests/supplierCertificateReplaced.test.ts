@@ -50,4 +50,14 @@ describe('Supplier certificates: the replaced ones leave the list', () => {
     for (const text of ['Παλαιότερα (', 'Αντικαταστάθηκε από…', 'Αντικαθιστά παλαιότερο;', 'Επαναφορά στη λίστα']) expect(page).toContain(text)
     expect(read('supabase/migrations/20261231647900_supplier_certification_replaced_by.sql')).toContain('add column if not exists replaced_by uuid')
   })
+
+  // Owner, 04/12/2026: «not all the suppliers' files are loaded» (FileMaker).
+  it('the nightly import keeps the documents without an expiry and places every file', () => {
+    const sql = read('supabase/migrations/20261231648000_fm_sync_supplier_documents.sql')
+    expect(sql).toContain("set attach_entity_type = 'quality_supplier'")
+    expect(sql).toContain("nullif(d.data->>'Contact Doc Expiration', '') is null")
+    expect(sql).toContain('-- A certificate whose file arrived after it: it takes the file.')
+    expect(sql).toContain('a.deleted_at is not null')
+    expect(sql).not.toMatch(/^\s*(delete|drop|revoke)\b/im)
+  })
 })
