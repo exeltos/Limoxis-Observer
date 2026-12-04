@@ -406,7 +406,7 @@ export function receiptProblems(receipt: KitchenReceiptInput, language = 'el', s
 // verification and recall, the HACCP plan. Storage, Production and Safety hold more than one list: `view` says which (one
 // level of views, no switch inside a switch).
 export const KITCHEN_TABS = ['today', 'receipts', 'storage', 'production', 'safety', 'haccp']
-export const KITCHEN_VIEWS: Record<string, string[]> = { receipts: ['orders', 'receipts'], storage: ['stock', 'products'], production: ['days', 'defrosting', 'pureeing', 'menus'], safety: ['verification', 'recall'] }
+export const KITCHEN_VIEWS: Record<string, string[]> = { receipts: ['orders', 'receipts'], storage: ['stock', 'products'], production: ['days', 'defrosting', 'pureeing', 'menus'], safety: ['verification', 'recall'], haccp: ['plan', 'legislation'] }
 // The tabs of earlier versions (and the old group names) still open: each lands on its new tab and view.
 const OLD_KITCHEN_TABS: Record<string, { tab: string, view?: string }> = {
   overview: { tab: 'today' }, orders: { tab: 'receipts', view: 'orders' },

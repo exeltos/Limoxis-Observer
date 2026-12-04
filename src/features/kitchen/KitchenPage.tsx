@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Blend, CalendarClock, ChefHat, ClipboardList, LayoutDashboard, Package, ShieldCheck, Siren, Snowflake, Truck, Utensils } from 'lucide-react'
+import { Blend, CalendarClock, ChefHat, ClipboardList, LayoutDashboard, Package, Scale, ShieldCheck, Siren, Snowflake, Truck, Utensils } from 'lucide-react'
 import { Page } from '../../design-system/Page'
 import { Button } from '../../design-system/Button'
 import { ModeSwitch } from '../../design-system/ModeSwitch'
@@ -20,6 +20,7 @@ import { KITCHEN_PRIMARY_ACTION, addDays, categoryLabel, unitLabel, verification
 import { dailyHaccpDocument, exportKitchenList, haccpPlanDocument, kitchenListExport, receiptsLogDocument, weeklyMenuDocument } from './kitchenReports'
 import { registryMenu } from '../../core/export/registryExports'
 import { RecallDialog, RecallPanel } from './KitchenRecall'
+import { KitchenLegislationPanel, filterFoodLegislation, foodLegislationExport, useFoodLegislation } from './KitchenLegislation'
 import { drillSubject, newRecallDrill, recallSummary } from './kitchenRecallModel'
 import type { KitchenListRow, KitchenRecallDrill, KitchenReceipt, KitchenScreenState, KitchenStockRow } from './kitchenTypes'
 
@@ -28,6 +29,7 @@ const initialFilters = () => ({
   orders: { query: '', stage: 'all', supplier: 'all' },
   stock: { query: '', show: 'in', storage: 'all', category: 'all', supplier: 'all' },
   plan: { query: '', when: 'all', from: '', to: '' },
+  legislation: { query: '', state: 'all' },
   defrosting: { query: '', from: '', to: '', limits: 'all' },
   pureeing: { query: '', from: '', to: '', limits: 'all', group: 'day' },
   verification: { query: '', range: '30' },
@@ -49,6 +51,7 @@ export function KitchenPage() {
   useEffect(() => { if (params.get('tab') && wantsRewrite) setLocation(tab, view) }, [wantsRewrite, tab, view]) // eslint-disable-line react-hooks/exhaustive-deps
   const access = useKitchenAccess()
   const { state, loading, reload, organizationId, showSince } = useKitchen()
+  const foodLegislation = useFoodLegislation(organizationId, tab === 'haccp' && view === 'legislation')
   const [filters, setAllFilters] = useState<Record<string, KitchenFilters>>(initialFilters)
   // The lists show the loaded window; a «From» date (or a longer verification period) before it reads further back.
   const today = todayKey()
@@ -103,7 +106,8 @@ export function KitchenPage() {
       recordsText: [`${row.receipts.length} ${en ? 'receipts' : 'παραλαβές'}`, `${row.usage.length} ${en ? 'materials' : 'α΄ ύλες'}`, `${row.thermal.length} ${en ? 'heat' : 'ζέστη'}`, `${row.pureeing.length} ${en ? 'pureeing' : 'πολτοποιήσεις'}`, `${row.defrosting.length} ${en ? 'defrosts' : 'αποψύξεις'}`].join(' · '),
       verifiedText: en ? 'Pending' : 'Εκκρεμεί' })), en ? 'Days to verify' : 'Ημέρες προς επαλήθευση')
       : kitchenListMenu('recall', () => (state.recallDrills || []).map(row => ({ ...row, subject: drillSubject(row, state, language) })), en ? 'Recall drills' : 'Ασκήσεις ανάκλησης'),
-    haccp: reportExports(() => haccpPlanDocument(state, { language }), { word: true, onBlocked: blocked }),
+    haccp: view === 'legislation' ? registryMenu(() => foodLegislationExport(filterFoodLegislation(foodLegislation.entries, filters.legislation.query, filters.legislation.state, language), language), { language, kind: en ? 'Kitchen' : 'Κουζίνα', title: `${en ? 'Kitchen' : 'Κουζίνα'} · ${en ? 'Legislation' : 'Νομοθεσία'}`, onBlocked: blocked })
+      : reportExports(() => haccpPlanDocument(state, { language }), { word: true, onBlocked: blocked }),
   }
   const exportProps = exportsFor[tab] || {}
   // One button per action: Export, and the one primary action of the tab.
@@ -135,6 +139,7 @@ export function KitchenPage() {
   const storageSwitch = viewSwitch('storage', [{ value: 'stock', label: en ? 'Stock' : 'Απόθεμα', icon: Package }, { value: 'products', label: en ? 'Products' : 'Προϊόντα', icon: ClipboardList }])
   const productionSwitch = viewSwitch('production', [{ value: 'days', label: en ? 'Days' : 'Ημέρες', icon: ChefHat }, { value: 'defrosting', label: en ? 'Defrosting' : 'Αποψύξεις', icon: Snowflake }, { value: 'pureeing', label: en ? 'Pureeing' : 'Πολτοποιήσεις', icon: Blend }, { value: 'menus', label: en ? 'Menus' : 'Μενού', icon: Utensils }])
   const safetySwitch = viewSwitch('safety', [{ value: 'verification', label: en ? 'Days to verify' : 'Προς επαλήθευση', icon: ShieldCheck }, { value: 'recall', label: en ? 'Recall drills' : 'Ασκήσεις ανάκλησης', icon: Siren }])
+  const haccpSwitch = viewSwitch('haccp', [{ value: 'plan', label: en ? 'Plan' : 'Σχέδιο', icon: ClipboardList }, { value: 'legislation', label: en ? 'Legislation' : 'Νομοθεσία', icon: Scale }])
   const props = { state, access, reload, organizationId, onDialog: setDialog, onOpenDay: openDay, onTrace: setTrace, onRecall: setRecall, stock }
   return <Page fill className="registry-fill-page kitchen-page" title={en ? 'Kitchen' : 'Κουζίνα'} subtitle={en ? 'HACCP food safety: receipts and stock, the production day, critical limits, verification and traceability.' : 'Ασφάλεια τροφίμων HACCP: παραλαβές και απόθεμα, ημέρα παραγωγής, κρίσιμα όρια, επαλήθευση και ιχνηλασιμότητα.'} actions={actions}>
     <CanonicalTabs items={tabs} value={tab} onChange={setTab} ariaLabel={en ? 'Kitchen' : 'Κουζίνα'} />
@@ -148,7 +153,9 @@ export function KitchenPage() {
       {tab === 'safety' && (view === 'recall'
         ? <RecallPanel {...props} {...pair(filtersFor('recall'))} switcher={safetySwitch} />
         : <VerificationPanel {...props} {...pair(filtersFor('verification'))} switcher={safetySwitch} />)}
-      {tab === 'haccp' && <HaccpPanel {...props} />}
+      {tab === 'haccp' && (view === 'legislation'
+        ? <KitchenLegislationPanel entries={foodLegislation.entries} loading={foodLegislation.loading} query={filters.legislation.query} state={filters.legislation.state} onFilters={next => setAllFilters(current => ({ ...current, legislation: { ...current.legislation, ...next } }))} onOpen={id => navigate(`/kitchen/legislation/${id}`)} switcher={haccpSwitch} />
+        : <><div className="kitchen-view-bar">{haccpSwitch}</div><HaccpPanel {...props} /></>)}
     </section>
     <KitchenDialogHost dialog={dialog} setDialog={setDialog} state={state} stock={stock} dishes={dishes} organizationId={organizationId} reload={reload} onOpenDay={openDay} />
     {trace && <TraceDialog state={state} organizationId={organizationId} receiptItemId={trace} onClose={() => setTrace(null)} />}

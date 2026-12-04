@@ -7,14 +7,14 @@ const read = path => readSource(new URL(`../${path}`, import.meta.url))
 describe('kitchen: six tabs in the order of its work (owner, 27/11/2026, structure A)', () => {
   it('has Today, Receipts, Storage, Production, Verification & recall and the HACCP plan, one level of views', () => {
     expect(KITCHEN_TABS).toEqual(['today', 'receipts', 'storage', 'production', 'safety', 'haccp'])
-    expect(KITCHEN_VIEWS).toEqual({ receipts: ['orders', 'receipts'], storage: ['stock', 'products'], production: ['days', 'defrosting', 'pureeing', 'menus'], safety: ['verification', 'recall'] })
+    expect(KITCHEN_VIEWS).toEqual({ receipts: ['orders', 'receipts'], storage: ['stock', 'products'], production: ['days', 'defrosting', 'pureeing', 'menus'], safety: ['verification', 'recall'], haccp: ['plan', 'legislation'] })
   })
 
   it('opens every old ?tab= address on its new tab and view', () => {
     const expected = {
       overview: ['today', ''], plan: ['production', 'days'], days: ['production', 'days'], thermal: ['production', 'days'], defrost: ['production', 'defrosting'], pureeing: ['production', 'pureeing'],
       receipts: ['receipts', 'orders'], orders: ['receipts', 'orders'], stock: ['storage', 'stock'], usage: ['storage', 'stock'], products: ['storage', 'products'], menus: ['production', 'menus'],
-      verification: ['safety', 'verification'], recall: ['safety', 'recall'], haccp: ['haccp', ''],
+      verification: ['safety', 'verification'], recall: ['safety', 'recall'], haccp: ['haccp', 'plan'],
       production: ['production', 'days'], storage: ['storage', 'stock'], safety: ['safety', 'verification'], today: ['today', ''],
     }
     for (const [old, [tab, view]] of Object.entries(expected)) expect(resolveKitchenLocation(old)).toEqual({ tab, view })
@@ -30,7 +30,8 @@ describe('kitchen: six tabs in the order of its work (owner, 27/11/2026, structu
     expect(resolveKitchenLocation('safety', 'recall')).toEqual({ tab: 'safety', view: 'recall' })
     expect(resolveKitchenLocation('storage', 'recall').view).toBe('stock')
     expect(resolveKitchenLocation('receipts', 'stock').view).toBe('orders')
-    expect(resolveKitchenLocation('haccp', 'stock').view).toBe('')
+    expect(resolveKitchenLocation('haccp', 'stock').view).toBe('plan')
+    expect(resolveKitchenLocation('haccp', 'legislation').view).toBe('legislation')
   })
 
   it('has one primary button per tab beside Export, and none on the HACCP plan', () => {
