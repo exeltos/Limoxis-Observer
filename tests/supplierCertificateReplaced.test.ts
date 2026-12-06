@@ -75,5 +75,13 @@ describe('Supplier certificates: the replaced ones leave the list', () => {
     expect(sql).toContain('not exists (select 1 from private.fm_deleted_supplier_documents z where z.supplier_id = s.id')
     expect(sql).not.toMatch(/^\s*(delete|drop|revoke)\b/im)
   })
+
+  // The FileMaker server hands the documents slowly: the fetch goes on by itself until done.
+  it('the file fetch is scheduled every 5 minutes and stops by itself when every source is done', () => {
+    const sql = read('supabase/migrations/20261231648400_fm_files_dispatch_until_done.sql')
+    expect(sql).toContain("if not exists (select 1 from public.fm_stage_file_sources where status in ('pending', 'running')) then return null; end if;")
+    expect(sql).toContain("cron.schedule('limoxis-filemaker-files', '*/5 * * * *'")
+    expect(sql).not.toMatch(/^\s*(delete|drop|revoke)\b/im)
+  })
 })
 
