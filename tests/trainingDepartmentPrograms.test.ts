@@ -129,7 +129,7 @@ describe('the screens', () => {
   it('«Νέα εκπαίδευση τμήματος» in the top bar, for the Department Manager only', () => {
     const view = readSource('src/features/training/TrainingMyView.tsx')
     expect(view).toContain('const canCreate=canCreateDepartmentTraining(role,canManageTraining,ownDepartment)')
-    expect(view).toContain("{canCreate&&<RecordActions actions={[UI_ACTIONS.CREATE]} resourceCapability={CAPABILITIES.VIEW_TRAINING} actionLabels={{[UI_ACTIONS.CREATE]:tr('Νέα εκπαίδευση τμήματος','New department training')}}")
+    expect(view).toContain("{canCreate&&shownView!=='cards'&&<RecordActions actions={[UI_ACTIONS.CREATE]} resourceCapability={CAPABILITIES.VIEW_TRAINING} actionLabels={{[UI_ACTIONS.CREATE]:tr('Νέα εκπαίδευση τμήματος','New department training')}}")
     // After the save the participants' picker opens on the new programme.
     expect(view).toContain('pickParticipants:true')
     const form = readSource('src/features/training/TrainingProgramForm.tsx')

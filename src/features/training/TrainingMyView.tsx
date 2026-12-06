@@ -1,6 +1,6 @@
 import '../dashboard/departmentHome.css'
 import './trainingMyView.css'
-import { useEffect,useMemo,useState } from 'react'
+import { useEffect,useMemo,useState,type ReactNode } from 'react'
 import { GraduationCap } from 'lucide-react'
 import { useLocation,useNavigate } from 'react-router-dom'
 import { Page } from '../../design-system/Page'
@@ -65,6 +65,8 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  const ownKeys=useMemo(()=>{const names=scope.all?[membership?.departmentName,...(Array.isArray(membership?.departmentNames)?membership.departmentNames:[])]:scope.departments;return [...new Set([...names.map(name=>foldSearch(name).trim()).filter(Boolean),...(membership?.departmentIds||[]).filter(Boolean).map(String)])]},[scope,membership])
  const ownDepartment=useMemo(()=>departmentList.find(item=>ownKeys.includes(item.id)||ownKeys.includes(foldSearch(item.name).trim())||Boolean(item.nameEn&&ownKeys.includes(foldSearch(item.nameEn).trim())))||null,[departmentList,ownKeys])
  const initialView: TrainingMyScope=scope.all?'hospital':PLAIN_ROLES.has(String(role))&&!managerView?'mine':'department'
+ // The pocket cards' export and test, in the top bar (owner, 06/12/2026).
+ const [pocketActions,setPocketActions]=useState<ReactNode>(null)
  const [view,setView]=useState<TrainingMyScope>(memory?.view||(location.state?.trainingView==='cards'?'cards':initialView)),[status,setStatus]=useState<TrainingMyStatus>(memory?.status||'open'),[programFilter,setProgramFilter]=useState<TrainingProgramFilter>(memory?.programFilter||'all'),[category,setCategory]=useState(memory?.category||'all'),[departmentId,setDepartmentId]=useState(memory?.departmentId||'all'),[query,setQuery]=useState(memory?.query||''),[page,setPage]=useState(1),[pageSize,setPageSize]=useState(15)
  // «Του τμήματός μου» opens on the user's department once the departments are known.
  useEffect(()=>{if(view==='department'&&departmentId==='all'&&ownDepartment)setDepartmentId(ownDepartment.id)},[view,ownDepartment])// eslint-disable-line react-hooks/exhaustive-deps
@@ -150,8 +152,8 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  const viewOptions=[{value:'mine',label:tr('Οι δικές μου','Mine')},...(ownDepartment?[{value:'department',label:tr('Του τμήματός μου','My department')}]:[]),{value:'hospital',label:tr('Όλο το νοσοκομείο','Whole hospital')},{value:'cards',label:tr('Κάρτες τσέπης','Pocket cards')}]
  const shownView=view==='department'&&!ownDepartment?'hospital':view
  if(creating&&ownDepartment)return <TrainingDepartmentForm language={language} organizationId={organizationId} department={ownDepartment} employees={employees} onCancel={()=>setCreating(false)} onSaved={(next,key)=>{onStateChange?.(next);setCreating(false);navigate(`/training/${encodeURIComponent(key)}`,{state:{trainingMyView:{view,departmentId,programFilter,category,status,query},pickParticipants:true}})}}/>
- return <Page fill className="training-my-page" title={tr('Εκπαίδευση','Training')} subtitle={subtitle} actions={<div className="row-actions"><SegmentedControl ariaLabel={tr('Ποιες εκπαιδεύσεις','Which trainings')} value={shownView} onChange={value=>changeView(value as TrainingMyScope)} options={viewOptions}/>{canCreate&&<RecordActions actions={[UI_ACTIONS.CREATE]} resourceCapability={CAPABILITIES.VIEW_TRAINING} actionLabels={{[UI_ACTIONS.CREATE]:tr('Νέα εκπαίδευση τμήματος','New department training')}} onAction={()=>setCreating(true)}/>}</div>}>
-  {shownView==='cards'?<section className="surface registry-workspace training-registry workspace-column workspace-fill"><TrainingPocketCards language={language} initialKey={location.state?.pocketCard}/></section>:<>
+ return <Page fill className="training-my-page" title={tr('Εκπαίδευση','Training')} subtitle={subtitle} actions={<div className="row-actions"><SegmentedControl ariaLabel={tr('Ποιες εκπαιδεύσεις','Which trainings')} value={shownView} onChange={value=>changeView(value as TrainingMyScope)} options={viewOptions}/>{shownView==='cards'&&pocketActions}{canCreate&&shownView!=='cards'&&<RecordActions actions={[UI_ACTIONS.CREATE]} resourceCapability={CAPABILITIES.VIEW_TRAINING} actionLabels={{[UI_ACTIONS.CREATE]:tr('Νέα εκπαίδευση τμήματος','New department training')}} onAction={()=>setCreating(true)}/>}</div>}>
+  {shownView==='cards'?<section className="surface registry-workspace training-registry workspace-column workspace-fill"><TrainingPocketCards language={language} initialKey={location.state?.pocketCard} onActions={setPocketActions}/></section>:<>
   <div className="dephome-tiles training-my-tiles" style={{'--dephome-tiles':tileList.length}}>
    {tileList.map(tile=><button type="button" key={tile.key} className={`dephome-tile${tile.tone?` is-${tile.tone}`:''}`} onClick={tile.onClick}>
     <span className="dephome-tile-label">{tile.label}</span>

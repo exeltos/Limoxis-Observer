@@ -1,6 +1,7 @@
 import './pocketCards.css'
-import { useState } from 'react'
-import { SegmentedControl } from '../../design-system/SegmentedControl'
+import { useEffect, useState, type ReactNode } from 'react'
+import { SearchableSelect } from '../../design-system/SearchableSelect'
+import { ExportMenu } from '../../design-system/ExportMenu'
 import { Button } from '../../design-system/Button'
 import { useTenant } from '../../core/tenant/TenantContext'
 import { PocketCardQuiz } from './PocketCardQuiz'
@@ -10,29 +11,38 @@ import { POCKET_CARDS, POCKET_GROUPS, SCORE_COLUMNS, SCORE_TONES, pocketCell, po
 
 // «Κάρτες τσέπης» (owner, 06/12/2026): the hospital's short clinical cards, one at a time, as tables that read on a
 // phone or a tablet; the score on the left, its clinical response beside it.
-interface TrainingPocketCardsProps { language: string, cards?: readonly PocketCard[], initialKey?: string }
-export function TrainingPocketCards({ language, cards = POCKET_CARDS, initialKey }: TrainingPocketCardsProps) {
+// `onActions`: the page's top bar shows the card's export (print or PDF in A6) and its test (owner, 06/12/2026).
+interface TrainingPocketCardsProps { language: string, cards?: readonly PocketCard[], initialKey?: string, onActions?: (actions: ReactNode) => void }
+export function TrainingPocketCards({ language, cards = POCKET_CARDS, initialKey, onActions }: TrainingPocketCardsProps) {
   const en = language === 'en'
   const [key, setKey] = useState(initialKey && cards.some(card => card.key === initialKey) ? initialKey : cards[0]?.key || '')
   const [quizKey, setQuizKey] = useState('')
   const organizationId = useTenant().tenant?.id || ''
   const card = cards.find(item => item.key === key) || cards[0]
-  if (!card) return null
   // The card's test (owner, 06/12/2026): scored in the hospital's database, so not in the browser-only sample.
   const canQuiz = Boolean(organizationId) && pocketQuizAvailable()
-  // Four groups, then the cards of the chosen group: two short rows instead of fifteen buttons.
-  const groups = POCKET_GROUPS.filter(group => cards.some(item => item.group === group.value))
-  const inGroup = cards.filter(item => item.group === card.group)
+  useEffect(() => {
+    if (!onActions || !card) return
+    onActions(<>
+      <ExportMenu items={[
+        { id: 'pocket-print', kind: 'print', label: en ? 'Print A6' : 'Εκτύπωση A6', onClick: () => printPocketCard(card, en) },
+        { id: 'pocket-pdf', kind: 'pdf', label: 'PDF A6', onClick: () => printPocketCard(card, en, { pdf: true }) },
+      ]}/>
+      <Button onClick={() => setQuizKey(card.key)} disabled={!canQuiz} title={canQuiz ? undefined : (en ? 'The test runs in the hospital’s database; it is not available in the sample hospital.' : 'Το τεστ γίνεται στη βάση του νοσοκομείου· δεν υπάρχει στο δείγμα νοσοκομείου.')}>{en ? 'Test' : 'Τεστ'}</Button>
+    </>)
+  }, [onActions, card, canQuiz, en])
+  useEffect(() => () => onActions?.(null), [onActions])
+  if (!card) return null
+  // One list of the cards under their four groups, instead of two rows of buttons (owner, 06/12/2026).
+  const options = POCKET_GROUPS.flatMap(group => cards.filter(item => item.group === group.value).map(item => ({ value: item.key, label: pocketText(item.title, en), section: pocketText(group.label, en) })))
   const listParts = card.lists?.map((list, l) => <section className="pocket-card-part" key={`list-${l}`}>
     {list.title && <h3>{pocketText(list.title, en)}</h3>}
     {list.ordered ? <ol className="pocket-list">{list.items.map((item, i) => <li key={i}>{pocketText(item, en)}</li>)}</ol> : <ul className="pocket-list">{list.items.map((item, i) => <li key={i}>{pocketText(item, en)}</li>)}</ul>}
   </section>)
-  const chooseGroup = (group: string) => { const first = cards.find(item => item.group === group); if (first) setKey(first.key) }
   const hasAge = Boolean(card.score?.some(row => row.age))
   return <div className="pocket-cards">
     <div className="pocket-cards-choice">
-      {groups.length > 1 && <SegmentedControl ariaLabel={en ? 'Card group' : 'Ομάδα καρτών'} value={card.group} onChange={chooseGroup} options={groups.map(group => ({ value: group.value, label: pocketText(group.label, en) }))} />}
-      <SegmentedControl ariaLabel={en ? 'Pocket card' : 'Κάρτα τσέπης'} value={card.key} onChange={setKey} options={inGroup.map(item => ({ value: item.key, label: pocketText(item.title, en) }))} />
+      <SearchableSelect label={en ? 'Card' : 'Κάρτα'} value={card.key} clearLabel="" options={options} onChange={value => { if (value) setKey(String(value)) }} />
     </div>
     <article className="pocket-card" aria-labelledby={`pocket-card-${card.key}`}>
       <header className="pocket-card-head">
@@ -74,10 +84,6 @@ export function TrainingPocketCards({ language, cards = POCKET_CARDS, initialKey
         {card.tablesFirst && listParts}
       </div>
       {!card.score && card.notes?.map((note, i) => <p className="pocket-card-note" key={i}>{pocketText(note, en)}</p>)}
-      <div className="pocket-card-actions">
-        <Button variant="secondary" onClick={() => printPocketCard(card, en)}>{en ? 'Print A6' : 'Εκτύπωση A6'}</Button>
-        <Button variant="secondary" onClick={() => setQuizKey(card.key)} disabled={!canQuiz} title={canQuiz ? undefined : (en ? 'The test runs in the hospital’s database; it is not available in the sample hospital.' : 'Το τεστ γίνεται στη βάση του νοσοκομείου· δεν υπάρχει στο δείγμα νοσοκομείου.')}>{en ? 'Test' : 'Τεστ'}</Button>
-      </div>
     </article>
     {quizKey === card.key && canQuiz && <PocketCardQuiz card={card} organizationId={organizationId} en={en} onClose={() => setQuizKey('')} />}
   </div>

@@ -31,6 +31,7 @@ export function PocketCardQuiz({ card, organizationId, en, onClose }: PocketCard
     try { setResult(await submitPocketQuiz(organizationId, card.key, answers)) } catch (err) { setError(pocketQuizError(err, en)) } finally { setBusy(false) }
   }
   const history = result || quiz
+  const practice = Boolean(history?.practice)
   const certificate = history?.certificate
   const attempts = history?.attempts || []
   const validNow = certificate?.validUntil ? certificate.validUntil >= hospitalToday() : Boolean(certificate)
@@ -42,12 +43,13 @@ export function PocketCardQuiz({ card, organizationId, en, onClose }: PocketCard
     subtitle={<span className="pocket-quiz-subtitle">{questions.length || 4} {en ? 'questions · pass mark 3/4 · certificate for 12 months' : 'ερωτήσεις · βάση 3/4 · πιστοποιητικό για 12 μήνες'}{card.draft && <span className="status-badge warning">{en ? 'Draft for approval' : 'Σχέδιο προς έγκριση'}</span>}</span>}
     onClose={onClose} footer={footer} width="standard" closeOnBackdrop={false}>
     <div className="pocket-quiz">
+      {practice && <p className="pocket-quiz-status" role="note">{en ? 'Practice test: you are not an employee of this hospital, so nothing is recorded and no certificate is issued.' : 'Τεστ δοκιμής: δεν είστε εργαζόμενος του νοσοκομείου, οπότε δεν καταγράφεται τίποτα και δεν βγαίνει πιστοποιητικό.'}</p>}
       {certificate && <p className={`pocket-quiz-status ${validNow ? 'is-valid' : 'is-expired'}`}>{validNow
         ? (en ? `Certificate valid until ${formatDay(certificate.validUntil, 'en')}` : `Πιστοποιητικό σε ισχύ έως ${formatDay(certificate.validUntil, 'el')}`)
         : (en ? `Certificate expired on ${formatDay(certificate.validUntil, 'en')}` : `Το πιστοποιητικό έληξε στις ${formatDay(certificate.validUntil, 'el')}`)}</p>}
       {result && <p className={`pocket-quiz-result ${result.passed ? 'is-pass' : 'is-fail'}`} role="status">
         <strong>{result.passed ? (en ? 'Passed' : 'Επιτυχία') : (en ? 'Not passed' : 'Δεν περάσατε')}</strong> · {result.correct}/{result.total} ({result.score}%)
-        {result.passed ? (en ? ' · the certificate is in your training and in your employee record.' : ' · το πιστοποιητικό μπήκε στην εκπαίδευσή σας και στην καρτέλα του εργαζομένου.') : (en ? ' · read the card again and try once more.' : ' · διαβάστε ξανά την κάρτα και δοκιμάστε πάλι.')}
+        {practice ? '' : result.passed ? (en ? ' · the certificate is in your training and in your employee record.' : ' · το πιστοποιητικό μπήκε στην εκπαίδευσή σας και στην καρτέλα του εργαζομένου.') : (en ? ' · read the card again and try once more.' : ' · διαβάστε ξανά την κάρτα και δοκιμάστε πάλι.')}
       </p>}
       {error && <p className="pocket-quiz-error" role="alert">{error}</p>}
       {!quiz && !error && <p className="pocket-quiz-loading">{en ? 'Loading the test…' : 'Φόρτωση του τεστ…'}</p>}

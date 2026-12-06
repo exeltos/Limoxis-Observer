@@ -73,15 +73,19 @@ p{margin:0 0 1mm}
 .note{color:#5d7083;font-size:.9em}
 .warn{color:#b42318;font-weight:700}
 footer{font-size:6pt;color:#5d7083;border-top:.2mm solid #cbd8e3;padding-top:.8mm;margin-top:1mm}
+.pdf-hint{margin:0 auto 6mm;max-width:148mm;padding:2mm 4mm;background:#17324a;color:#fff;font-size:9pt;text-align:center}
+@media print{.pdf-hint{display:none}}
 @media screen{body{background:#e9eef2;padding:6mm}.side{background:#fff;margin:0 auto 6mm;box-shadow:0 1px 4px rgba(0,0,0,.2)}}
 </style></head><body>${sides.join('')}</body></html>`
 }
 
-export function printPocketCard(card: PocketCard, en: boolean) {
+// `pdf`: the same page with a line on saving it as PDF from the print window (as the other exports do).
+export function printPocketCard(card: PocketCard, en: boolean, { pdf = false }: { pdf?: boolean } = {}) {
   const win = window.open('', '_blank', 'width=760,height=640')
   if (!win) return false
   win.document.open()
-  win.document.write(pocketCardPrintHtml(card, en))
+  const hint = `<p class="pdf-hint">${en ? 'For a PDF file, choose “Save as PDF” in the print window.' : 'Για αρχείο PDF, επιλέξτε «Αποθήκευση ως PDF» στον εκτυπωτή.'}</p>`
+  win.document.write(pdf ? pocketCardPrintHtml(card, en).replace('<body>', `<body>${hint}`) : pocketCardPrintHtml(card, en))
   win.document.close()
   win.focus()
   // The CSP blocks scripts in the new window, so the fitting runs from here.

@@ -20,10 +20,17 @@ export interface SearchableOption<V extends string | number = string> {
   label: string
   description?: ReactNode
   keywords?: string
+  // A heading over the options that share it (the pocket cards by group); the list shows it once, above the first.
+  section?: string
 }
 
 // An option as the list shows it: a recent one under its heading, the typed text as a new value.
 type ListedOption<V extends string | number> = Omit<SearchableOption<V>, 'value'> & { value: V | string; group?: string; divider?: boolean; custom?: boolean }
+
+// Each section's heading over its first option.
+function withSections<V extends string | number>(list: Array<SearchableOption<V>>): Array<ListedOption<V>> {
+  return list.map((option, index) => (option.section && option.section !== list[index - 1]?.section ? { ...option, group: option.section } : option))
+}
 
 export interface SearchableSelectProps<V extends string | number = string> extends ValidatedFieldProps {
   label?: string
@@ -90,7 +97,7 @@ export function SearchableSelect<V extends string | number = string>({
         .map(item => options.find(option => String(option.value) === String(item)))
         .filter(Boolean)
         .slice(0, 5)
-      if (!recent.length) return options
+      if (!recent.length) return withSections(options)
       const recentSet = new Set(recent.map(option => String(option.value)))
       return [
         ...recent.map((option, index) => ({ ...option, group: index === 0 ? recentLabel : '' })),
@@ -99,11 +106,11 @@ export function SearchableSelect<V extends string | number = string>({
           .map((option, index) => ({ ...option, divider: index === 0 })),
       ]
     }
-    const found = options.filter(option =>
+    const found = withSections(options.filter(option =>
       normalize(
         `${option.label} ${option.description || ''} ${option.keywords || ''} ${option.value}`,
       ).includes(needle),
-    )
+    ))
     const typed = String(query).trim()
     if (allowCustom && typed && !options.some(option => normalize(option.label) === needle))
       // Enter keeps the first library match; the typed text comes last.

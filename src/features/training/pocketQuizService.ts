@@ -13,8 +13,9 @@ export interface PocketQuizOption { id: string, text: string, textEn: string }
 export interface PocketQuizQuestion { key: string, text: string, textEn: string, options: PocketQuizOption[] }
 export interface PocketQuizAttempt { key: string, date: string | null, submittedAt: string | null, score: number | null, passed: boolean | null }
 export interface PocketQuizCertificate { key: string, issuedDate: string | null, validUntil: string | null }
-export interface PocketQuizHistory { attempts: PocketQuizAttempt[], certificate: PocketQuizCertificate | null }
-export interface PocketQuizStart extends PocketQuizHistory { programKey: string, passScore: number, questions: PocketQuizQuestion[] }
+// `practice`: the platform owner's test (not an employee of the hospital): scored, nothing recorded, no certificate.
+export interface PocketQuizHistory { attempts: PocketQuizAttempt[], certificate: PocketQuizCertificate | null, practice?: boolean }
+export interface PocketQuizStart extends PocketQuizHistory { programKey: string | null, passScore: number, questions: PocketQuizQuestion[] }
 export interface PocketQuizResult extends PocketQuizHistory { score: number, passed: boolean, correct: number, total: number, results: Record<string, boolean> }
 
 export const pocketQuizAvailable = () => !isDemoDataEnvironment() && hasSupabaseConfig && Boolean(supabase)

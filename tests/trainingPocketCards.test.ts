@@ -85,9 +85,12 @@ describe('pocket cards', () => {
     expect(text('anaphylaxis')).toContain('150 mcg (0,15 ml)')
   })
 
-  it('chooses a group, then a card of it; shows the draft and the source', () => {
+  it('chooses the card from one list under its group; shows the draft and the source', () => {
     const view = readSource('src/features/training/TrainingPocketCards.tsx')
-    expect(view).toContain("ariaLabel={en ? 'Card group' : 'Ομάδα καρτών'}")
+    expect(view).toContain("section: pocketText(group.label, en)")
+    expect(view).toContain("<SearchableSelect label={en ? 'Card' : 'Κάρτα'}")
+    expect(view).not.toContain('SegmentedControl')
+    expect(readSource('src/design-system/SearchableSelect.tsx')).toContain('option.section !== list[index - 1]?.section ? { ...option, group: option.section }')
     expect(view).toContain("{en ? 'Draft for approval' : 'Σχέδιο προς έγκριση'}")
     expect(view).toContain("{en ? 'Source: ' : 'Πηγή: '}")
   })
@@ -137,6 +140,23 @@ describe('pocket cards', () => {
       expect(html, card.key).toContain(en ? card.issuer.en : card.issuer.el)
       if (card.draft) expect(html, card.key).toContain(en ? 'Draft for approval' : 'Σχέδιο προς έγκριση')
     }
-    expect(readSource('src/features/training/TrainingPocketCards.tsx')).toContain("onClick={() => printPocketCard(card, en)}>{en ? 'Print A6' : 'Εκτύπωση A6'}")
+    // In the top bar, in place of «Δημιουργία»: the export (print or PDF in A6) and the test (owner, 06/12/2026).
+    const view = readSource('src/features/training/TrainingPocketCards.tsx')
+    expect(view).toContain("{ id: 'pocket-print', kind: 'print', label: en ? 'Print A6' : 'Εκτύπωση A6', onClick: () => printPocketCard(card, en) }")
+    expect(view).toContain("{ id: 'pocket-pdf', kind: 'pdf', label: 'PDF A6', onClick: () => printPocketCard(card, en, { pdf: true }) }")
+    expect(view).not.toContain('pocket-card-actions')
+    const page = readSource('src/features/training/TrainingProductionPage.tsx')
+    expect(page).toContain("{canManage&&trainingView==='cards'&&pocketActions}<RecordActions actions={canManage&&trainingView!=='cards'?[UI_ACTIONS.CREATE]:[]}")
+    expect(readSource('src/features/training/TrainingMyView.tsx')).toContain("{shownView==='cards'&&pocketActions}{canCreate&&shownView!=='cards'&&")
+  })
+
+  it('gives the platform owner a practice test: scored, nothing recorded, no certificate', () => {
+    const sql = readSource('supabase/migrations/20261231648700_pocket_quiz_practice.sql')
+    expect(sql).toContain('select coalesce((select p.is_platform_owner from public.profiles p where p.id = auth.uid()), false)')
+    expect(sql).toContain("and not private.pocket_card_quiz_practice(p_organization_id) then\n    raise exception 'PERMISSION_DENIED'")
+    const practice = sql.slice(sql.indexOf('  if v_practice then\n    return'), sql.indexOf('  select * into v_employee'))
+    expect(practice).toContain("'practice', true")
+    expect(practice).not.toMatch(/insert into|training_issue_certificate/)
+    expect(readSource('src/features/training/PocketCardQuiz.tsx')).toContain('Τεστ δοκιμής: δεν είστε εργαζόμενος του νοσοκομείου')
   })
 })
