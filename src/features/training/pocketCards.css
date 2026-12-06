@@ -29,3 +29,13 @@
 .pocket-card .tone-0{background:var(--surface)}
 .pocket-response tbody th{width:28%}
 @media (max-width:1100px){.pocket-card-body{grid-template-columns:minmax(0,1fr)}}
+.pocket-response-note{margin:0 0 12px;border:1px solid var(--border-faint);border-left-width:6px;border-radius:10px;padding:10px 12px;display:grid;gap:6px;background:var(--surface)}
+.pocket-response-note header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pocket-response-note header small{color:var(--text-muted);font-size:12px}
+.pocket-response-note dl{margin:0;display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.2fr) minmax(0,1.2fr);gap:10px}
+.pocket-response-note dt{font-size:12px;color:var(--text-muted)}
+.pocket-response-note dd{margin:2px 0 0;font-weight:600}
+.pocket-response-note.tone-3{border-left-color:var(--surface-danger-596)}
+.pocket-response-note.tone-2{border-left-color:var(--surface-warning-825)}
+.pocket-response-note.tone-1{border-left-color:var(--surface-success-912)}
+@media (max-width:700px){.pocket-response-note dl{grid-template-columns:minmax(0,1fr)}}

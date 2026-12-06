@@ -2,6 +2,7 @@ import {buildScaleReportRows,clinicalScaleExtraFields,clinicalScaleFields,clinic
 import type {ClinicalScaleBand} from './clinicalScaleForms'
 import type {ClinicalScaleResult} from './clinicalScaleEngine'
 import type {ScaleAssessment} from './clinicalScaleTypes'
+import {PocketCardResponse} from '../training/PocketCardResponse'
 import './clinicalScales.css'
 
 const bandText=(band: ClinicalScaleBand|null|undefined,en?: boolean)=>band?(en?band[2].en:band[2].el):''
@@ -22,6 +23,7 @@ export function ScaleReport({report,scaleKey,title,date,en}: {report: Partial<Sc
  const hasPoints=rows.some(r=>r.points!=null)
  return <div className="cs-report">
   <section className={`cs-report-hero tone-${band?.[3]||'none'}`}><div className="cs-report-score"><span>{en?'Total score':'Συνολική βαθμολογία'}</span><strong>{report.score??'—'}</strong></div><div className="cs-report-hero-text"><small>{title}</small><h3>{bandText(band,en)||(en?'Recorded assessment':'Καταχωρισμένη αξιολόγηση')}</h3><dl className="cs-meta"><div><dt>{en?'Date / time':'Ημερομηνία / ώρα'}</dt><dd>{date}</dd></div><div><dt>{en?'Assessed by':'Αξιολόγηση από'}</dt><dd>{report.assessor_name||'—'}{report.assessor_job_title&&<small>{report.assessor_job_title}</small>}</dd></div><div><dt>{en?'Version':'Έκδοση'}</dt><dd>{report.scale_version||'—'}</dd></div></dl></div></section>
+  <PocketCardResponse scale={scaleKey} score={report.score} parts={report.score_parts as Record<string, unknown>|null} en={en}/>
   <section className="cs-card"><h4>{en?'Parameters':'Παράμετροι'}</h4><div className="cs-table-wrap"><table className="cs-table"><thead><tr><th>{en?'Parameter':'Παράμετρος'}</th><th>{en?'Recorded value':'Καταχωρισμένη τιμή'}</th>{hasPoints&&<th className="num">{en?'Points':'Βαθμοί'}</th>}<th>{refHeading(scaleKey,en)}</th></tr></thead><tbody>{rows.map(r=><tr key={r.key} className={r.status==='high'||r.status==='low'?'is-out':''}><td>{r.label}</td><td><strong>{r.value}</strong>{statusLabel(r.status,en)&&<span className="cs-flag">{statusLabel(r.status,en)}</span>}</td>{hasPoints&&<td className="num"><span className={`cs-points${Number(r.points)>0&&!isChoiceScale(scaleKey)?' is-scored':''}`}>{r.points??'—'}</span></td>}<td className="cs-muted">{r.reference||'—'}</td></tr>)}</tbody></table></div></section>
   {components.length>0&&<section className="cs-card"><h4>{en?'Component scores':'Βαθμολογία ανά σύστημα'}</h4><div className="cs-components">{components.map(c=><div key={c.key} className={Number(c.points)>0?'is-scored':''}><span>{c.label}</span><strong>{c.points??'—'}</strong></div>)}</div></section>}
   <section className="cs-card"><h4>{en?'Interpretation':'Ερμηνεία'}</h4><ScaleBands scale={scaleKey} score={report.score} en={en}/></section>

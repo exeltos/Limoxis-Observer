@@ -2,6 +2,7 @@
 // gases) with the owner's transcription fixes, the clinical response by score, and the tab for managers and others.
 import { describe, expect, it } from 'vitest'
 import { readSource } from './helpers/readSource'
+import { scoreHasThree } from '../src/features/training/PocketCardResponse'
 import { POCKET_CARDS, SCORE_COLUMNS, pocketCard, pocketCardForScale, pocketCell, pocketResponse } from '../src/features/training/pocketCards'
 
 const cell = (key: string, param: string, column: number, age?: string) => pocketCard(key)?.score?.find(row => row.param.el === param && (!age || row.age?.el === age))?.cells[column]
@@ -52,5 +53,13 @@ describe('pocket cards', () => {
     const mine = readSource('src/features/training/TrainingMyView.tsx')
     expect(mine).toContain("{value:'cards',label:tr('Κάρτες τσέπης','Pocket cards')}")
     expect(mine).toContain("shownView==='cards'")
+  })
+
+  it('shows the card’s response under a recorded score, in the form and in the report', () => {
+    expect(scoreHasThree({ respiratory: 3, pulse: 1 })).toBe(true)
+    expect(scoreHasThree({ respiratory: 2, supplementalOxygen: 2 })).toBe(false)
+    expect(scoreHasThree(null)).toBe(false)
+    expect(readSource('src/features/clinical-scales/PatientClinicalScalesPanel.tsx')).toContain('<PocketCardResponse scale={selected.scale_key} score={liveResult.score} parts={liveResult.parts} en={en}/>')
+    expect(readSource('src/features/clinical-scales/ClinicalScaleViews.tsx')).toContain('<PocketCardResponse scale={scaleKey} score={report.score}')
   })
 })
