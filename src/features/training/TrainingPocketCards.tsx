@@ -41,12 +41,10 @@ export function TrainingPocketCards({ language, cards = POCKET_CARDS, initialKey
   </section>)
   const hasAge = Boolean(card.score?.some(row => row.age))
   return <div className="pocket-cards">
-    <div className="pocket-cards-choice">
-      <SearchableSelect label={en ? 'Card' : 'Κάρτα'} value={card.key} clearLabel="" options={options} onChange={value => { if (value) setKey(String(value)) }} />
-    </div>
-    <article className="pocket-card" aria-labelledby={`pocket-card-${card.key}`}>
+    <article className="pocket-card" aria-label={pocketText(card.title, en)}>
       <header className="pocket-card-head">
-        <div><h2 id={`pocket-card-${card.key}`}>{pocketText(card.title, en)}</h2><p>{pocketText(card.subtitle, en)}</p></div>
+        {/* The card's title is its choice: the list of the cards under their groups (owner, 06/12/2026). */}
+        <div className="pocket-cards-choice"><SearchableSelect label={en ? 'Card' : 'Κάρτα'} hideLabel value={card.key} clearLabel="" options={options} onChange={value => { if (value) setKey(String(value)) }} /><p>{pocketText(card.subtitle, en)}</p></div>
         <small>{pocketText(card.issuer, en)} · {en ? 'Version' : 'Έκδοση'} {card.version}{card.draft && <span className="status-badge warning">{en ? 'Draft for approval' : 'Σχέδιο προς έγκριση'}</span>}{card.source && <span className="pocket-card-source">{en ? 'Source: ' : 'Πηγή: '}{pocketText(card.source, en)}</span>}</small>
       </header>
       {card.warning && <p className="pocket-card-warning">{pocketText(card.warning, en)}</p>}

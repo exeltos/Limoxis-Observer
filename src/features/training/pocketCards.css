@@ -2,7 +2,6 @@
 .pocket-cards{display:grid;gap:12px;align-content:start;min-height:0}
 .pocket-card{background:var(--surface);border:1px solid var(--border-faint);border-radius:12px;padding:14px 16px;display:grid;gap:10px;min-width:0}
 .pocket-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.pocket-card-head h2{margin:0;font-size:18px}
 .pocket-card-head p{margin:2px 0 0;color:var(--text-muted);font-size:13px}
 .pocket-card-head small{color:var(--text-muted);font-size:12px}
 .pocket-card-warning{margin:0;color:var(--text-danger);font-weight:600;font-size:13px}
@@ -39,9 +38,8 @@
 .pocket-response-note.tone-2{border-left-color:var(--surface-warning-825)}
 .pocket-response-note.tone-1{border-left-color:var(--surface-success-912)}
 @media (max-width:700px){.pocket-response-note dl{grid-template-columns:minmax(0,1fr)}}
-.pocket-cards-choice{display:flex;align-items:flex-end;max-width:360px;padding-top:6px}
-.pocket-cards-choice>*{flex:1}
-.pocket-cards-choice .searchable-select-control>input{min-height:38px;padding:0 34px 0 12px;font-weight:600}
+.pocket-cards-choice{display:grid;gap:2px;width:min(100%,340px)}
+.pocket-cards-choice .searchable-select-control>input{min-height:40px;padding:0 34px 0 12px;font-weight:700;font-size:17px;color:var(--text-heading)}
 .pocket-cards-choice .searchable-select-control>input:focus{outline:2px solid color-mix(in srgb,var(--lo-color-primary) 22%,transparent);border-color:color-mix(in srgb,var(--lo-color-primary) 45%,var(--lo-color-border))}
 .pocket-card-head small{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:flex-end}
 .pocket-card-source{flex-basis:100%;text-align:right}
