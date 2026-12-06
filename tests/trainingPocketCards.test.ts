@@ -3,13 +3,15 @@
 import { describe, expect, it } from 'vitest'
 import { readSource } from './helpers/readSource'
 import { scoreHasThree } from '../src/features/training/PocketCardResponse'
-import { POCKET_CARDS, SCORE_COLUMNS, pocketCard, pocketCardForScale, pocketCell, pocketResponse } from '../src/features/training/pocketCards'
+import { POCKET_CARDS, POCKET_GROUPS, SCORE_COLUMNS, pocketCard, pocketCardForScale, pocketCell, pocketResponse } from '../src/features/training/pocketCards'
 
 const cell = (key: string, param: string, column: number, age?: string) => pocketCard(key)?.score?.find(row => row.param.el === param && (!age || row.age?.el === age))?.cells[column]
 
 describe('pocket cards', () => {
-  it('has the four cards of the Nursing Directorate, each with a version', () => {
-    expect(POCKET_CARDS.map(card => card.key)).toEqual(['ews-adult', 'pews', 'mews', 'blood-gases'])
+  it('has the cards of the Nursing Directorate in four groups, each with a version', () => {
+    expect(POCKET_CARDS.map(card => card.key)).toEqual(['ews-adult', 'pews', 'mews', 'blood-gases', 'bls-adult', 'als-adult', 'defibrillation', 'paediatric-ls', 'nls', 'anaphylaxis', 'sepsis', 'isbar', 'hand-hygiene', 'isolation', 'ppe'])
+    expect(POCKET_GROUPS.map(group => group.value)).toEqual(['scores', 'resus', 'emergency', 'ipc'])
+    for (const group of POCKET_GROUPS) expect(POCKET_CARDS.filter(card => card.group === group.value).length).toBeLessThanOrEqual(5)
     for (const card of POCKET_CARDS) {
       expect(card.issuer.el).toBe('Νοσηλευτική Διεύθυνση')
       expect(card.version).toBeTruthy()
@@ -61,5 +63,31 @@ describe('pocket cards', () => {
     expect(scoreHasThree(null)).toBe(false)
     expect(readSource('src/features/clinical-scales/PatientClinicalScalesPanel.tsx')).toContain('<PocketCardResponse scale={selected.scale_key} score={liveResult.score} parts={liveResult.parts} en={en}/>')
     expect(readSource('src/features/clinical-scales/ClinicalScaleViews.tsx')).toContain('<PocketCardResponse scale={scaleKey} score={report.score}')
+  })
+
+  it('writes the new cards from the guidelines, with their source, as drafts for approval', () => {
+    for (const key of ['bls-adult', 'als-adult', 'defibrillation', 'paediatric-ls', 'nls', 'anaphylaxis', 'sepsis', 'isbar', 'hand-hygiene', 'isolation', 'ppe']) {
+      const card = pocketCard(key)
+      expect(card?.draft, key).toBe(true)
+      expect(card?.source?.el, key).toBeTruthy()
+    }
+    const text = (key: string) => JSON.stringify(pocketCard(key))
+    // ERC / Resuscitation Council UK 2025
+    expect(text('bls-adult')).toContain('Τουλάχιστον 5 cm, όχι πάνω από 6 cm')
+    expect(text('als-adult')).toContain('300 mg μετά την 3η απινίδωση· 150 mg μετά την 5η')
+    expect(text('defibrillation')).toContain('η 1η τουλάχιστον 150 J')
+    expect(text('paediatric-ls')).toContain('10 mcg/kg (μέγ. 1 mg)')
+    expect(text('paediatric-ls')).toContain('5 mg/kg (μέγ. 300 mg)')
+    expect(text('nls')).toContain('20 mcg/kg (0,2 ml/kg του 1:10.000), κάθε 4 λεπτά')
+    // Resuscitation Council UK anaphylaxis 2021
+    expect(text('anaphylaxis')).toContain('500 mcg (0,5 ml)')
+    expect(text('anaphylaxis')).toContain('150 mcg (0,15 ml)')
+  })
+
+  it('chooses a group, then a card of it; shows the draft and the source', () => {
+    const view = readSource('src/features/training/TrainingPocketCards.tsx')
+    expect(view).toContain("ariaLabel={en ? 'Card group' : 'Ομάδα καρτών'}")
+    expect(view).toContain("{en ? 'Draft for approval' : 'Σχέδιο προς έγκριση'}")
+    expect(view).toContain("{en ? 'Source: ' : 'Πηγή: '}")
   })
 })

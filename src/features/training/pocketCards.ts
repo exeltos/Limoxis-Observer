@@ -4,6 +4,8 @@
 // printed cards were closed (PEWS SpO₂ ≥94 and temperature ≥38.1, MEWS consciousness «Ε», MEWS score 1 with 2, the
 // blood-gas signs «>» beside ↑).
 
+import { MORE_POCKET_CARDS } from './pocketCardsMore'
+
 export interface PocketText { el: string, en: string }
 // One parameter of a score card: its seven cells under 3 · 2 · 1 · 0 · 1 · 2 · 3.
 export interface PocketScoreRow { param: PocketText, age?: PocketText, cells: [string, string, string, string, string, string, string] }
@@ -11,9 +13,19 @@ export interface PocketScoreRow { param: PocketText, age?: PocketText, cells: [s
 // parameter scoring 3.
 export interface PocketResponseRow { band: PocketText, tone: 0 | 1 | 2 | 3, min: number, max: number | null, anyThree?: boolean, frequency: PocketText, action: PocketText }
 export interface PocketTable { title?: PocketText, columns: PocketText[], rows: string[][] }
+export interface PocketList { title?: PocketText, ordered?: boolean, items: PocketText[] }
 export type PocketAudience = 'adult' | 'paediatric' | 'maternity' | 'all'
+// The cards are shown in four groups, so the choice stays one short row.
+export type PocketGroup = 'scores' | 'resus' | 'emergency' | 'ipc'
+export const POCKET_GROUPS: readonly { value: PocketGroup, label: PocketText }[] = [
+  { value: 'scores', label: { el: 'Σκορ και τιμές', en: 'Scores and values' } },
+  { value: 'resus', label: { el: 'Αναζωογόνηση', en: 'Resuscitation' } },
+  { value: 'emergency', label: { el: 'Επείγοντα', en: 'Emergencies' } },
+  { value: 'ipc', label: { el: 'Πρόληψη λοιμώξεων', en: 'Infection prevention' } },
+]
 export interface PocketCard {
   key: string
+  group: PocketGroup
   title: PocketText
   subtitle: PocketText
   audience: PocketAudience
@@ -26,8 +38,14 @@ export interface PocketCard {
   responseWarning?: PocketText
   response?: PocketResponseRow[]
   tables?: PocketTable[]
+  lists?: PocketList[]
+  // The tables before the lists (ALS: the rhythms first).
+  tablesFirst?: boolean
   issuer: PocketText
   version: string
+  // Where the content comes from, and whether the Nursing Directorate has still to approve it.
+  source?: PocketText
+  draft?: boolean
 }
 
 export const SCORE_COLUMNS = ['3', '2', '1', '0', '1', '2', '3'] as const
@@ -56,9 +74,9 @@ const tellDoctor = t('Ενημέρωση του θεράποντος ή εφημ
 const callDoctor = t('Άμεση ειδοποίηση θεράποντος / εφημερεύοντος ιατρού', 'Call the attending / on-call doctor at once')
 const orThree = (el: string, en: string) => t(`${el} ή 3 σε μία παράμετρο`, `${en} or 3 in one parameter`)
 
-export const POCKET_CARDS: readonly PocketCard[] = Object.freeze([
+const SCORE_CARDS: PocketCard[] = [
   {
-    key: 'ews-adult', audience: 'adult', scale: 'news2', issuer: NURSING, version: '1',
+    key: 'ews-adult', group: 'scores', audience: 'adult', scale: 'news2', issuer: NURSING, version: '1',
     title: t('EWS ενηλίκων', 'Adult EWS'), subtitle: t('Σκορ άμεσης ανταπόκρισης ενηλίκων (NHS)', 'Early warning score for adults (NHS)'),
     warning: t('Δεν χρησιμοποιείται σε ασθενείς με ΧΑΠ.', 'Not used in patients with COPD.'),
     score: [
@@ -80,7 +98,7 @@ export const POCKET_CARDS: readonly PocketCard[] = Object.freeze([
     ],
   },
   {
-    key: 'pews', audience: 'paediatric', scale: 'pews', issuer: NURSING, version: '1',
+    key: 'pews', group: 'scores', audience: 'paediatric', scale: 'pews', issuer: NURSING, version: '1',
     title: t('PEWS παίδων', 'Paediatric PEWS'), subtitle: t('Σκορ άμεσης ανταπόκρισης παιδιών (NHS)', 'Paediatric early warning score (NHS)'),
     score: [
       ...byAge(LOOK.rr, [['≤20', '21–30', '31–50', '51–70', '≥71'], ['≤20', '21–24', '25–40', '41–60', '≥61'], ['≤14', '15–19', '20–35', '36–50', '≥51'], ['≤14', '15–19', '20–30', '31–40', '≥41'], ['≤9', '10–14', '15–25', '26–35', '≥36']]),
@@ -102,7 +120,7 @@ export const POCKET_CARDS: readonly PocketCard[] = Object.freeze([
     ],
   },
   {
-    key: 'mews', audience: 'maternity', scale: 'mews', issuer: NURSING, version: '1',
+    key: 'mews', group: 'scores', audience: 'maternity', scale: 'mews', issuer: NURSING, version: '1',
     title: t('MEWS εγκύων', 'Maternal MEWS'), subtitle: t('Σκορ άμεσης ανταπόκρισης σε εγκύους (NHS)', 'Maternal early warning score (NHS)'),
     score: [
       { param: LOOK.rr, cells: ['≤9', '', '', '10–20', '', '21–24', '≥25'] },
@@ -125,7 +143,7 @@ export const POCKET_CARDS: readonly PocketCard[] = Object.freeze([
     ],
   },
   {
-    key: 'blood-gases', audience: 'all', issuer: NURSING, version: '1',
+    key: 'blood-gases', group: 'scores', audience: 'all', issuer: NURSING, version: '1',
     title: t('Αέρια αίματος', 'Blood gases'), subtitle: t('Ανάγνωση αερίων αίματος και φυσιολογικές τιμές', 'Reading blood gases, and normal values'),
     warning: t('Δεν αφορά ασθενείς με ΧΑΠ και ΧΝΑ.', 'Not for patients with COPD or chronic kidney disease.'),
     tables: [
@@ -147,7 +165,8 @@ export const POCKET_CARDS: readonly PocketCard[] = Object.freeze([
       ] },
     ],
   },
-])
+]
+export const POCKET_CARDS: readonly PocketCard[] = Object.freeze([...SCORE_CARDS, ...MORE_POCKET_CARDS])
 
 // A cell in the user's language: «el|en» pairs, and the few words of the score cards.
 const WORDS: Record<string, string> = { 'ΝΑΙ': 'YES', 'ΟΧΙ': 'NO', 'Ε': 'A', 'Λ, Π, Α': 'V, P, U' }

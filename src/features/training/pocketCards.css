@@ -39,3 +39,8 @@
 .pocket-response-note.tone-2{border-left-color:var(--surface-warning-825)}
 .pocket-response-note.tone-1{border-left-color:var(--surface-success-912)}
 @media (max-width:700px){.pocket-response-note dl{grid-template-columns:minmax(0,1fr)}}
+.pocket-cards-choice{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.pocket-card-head small{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:flex-end}
+.pocket-card-source{flex-basis:100%;text-align:right}
+.pocket-list{margin:0;padding-left:20px;display:grid;gap:4px;font-size:13px;line-height:1.4}
+.pocket-card-part:only-child{grid-column:1/-1}
