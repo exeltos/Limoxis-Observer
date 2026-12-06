@@ -1,5 +1,6 @@
-import {buildScaleReportRows,clinicalScaleExtraFields,clinicalScaleFields,clinicalScaleOptions,fieldReference,isChoiceScale,scaleReference,scoreBand,valueStatus} from './clinicalScaleForms'
+import {PEWS_AGE_LABELS,buildScaleReportRows,clinicalScaleExtraFields,clinicalScaleFields,clinicalScaleOptions,fieldReference,isChoiceScale,scaleReference,scoreBand,valueStatus} from './clinicalScaleForms'
 import type {ClinicalScaleBand} from './clinicalScaleForms'
+import {pewsNormalRange} from './clinicalScaleEngine'
 import type {ClinicalScaleResult} from './clinicalScaleEngine'
 import type {ScaleAssessment} from './clinicalScaleTypes'
 import {PocketCardResponse} from '../training/PocketCardResponse'
@@ -13,7 +14,8 @@ const statusLabel=(status: string|null,en?: boolean)=>status==='high'?(en?'Above
 
 function ScaleBands({scale,score,en}: {scale: string,score: unknown,en?: boolean}){const {bands}=scaleReference(scale);const current=scoreBand(scale,score);if(!bands.length)return null;return <ol className="cs-bands">{bands.map(band=><li key={band[0]} className={`cs-band tone-${band[3]}${band===current?' is-current':''}`}><span className="cs-band-dot"/><span>{bandText(band,en)}</span>{band===current&&<strong>{en?'Current':'Τρέχουσα'}</strong>}</li>)}</ol>}
 
-export function ScaleFieldHint({scale,fieldKey,value,en}: {scale: string,fieldKey: string,value: unknown,en?: boolean}){const reference=fieldReference(scale,fieldKey,en);const status=valueStatus(scale,fieldKey,value);if(!reference)return null;return <small className={`cs-field-hint${status==='high'||status==='low'?' is-out':''}`}>{refHeading(scale,en)}: {reference}{statusLabel(status,en)&&<b> · {statusLabel(status,en)}</b>}</small>}
+// PEWS reads breaths, BP and pulse by the age group of the card (`ageBand`): the hint shows that age's 0-points range.
+export function ScaleFieldHint({scale,fieldKey,value,en,ageBand}: {scale: string,fieldKey: string,value: unknown,en?: boolean,ageBand?: unknown}){const range=scale==='pews'?pewsNormalRange(fieldKey,ageBand):null;const n=value===''||value==null?NaN:Number(value);const reference=range?`${range[0]}–${range[1]}${fieldKey==='systolicBp'?' mmHg':en?' /min':' /λεπτό'} · ${PEWS_AGE_LABELS[Number(ageBand)][en?'en':'el']}`:fieldReference(scale,fieldKey,en);const status=range?(Number.isFinite(n)?(n<range[0]?'low':n>range[1]?'high':'normal'):null):valueStatus(scale,fieldKey,value);if(!reference)return null;return <small className={`cs-field-hint${status==='high'||status==='low'?' is-out':''}`}>{refHeading(scale,en)}: {reference}{statusLabel(status,en)&&<b> · {statusLabel(status,en)}</b>}</small>}
 
 export function ScaleLiveResult({scale,result,en}: {scale: string,result: ClinicalScaleResult|null,en?: boolean}){const band=result?.complete?scoreBand(scale,result.score):null;return <div className={`cs-live tone-${band?.[3]||'none'}`}><div className="cs-live-score"><span>{en?'Score':'Βαθμολογία'}</span><strong>{result?.complete?result.score:'—'}</strong></div><div className="cs-live-text">{result?.complete?<strong>{bandText(band,en)||(en?'Calculated':'Υπολογίστηκε')}</strong>:<strong>{en?'Complete all parameters to calculate':'Συμπληρώστε όλες τις παραμέτρους για τον υπολογισμό'}</strong>}<ScaleBands scale={scale} score={result?.complete?result.score:null} en={en}/></div></div>}
 
