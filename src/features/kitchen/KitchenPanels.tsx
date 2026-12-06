@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { FigureCards } from '../../design-system/FigureCards'
 import { useNavigate } from 'react-router-dom'
-import { AlertTriangle, EyeOff, Pencil, Plus, RotateCcw, Route, Trash2, Truck, Undo2 } from 'lucide-react'
+import { AlertTriangle, EyeOff, Pencil, Plus, RotateCcw, Route, Siren, Trash2, Truck, Undo2 } from 'lucide-react'
 import { OverflowMenu } from '../../design-system/OverflowMenu'
 import { Button } from '../../design-system/Button'
 import { IconButton } from '../../design-system/IconButton'
@@ -23,6 +23,8 @@ import { limitText } from './kitchenLimits'
 import { RECEIPT_CHECK_FIELDS, defrostUseBy, receiptItemView, fmtStampShort, menuSummary, menuUsage, shortDay, RECEIPT_RESULTS, STORAGES, PRODUCT_CATEGORIES, categoryLabel, newReceipt, fmtQty, fmtTemp, haccpReviewDue, receiptResultLabel, receiptResultTone, storageLabel, todayKey, traceBatch, unitLabel, verificationQueue, weekdayLabel, weekdayOf, dayRecords, addDays, newProduct, newMenu } from './kitchenModel'
 import { kitchenErrorMessage, removeEntry, reopen, saveSettings, saveSimple, signOff } from './kitchenService'
 import { traceabilityDocument } from './kitchenReports'
+import { heldBatchIds, newRecall, openRecalls } from './kitchenLiveRecallModel'
+import { RecallPlanSection } from './KitchenLiveRecall'
 import type { overview } from './kitchenModel'
 import type { KitchenBatch, KitchenProduct, KitchenScreenState, KitchenSettings, KitchenState } from './kitchenTypes'
 
@@ -46,7 +48,7 @@ export function useDeviationReport() {
 // --- Today ---------------------------------------------------------------------------------------
 // What needs action, on one screen: today's day, what is out of limits, the days waiting for verification.
 
-export function OverviewPanel({ summary, access, onTab, onStockAttention }: Pick<KitchenPanelProps, 'access'> & { summary: KitchenSummary, onTab: (tab: string) => void, onStockAttention: () => void }) {
+export function OverviewPanel({ state, summary, access, onTab, onStockAttention }: Pick<KitchenPanelProps, 'access'> & { state?: Pick<KitchenState, 'recalls'>, summary: KitchenSummary, onTab: (tab: string) => void, onStockAttention: () => void }) {
   const { language } = useLanguage()
   const en = language === 'en'
   const navigate = useNavigate()
@@ -66,6 +68,7 @@ export function OverviewPanel({ summary, access, onTab, onStockAttention }: Pick
       <button type="button" className={summary.outOfLimits.length ? 'is-alert' : ''} aria-pressed={allOut} onClick={() => setAllOut(value => !value)}><strong>{summary.outOfLimits.length}</strong>{en ? 'Out of limits in the last 30 days' : 'Εκτός ορίων τις τελευταίες 30 ημέρες'}</button>
       <button type="button" className={summary.expiring.length ? 'is-alert' : ''} onClick={onStockAttention}><strong>{summary.expiring.length}</strong>{en ? 'Products expiring or expired' : 'Προϊόντα που λήγουν ή έληξαν'}</button>
       <button type="button" className={summary.toVerify ? 'is-alert' : ''} onClick={() => onTab('safety')}><strong>{summary.toVerify}</strong>{en ? 'Production days to verify' : 'Ημέρες παραγωγής προς επαλήθευση'}</button>
+      {openRecalls(state || {}).length > 0 && <button type="button" className="is-alert" onClick={() => navigate('/kitchen?tab=safety&view=recalls')}><strong>{openRecalls(state || {}).length}</strong>{en ? 'Open recalls: batches held' : 'Ανοιχτές ανακλήσεις: παρτίδες σε δέσμευση'}</button>}
       {summary.defrostWatch.length > 0 && <button type="button" className={summary.defrostWatch.some(item => item.kind !== 'use') ? 'is-alert' : ''} onClick={() => navigate('/kitchen?tab=production&view=defrosting')} title={defrostWatchText(summary.defrostWatch, en)}><strong>{summary.defrostWatch.length}</strong>{en ? 'Defrosted: use within 24 hours' : 'Αποψυγμένα: χρήση μέσα σε 24 ώρες'}</button>}
     </FigureCards>
     <section className="kitchen-card">
@@ -159,12 +162,14 @@ export function ReceiptsPanel({ state, access, onDialog, filters, setFilters, sw
 // What needs attention comes first: expired or past its use time, then expiring soon (owner, 03/12/2026).
 const attentionRank = (row: KitchenBatch) => !row.inStock || !((row.remaining || 0) > 0.0005) ? 2 : row.expired || row.useExpired ? 0 : row.expiring ? 1 : 2
 
-export function StockPanel({ state, stock, access, filters, setFilters, onDialog, onTrace, reload, organizationId, view = 'stock', switcher = null }: Pick<KitchenPanelProps, 'state' | 'stock' | 'access' | 'onDialog' | 'onTrace' | 'reload' | 'organizationId'> & KitchenFilterProps & { view?: string | null }) {
+export function StockPanel({ state, stock, access, filters, setFilters, onDialog, onTrace, onLiveRecall, reload, organizationId, view = 'stock', switcher = null }: Pick<KitchenPanelProps, 'state' | 'stock' | 'access' | 'onDialog' | 'onTrace' | 'onLiveRecall' | 'reload' | 'organizationId'> & KitchenFilterProps & { view?: string | null }) {
   const { language } = useLanguage()
   const en = language === 'en'
   const { confirm, notify } = useFeedback()
   const set = (key: string, value: string) => setFilters(current => ({ ...current, [key]: value }))
   const suppliers = new Map<string, string>((state.suppliers || []).map(item => [item.id, item.name]))
+  // The batches of an open recall are held: marked, and not used in production (owner, 06/12/2026).
+  const held = heldBatchIds(state)
   const rows = stock.filter(row => (filters.show === 'all' || (filters.show === 'in' && row.inStock && row.remaining > 0.0005) || (filters.show === 'attention' && (row.expiring || row.expired || row.low || row.overused))) && (filters.storage === 'all' || row.storage === filters.storage) && matches(filters.query, row.productName, row.supplierName, row.batchCode, row.lotLabel, row.receiptCode, fmtDay(row.receivedOn), fmtDay(row.expiryOn), row.storage))
     .sort((a, b) => attentionRank(a) - attentionRank(b) || String(b.receivedOn).localeCompare(String(a.receivedOn)) || String(a.productName).localeCompare(String(b.productName), 'el'))
   // What each product has in stock: the sum of its batches still in stock (owner, 03/12/2026).
@@ -226,7 +231,7 @@ export function StockPanel({ state, stock, access, filters, setFilters, onDialog
     empty={!rows.length} emptyTitle={en ? 'No batches in stock' : 'Δεν υπάρχουν παρτίδες σε απόθεμα'} emptyText={en ? 'Each product of an accepted receipt is a batch here; what production uses comes off it.' : 'Κάθε προϊόν αποδεκτής παραλαβής είναι εδώ μια παρτίδα· ό,τι χρησιμοποιεί η παραγωγή αφαιρείται από αυτήν.'}
     renderRow={row => <>
       <td className="nowrap-cell">{fmtDay(row.receivedOn)}<small>{row.receiptCode}</small></td>
-      <td><strong>{row.productName}</strong><small>{[row.batchCode || row.lotLabel, storageLabel(row.storage, language)].filter(Boolean).join(' · ')}</small></td>
+      <td><strong>{row.productName}</strong>{held.has(row.receiptItemId) && <> <SignalBadge tone="danger">{en ? 'Held' : 'Σε δέσμευση'}</SignalBadge></>}<small>{[row.batchCode || row.lotLabel, storageLabel(row.storage, language)].filter(Boolean).join(' · ')}</small></td>
       <td>{row.supplierName || '—'}</td>
       <td className="nowrap-cell">{fmtQty(row.received, language)} {unitLabel(row.unit, language)}</td>
       <td className="nowrap-cell">{row.used ? fmtQty(row.used, language) : '—'}{row.writtenOff > 0 && <small>{en ? 'withdrawn' : 'απόσυρση'} {fmtQty(row.writtenOff, language)}</small>}</td>
@@ -235,6 +240,8 @@ export function StockPanel({ state, stock, access, filters, setFilters, onDialog
       <td><OverflowMenu label={en ? 'Batch actions' : 'Ενέργειες παρτίδας'} items={[
         { id: 'trace', icon: Route, label: en ? 'Traceability' : 'Ιχνηλάτηση', onClick: () => onTrace(row.receiptItemId) },
         access.canRecord && row.inStock && row.remaining > 0.0005 && { id: 'withdraw', icon: Undo2, label: en ? 'Withdraw' : 'Απόσυρση', onClick: () => onDialog({ type: 'writeoff', batch: row }) },
+        access.canRecord && onLiveRecall && !held.has(row.receiptItemId) && { id: 'recall', icon: Siren, tone: 'danger', label: en ? 'Recall' : 'Ανάκληση', description: en ? 'Holds the batch and opens a recall.' : 'Βάζει την παρτίδα σε δέσμευση και ανοίγει ανάκληση.', separatorBefore: true,
+          onClick: () => onLiveRecall(newRecall(state.settings, language, new Date(), { scenario: 'supplier_lot', receiptItemId: row.receiptItemId, productId: row.productId || '', productName: row.productName || '' })) },
       ]} /></td>
     </>} />
 }
@@ -349,6 +356,7 @@ export function HaccpPanel({ state, access, onDialog }: Pick<KitchenPanelProps, 
       <SectionHeader title={en ? 'Review of the HACCP plan' : 'Ανασκόπηση σχεδίου HACCP'} subtitle={en ? 'The HACCP team reviews hazards, CCPs and limits at least yearly and after every change.' : 'Η ομάδα HACCP ανασκοπεί κινδύνους, CCP και όρια τουλάχιστον ετησίως και μετά από κάθε αλλαγή.'} actions={access.canManage && <IconButton label={en ? 'Edit' : 'Επεξεργασία'} onClick={() => onDialog({ type: 'settings' })}><Pencil size={15} /></IconButton>} />
       <RecordDetailsGrid fields={[{ label: en ? 'Last review' : 'Τελευταία ανασκόπηση', value: fmtDay(state.settings?.haccpLastReviewOn) }, { label: en ? 'Next review' : 'Επόμενη ανασκόπηση', value: review ? fmtDay(review) : '—', meta: review && review < todayKey() ? (en ? 'Overdue' : 'Εκπρόθεσμη') : '' }, { label: en ? 'Every (months)' : 'Κάθε (μήνες)', value: String(state.settings?.haccpReviewMonths || 12) }, { label: en ? 'Expiry warning (days)' : 'Ειδοποίηση λήξης (ημέρες)', value: String(state.settings?.expiryWarningDays ?? 2) }, { label: en ? 'Recall drill every (months)' : 'Άσκηση ανάκλησης κάθε (μήνες)', value: String(state.settings?.recallDrillMonths || 12) }, { label: en ? 'HACCP team' : 'Ομάδα HACCP', value: state.settings?.haccpTeam || '—', className: 'kitchen-span-2' }]} />
     </section>
+    <RecallPlanSection state={state} canManage={access.canManage} onEdit={() => onDialog({ type: 'recallPlan' })} />
     <section className="kitchen-card">
       <SectionHeader title={en ? 'Critical limits' : 'Κρίσιμα όρια'} subtitle={en ? 'Each measurement is marked within / out of limits automatically; out of limits needs a corrective action.' : 'Κάθε μέτρηση χαρακτηρίζεται αυτόματα εντός / εκτός ορίων· εκτός ορίων χρειάζεται διορθωτική ενέργεια.'} actions={access.canManage && <Button variant="secondary" onClick={() => onDialog({ type: 'limits' })}><Pencil size={15} />{en ? 'Limits' : 'Όρια'}</Button>} />
       <RegistryTable className="kitchen-table" rows={state.limits} rowKey={row => row.limitKey} columns={[{ key: 'what', label: en ? 'Measurement' : 'Μέτρηση' }, { key: 'limit', label: en ? 'Limit' : 'Όριο' }, { key: 'on', label: en ? 'Checked' : 'Ελέγχεται' }]}

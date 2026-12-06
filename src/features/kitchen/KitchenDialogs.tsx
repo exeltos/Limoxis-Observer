@@ -19,6 +19,7 @@ import { LimitBadge, LiveLimit, useKitchenActor } from './KitchenShared'
 import { defrostStatus, fryingStatus, itemStatus, limitText, needsCorrectiveAction, pureeingStatus, receiptStatus, thermalStatuses } from './kitchenLimits'
 import { receiptTitle, DEFROST_METHODS, DIETS, MEALS, PRODUCT_CATEGORIES, PUREE_METHODS, RECEIPT_CHECK_FIELDS, STORAGES, TEMPERATURE_CLASSES, UNITS, WEEKDAYS, WRITEOFF_REASONS, availableBatches, batchProblem, fifoAdvice, fmtQty, isKitchenSupplier, menuForDay, newReceiptItem, options, receiptClassOf, receiptProblems, receiptResultLabel, receiptResultTone, unitLabel } from './kitchenModel'
 import { defrostEntry, kitchenErrorMessage, saveEntry, saveProduction, saveReceipt, saveSimple, saveWriteoff, saveLimits } from './kitchenService'
+import { heldBatchIds } from './kitchenLiveRecallModel'
 import { hospitalToday } from '../../core/dates/hospitalDate'
 import { reportExports } from '../../core/export/reportDocument'
 import { ExportMenu } from '../../design-system/ExportMenu'
@@ -217,7 +218,9 @@ export function DefrostDialog({ state, organizationId, initial, stock = [], onCl
   const status = defrostStatus(state.limits, entry)
   const products = [...(state.products || [])].filter(item => item.active !== false).sort((a, b) => (a.storage === 'frozen' ? 0 : 1) - (b.storage === 'frozen' ? 0 : 1) || a.name.localeCompare(b.name, 'el'))
   // A batch already defrosted is not frozen and defrosted again (HACCP): only its own defrosting keeps it.
-  const batches = stock.filter(row => row.inStock && row.remaining > 0 && (!row.defrosted || row.receiptItemId === initial.receiptItemId) && (!draft.productId || row.productId === draft.productId))
+  // A batch of an open recall is held: not offered (the database refuses it too, KITCHEN_BATCH_HELD).
+  const held = heldBatchIds(state)
+  const batches = stock.filter(row => row.inStock && row.remaining > 0 && (!row.defrosted || row.receiptItemId === initial.receiptItemId) && (!held.has(row.receiptItemId) || row.receiptItemId === initial.receiptItemId) && (!draft.productId || row.productId === draft.productId))
   const endBeforeStart = entry.endedAt && entry.startedAt && entry.endedAt < entry.startedAt
   const missing = !String(draft.productName || '').trim() || !draft.startDay || endBeforeStart || needsCorrectiveAction(status, draft.correctiveAction)
   const hours = entry.endedAt && entry.startedAt ? Math.round((new Date(entry.endedAt).getTime() - new Date(entry.startedAt).getTime()) / 360000) / 10 : null
@@ -275,7 +278,7 @@ export function PureeingDialog({ organizationId, initial, dishes = [], onClose, 
 // --- Raw material used in a production ----------------------------------------------------
 
 // A batch picked from stock (FIFO first, expired ones blocked) into a day's production.
-export function UsageDialog({ organizationId, initial, stock, dishes = [], onClose, onSaved }: KitchenRecordDialogProps<KitchenUsage> & { stock: KitchenStockRow[], dishes?: string[] }) {
+export function UsageDialog({ state, organizationId, initial, stock, dishes = [], onClose, onSaved }: KitchenRecordDialogProps<KitchenUsage> & { stock: KitchenStockRow[], dishes?: string[] }) {
   const { language } = useLanguage()
   const en = language === 'en'
   const actor = useKitchenActor()
@@ -284,7 +287,9 @@ export function UsageDialog({ organizationId, initial, stock, dishes = [], onClo
   const set = (next: Partial<KitchenUsage>) => setDraft(current => ({ ...current, ...next }))
   // The batch being edited counts its own quantity back.
   const own = useMemo(() => (initial.id ? stock.map(row => (row.receiptItemId === initial.receiptItemId ? { ...row, remaining: row.remaining + (Number(initial.quantity) || 0) } : row)) : stock), [stock, initial.id, initial.receiptItemId, initial.quantity])
-  const batches = availableBatches(own, draft.usedOn)
+  // A batch of an open recall is held: not offered (the database refuses it too, KITCHEN_BATCH_HELD).
+  const held = heldBatchIds(state)
+  const batches = availableBatches(own, draft.usedOn).filter(row => !held.has(row.receiptItemId) || row.receiptItemId === initial.receiptItemId)
   const chosen = own.find(row => row.receiptItemId === draft.receiptItemId) || null
   const problem = batchProblem(chosen, draft.usedOn, draft.quantity, language)
   const older = fifoAdvice(own, chosen, draft.usedOn)

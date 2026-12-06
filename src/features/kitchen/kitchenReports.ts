@@ -4,8 +4,9 @@ import { exportRegistry } from '../../core/export/registryExports'
 import { limitFor, limitText, statusLabel } from './kitchenLimits'
 import { RECEIPT_CHECK_FIELDS, checkLabel, receiptItemView, temperatureClassLabel, dayRecords, defrostUseBy, menuSummary, defrostMethodLabel, dietLabel, fmtQty, fmtTemp, mealLabel, pureeMethodLabel, receiptResultLabel, storageLabel, unitLabel, weekdayLabel, weekdayOf, writeoffReasonLabel } from './kitchenModel'
 import { BALANCE_TOLERANCE, drillSubject, elapsedMinutes, fmtDuration, recallResultLabel, recallScenarioLabel, withinTarget } from './kitchenRecallModel'
-import type { KitchenBatchTrace, KitchenListRow, KitchenMenu, KitchenOrderInput, KitchenProductionInput, KitchenRecallDrill, KitchenRecallTrace, KitchenReceiptInput, KitchenResolvedStateInput } from './kitchenTypes'
-import type { ReportDoc, ReportFact } from '../../core/export/reportDocument'
+import { recallOutcomeLabel, recallPlan, recallSourceLabel } from './kitchenLiveRecallModel'
+import type { KitchenBatchTrace, KitchenListRow, KitchenMenu, KitchenOrderInput, KitchenProductionInput, KitchenRecall, KitchenRecallDrill, KitchenRecallTrace, KitchenReceiptInput, KitchenResolvedStateInput, KitchenSettings } from './kitchenTypes'
+import type { ReportDoc, ReportFact, ReportSection } from '../../core/export/reportDocument'
 
 const day = (value: unknown) => { if (!value) return '—'; const [y, m, d] = String(value).slice(0, 10).split('-'); return `${d}/${m}/${y}` }
 const stamp = (value: string | null | undefined, language: string) => { if (!value) return '—'; const d = new Date(value); return Number.isNaN(d.getTime()) ? '—' : new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'el-GR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(d) }
@@ -159,7 +160,6 @@ export function recallDrillDocument(drill: Partial<KitchenRecallDrill>, trace: K
   const minutes = drill.elapsedMinutes !== '' && drill.elapsedMinutes != null && drill.status === 'completed' ? Number(drill.elapsedMinutes) : elapsedMinutes(drill.startedAt, drill.finishedAt)
   const target = Number(drill.targetMinutes) || 240
   const inTime = withinTarget(minutes, target)
-  const qty = (value: unknown, unit: string) => `${fmtQty(value, language)}${unit && unit !== 'mixed' ? ` ${unitLabel(unit, language)}` : ''}`
   return {
     language, kind: L('Άσκηση ανάκλησης', 'Mock recall drill'), title: drillSubject(drill, null, language), code: drill.code || '',
     meta: [[L('Ημερομηνία', 'Date'), day(drill.drillDate)], [L('Σενάριο', 'Scenario'), recallScenarioLabel(drill.scenario, language)], [L('Έναρξη', 'Started'), stamp(drill.startedAt, language)], [L('Τέλος', 'Finished'), drill.finishedAt ? stamp(drill.finishedAt, language) : '—'],
@@ -168,6 +168,22 @@ export function recallDrillDocument(drill: Partial<KitchenRecallDrill>, trace: K
       [L('Αποτέλεσμα', 'Result'), drill.result ? recallResultLabel(drill.result, language) : L('Σε εξέλιξη', 'In progress')], [L('Διενήργησε', 'Conducted by'), drill.conductedByName || '—']],
     sections: [
       { title: L('Αφορμή', 'Trigger'), text: drill.triggerText || '—' },
+      ...recallTraceSections(trace, language),
+      { title: L('Ενημερώθηκαν', 'Notified'), text: drill.notified || '—' },
+      { title: L('Ενέργειες', 'Actions'), text: drill.actions || '—' },
+      { title: L('Συμπεράσματα και βελτιώσεις', 'Lessons learned'), text: drill.lessons || '—' },
+    ],
+    signatures: [{ role: L('Διενήργησε', 'Conducted by'), name: drill.conductedByName || '' }, L('Υπεύθυνος Ποιότητας', 'Quality manager')],
+    filename: `${en ? 'recall-drill' : 'askisi-anaklisis'}_${drill.code || drill.drillDate || ''}`,
+  }
+}
+
+// The trace of a drill or of a real recall: batches, mass balance, forward, affected, backward, write-offs.
+function recallTraceSections(trace: KitchenRecallTrace, language: string): ReportSection[] {
+  const en = language === 'en'
+  const L = (el: string, enText: string) => (en ? enText : el)
+  const qty = (value: unknown, unit: string) => `${fmtQty(value, language)}${unit && unit !== 'mixed' ? ` ${unitLabel(unit, language)}` : ''}`
+  return [
       { title: L('Παρτίδες και προμηθευτής', 'Batches and supplier'), table: { columns: [L('Προϊόν', 'Product'), L('Παρτίδα', 'Batch'), L('Προμηθευτής', 'Supplier'), L('Παραλαβή', 'Receipt'), L('Λήξη', 'Expiry'), { text: L('Παραλήφθηκε', 'Received'), align: 'right' }, { text: L('Χρησιμοποιήθηκε', 'Used'), align: 'right' }, { text: L('Σε απόθεμα', 'In stock'), align: 'right' }, { text: L('Απόσυρση', 'Written off'), align: 'right' }, { text: '%', align: 'right' }],
         rows: trace.batches.map(row => [row.productName, row.batchCode || '—', row.supplierName || '—', `${row.receiptCode || '—'} · ${day(row.receivedOn)}`, day(row.expiryOn), { text: qty(row.received, row.unit), align: 'right' }, { text: qty(row.used, row.unit), align: 'right' }, { text: `${qty(row.inStock, row.unit)}${row.counted ? ` (${L('καταμέτρηση', 'counted')})` : ''}`, align: 'right' }, { text: qty(row.writtenOff, row.unit), align: 'right' }, { text: row.percent == null ? '—' : String(row.percent), align: 'right', className: row.percent != null && Math.abs(row.percent - 100) > BALANCE_TOLERANCE ? 'rd-bad' : '' }]),
         empty: L('Δεν βρέθηκε παρτίδα.', 'No batch found.') } },
@@ -180,12 +196,55 @@ export function recallDrillDocument(drill: Partial<KitchenRecallDrill>, trace: K
         rows: (trace.backward || []).map(row => [day(row.usedOn), row.dishName || '—', row.productName, row.batchCode || '—', row.traced ? `${row.supplierName || '—'} · ${row.receiptCode}` : { text: L('Χωρίς παραλαβή', 'No receipt'), className: 'rd-bad' }, { text: qty(row.quantity, row.unit), align: 'right' }]),
         empty: L('Καμία άλλη πρώτη ύλη.', 'No other raw material.') } },
       { title: L('Αποσύρσεις / απορρίψεις', 'Write-offs'), table: { columns: [L('Ημέρα', 'Day'), L('Προϊόν', 'Product'), { text: L('Ποσότητα', 'Quantity'), align: 'right' }, L('Αιτία', 'Reason'), L('Σημειώσεις', 'Notes')], rows: trace.writeoffs.map(row => [day(row.writtenOffOn), row.productName, { text: fmtQty(row.quantity, language), align: 'right' }, writeoffReasonLabel(row.reason, language), row.notes || '—']), empty: L('Καμία.', 'None.') } },
-      { title: L('Ενημερώθηκαν', 'Notified'), text: drill.notified || '—' },
-      { title: L('Ενέργειες', 'Actions'), text: drill.actions || '—' },
-      { title: L('Συμπεράσματα και βελτιώσεις', 'Lessons learned'), text: drill.lessons || '—' },
+  ]
+}
+
+// A real recall (Ανάκληση): what, why, the batches held, the trace, whom it notified and when, the log, the outcome.
+export function liveRecallDocument(recall: Partial<KitchenRecall>, trace: KitchenRecallTrace, { language = 'el' } = {}): ReportDoc {
+  const en = language === 'en'
+  const L = (el: string, enText: string) => (en ? enText : el)
+  return {
+    language, kind: L('Ανάκληση τροφίμου', 'Food recall'), title: drillSubject(recall, null, language), code: recall.code || '',
+    meta: [[L('Άνοιξε', 'Opened'), stamp(recall.openedAt, language)], [L('Έκλεισε', 'Closed'), recall.closedAt ? stamp(recall.closedAt, language) : L('Ανοιχτή', 'Open')],
+      [L('Από πού ξεκίνησε', 'Started from'), recallSourceLabel(recall.source, language)], [L('Υπεύθυνος', 'Lead'), recall.leadName || '—'],
+      [L('Κίνδυνος', 'Hazard'), recall.hazard || '—'], [L('Αποτέλεσμα', 'Outcome'), recall.outcome ? recallOutcomeLabel(recall.outcome, language) : L('Σε εξέλιξη', 'In progress')]],
+    sections: [
+      { title: L('Αιτία', 'Reason'), text: recall.reason || '—' },
+      ...recallTraceSections(trace, language),
+      { title: L('Ειδοποιήσεις', 'Notifications'), table: { columns: [L('Ποιος', 'Whom'), L('Πότε', 'When'), L('Από', 'By'), L('Σημείωση', 'Note')],
+        rows: (recall.notifications || []).map(row => [row.label || '—', row.at ? stamp(row.at, language) : { text: L('Εκκρεμεί', 'Pending'), className: 'rd-bad' }, row.byName || '—', row.note || '—']), empty: '—' } },
+      { title: L('Ημερολόγιο ενεργειών', 'Log of actions'), table: { columns: [L('Ώρα', 'Time'), L('Ενέργεια', 'Action'), L('Από', 'By')],
+        rows: (recall.log || []).map(row => [stamp(row.at, language), row.text || '—', row.byName || '—']), empty: L('Καμία.', 'None.') } },
+      { title: L('Αποτέλεσμα', 'Outcome'), text: [recall.outcome ? recallOutcomeLabel(recall.outcome, language) : '', recall.outcomeNotes].filter(Boolean).join(' · ') || '—' },
+      { title: L('Συμπεράσματα και βελτιώσεις', 'Lessons learned'), text: recall.lessons || '—' },
     ],
-    signatures: [{ role: L('Διενήργησε', 'Conducted by'), name: drill.conductedByName || '' }, L('Υπεύθυνος Ποιότητας', 'Quality manager')],
-    filename: `${en ? 'recall-drill' : 'askisi-anaklisis'}_${drill.code || drill.drillDate || ''}`,
+    signatures: [{ role: L('Υπεύθυνος ανάκλησης', 'Recall lead'), name: recall.leadName || '' }, L('Υπεύθυνος Ποιότητας', 'Quality manager')],
+    filename: `${en ? 'recall' : 'anaklisi'}_${recall.code || ''}`,
+  }
+}
+
+// The notice of a recall to the food authority (EFET), the supplier or another recipient: one page, the recipient
+// written by hand. The application does not send it; it is printed or saved as PDF.
+export function recallNoticeDocument(recall: Partial<KitchenRecall>, trace: KitchenRecallTrace, { language = 'el', contact = '' } = {}): ReportDoc {
+  const en = language === 'en'
+  const L = (el: string, enText: string) => (en ? enText : el)
+  const qty = (value: unknown, unit: string) => `${fmtQty(value, language)}${unit && unit !== 'mixed' ? ` ${unitLabel(unit, language)}` : ''}`
+  const served = trace.uses.length > 0
+  return {
+    language, kind: L('Ενημέρωση για ανάκληση τροφίμου', 'Notice of a food recall'), title: drillSubject(recall, null, language), code: recall.code || '',
+    meta: [[L('Προς', 'To'), '_______________________________'], [L('Ημερομηνία', 'Date'), stamp(new Date().toISOString(), language)], [L('Αφορά', 'Concerns'), recallSourceLabel(recall.source, language)], [L('Κίνδυνος', 'Hazard'), recall.hazard || '—']],
+    sections: [
+      { title: L('Αιτία', 'Reason'), text: recall.reason || '—' },
+      { title: L('Προϊόν και παρτίδες', 'Product and batches'), table: { columns: [L('Προϊόν', 'Product'), L('Παρτίδα', 'Batch'), L('Προμηθευτής', 'Supplier'), L('Παραλαβή', 'Received'), L('Λήξη', 'Expiry'), { text: L('Ποσότητα', 'Quantity'), align: 'right' }, { text: L('Σε δέσμευση', 'Held'), align: 'right' }],
+        rows: trace.batches.map(row => [row.productName, row.batchCode || '—', row.supplierName || '—', day(row.receivedOn), day(row.expiryOn), { text: qty(row.received, row.unit), align: 'right' }, { text: qty(row.inStock, row.unit), align: 'right' }]), empty: '—' } },
+      { title: L('Αν διατέθηκε', 'Whether it was served'), text: served
+        ? L(`Χρησιμοποιήθηκε σε ${trace.affectedDays} ημέρες παραγωγής, ${trace.affectedMeals} γεύματα, ${trace.affectedPortions} μερίδες.`, `Used on ${trace.affectedDays} production days, ${trace.affectedMeals} meals, ${trace.affectedPortions} portions.`)
+        : L('Δεν χρησιμοποιήθηκε στην παραγωγή.', 'Not used in production.') },
+      { title: L('Τι κάναμε', 'What we did'), list: (recall.log || []).map(row => `${stamp(row.at, language)} · ${row.text}`) },
+      { title: L('Υπεύθυνος επικοινωνίας', 'Contact person'), text: [recall.leadName, contact].filter(Boolean).join(' · ') || '—' },
+    ],
+    signatures: [{ role: L('Υπεύθυνος ανάκλησης', 'Recall lead'), name: recall.leadName || '' }],
+    filename: `${en ? 'recall-notice' : 'enimerosi-anaklisis'}_${recall.code || ''}`,
   }
 }
 
@@ -235,11 +294,24 @@ export function haccpPlanDocument(state: KitchenResolvedStateInput, { language =
           empty: L('Το σχέδιο δεν έχει βήματα.', 'The plan has no steps.') } },
       { title: L('Κρίσιμα όρια', 'Critical limits'), table: { columns: [L('Όριο', 'Limit'), L('Τιμή', 'Value'), L('Ενεργό', 'Active')],
         rows: limits.map(limit => [typeof limit.label === 'string' ? limit.label : limit.label?.[en ? 1 : 0] || limit.limitKey, limitText(limit, language), limit.active === false ? L('Όχι', 'No') : L('Ναι', 'Yes')]), empty: '—' } },
+      ...recallPlanSections(settings, language),
       ...(settings.notes ? [{ title: L('Σημειώσεις', 'Notes'), text: settings.notes }] : []),
     ],
     signatures: [L('Υπεύθυνος ομάδας HACCP', 'HACCP team leader'), L('Υπεύθυνος κουζίνας', 'Kitchen manager'), L('Υπεύθυνος Ποιότητας', 'Quality manager')],
     filename: en ? 'haccp-plan' : 'schedio-haccp',
   }
+}
+
+// The written recall plan in the HACCP plan document.
+function recallPlanSections(settings: Partial<KitchenSettings>, language: string): ReportSection[] {
+  const en = language === 'en'
+  const L = (el: string, enText: string) => (en ? enText : el)
+  const plan = recallPlan(settings, language)
+  return [{ title: L('Σχέδιο ανάκλησης', 'Recall plan'), pageBreak: true, facts: [[L('Υπεύθυνος', 'Lead'), plan.lead || '—'], [L('Αναπληρωτής', 'Deputy'), plan.deputy || '—'], [L('Ομάδα ανάκλησης', 'Recall team'), plan.team || '—']] },
+    { title: L('Πότε ξεκινά μια ανάκληση', 'When a recall starts'), list: plan.triggers },
+    { title: L('Βήματα', 'Steps'), list: plan.steps.map((step, index) => `${index + 1}. ${step}`) },
+    { title: L('Επαφές', 'Contacts'), table: { columns: [L('Ρόλος', 'Role'), L('Όνομα', 'Name'), L('Τηλέφωνο', 'Phone'), 'Email'], rows: plan.contacts.map(row => [row.role || '—', row.name || '—', row.phone || '—', row.email || '—']), empty: '—' },
+      note: L('Ο προμηθευτής κάθε παρτίδας: από τη λίστα προμηθευτών.', 'The supplier of each batch: from the supplier list.') }]
 }
 
 // --- Excel ----------------------------------------------------------------------------------
@@ -271,6 +343,8 @@ export function kitchenListExport(kind: string, rows: readonly KitchenListRow[],
       row: r => [r.usedOn, r.productName, r.lotLabel, r.batch?.receiptCode || '', r.batch?.supplierName || '', r.quantity, unitLabel(r.unit, language), r.dishName, r.recordedByName] },
     recall: { name: L('askiseis-anaklisis', 'recall-drills'), headers: [L('Κωδικός', 'Code'), L('Ημερομηνία', 'Date'), L('Σενάριο', 'Scenario'), L('Αντικείμενο', 'Subject'), L('Αφορμή', 'Trigger'), L('Λεπτά', 'Minutes'), L('Στόχος (λεπτά)', 'Target (min)'), L('Ισοζύγιο %', 'Balance %'), L('Ημέρες', 'Days'), L('Γεύματα', 'Meals'), L('Μερίδες', 'Portions'), L('Αποτέλεσμα', 'Result'), L('Κατάσταση', 'Status'), L('Διενήργησε', 'Conducted by')],
       row: r => [r.code, r.drillDate, recallScenarioLabel(r.scenario, language), r.subject, r.triggerText, r.elapsedMinutes, r.targetMinutes, r.accountedPercent, r.affectedDays, r.affectedMeals, r.affectedPortions, r.result ? recallResultLabel(r.result, language) : '', r.status === 'completed' ? L('Ολοκληρώθηκε', 'Completed') : L('Σε εξέλιξη', 'In progress'), r.conductedByName] },
+    recalls: { name: L('anakliseis', 'recalls'), headers: [L('Κωδικός', 'Code'), L('Άνοιξε', 'Opened'), L('Έκλεισε', 'Closed'), L('Αντικείμενο', 'Subject'), L('Από πού ξεκίνησε', 'Started from'), L('Αιτία', 'Reason'), L('Κίνδυνος', 'Hazard'), L('Ημέρες', 'Days'), L('Γεύματα', 'Meals'), L('Μερίδες', 'Portions'), L('Αποτέλεσμα', 'Outcome'), L('Υπεύθυνος', 'Lead')],
+      row: r => [r.code, stamp(r.openedAt, language), r.closedAt ? stamp(r.closedAt, language) : L('Ανοιχτή', 'Open'), r.subject, recallSourceLabel(r.source, language), r.reason, r.hazard, r.affectedDays, r.affectedMeals, r.affectedPortions, r.outcome ? recallOutcomeLabel(r.outcome, language) : '', r.leadName] },
     // By supplier, as FileMaker's «ΛΙΣΤΑ ΠΡΟΪΟΝΤΩΝ» (the rows come sorted by supplier and name).
     products: { name: L('proionta', 'products'), headers: [L('Προμηθευτής', 'Supplier'), L('Κωδικός προμηθευτή', 'Supplier code'), L('Προϊόν', 'Product'), L('Κατηγορία', 'Category'), L('Αποθήκευση', 'Storage'), L('Μονάδα', 'Unit'), L('Όριο αποθέματος', 'Low stock at'), L('Ενεργό', 'Active')],
       row: r => [r.supplierName, r.supplierCode, r.name, r.categoryLabel, storageLabel(r.storage, language), unitLabel(r.unit, language), r.lowStockQuantity, yes(r.active !== false, en)] },

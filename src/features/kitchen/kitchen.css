@@ -46,6 +46,14 @@
 .kitchen-recall-warning{display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px 12px;border-radius:10px;font-size:13px;color:var(--color-warning-text,#92400e);background:var(--color-warning-surface,#fffbeb);border:1px solid var(--color-warning-border,#fde68a)}
 .kitchen-recall-count{width:96px}
 .kitchen-recall-real{margin-top:14px;padding:10px 12px;border:1px dashed var(--color-danger-border,#f3c4bf);border-radius:10px;background:var(--color-danger-surface,#fff7f6)}
+.kitchen-recall-plan h3{margin:12px 0 6px;font-size:14px;display:flex;align-items:center;gap:8px}
+.kitchen-recall-plan ul,.kitchen-recall-plan ol{margin:0;padding-left:20px;display:grid;gap:4px;font-size:13px}
+.kitchen-recall-plan-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 24px}
+.kitchen-recall-contacts{display:grid;gap:6px}
+.kitchen-recall-contact{display:grid;grid-template-columns:1.2fr 1fr .8fr 1fr auto;gap:6px;align-items:center}
+@media (max-width:700px){.kitchen-recall-contact{grid-template-columns:1fr 1fr}}
+.kitchen-recall-log-add{display:flex;gap:8px;margin:8px 0 4px}
+.kitchen-recall-log-add input{flex:1}
 /* In the kitchen workspace the overview and HACCP sections are not cards of their own: one frame (the
    workspace), the tables flush inside it, as in every other list of the app. */
 .kitchen-workspace .kitchen-card{border:0;border-radius:0;padding:0;background:transparent}

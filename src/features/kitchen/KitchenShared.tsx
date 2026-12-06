@@ -11,7 +11,7 @@ import { CAPABILITIES, ROLES, can } from '../../core/permissions/roles'
 import { kitchenSince, loadKitchen, loadKitchenDay, loadKitchenReceipt, loadKitchenTrace, mergeKitchenState } from './kitchenService'
 import { limitFor, limitText, statusLabel, statusTone } from './kitchenLimits'
 import './kitchen.css'
-import type { KitchenOrderInput, KitchenDefrostDraft, KitchenHaccpStep, KitchenMenu, KitchenProduct, KitchenProduction, KitchenPureeing, KitchenReceipt, KitchenRecallDrill, KitchenScreenState, KitchenState, KitchenStockRow, KitchenThermal, KitchenUsage } from './kitchenTypes'
+import type { KitchenOrderInput, KitchenDefrostDraft, KitchenHaccpStep, KitchenMenu, KitchenProduct, KitchenProduction, KitchenPureeing, KitchenReceipt, KitchenRecall, KitchenRecallDrill, KitchenScreenState, KitchenState, KitchenStockRow, KitchenThermal, KitchenUsage } from './kitchenTypes'
 import type { RegistryColumn } from '../../design-system/RegistryTable'
 import type { EmptyStateAction } from '../../design-system/RegistryEmptyState'
 import type { IconType } from '../../design-system/types'
@@ -35,6 +35,7 @@ export type KitchenAccess = ReturnType<typeof useKitchenAccess>
 export interface KitchenPanelProps {
   state: KitchenState; access: KitchenAccess; reload: () => Promise<unknown>; organizationId: string | null; stock: KitchenStockRow[]
   onDialog: (dialog: KitchenDialog | null) => void; onOpenDay: (id: string) => void; onTrace: (receiptItemId: string | null) => void; onRecall: (drill: KitchenRecallDrill | null) => void
+  onLiveRecall?: (recall: KitchenRecall | null) => void
 }
 // The filters of a list (query, period, the selects): text values, 'all' when unfiltered.
 export type KitchenFilters = Record<string, string>
@@ -53,7 +54,7 @@ export type KitchenDialog =
   | { type: 'menu'; initial: KitchenMenu }
   | { type: 'step'; initial: Partial<KitchenHaccpStep> }
   | { type: 'production'; initial: KitchenProduction }
-  | { type: 'limits' | 'settings' }
+  | { type: 'limits' | 'settings' | 'recallPlan' }
 // What a trace reads beyond the loaded state (loadKitchenTrace).
 export type KitchenTraceSubject = NonNullable<Parameters<typeof loadKitchenTrace>[1]>
 

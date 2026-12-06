@@ -13,7 +13,8 @@ import { selectInChunks } from '../../core/data/inChunks'
 import { kitchenDemoState } from './kitchenDemoData'
 import { addDays, batchProblem, combine, normalize, stockRows, todayKey, withStatuses } from './kitchenModel'
 import { defrostStatus, needsCorrectiveAction, pureeingStatus, receiptStatus, resolveLimits, thermalStatuses } from './kitchenLimits'
-import type { KitchenOrder, KitchenOrderInput, KitchenReceipt, KitchenBatchBalanceRow, KitchenDayEntry, KitchenDbRow, KitchenDefrostDraft, KitchenEntries, KitchenLimit, KitchenProductionInput, KitchenRecallDrill, KitchenReceiptInput, KitchenSettings, KitchenState, KitchenSupplierRow, KitchenTable, KitchenTableList, KitchenTraceSnapshot } from './kitchenTypes'
+import { heldBatchIds } from './kitchenLiveRecallModel'
+import type { KitchenOrder, KitchenOrderInput, KitchenReceipt, KitchenBatchBalanceRow, KitchenDayEntry, KitchenDbRow, KitchenDefrostDraft, KitchenEntries, KitchenLimit, KitchenProductionInput, KitchenRecall, KitchenRecallDrill, KitchenReceiptInput, KitchenSettings, KitchenState, KitchenSupplierRow, KitchenTable, KitchenTableList, KitchenTraceSnapshot } from './kitchenTypes'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 // The kitchen's tables are named by the caller (`table`): a client without the database types, as the
@@ -40,7 +41,8 @@ type LocalLists = Record<KitchenTableList, LocalRow[]>
 // camelCase field → [column, kind]; kind: t text, n number, b boolean, d date / time / timestamp, u uuid, j json.
 type ColumnKind = 't' | 'n' | 'b' | 'd' | 'u' | 'j'
 const COLUMNS: Record<KitchenTable, Record<string, [string, ColumnKind]>> = {
-  kitchen_settings: { expiryWarningDays: ['expiry_warning_days', 'n'], haccpReviewMonths: ['haccp_review_months', 'n'], haccpLastReviewOn: ['haccp_last_review_on', 'd'], haccpDocumentId: ['haccp_document_id', 'u'], haccpTeam: ['haccp_team', 't'], recallDrillMonths: ['recall_drill_months', 'n'], notes: ['notes', 't'] },
+  kitchen_settings: { expiryWarningDays: ['expiry_warning_days', 'n'], haccpReviewMonths: ['haccp_review_months', 'n'], haccpLastReviewOn: ['haccp_last_review_on', 'd'], haccpDocumentId: ['haccp_document_id', 'u'], haccpTeam: ['haccp_team', 't'], recallDrillMonths: ['recall_drill_months', 'n'],
+    recallLead: ['recall_lead', 't'], recallDeputy: ['recall_deputy', 't'], recallTeam: ['recall_team', 't'], recallTriggers: ['recall_triggers', 't'], recallSteps: ['recall_steps', 't'], recallContacts: ['recall_contacts', 'j'], notes: ['notes', 't'] },
   kitchen_limits: { limitKey: ['limit_key', 't'], label: ['label', 't'], minValue: ['min_value', 'n'], maxValue: ['max_value', 'n'], withinMinutes: ['within_minutes', 'n'], unit: ['unit', 't'], active: ['active', 'b'], notes: ['notes', 't'] },
   kitchen_haccp_steps: { position: ['position', 'n'], stepKey: ['step_key', 't'], name: ['name', 't'], hazardBiological: ['hazard_biological', 'b'], hazardChemical: ['hazard_chemical', 'b'], hazardPhysical: ['hazard_physical', 'b'], hazardAllergen: ['hazard_allergen', 'b'], hazards: ['hazards', 't'], isCcp: ['is_ccp', 'b'], controlMeasure: ['control_measure', 't'], limitKey: ['limit_key', 't'], monitoring: ['monitoring', 't'], frequency: ['frequency', 't'], correctiveAction: ['corrective_action', 't'], verification: ['verification', 't'], records: ['records', 't'], responsible: ['responsible', 't'], active: ['active', 'b'] },
   kitchen_products: { name: ['name', 't'], category: ['category', 't'], storage: ['storage', 't'], unit: ['unit', 't'], supplierId: ['supplier_id', 'u'], supplierCode: ['supplier_code', 't'], lowStockQuantity: ['low_stock_quantity', 'n'], active: ['active', 'b'], notes: ['notes', 't'], source: ['source', 't'] },
@@ -64,6 +66,10 @@ const COLUMNS: Record<KitchenTable, Record<string, [string, ColumnKind]>> = {
   kitchen_recall_drills: { code: ['code', 't'], drillDate: ['drill_date', 'd'], startedAt: ['started_at', 'd'], finishedAt: ['finished_at', 'd'], scenario: ['scenario', 't'], triggerText: ['trigger_text', 't'], receiptItemId: ['receipt_item_id', 'u'], productId: ['product_id', 'u'], productName: ['product_name', 't'], dishName: ['dish_name', 't'], targetMinutes: ['target_minutes', 'n'], elapsedMinutes: ['elapsed_minutes', 'n'],
     receivedQuantity: ['received_quantity', 'n'], usedQuantity: ['used_quantity', 'n'], stockQuantity: ['stock_quantity', 'n'], writtenOffQuantity: ['written_off_quantity', 'n'], quantityUnit: ['quantity_unit', 't'], accountedPercent: ['accounted_percent', 'n'], batchesCount: ['batches_count', 'n'], affectedDays: ['affected_days', 'n'], affectedMeals: ['affected_meals', 'n'], affectedPortions: ['affected_portions', 'n'],
     tracedWithinTarget: ['traced_within_target', 'b'], traceSnapshot: ['trace_snapshot', 'j'], notified: ['notified', 't'], actions: ['actions', 't'], result: ['result', 't'], lessons: ['lessons', 't'], conductedByEmployeeId: ['conducted_by_employee_id', 'u'], conductedByName: ['conducted_by_name', 't'], status: ['status', 't'], notes: ['notes', 't'] },
+  kitchen_recalls: { code: ['code', 't'], openedAt: ['opened_at', 'd'], closedAt: ['closed_at', 'd'], scenario: ['scenario', 't'], receiptItemId: ['receipt_item_id', 'u'], productId: ['product_id', 'u'], productName: ['product_name', 't'], heldItemIds: ['held_item_ids', 'j'],
+    source: ['source', 't'], reason: ['reason', 't'], hazard: ['hazard', 't'], leadName: ['lead_name', 't'], leadEmployeeId: ['lead_employee_id', 'u'], notifications: ['notifications', 'j'], log: ['log', 'j'],
+    stockQuantity: ['stock_quantity', 'n'], quantityUnit: ['quantity_unit', 't'], batchesCount: ['batches_count', 'n'], affectedDays: ['affected_days', 'n'], affectedMeals: ['affected_meals', 'n'], affectedPortions: ['affected_portions', 'n'], traceSnapshot: ['trace_snapshot', 'j'],
+    outcome: ['outcome', 't'], outcomeNotes: ['outcome_notes', 't'], lessons: ['lessons', 't'], status: ['status', 't'], notes: ['notes', 't'] },
 }
 // Read-only columns the database fills (statuses, sign-off, codes).
 const READ_ONLY: Partial<Record<KitchenTable, Record<string, string>>> = {
@@ -118,10 +124,11 @@ function local(): KitchenState {
   const saved = loadSnapshot(LOCAL_KEY, null)
   if (saved && Array.isArray(saved.receipts)) {
     // A demo kept from before a list existed takes the seed's (recall drills, orders), the receipts' links to their order too.
-    if (Array.isArray(saved.recallDrills) && Array.isArray(saved.orders)) return saved
+    if (Array.isArray(saved.recallDrills) && Array.isArray(saved.orders) && Array.isArray(saved.recalls)) return saved
+    if (Array.isArray(saved.recallDrills) && Array.isArray(saved.orders)) return { ...saved, recalls: isEmptyPreview() ? [] : kitchenDemoState().recalls || [] }
     const seed = isEmptyPreview() ? null : kitchenDemoState()
     const links = new Map((seed?.receipts || []).filter(row => row.orderId).map(row => [row.id, row.orderId]))
-    return { ...saved, recallDrills: Array.isArray(saved.recallDrills) ? saved.recallDrills : seed?.recallDrills || [], orders: Array.isArray(saved.orders) ? saved.orders : seed?.orders || [],
+    return { ...saved, recallDrills: Array.isArray(saved.recallDrills) ? saved.recallDrills : seed?.recallDrills || [], recalls: Array.isArray(saved.recalls) ? saved.recalls : seed?.recalls || [], orders: Array.isArray(saved.orders) ? saved.orders : seed?.orders || [],
       receipts: Array.isArray(saved.orders) ? saved.receipts : saved.receipts.map((row: KitchenReceipt) => (links.has(row.id) ? { ...row, orderId: links.get(row.id) } : row)) }
   }
   const seed = kitchenDemoState()
@@ -157,7 +164,7 @@ const CONFIG_TABLES = new Set(['kitchen_settings', 'kitchen_limits', 'kitchen_ha
 const configCache = new Map()
 export function clearKitchenConfigCache(organizationId: string | null | undefined) { if (organizationId === undefined) configCache.clear(); else configCache.delete(organizationId) }
 const DEFAULT_SETTINGS: KitchenSettings = { expiryWarningDays: 2, haccpReviewMonths: 12, haccpLastReviewOn: '', haccpDocumentId: '', haccpTeam: '', recallDrillMonths: 12, notes: '' }
-const EMPTY_STATE: KitchenState = { settings: null, limits: [], steps: [], products: [], menus: [], receipts: [], orders: [], writeoffs: [], productions: [], usage: [], thermal: [], pureeing: [], defrosting: [], suppliers: [], recallDrills: [] }
+const EMPTY_STATE: KitchenState = { settings: null, limits: [], steps: [], products: [], menus: [], receipts: [], orders: [], writeoffs: [], productions: [], usage: [], thermal: [], pureeing: [], defrosting: [], suppliers: [], recallDrills: [], recalls: [] }
 
 function loadKitchenConfig(organizationId: string | null | undefined, now = Date.now()) {
   const hit = configCache.get(organizationId)
@@ -227,7 +234,7 @@ const outCount = (table: string, organizationId: string | null | undefined) => s
 export async function loadKitchen(organizationId: string | null | undefined, { since = kitchenSince() }: { since?: string | null } = {}) {
   if (isLocal()) return withStatuses(local())
   if (!organizationId) return withStatuses({ ...EMPTY_STATE })
-  const [config, balances, receipts, writeoffs, productions, usage, thermal, pureeing, defrosting, recallDrills, orders, outOfLimitsTotal] = await Promise.all([
+  const [config, balances, receipts, writeoffs, productions, usage, thermal, pureeing, defrosting, recallDrills, recalls, orders, outOfLimitsTotal] = await Promise.all([
     loadKitchenConfig(organizationId),
     selectAll<KitchenBatchBalanceRow>(() => supabase.rpc('kitchen_batch_balances', { p_organization_id: organizationId as string, p_since: since || null }).order('receipt_item_id')),
     fromSince('kitchen_receipts', organizationId, 'received_on', since),
@@ -241,6 +248,7 @@ export async function loadKitchen(organizationId: string | null | undefined, { s
       return (since ? query.or(`started_at.gte.${since},ended_at.gte.${since}`) : query).order('started_at').order('id')
     }),
     byOrg('kitchen_recall_drills', organizationId, 'drill_date').catch(() => []),
+    byOrg('kitchen_recalls', organizationId, 'opened_at').catch(() => []),
     // The orders (few: one per supplier delivery), all of them, with their products.
     loadOrderRows(organizationId).catch(() => []),
     // The overview counts the entries out of limits in the whole history.
@@ -264,6 +272,7 @@ export async function loadKitchen(organizationId: string | null | undefined, { s
     pureeing: pureeing.map(row => fromRow('kitchen_pureeing', row)),
     defrosting: defrosting.map(row => fromRow('kitchen_defrosting', row)),
     recallDrills: recallDrills.map(row => ({ ...fromRow('kitchen_recall_drills', row), stockCounts: (row.trace_snapshot as KitchenTraceSnapshot | null)?.stockCounts || {} })),
+    recalls: recalls.map(recallFromRow),
     orders,
     balances: balancesOf(balances),
     since: since || null,
@@ -300,13 +309,15 @@ export async function loadKitchenDay(organizationId: string | null | undefined, 
   if (!production) return { ...EMPTY_STATE, ...config }
   const day = production.productionDate, near = [addDays(day, -2), addDays(day, 2)]
   const loose = (column: string) => `and(production_id.is.null,${column}.gte.${near[0]},${column}.lt.${near[1]})`
-  const [usage, thermal, pureeing, defrosting, dayReceipts, writeoffs] = await Promise.all([
+  const [usage, thermal, pureeing, defrosting, dayReceipts, writeoffs, recalls] = await Promise.all([
     rowsIn('kitchen_material_usage', organizationId, 'production_id', [productionId], [['used_on'], ['id']]),
     rowsIn('kitchen_thermal_processes', organizationId, 'production_id', [productionId], [['process_date'], ['id']]),
     rowsIn('kitchen_pureeing', organizationId, 'production_id', [productionId], [['pureed_on'], ['id']]),
     selectAll<KitchenDbRow<'kitchen_defrosting'>>(() => supabase.from('kitchen_defrosting').select('*').eq('organization_id', organizationId as string).or(`production_id.eq.${productionId},${loose('started_at')},${loose('ended_at')}`).order('started_at').order('id')),
     selectAll<Pick<KitchenDbRow<'kitchen_receipts'>, 'id' | 'received_on'>>(() => supabase.from('kitchen_receipts').select('id,received_on').eq('organization_id', organizationId as string).eq('received_on', day).order('id')),
     byOrg('kitchen_stock_writeoffs', organizationId, 'written_off_on'),
+    // The open recalls: their batches are held (not offered for use).
+    selectAll<KitchenDbRow<'kitchen_recalls'>>(() => supabase.from('kitchen_recalls').select('*').eq('organization_id', organizationId as string).eq('status', 'open').order('opened_at').order('id')).catch(() => []),
   ])
   // The batches the day used may be older than the stock still on the shelf: the balances
   // start from the oldest of them.
@@ -322,6 +333,7 @@ export async function loadKitchenDay(organizationId: string | null | undefined, 
     thermal: thermal.map(row => fromRow('kitchen_thermal_processes', row)),
     pureeing: pureeing.map(row => fromRow('kitchen_pureeing', row)),
     defrosting: defrosting.map(row => fromRow('kitchen_defrosting', row)),
+    recalls: recalls.map(recallFromRow),
     balances: balancesOf(balances),
   }
 }
@@ -452,7 +464,7 @@ export async function removeEntry(organizationId: string | null | undefined, tab
 }
 // Who signs off: the signed-in user and their employee record.
 type KitchenActor = { id?: string | null, name?: string, employeeId?: string }
-const LOCAL_FIELD: Record<string, KitchenTableList> = { kitchen_receipts: 'receipts', kitchen_orders: 'orders', kitchen_material_usage: 'usage', kitchen_thermal_processes: 'thermal', kitchen_pureeing: 'pureeing', kitchen_defrosting: 'defrosting', kitchen_productions: 'productions', kitchen_products: 'products', kitchen_menus: 'menus', kitchen_haccp_steps: 'steps', kitchen_stock_writeoffs: 'writeoffs', kitchen_recall_drills: 'recallDrills' }
+const LOCAL_FIELD: Record<string, KitchenTableList> = { kitchen_receipts: 'receipts', kitchen_orders: 'orders', kitchen_material_usage: 'usage', kitchen_thermal_processes: 'thermal', kitchen_pureeing: 'pureeing', kitchen_defrosting: 'defrosting', kitchen_productions: 'productions', kitchen_products: 'products', kitchen_menus: 'menus', kitchen_haccp_steps: 'steps', kitchen_stock_writeoffs: 'writeoffs', kitchen_recall_drills: 'recallDrills', kitchen_recalls: 'recalls' }
 
 const locked = (state: KitchenState, productionId: string | undefined) => Boolean(productionId && state.productions.find(item => item.id === productionId)?.verifiedAt)
 
@@ -466,6 +478,11 @@ export async function saveEntry(organizationId: string | null | undefined, table
     if (needsCorrectiveAction(status, entry.correctiveAction) && (entry.source || 'app') === 'app') throw new KitchenRuleError('KITCHEN_CORRECTIVE_ACTION_REQUIRED')
     if (table === 'kitchen_defrosting') { const before = state.defrosting.find(item => item.id === entry.id); if (before?.verifiedAt) throw new KitchenRuleError('KITCHEN_RECORD_VERIFIED')
       if (entry.receiptItemId && state.defrosting.some(item => item.id !== entry.id && item.receiptItemId === entry.receiptItemId)) throw new KitchenRuleError('KITCHEN_ALREADY_DEFROSTED') }
+    if (['kitchen_material_usage', 'kitchen_defrosting'].includes(table) && entry.receiptItemId) {
+      const before = lists[LOCAL_FIELD[table]].find(item => item.id === entry.id) as Partial<KitchenDayEntry> | undefined
+      const grows = !before || before.receiptItemId !== entry.receiptItemId || (table === 'kitchen_material_usage' && Number(entry.quantity) > Number(before.quantity))
+      if (grows && heldBatchIds(state).has(entry.receiptItemId as string)) throw new KitchenRuleError('KITCHEN_BATCH_HELD')
+    }
     if (table === 'kitchen_material_usage' && entry.receiptItemId) {
       const stock = stockRows({ ...state, usage: state.usage.filter(item => item.id !== entry.id) }).find(row => row.receiptItemId === entry.receiptItemId)
       const problem = stock ? batchProblem(stock, entry.usedOn as string, entry.quantity) : ''
@@ -547,6 +564,25 @@ export async function saveRecallDrill(organizationId: string | null | undefined,
   return { ...fromRow('kitchen_recall_drills', saved), stockCounts: (saved.trace_snapshot as KitchenTraceSnapshot | null)?.stockCounts || {} }
 }
 
+// A real recall (Ανάκληση). Returns the saved recall (with its code).
+const recallFromRow = (row: Partial<KitchenDbRow<'kitchen_recalls'>>): KitchenRecall => {
+  const entry = fromRow('kitchen_recalls', row)
+  return { ...entry, heldItemIds: Array.isArray(entry.heldItemIds) ? entry.heldItemIds : [], notifications: Array.isArray(entry.notifications) ? entry.notifications : [], log: Array.isArray(entry.log) ? entry.log : [], stockCounts: entry.traceSnapshot?.stockCounts || {} }
+}
+export async function saveRecall(organizationId: string | null | undefined, recall: Partial<KitchenRecall>) {
+  if (isLocal()) {
+    const state = local(), lists: LocalLists = state
+    const list = state.recalls || []
+    const code = recall.code || `ANA-${String(Math.max(0, ...list.map(item => Number(String(item.code).replace(/\D/g, '')) || 0)) + 1).padStart(4, '0')}`
+    const next = { ...recall, id: recall.id || localId('krc'), code, updatedAt: new Date().toISOString() }
+    lists.recalls = upsertIn<LocalRow>(list, next as LocalRow)
+    saveLocal(state)
+    return next as KitchenRecall
+  }
+  const saved = await writeRow('kitchen_recalls', organizationId, { ...recall, code: recall.code || '' }, recall.code ? {} : { code: '' })
+  return recallFromRow(saved)
+}
+
 // Catalogue, menus, HACCP steps: one row each.
 export async function saveSimple<T extends 'kitchen_products' | 'kitchen_menus' | 'kitchen_haccp_steps'>(organizationId: string | null | undefined, table: T, entry: Partial<KitchenEntries[T]>) {
   if (isLocal()) {
@@ -590,6 +626,7 @@ export function kitchenErrorMessage(error: unknown, language = 'el') {
   const known = [
     ['KITCHEN_CORRECTIVE_ACTION_REQUIRED', en ? 'An entry out of limits needs a corrective action.' : 'Μια καταχώριση εκτός ορίων χρειάζεται διορθωτική ενέργεια.'],
     ['KITCHEN_BATCH_EXPIRED', en ? 'The batch has expired and cannot be used.' : 'Η παρτίδα έχει λήξει και δεν χρησιμοποιείται.'],
+    ['KITCHEN_BATCH_HELD', en ? 'The batch is held by an open recall and cannot be used.' : 'Η παρτίδα είναι σε δέσμευση λόγω ανοιχτής ανάκλησης και δεν χρησιμοποιείται.'],
     ['KITCHEN_BATCH_REJECTED', en ? 'The batch was rejected at receipt.' : 'Η παρτίδα απορρίφθηκε στην παραλαβή.'],
     ['KITCHEN_STOCK_INSUFFICIENT', en ? 'The batch does not have that much left.' : 'Η παρτίδα δεν έχει τόσο υπόλοιπο.'],
     ['KITCHEN_DAY_VERIFIED', en ? 'The production day is signed off: reopen it first.' : 'Η ημέρα παραγωγής έχει επαληθευτεί: ανοίξτε την πρώτα ξανά.'],

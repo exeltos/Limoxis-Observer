@@ -296,7 +296,7 @@ export const guideContent = {
       start: l('Συνεδριάσεις & αποφάσεις › Επιτροπές: προγραμματίστε την πρώτη συνεδρίαση· Έγγραφα & Κανονισμοί › Έγγραφα: δημιουργήστε το πρώτο έγγραφο.', 'Meetings & decisions › Committees: schedule the first meeting; Documents & regulations › Documents: create the first document.'),
     },
     kitchen: {
-      what: l('Κουζίνα κατά HACCP σε πέντε καρτέλες (Σήμερα, Ημέρες παραγωγής, Αποθήκη, Επαλήθευση & Ανάκληση, Σχέδιο HACCP): παραλαβές και απόθεμα ανά παρτίδα, ημέρα παραγωγής με τις καταγραφές της, κρίσιμα όρια, επαλήθευση, ιχνηλασιμότητα και άσκηση ανάκλησης.', 'Kitchen under HACCP in five tabs (Today, Production days, Storage, Verification & recall, HACCP plan): receipts and stock by batch, the production day with its records, critical limits, verification, traceability and the recall drill.'),
+      what: l('Κουζίνα κατά HACCP σε πέντε καρτέλες (Σήμερα, Ημέρες παραγωγής, Αποθήκη, Επαλήθευση & Ανάκληση, Σχέδιο HACCP): παραλαβές και απόθεμα ανά παρτίδα, ημέρα παραγωγής με τις καταγραφές της, κρίσιμα όρια, επαλήθευση, ιχνηλασιμότητα, σχέδιο ανάκλησης, πραγματική ανάκληση με δέσμευση παρτίδων και άσκηση ανάκλησης.', 'Kitchen under HACCP in five tabs (Today, Production days, Storage, Verification & recall, HACCP plan): receipts and stock by batch, the production day with its records, critical limits, verification, traceability, the recall plan, real recalls that hold their batches and the recall drill.'),
       users: l('Υπεύθυνος κουζίνας, Υπεύθυνος Ποιότητας, Διαχειριστής Νοσοκομείου.', 'Kitchen lead, Quality Manager, Hospital Admin.'),
       needs: null,
       analysis: l('Καρτέλα «Ποιότητα & ασφάλεια τροφίμων».', 'Tab “Food quality & safety”.'),

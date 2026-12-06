@@ -7170,6 +7170,150 @@ export type Database = {
           },
         ]
       }
+      kitchen_recalls: {
+        Row: {
+          affected_days: number | null
+          affected_meals: number | null
+          affected_portions: number | null
+          batches_count: number | null
+          closed_at: string | null
+          code: string
+          created_at: string
+          created_by: string | null
+          hazard: string | null
+          held_item_ids: string[]
+          id: string
+          lead_employee_id: string | null
+          lead_name: string | null
+          lessons: string | null
+          log: Json
+          notes: string | null
+          notifications: Json
+          opened_at: string
+          organization_id: string
+          outcome: string | null
+          outcome_notes: string | null
+          product_id: string | null
+          product_name: string | null
+          quantity_unit: string | null
+          reason: string | null
+          receipt_item_id: string | null
+          scenario: string
+          source: string
+          status: string
+          stock_quantity: number | null
+          trace_snapshot: Json | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          affected_days?: number | null
+          affected_meals?: number | null
+          affected_portions?: number | null
+          batches_count?: number | null
+          closed_at?: string | null
+          code: string
+          created_at?: string
+          created_by?: string | null
+          hazard?: string | null
+          held_item_ids?: string[]
+          id?: string
+          lead_employee_id?: string | null
+          lead_name?: string | null
+          lessons?: string | null
+          log?: Json
+          notes?: string | null
+          notifications?: Json
+          opened_at?: string
+          organization_id: string
+          outcome?: string | null
+          outcome_notes?: string | null
+          product_id?: string | null
+          product_name?: string | null
+          quantity_unit?: string | null
+          reason?: string | null
+          receipt_item_id?: string | null
+          scenario?: string
+          source?: string
+          status?: string
+          stock_quantity?: number | null
+          trace_snapshot?: Json | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          affected_days?: number | null
+          affected_meals?: number | null
+          affected_portions?: number | null
+          batches_count?: number | null
+          closed_at?: string | null
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          hazard?: string | null
+          held_item_ids?: string[]
+          id?: string
+          lead_employee_id?: string | null
+          lead_name?: string | null
+          lessons?: string | null
+          log?: Json
+          notes?: string | null
+          notifications?: Json
+          opened_at?: string
+          organization_id?: string
+          outcome?: string | null
+          outcome_notes?: string | null
+          product_id?: string | null
+          product_name?: string | null
+          quantity_unit?: string | null
+          reason?: string | null
+          receipt_item_id?: string | null
+          scenario?: string
+          source?: string
+          status?: string
+          stock_quantity?: number | null
+          trace_snapshot?: Json | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kitchen_recalls_lead_employee_id_fkey"
+            columns: ["lead_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kitchen_recalls_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kitchen_recalls_product_id_organization_id_fkey"
+            columns: ["product_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "kitchen_products"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "kitchen_recalls_receipt_item_id_organization_id_fkey"
+            columns: ["receipt_item_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "kitchen_receipt_items"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "kitchen_recalls_receipt_item_id_organization_id_fkey"
+            columns: ["receipt_item_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "kitchen_stock"
+            referencedColumns: ["receipt_item_id", "organization_id"]
+          },
+        ]
+      }
       kitchen_receipt_items: {
         Row: {
           accepted: boolean
@@ -7396,7 +7540,13 @@ export type Database = {
           haccp_team: string | null
           notes: string | null
           organization_id: string
+          recall_contacts: Json
+          recall_deputy: string | null
           recall_drill_months: number
+          recall_lead: string | null
+          recall_steps: string | null
+          recall_team: string | null
+          recall_triggers: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -7408,7 +7558,13 @@ export type Database = {
           haccp_team?: string | null
           notes?: string | null
           organization_id: string
+          recall_contacts?: Json
+          recall_deputy?: string | null
           recall_drill_months?: number
+          recall_lead?: string | null
+          recall_steps?: string | null
+          recall_team?: string | null
+          recall_triggers?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -7420,7 +7576,13 @@ export type Database = {
           haccp_team?: string | null
           notes?: string | null
           organization_id?: string
+          recall_contacts?: Json
+          recall_deputy?: string | null
           recall_drill_months?: number
+          recall_lead?: string | null
+          recall_steps?: string | null
+          recall_team?: string | null
+          recall_triggers?: string | null
           updated_at?: string
           updated_by?: string | null
         }

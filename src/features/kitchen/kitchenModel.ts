@@ -409,14 +409,14 @@ export function receiptProblems(receipt: KitchenReceiptInput, language = 'el', s
 // verification and recall, the HACCP plan. Storage, Production and Safety hold more than one list: `view` says which (one
 // level of views, no switch inside a switch).
 export const KITCHEN_TABS = ['today', 'receipts', 'storage', 'production', 'safety', 'haccp']
-export const KITCHEN_VIEWS: Record<string, string[]> = { receipts: ['orders', 'receipts'], storage: ['stock', 'products'], production: ['days', 'defrosting', 'pureeing', 'menus'], safety: ['verification', 'recall'], haccp: ['plan', 'legislation'] }
+export const KITCHEN_VIEWS: Record<string, string[]> = { receipts: ['orders', 'receipts'], storage: ['stock', 'products'], production: ['days', 'defrosting', 'pureeing', 'menus'], safety: ['verification', 'recalls', 'recall'], haccp: ['plan', 'legislation'] }
 // The tabs of earlier versions (and the old group names) still open: each lands on its new tab and view.
 const OLD_KITCHEN_TABS: Record<string, { tab: string, view?: string }> = {
   overview: { tab: 'today' }, orders: { tab: 'receipts', view: 'orders' },
   days: { tab: 'production', view: 'days' }, plan: { tab: 'production', view: 'days' }, thermal: { tab: 'production', view: 'days' },
   defrost: { tab: 'production', view: 'defrosting' }, defrosting: { tab: 'production', view: 'defrosting' }, pureeing: { tab: 'production', view: 'pureeing' }, menus: { tab: 'production', view: 'menus' },
   stock: { tab: 'storage', view: 'stock' }, usage: { tab: 'storage', view: 'stock' }, products: { tab: 'storage', view: 'products' },
-  verification: { tab: 'safety', view: 'verification' }, recall: { tab: 'safety', view: 'recall' },
+  verification: { tab: 'safety', view: 'verification' }, recall: { tab: 'safety', view: 'recall' }, recalls: { tab: 'safety', view: 'recalls' },
 }
 export function resolveKitchenLocation(tab: string | null, view?: string | null) {
   // «Storage › Receipts» of the previous version is the Receipts tab now.

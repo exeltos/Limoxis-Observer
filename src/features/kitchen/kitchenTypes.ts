@@ -38,6 +38,13 @@ export interface KitchenSettings {
   haccpDocumentId: string
   haccpTeam: string
   recallDrillMonths: KitchenNumber
+  // The written recall plan (Σχέδιο ανάκλησης): empty until the kitchen writes it (the screens show the suggested one).
+  recallLead?: string
+  recallDeputy?: string
+  recallTeam?: string
+  recallTriggers?: string
+  recallSteps?: string
+  recallContacts?: KitchenRecallContact[] | null
   notes: string
   id?: string
   createdAt?: string
@@ -457,6 +464,46 @@ export interface KitchenRecallDrill extends KitchenSaved {
   traceSnapshot?: KitchenTraceSnapshot | null
 }
 
+// A contact of the recall plan (ΕΦΕΤ, management, infection control…).
+export interface KitchenRecallContact { role: string, name: string, phone: string, email: string }
+// Whom a real recall notified and when ('' while not yet).
+export interface KitchenRecallNotice { key: string, label: string, at: string, byName: string, note: string }
+// A line of a real recall's log of actions.
+export interface KitchenRecallLogEntry { at: string, text: string, byName: string }
+
+// A real recall (Ανάκληση): a supplier's lot or a product, its batches held while it is open.
+export interface KitchenRecall extends KitchenSaved {
+  code: string
+  openedAt: string
+  closedAt: string
+  scenario: string
+  receiptItemId: string
+  productId: string
+  productName: string
+  heldItemIds: string[] | null
+  source: string
+  reason: string
+  hazard: string
+  leadName: string
+  leadEmployeeId: string
+  notifications: KitchenRecallNotice[] | null
+  log: KitchenRecallLogEntry[] | null
+  stockCounts: KitchenStockCounts
+  outcome: string
+  outcomeNotes: string
+  lessons: string
+  status: string
+  notes: string
+  // What it found (recallFindings; columns of the saved recall).
+  stockQuantity?: KitchenNumber
+  quantityUnit?: string
+  batchesCount?: KitchenNumber
+  affectedDays?: KitchenNumber
+  affectedMeals?: KitchenNumber
+  affectedPortions?: KitchenNumber
+  traceSnapshot?: KitchenTraceSnapshot | null
+}
+
 // --- The state of the screens ---------------------------------------------------------------
 
 // Everything the kitchen screens read: the configuration, the day records of the window,
@@ -477,12 +524,13 @@ export interface KitchenState {
   defrosting: KitchenDefrost[]
   suppliers: KitchenSupplier[]
   recallDrills: KitchenRecallDrill[]
+  recalls: KitchenRecall[]
   balances?: Record<string, KitchenBatchBalance>
   since?: string | null
   outOfLimitsTotal?: number | null
 }
 // The lists of the state.
-export type KitchenListKey = 'limits' | 'steps' | 'products' | 'menus' | 'receipts' | 'orders' | 'writeoffs' | 'productions' | 'usage' | 'thermal' | 'pureeing' | 'defrosting' | 'suppliers' | 'recallDrills'
+export type KitchenListKey = 'limits' | 'steps' | 'products' | 'menus' | 'receipts' | 'orders' | 'writeoffs' | 'productions' | 'usage' | 'thermal' | 'pureeing' | 'defrosting' | 'suppliers' | 'recallDrills' | 'recalls'
 // The lists the demo keeps each table's rows in.
 export type KitchenTableList = Exclude<KitchenListKey, 'limits' | 'suppliers'>
 
@@ -508,6 +556,7 @@ export interface KitchenStateInput {
   defrosting?: KitchenRowInput<KitchenDefrost>[]
   suppliers?: KitchenRowInput<KitchenSupplier>[]
   recallDrills?: KitchenRowInput<KitchenRecallDrill>[]
+  recalls?: KitchenRowInput<KitchenRecall>[]
   balances?: Record<string, KitchenBatchBalance>
   since?: string | null
   outOfLimitsTotal?: number | null
@@ -521,7 +570,7 @@ export interface KitchenBatchTrace { batch: KitchenBatch | null, uses: Partial<K
 // A row of a kitchen list on its way to Excel / print (kitchenListExport): any of the lists' rows,
 // with what the screens add (a use's batch, a drill's subject, a product's category label).
 // (`result` is a receipt's or a drill's.)
-export type KitchenListRow = Partial<Omit<KitchenReceipt & KitchenStockRow & KitchenThermal & KitchenDefrost & KitchenPureeing & KitchenUsage & KitchenRecallDrill & KitchenProduct, 'result'>> & { result?: string | null, batch?: KitchenBatch | null, subject?: string, categoryLabel?: string,
+export type KitchenListRow = Partial<Omit<KitchenReceipt & KitchenStockRow & KitchenThermal & KitchenDefrost & KitchenPureeing & KitchenUsage & KitchenRecallDrill & KitchenRecall & KitchenProduct, 'result'>> & { result?: string | null, batch?: KitchenBatch | null, subject?: string, categoryLabel?: string,
   // An order and a day to verify as their lists print them (orderListRows, verificationQueue).
   stageLabel?: string, sentText?: string, linesText?: string, orderedOn?: string, expectedOn?: string, productionDate?: string, recordsText?: string, outCount?: number, pendingDefrosts?: number, verifiedText?: string }
 // The rows of a list of the state a function was given, as given: a KitchenState gives
@@ -549,6 +598,7 @@ export interface KitchenEntries {
   kitchen_pureeing: KitchenPureeing
   kitchen_defrosting: KitchenDefrost
   kitchen_recall_drills: KitchenRecallDrill
+  kitchen_recalls: KitchenRecall
 }
 export type KitchenTable = keyof KitchenEntries
 // A row of a kitchen table (database.types).

@@ -7,7 +7,7 @@ const read = path => readSource(new URL(`../${path}`, import.meta.url))
 describe('kitchen: six tabs in the order of its work (owner, 27/11/2026, structure A)', () => {
   it('has Today, Receipts, Storage, Production, Verification & recall and the HACCP plan, one level of views', () => {
     expect(KITCHEN_TABS).toEqual(['today', 'receipts', 'storage', 'production', 'safety', 'haccp'])
-    expect(KITCHEN_VIEWS).toEqual({ receipts: ['orders', 'receipts'], storage: ['stock', 'products'], production: ['days', 'defrosting', 'pureeing', 'menus'], safety: ['verification', 'recall'], haccp: ['plan', 'legislation'] })
+    expect(KITCHEN_VIEWS).toEqual({ receipts: ['orders', 'receipts'], storage: ['stock', 'products'], production: ['days', 'defrosting', 'pureeing', 'menus'], safety: ['verification', 'recalls', 'recall'], haccp: ['plan', 'legislation'] })
   })
 
   it('opens every old ?tab= address on its new tab and view', () => {

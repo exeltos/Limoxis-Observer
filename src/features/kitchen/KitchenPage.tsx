@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Blend, CalendarClock, ChefHat, ClipboardList, LayoutDashboard, Package, Scale, ShieldCheck, Siren, Snowflake, Truck, Utensils } from 'lucide-react'
+import { Blend, CalendarClock, ChefHat, ClipboardList, LayoutDashboard, Package, Scale, ShieldAlert, ShieldCheck, Siren, Snowflake, Truck, Utensils } from 'lucide-react'
 import { Page } from '../../design-system/Page'
 import { Button } from '../../design-system/Button'
 import { ModeSwitch } from '../../design-system/ModeSwitch'
@@ -20,9 +20,11 @@ import { KITCHEN_PRIMARY_ACTION, addDays, categoryLabel, unitLabel, verification
 import { dailyHaccpDocument, exportKitchenList, haccpPlanDocument, kitchenListExport, receiptsLogDocument, weeklyMenuDocument } from './kitchenReports'
 import { registryMenu } from '../../core/export/registryExports'
 import { RecallDialog, RecallPanel } from './KitchenRecall'
+import { LiveRecallDialog, LiveRecallPanel, RecallPlanDialog } from './KitchenLiveRecall'
+import { newRecall, openRecalls } from './kitchenLiveRecallModel'
 import { KitchenLegislationPanel, filterFoodLegislation, foodLegislationExport, useFoodLegislation } from './KitchenLegislation'
 import { drillSubject, newRecallDrill, recallSummary } from './kitchenRecallModel'
-import type { KitchenListRow, KitchenRecallDrill, KitchenReceipt, KitchenScreenState, KitchenStockRow } from './kitchenTypes'
+import type { KitchenListRow, KitchenRecall, KitchenRecallDrill, KitchenReceipt, KitchenScreenState, KitchenStockRow } from './kitchenTypes'
 
 const initialFilters = () => ({
   receipts: { query: '', result: 'all', supplier: 'all', limits: 'all', from: '', to: '' },
@@ -34,6 +36,7 @@ const initialFilters = () => ({
   pureeing: { query: '', from: '', to: '', limits: 'all', group: 'day' },
   verification: { query: '', range: '30' },
   recall: { query: '', result: 'all', scenario: 'all' },
+  recalls: { query: '', status: 'all' },
 })
 
 // Κουζίνα (HACCP): the production day is the hub, the receipt the stock entry point.
@@ -61,6 +64,7 @@ export function KitchenPage() {
   const [dialog, setDialog] = useState<KitchenDialog | null>(null)
   const [trace, setTrace] = useState<string | null>(null)
   const [recallDraft, setRecall] = useState<KitchenRecallDrill | null>(null)
+  const [liveRecall, setLiveRecall] = useState<KitchenRecall | null>(null)
   // An address of the old Recall / Verification tabs scrolls to its section of the shared tab.
     const stock = useMemo(() => (state ? stockRows(state, today) : []), [state, today])
   const summary = useMemo(() => (state ? overview(state, today) : null), [state, today])
@@ -105,19 +109,21 @@ export function KitchenPage() {
       productionDate: row.production.productionDate, outCount: row.outOfLimits, pendingDefrosts: row.pendingDefrosts,
       recordsText: [`${row.receipts.length} ${en ? 'receipts' : 'παραλαβές'}`, `${row.usage.length} ${en ? 'materials' : 'α΄ ύλες'}`, `${row.thermal.length} ${en ? 'heat' : 'ζέστη'}`, `${row.pureeing.length} ${en ? 'pureeing' : 'πολτοποιήσεις'}`, `${row.defrosting.length} ${en ? 'defrosts' : 'αποψύξεις'}`].join(' · '),
       verifiedText: en ? 'Pending' : 'Εκκρεμεί' })), en ? 'Days to verify' : 'Ημέρες προς επαλήθευση')
+      : view === 'recalls' ? kitchenListMenu('recalls', () => (state.recalls || []).map(row => ({ ...row, subject: drillSubject(row, state, language) })), en ? 'Recalls' : 'Ανακλήσεις')
       : kitchenListMenu('recall', () => (state.recallDrills || []).map(row => ({ ...row, subject: drillSubject(row, state, language) })), en ? 'Recall drills' : 'Ασκήσεις ανάκλησης'),
     haccp: view === 'legislation' ? registryMenu(() => foodLegislationExport(filterFoodLegislation(foodLegislation.entries, filters.legislation.query, filters.legislation.state, language, filters.legislation.kind), language), { language, kind: en ? 'Kitchen' : 'Κουζίνα', title: `${en ? 'Kitchen' : 'Κουζίνα'} · ${en ? 'Legislation' : 'Νομοθεσία'}`, onBlocked: blocked })
       : reportExports(() => haccpPlanDocument(state, { language }), { word: true, onBlocked: blocked }),
   }
   const exportProps = exportsFor[tab] || {}
   // One button per action: Export, and the one primary action of the tab.
-  const primary = access.canRecord ? (tab === 'receipts' && view === 'orders' ? 'order' : KITCHEN_PRIMARY_ACTION[tab]) : null
+  const primary = access.canRecord ? (tab === 'receipts' && view === 'orders' ? 'order' : tab === 'safety' && view === 'recalls' ? 'liveRecall' : KITCHEN_PRIMARY_ACTION[tab]) : null
   const primaryButton = ({
     production: <Button onClick={() => (summary!.production ? openDay(summary!.production.id) : setDialog({ type: 'production', initial: newProduction(today) }))}><ChefHat size={15} />{summary!.production ? (en ? 'Today\'s production' : 'Σημερινή παραγωγή') : (en ? 'Open today' : 'Άνοιγμα ημέρας')}</Button>,
     day: <Button onClick={() => setDialog({ type: 'production', initial: newProduction(today) })}><ChefHat size={15} />{en ? 'New day' : 'Νέα ημέρα'}</Button>,
     order: <Button onClick={() => setDialog({ type: 'order', initial: null })}><ClipboardList size={15} />{en ? 'New order' : 'Νέα παραγγελία'}</Button>,
     receipt: <Button onClick={() => setDialog({ type: 'receipt', initial: newReceipt() })}><Truck size={15} />{en ? 'Receipt' : 'Παραλαβή'}</Button>,
     drill: <Button onClick={() => setRecall(newRecallDrill())}><Siren size={15} />{en ? 'New drill' : 'Νέα άσκηση'}</Button>,
+    liveRecall: <Button onClick={() => setLiveRecall(newRecall(state.settings, language))}><ShieldAlert size={15} />{en ? 'New recall' : 'Νέα ανάκληση'}</Button>,
   } as Record<string, ReactNode>)[primary as string]
   const actions = <div className="row-actions">
     {Object.keys(exportProps).length > 0 && <ExportMenu {...exportProps} />}
@@ -125,12 +131,13 @@ export function KitchenPage() {
   </div>
 
   const recall = recallSummary(state, today)
+  const openRecallCount = openRecalls(state).length
   const tabs = [
     { value: 'today', label: en ? 'Today' : 'Σήμερα', icon: LayoutDashboard },
     { value: 'receipts', label: en ? 'Orders & receipts' : 'Παραγγελίες & Παραλαβές', icon: Truck },
     { value: 'storage', label: en ? 'Storage' : 'Αποθήκη', icon: Package, count: summary!.expiring.filter(row => row.expired).length, countTitle: en ? 'Expired batches in stock: {n}' : 'Παρτίδες σε απόθεμα που έληξαν: {n}' },
     { value: 'production', label: en ? 'Production' : 'Παραγωγή', icon: CalendarClock },
-    { value: 'safety', label: en ? 'Verification & recall' : 'Επαλήθευση & Ανάκληση', icon: ShieldCheck, count: summary!.toVerify + (recall.overdue ? 1 : 0), countTitle: `${en ? 'To act on: {n}' : 'Προς ενέργεια: {n}'} (${[summary!.toVerify ? (en ? `production days to verify ${summary!.toVerify}` : `ημέρες παραγωγής προς επαλήθευση ${summary!.toVerify}`) : '', recall.overdue ? (en ? 'overdue recall drill' : 'άσκηση ανάκλησης που καθυστερεί') : ''].filter(Boolean).join(', ')})` },
+    { value: 'safety', label: en ? 'Verification & recall' : 'Επαλήθευση & Ανάκληση', icon: ShieldCheck, count: summary!.toVerify + (recall.overdue ? 1 : 0) + openRecallCount, countTitle: `${en ? 'To act on: {n}' : 'Προς ενέργεια: {n}'} (${[summary!.toVerify ? (en ? `production days to verify ${summary!.toVerify}` : `ημέρες παραγωγής προς επαλήθευση ${summary!.toVerify}`) : '', openRecallCount ? (en ? `open recalls ${openRecallCount}` : `ανοιχτές ανακλήσεις ${openRecallCount}`) : '', recall.overdue ? (en ? 'overdue recall drill' : 'άσκηση ανάκλησης που καθυστερεί') : ''].filter(Boolean).join(', ')})` },
     { value: 'haccp', label: en ? 'HACCP plan' : 'Σχέδιο HACCP', icon: ClipboardList },
   ]
   // One row of views under a tab (no switch inside a switch).
@@ -138,9 +145,9 @@ export function KitchenPage() {
   const receiptsSwitch = viewSwitch('receipts', [{ value: 'orders', label: en ? 'Orders' : 'Παραγγελίες', icon: ClipboardList }, { value: 'receipts', label: en ? 'Receipts' : 'Παραλαβές', icon: Truck }])
   const storageSwitch = viewSwitch('storage', [{ value: 'stock', label: en ? 'Stock' : 'Απόθεμα', icon: Package }, { value: 'products', label: en ? 'Products' : 'Προϊόντα', icon: ClipboardList }])
   const productionSwitch = viewSwitch('production', [{ value: 'days', label: en ? 'Days' : 'Ημέρες', icon: ChefHat }, { value: 'defrosting', label: en ? 'Defrosting' : 'Αποψύξεις', icon: Snowflake }, { value: 'pureeing', label: en ? 'Pureeing' : 'Πολτοποιήσεις', icon: Blend }, { value: 'menus', label: en ? 'Menus' : 'Μενού', icon: Utensils }])
-  const safetySwitch = viewSwitch('safety', [{ value: 'verification', label: en ? 'Days to verify' : 'Προς επαλήθευση', icon: ShieldCheck }, { value: 'recall', label: en ? 'Recall drills' : 'Ασκήσεις ανάκλησης', icon: Siren }])
+  const safetySwitch = viewSwitch('safety', [{ value: 'verification', label: en ? 'Days to verify' : 'Προς επαλήθευση', icon: ShieldCheck }, { value: 'recalls', label: en ? 'Recalls' : 'Ανακλήσεις', icon: ShieldAlert }, { value: 'recall', label: en ? 'Recall drills' : 'Ασκήσεις ανάκλησης', icon: Siren }])
   const haccpSwitch = viewSwitch('haccp', [{ value: 'plan', label: en ? 'Plan' : 'Σχέδιο', icon: ClipboardList }, { value: 'legislation', label: en ? 'Legislation' : 'Νομοθεσία', icon: Scale }])
-  const props = { state, access, reload, organizationId, onDialog: setDialog, onOpenDay: openDay, onTrace: setTrace, onRecall: setRecall, stock }
+  const props = { state, access, reload, organizationId, onDialog: setDialog, onOpenDay: openDay, onTrace: setTrace, onRecall: setRecall, onLiveRecall: setLiveRecall, stock }
   return <Page fill className="registry-fill-page kitchen-page" title={en ? 'Kitchen' : 'Κουζίνα'} subtitle={en ? 'HACCP food safety: receipts and stock, the production day, critical limits, verification and traceability.' : 'Ασφάλεια τροφίμων HACCP: παραλαβές και απόθεμα, ημέρα παραγωγής, κρίσιμα όρια, επαλήθευση και ιχνηλασιμότητα.'} actions={actions}>
     <CanonicalTabs items={tabs} value={tab} onChange={setTab} ariaLabel={en ? 'Kitchen' : 'Κουζίνα'} />
     <section className={`surface registry-workspace workspace-column workspace-fill kitchen-workspace kitchen-tab-${tab}`}>
@@ -150,7 +157,8 @@ export function KitchenPage() {
       {tab === 'production' && (view === 'defrosting' ? <DefrostListPanel {...props} {...pair(filtersFor('defrosting'))} switcher={productionSwitch} />
         : view === 'pureeing' ? <PureeingListPanel {...props} {...pair(filtersFor('pureeing'))} switcher={productionSwitch} />
         : <PlanPanel {...props} {...pair(filtersFor('plan'))} view={view} switcher={productionSwitch} />)}
-      {tab === 'safety' && (view === 'recall'
+      {tab === 'safety' && (view === 'recalls' ? <LiveRecallPanel state={state} {...pair(filtersFor('recalls'))} onOpen={setLiveRecall} switcher={safetySwitch} />
+        : view === 'recall'
         ? <RecallPanel {...props} {...pair(filtersFor('recall'))} switcher={safetySwitch} />
         : <VerificationPanel {...props} {...pair(filtersFor('verification'))} switcher={safetySwitch} />)}
       {tab === 'haccp' && (view === 'legislation'
@@ -159,7 +167,8 @@ export function KitchenPage() {
     </section>
     <KitchenDialogHost dialog={dialog} setDialog={setDialog} state={state} stock={stock} dishes={dishes} organizationId={organizationId} reload={reload} onOpenDay={openDay} />
     {trace && <TraceDialog state={state} organizationId={organizationId} receiptItemId={trace} onClose={() => setTrace(null)} />}
-    {recallDraft && <RecallDialog key={recallDraft.id || 'new'} state={state} organizationId={organizationId} access={access} initial={recallDraft} onClose={() => setRecall(null)} onSaved={reload} />}
+    {recallDraft && <RecallDialog key={recallDraft.id || 'new'} state={state} organizationId={organizationId} access={access} initial={recallDraft} onClose={() => setRecall(null)} onSaved={reload} onRealRecall={init => { setRecall(null); setLiveRecall(newRecall(state.settings, language, new Date(), init)) }} />}
+    {liveRecall && <LiveRecallDialog key={liveRecall.id || 'new'} state={state} organizationId={organizationId} access={access} initial={liveRecall} onClose={() => setLiveRecall(null)} onSaved={reload} />}
   </Page>
 }
 
@@ -186,6 +195,7 @@ export function KitchenDialogHost({ dialog, setDialog, state, stock, dishes, org
     case 'limits': return <LimitsDialog {...common} />
     case 'step': return <StepDialog {...common} initial={dialog.initial} />
     case 'settings': return <SettingsDialog {...common} />
+    case 'recallPlan': return <RecallPlanDialog {...common} />
     case 'production': return <ProductionDialog {...common} initial={dialog.initial} onSaved={async (id?: string) => { close(); await reload(); if (id && onOpenDay) onOpenDay(id) }} />
     default: return null
   }
