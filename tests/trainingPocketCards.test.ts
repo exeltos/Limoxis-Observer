@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { readSource } from './helpers/readSource'
 import { scoreHasThree } from '../src/features/training/PocketCardResponse'
+import { pocketCardPrintHtml } from '../src/features/training/pocketCardPrint'
 import { POCKET_CARDS, POCKET_GROUPS, departmentPocketCardKeys, SCORE_COLUMNS, pocketCard, pocketCardForScale, pocketCell, pocketResponse } from '../src/features/training/pocketCards'
 
 const cell = (key: string, param: string, column: number, age?: string) => pocketCard(key)?.score?.find(row => row.param.el === param && (!age || row.age?.el === age))?.cells[column]
@@ -126,5 +127,16 @@ describe('pocket cards', () => {
     const quiz = readSource('src/features/training/PocketCardQuiz.tsx')
     expect(quiz).toContain("{en ? 'Draft for approval' : 'Σχέδιο προς έγκριση'}")
     expect(quiz).toContain("{en ? 'New attempt' : 'Νέα προσπάθεια'}")
+  })
+
+  it('prints each card on A6, front and back, with issuer, version and draft mark', () => {
+    for (const card of POCKET_CARDS) for (const en of [false, true]) {
+      const html = pocketCardPrintHtml(card, en)
+      expect(html, card.key).toContain('@page{size:148mm 105mm;margin:0}')
+      expect(html.match(/<section class="side/g), card.key).toHaveLength(2)
+      expect(html, card.key).toContain(en ? card.issuer.en : card.issuer.el)
+      if (card.draft) expect(html, card.key).toContain(en ? 'Draft for approval' : 'Σχέδιο προς έγκριση')
+    }
+    expect(readSource('src/features/training/TrainingPocketCards.tsx')).toContain("onClick={() => printPocketCard(card, en)}>{en ? 'Print A6' : 'Εκτύπωση A6'}")
   })
 })

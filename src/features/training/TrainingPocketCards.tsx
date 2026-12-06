@@ -5,6 +5,7 @@ import { Button } from '../../design-system/Button'
 import { useTenant } from '../../core/tenant/TenantContext'
 import { PocketCardQuiz } from './PocketCardQuiz'
 import { pocketQuizAvailable } from './pocketQuizService'
+import { printPocketCard } from './pocketCardPrint'
 import { POCKET_CARDS, POCKET_GROUPS, SCORE_COLUMNS, SCORE_TONES, pocketCell, pocketText, type PocketCard } from './pocketCards'
 
 // «Κάρτες τσέπης» (owner, 06/12/2026): the hospital's short clinical cards, one at a time, as tables that read on a
@@ -74,6 +75,7 @@ export function TrainingPocketCards({ language, cards = POCKET_CARDS, initialKey
       </div>
       {!card.score && card.notes?.map((note, i) => <p className="pocket-card-note" key={i}>{pocketText(note, en)}</p>)}
       <div className="pocket-card-actions">
+        <Button variant="secondary" onClick={() => printPocketCard(card, en)}>{en ? 'Print A6' : 'Εκτύπωση A6'}</Button>
         <Button variant="secondary" onClick={() => setQuizKey(card.key)} disabled={!canQuiz} title={canQuiz ? undefined : (en ? 'The test runs in the hospital’s database; it is not available in the sample hospital.' : 'Το τεστ γίνεται στη βάση του νοσοκομείου· δεν υπάρχει στο δείγμα νοσοκομείου.')}>{en ? 'Test' : 'Τεστ'}</Button>
       </div>
     </article>
