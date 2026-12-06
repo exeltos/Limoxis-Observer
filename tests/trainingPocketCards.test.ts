@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { readSource } from './helpers/readSource'
 import { scoreHasThree } from '../src/features/training/PocketCardResponse'
-import { POCKET_CARDS, POCKET_GROUPS, SCORE_COLUMNS, pocketCard, pocketCardForScale, pocketCell, pocketResponse } from '../src/features/training/pocketCards'
+import { POCKET_CARDS, POCKET_GROUPS, departmentPocketCardKeys, SCORE_COLUMNS, pocketCard, pocketCardForScale, pocketCell, pocketResponse } from '../src/features/training/pocketCards'
 
 const cell = (key: string, param: string, column: number, age?: string) => pocketCard(key)?.score?.find(row => row.param.el === param && (!age || row.age?.el === age))?.cells[column]
 
@@ -89,5 +89,21 @@ describe('pocket cards', () => {
     expect(view).toContain("ariaLabel={en ? 'Card group' : 'Ομάδα καρτών'}")
     expect(view).toContain("{en ? 'Draft for approval' : 'Σχέδιο προς έγκριση'}")
     expect(view).toContain("{en ? 'Source: ' : 'Πηγή: '}")
+  })
+
+  it('gives each department its cards on its home, by the department’s name', () => {
+    expect(departmentPocketCardKeys(['Παιδιατρική Κλινική'])).toEqual(['pews', 'paediatric-ls'])
+    expect(departmentPocketCardKeys(['ΜΕΘ Παίδων'])).toEqual(['pews', 'paediatric-ls'])
+    expect(departmentPocketCardKeys(['Ορθοπαιδική Κλινική'])).toEqual(['ews-adult', 'bls-adult'])
+    expect(departmentPocketCardKeys(['Μαιευτική'])).toEqual(['mews', 'nls'])
+    expect(departmentPocketCardKeys(['Αίθουσα Τοκετών'])).toEqual(['mews', 'nls'])
+    expect(departmentPocketCardKeys(['ΜΕΝΝ'])).toEqual(['nls'])
+    expect(departmentPocketCardKeys(['ΜΕΘ', 'Παιδιατρική'])).toEqual(['ews-adult', 'pews', 'bls-adult', 'paediatric-ls'])
+    expect(departmentPocketCardKeys([null, ''])).toEqual([])
+    const home = readSource('src/features/dashboard/DashboardPage.tsx')
+    expect(home).toContain("(departmentHome||userHome)&&moduleEnabled('training')&&<DepartmentPocketCards")
+    expect(readSource('src/features/training/DepartmentPocketCards.tsx')).toContain("onOpen('/training', { state: { trainingView: 'cards', pocketCard: key } })")
+    expect(readSource('src/features/training/TrainingMyView.tsx')).toContain("location.state?.trainingView==='cards'?'cards':initialView")
+    expect(readSource('src/features/training/TrainingProductionPage.tsx')).toContain("location.state?.trainingView==='cards'?'cards':'programs'")
   })
 })

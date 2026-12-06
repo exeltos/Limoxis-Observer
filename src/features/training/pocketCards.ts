@@ -188,3 +188,20 @@ export function pocketResponse(card: PocketCard | undefined, total: number, anyT
 
 export const pocketCard = (key: string) => POCKET_CARDS.find(card => card.key === key)
 export const pocketCardForScale = (scale: string) => POCKET_CARDS.find(card => card.scale === scale)
+
+// The cards of a department (owner, 06/12/2026), read from its name: paediatrics → PEWS and paediatric life support;
+// maternity and the delivery room → MEWS and newborn resuscitation; the neonatal units → newborn resuscitation; every
+// other department → EWS and adult BLS. «Ορθοπαιδική» is not paediatrics: the word must start with «παιδ».
+const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+export function departmentPocketCardKeys(names: readonly (string | null | undefined)[]): string[] {
+  const keys = new Set<string>()
+  for (const raw of names) {
+    const name = fold(String(raw || '').trim())
+    if (!name) continue
+    if (/(^|[\s/(-])(νεογν|μενν)|neonat|nicu/.test(name)) keys.add('nls')
+    else if (/(^|[\s/(-])(μαιευτ|τοκετ)|matern|obstet|deliver/.test(name)) { keys.add('mews'); keys.add('nls') }
+    else if (/(^|[\s/(-])(παιδ|παιδων)|paediat|pediat|picu/.test(name)) { keys.add('pews'); keys.add('paediatric-ls') }
+    else { keys.add('ews-adult'); keys.add('bls-adult') }
+  }
+  return POCKET_CARDS.filter(card => keys.has(card.key)).map(card => card.key)
+}
