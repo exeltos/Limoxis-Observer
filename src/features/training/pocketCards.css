@@ -44,3 +44,28 @@
 .pocket-card-source{flex-basis:100%;text-align:right}
 .pocket-list{margin:0;padding-left:20px;display:grid;gap:4px;font-size:13px;line-height:1.4}
 .pocket-card-part:only-child{grid-column:1/-1}
+.pocket-card-actions{display:flex;justify-content:flex-end}
+.pocket-quiz{display:grid;gap:10px}
+.pocket-quiz-subtitle{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pocket-quiz-status,.pocket-quiz-result,.pocket-quiz-error,.pocket-quiz-loading{margin:0;font-size:13px}
+.pocket-quiz-status.is-valid{color:var(--text-success)}
+.pocket-quiz-status.is-expired,.pocket-quiz-error{color:var(--text-danger)}
+.pocket-quiz-result{border:1px solid var(--border-faint);border-left-width:6px;border-radius:10px;padding:8px 12px}
+.pocket-quiz-result.is-pass{border-left-color:var(--surface-success-912)}
+.pocket-quiz-result.is-fail{border-left-color:var(--surface-danger-596)}
+.pocket-quiz-questions{margin:0;padding-left:20px;display:grid;gap:10px}
+.pocket-quiz-questions fieldset{border:0;margin:0;padding:0;display:grid;gap:4px;min-width:0;background:none}
+.pocket-quiz-questions legend{font-weight:600;font-size:13.5px;margin:0 0 4px;padding:0;float:none;width:100%}
+.pocket-quiz-questions label{min-height:0;margin:0;font-weight:400;color:inherit;display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:4px 8px;border:1px solid var(--border-faint);border-radius:8px;cursor:pointer}
+.pocket-quiz-questions label.is-chosen{border-color:var(--text-heading);background:var(--surface-subtle)}
+.pocket-quiz-questions input[type=radio]{flex:0 0 auto;width:16px;height:16px;min-height:0;margin:2px 0 0;padding:0}
+.pocket-quiz-questions li.is-wrong label.is-chosen{border-color:var(--surface-danger-596)}
+.pocket-quiz-questions li.is-right label.is-chosen{border-color:var(--surface-success-912)}
+.pocket-quiz-mark{margin-left:8px;font-size:12px}
+.is-right .pocket-quiz-mark{color:var(--text-success)}
+.is-wrong .pocket-quiz-mark{color:var(--text-danger)}
+.pocket-quiz-attempts{font-size:12.5px;color:var(--text-muted)}
+.pocket-quiz-attempts ul{margin:4px 0 0;padding-left:18px}
+.pocket-quiz-questions label.check-option{align-items:flex-start;background:var(--surface);font-size:13px;color:inherit}
+.pocket-quiz-questions label.check-option>span{font-size:13px;font-weight:400;line-height:1.35;color:inherit}
+.pocket-quiz-questions label.check-option.is-chosen{background:var(--surface-subtle)}

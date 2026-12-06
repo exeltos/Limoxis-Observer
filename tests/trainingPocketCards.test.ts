@@ -106,4 +106,25 @@ describe('pocket cards', () => {
     expect(readSource('src/features/training/TrainingMyView.tsx')).toContain("location.state?.trainingView==='cards'?'cards':initialView")
     expect(readSource('src/features/training/TrainingProductionPage.tsx')).toContain("location.state?.trainingView==='cards'?'cards':'programs'")
   })
+
+  it('has a test under each card, scored in the database without sending the right answer', () => {
+    const sql = readSource('supabase/migrations/20261231648500_pocket_card_quizzes.sql')
+    // 15 cards × 4 questions × 4 options, the right one first in the catalogue
+    for (const card of POCKET_CARDS) for (let i = 1; i <= 4; i++) expect(sql, `${card.key}-${i}`).toContain(`('${card.key}-${i}', '${card.key}', ${i},`)
+    expect(sql.match(/', true\),?\n/g)).toHaveLength(60)
+    // the catalogue is private; the start sends id and text of each option, in random order, never `correct`
+    expect(sql).toContain('alter table private.pocket_card_quiz_options enable row level security;')
+    const start = sql.slice(sql.indexOf('create or replace function private.pocket_card_quiz_start'), sql.indexOf('create or replace function private.pocket_card_quiz_submit'))
+    expect(start).toContain("jsonb_build_object('id', o.id, 'text', o.text_el, 'textEn', o.text_en) order by random()")
+    expect(start).not.toMatch(/o\.correct/)
+    // a pass at 3/4, a completed assignment with its score, a 12-month certificate
+    expect(sql).toContain('12, true, 75, \'active\'')
+    expect(sql).toContain('v_certificate := private.training_issue_certificate(v_id, v_now);')
+    const view = readSource('src/features/training/TrainingPocketCards.tsx')
+    expect(view).toContain("{en ? 'Test' : 'Τεστ'}")
+    expect(view).toContain('<PocketCardQuiz card={card} organizationId={organizationId} en={en}')
+    const quiz = readSource('src/features/training/PocketCardQuiz.tsx')
+    expect(quiz).toContain("{en ? 'Draft for approval' : 'Σχέδιο προς έγκριση'}")
+    expect(quiz).toContain("{en ? 'New attempt' : 'Νέα προσπάθεια'}")
+  })
 })

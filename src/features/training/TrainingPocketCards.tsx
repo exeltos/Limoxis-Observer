@@ -1,6 +1,10 @@
 import './pocketCards.css'
 import { useState } from 'react'
 import { SegmentedControl } from '../../design-system/SegmentedControl'
+import { Button } from '../../design-system/Button'
+import { useTenant } from '../../core/tenant/TenantContext'
+import { PocketCardQuiz } from './PocketCardQuiz'
+import { pocketQuizAvailable } from './pocketQuizService'
 import { POCKET_CARDS, POCKET_GROUPS, SCORE_COLUMNS, SCORE_TONES, pocketCell, pocketText, type PocketCard } from './pocketCards'
 
 // «Κάρτες τσέπης» (owner, 06/12/2026): the hospital's short clinical cards, one at a time, as tables that read on a
@@ -9,8 +13,12 @@ interface TrainingPocketCardsProps { language: string, cards?: readonly PocketCa
 export function TrainingPocketCards({ language, cards = POCKET_CARDS, initialKey }: TrainingPocketCardsProps) {
   const en = language === 'en'
   const [key, setKey] = useState(initialKey && cards.some(card => card.key === initialKey) ? initialKey : cards[0]?.key || '')
+  const [quizKey, setQuizKey] = useState('')
+  const organizationId = useTenant().tenant?.id || ''
   const card = cards.find(item => item.key === key) || cards[0]
   if (!card) return null
+  // The card's test (owner, 06/12/2026): scored in the hospital's database, so not in the browser-only sample.
+  const canQuiz = Boolean(organizationId) && pocketQuizAvailable()
   // Four groups, then the cards of the chosen group: two short rows instead of fifteen buttons.
   const groups = POCKET_GROUPS.filter(group => cards.some(item => item.group === group.value))
   const inGroup = cards.filter(item => item.group === card.group)
@@ -65,6 +73,10 @@ export function TrainingPocketCards({ language, cards = POCKET_CARDS, initialKey
         {card.tablesFirst && listParts}
       </div>
       {!card.score && card.notes?.map((note, i) => <p className="pocket-card-note" key={i}>{pocketText(note, en)}</p>)}
+      <div className="pocket-card-actions">
+        <Button variant="secondary" onClick={() => setQuizKey(card.key)} disabled={!canQuiz} title={canQuiz ? undefined : (en ? 'The test runs in the hospital’s database; it is not available in the sample hospital.' : 'Το τεστ γίνεται στη βάση του νοσοκομείου· δεν υπάρχει στο δείγμα νοσοκομείου.')}>{en ? 'Test' : 'Τεστ'}</Button>
+      </div>
     </article>
+    {quizKey === card.key && canQuiz && <PocketCardQuiz card={card} organizationId={organizationId} en={en} onClose={() => setQuizKey('')} />}
   </div>
 }

@@ -19289,6 +19289,14 @@ export type Database = {
         Args: { p_secret: string }
         Returns: boolean
       }
+      pocket_card_quiz_start: {
+        Args: { p_card_key: string; p_organization_id: string }
+        Returns: Json
+      }
+      pocket_card_quiz_submit: {
+        Args: { p_answers: Json; p_card_key: string; p_organization_id: string }
+        Returns: Json
+      }
       protocol_suggestion_decide: {
         Args: {
           p_decision: string
