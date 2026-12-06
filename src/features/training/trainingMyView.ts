@@ -9,7 +9,7 @@ import { foldSearch, matchesSearch } from '../../core/i18n/searchMatch'
 import { computedAssignmentStatus, type TrainingState } from './trainingData'
 import type { TrainingAssignment, TrainingCertificate, TrainingProgram } from './trainingTypes'
 
-export type TrainingMyScope = 'mine' | 'department' | 'hospital'
+export type TrainingMyScope = 'mine' | 'department' | 'hospital' | 'cards'
 export type TrainingMyStatus = 'open' | 'completed' | 'all'
 export type CertificateState = 'none' | 'valid' | 'expiring' | 'expired'
 export type ResultKind = 'score' | 'review' | 'done' | 'none'
