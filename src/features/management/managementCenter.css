@@ -192,3 +192,13 @@
 .page-fill:has(>.management-shell){padding-bottom:0}
 .management-scroll-section:has(>.library-layout){padding-bottom:0}
 .management-scroll-section:has(>.registry-pagination){padding-bottom:0}
+/* Extra roles (owner 01/12/2026): two columns of ticks under the role, a small «+» tag in the user list. */
+.management-user-addons>strong{display:block;font-size:13px}
+.management-user-addons>p{margin:4px 0 10px;font-size:11.5px;color:var(--muted)}
+.management-addon-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 28px}
+@media(max-width:900px){.management-addon-grid{grid-template-columns:1fr}}
+.role-badge.role-badge-addon{margin-left:4px;background:var(--surface-brand-943);color:var(--text-brand-276)}
+/* A user as the other records (owner 01/12/2026: «αυτό είναι το σωστό στυλ», the sample record): the header card and the
+   «Πρόσβαση» card one under the other, without the Management frame around them. */
+.management-shell:has(>.management-user-shell){border-color:transparent;background:transparent;box-shadow:none}
+.management-user-shell.entity-record-shell .entity-record-body>.record-tab-panel{border:0;border-radius:0;box-shadow:none;margin:0;background:transparent}

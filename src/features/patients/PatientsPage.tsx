@@ -4,6 +4,7 @@ import { type LucideIcon, Activity, LogOut, Plus, ShieldAlert, UsersRound } from
 import { useNavigate } from 'react-router-dom'
 import { useRegistryMemory } from '../../core/navigation/useRegistryMemory'
 import { Page } from '../../design-system/Page'
+import { Button } from '../../design-system/Button'
 import { RecordActions } from '../../design-system/RecordActions'
 import { FilterBar, FilterSelect } from '../../design-system/FilterBar'
 import { UI_ACTIONS, canPerform } from '../../core/actions/actionPolicy'
@@ -52,13 +53,15 @@ const PATIENT_STATUS_TONES: Record<string, string>={active:'success',transferred
 // A patient with no admission is not «active»: the laboratory imports can create the person alone.
 const effectiveStatus=(p: Patient): string=>p.hasAdmission===false?'noAdmission':p.status||''
 
-export function PatientsPage(){
+// The department's roles' patients (owner 01/12/2026): the same registry, of their department only (canAccessRecord and
+// the database), from the last 90 days by default (discharges do not always come over from the hospital systems).
+export function PatientsPage({departmentMode=false}: {departmentMode?: boolean}={}){
   const {t,language}=useLanguage()
   const {notify}=useFeedback()
   const navigate=useNavigate()
   const {canAccessRecord,tenant,isDemo,role,actualRole,membership}=useTenant()
-  const registry=useRegistryMemory('patients')
-  const saved=registry.loadViewState({query:'',department:'all',status:'all',period:'all'})
+  const registry=useRegistryMemory(departmentMode?'department-patients':'patients')
+  const saved=registry.loadViewState({query:'',department:'all',status:'all',period:departmentMode?'90':'all'})
   const [query,setQuery]=useState(saved.query)
   // null until the first load ends: the registry shows placeholders, not «no patients».
   const [loadedPatients,setPatients]=useState<Patient[]|null>(null)
@@ -121,6 +124,8 @@ export function PatientsPage(){
   }
   const pageCaps={[UI_ACTIONS.CREATE]:CAPABILITIES.CREATE_PATIENT}
   const canCreate=can(role,CAPABILITIES.CREATE_PATIENT,membership?.capabilities??[],membership?.customCapabilities??[])
+  // The department asks the laboratory for a sample of its patient (owner 01/12/2026), without the Laboratory in its menu.
+  const canRequestSample=can(role,CAPABILITIES.REQUEST_LAB_SAMPLES,membership?.capabilities??[],membership?.customCapabilities??[])
   function pageAction(action: string){
     if(action===UI_ACTIONS.CREATE)navigate('/patients/new')
   }
@@ -133,7 +138,7 @@ export function PatientsPage(){
     // In production a transfer between departments keeps the patient active, so the card counts isolations in place.
     isolation:scopedPatients.filter(p=>isolated(p)).length,
   }
-  return <Page fill title={t('patientRegistry')} actions={<div className="record-actions"><ExportMenu {...registryMenu(()=>patientsListExport(sortedRows,{language,t,fmt}),{language,kind:t('patientRegistry'),onBlocked:()=>notify(t('indicatorsRecords.allowPopups'),'error')})} disabled={!rows.length}/><RecordActions actions={[UI_ACTIONS.CREATE]} actionCapabilities={pageCaps} onAction={pageAction} actionLabels={{[UI_ACTIONS.CREATE]:t('newPatient')}}/></div>}>
+  return <Page fill title={t(departmentMode?'departmentPatientsTitle':'patientRegistry')} actions={<div className="record-actions"><ExportMenu {...registryMenu(()=>patientsListExport(sortedRows,{language,t,fmt}),{language,kind:t('patientRegistry'),onBlocked:()=>notify(t('indicatorsRecords.allowPopups'),'error')})} disabled={!rows.length}/>{departmentMode?canRequestSample&&<Button onClick={()=>navigate('/laboratory?new=1')}><Plus size={14} aria-hidden="true"/>{t('departmentNewSample')}</Button>:<RecordActions actions={[UI_ACTIONS.CREATE]} actionCapabilities={pageCaps} onAction={pageAction} actionLabels={{[UI_ACTIONS.CREATE]:t('newPatient')}}/>}</div>}>
     <div className="surface clinical-surface workspace-fill patient-registry-shell">
       <FilterBar query={query} onQueryChange={setQuery} placeholder={t('searchPatients')} end={<RegistryTotals label={t('patientRegistry')} items={([['all',UsersRound,'patientsCountAll',patientSummary.total],['active',Activity,'patientsCountActive',patientSummary.active],['discharged',LogOut,'patientsCountDischarged',patientSummary.discharged],['isolation',ShieldAlert,'patientsCountIsolation',patientSummary.isolation]] as Array<[string, LucideIcon, string, number]>).map(([filter,icon,key,value]):{key:string,icon:LucideIcon,label:string,value:number,active:boolean,onToggle:()=>void,tone?:string}=>{const active=filter!=='all'&&status===filter;return {key:filter,icon,label:t(key),value,active,onToggle:()=>setStatus(filter==='all'||active?'all':filter)}}).map(item => ({ key: item.key, value: item.value, label: item.label, tone: item.tone === 'danger' || item.tone === 'warning' ? item.tone : undefined, active: item.active, onClick: item.onToggle }))} />} activeAdvancedCount={activeAdvancedCount} activeFilters={[department!=='all'&&{key:'department',label:`${t('department')}: ${department}`,onRemove:()=>setDepartment('all')},period!=='all'&&{key:'period',label:`${t('svPeriod')}: ${t(`svPeriod${period}`)}`,onRemove:()=>setPeriod('all')}].filter(Boolean)} onClear={()=>{setQuery('');setDepartment('all');setStatus('all');setPeriod('all')}}>
         <FilterSelect label={t('department')} value={department} onChange={setDepartment}><option value="all">{t('allDepartments')}</option>{departments.map(x=><option key={x} value={x}>{x}</option>)}</FilterSelect>

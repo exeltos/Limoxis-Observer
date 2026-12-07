@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_LIMITS, checkLimit, defrostStatus, fryingStatus, limitText, needsCorrectiveAction, parseChill, parseTemperature, pureeingStatus, receiptStatus, resolveLimits, statusLabel, thermalStatuses } from '../src/features/kitchen/kitchenLimits'
-import { addDays, availableBatches, batchProblem, dayRecords, fifoAdvice, kitchenCalendarItems, overview, receiptProblems, stockRows, todayKey, traceBatch, traceDish, verificationQueue, withStatuses } from '../src/features/kitchen/kitchenModel'
+import { addDays, availableBatches, batchProblem, dayRecords, fifoAdvice, isKitchenSupplier, kitchenCalendarItems, overview, receiptProblems, stockRows, todayKey, traceBatch, traceDish, verificationQueue, withStatuses } from '../src/features/kitchen/kitchenModel'
 import { kitchenDemoState, DEFAULT_HACCP_STEPS } from '../src/features/kitchen/kitchenDemoData'
 import { dailyHaccpDocument, receiptsLogDocument, traceabilityDocument } from '../src/features/kitchen/kitchenReports'
 import { fromRow, kitchenErrorMessage, loadKitchen, reopen, saveEntry, saveProduction, saveReceipt, signOff, toRow } from '../src/features/kitchen/kitchenService'
@@ -30,7 +30,9 @@ describe('Kitchen critical limits', () => {
     // Up to 120 °C a frying value is the core, above it the oil.
     expect(fryingStatus(limits, 87)).toBe('in')
     expect(fryingStatus(limits, 70)).toBe('out')
-    expect(fryingStatus(limits, 180)).toBe('in')
+    // Reg. 2017/2158 (acrylamide): oil up to 175 °C (owner, 04/12/2026).
+    expect(fryingStatus(limits, 175)).toBe('in')
+    expect(fryingStatus(limits, 180)).toBe('out')
     expect(fryingStatus(limits, 190)).toBe('out')
     expect(defrostStatus(limits, { endTemp: 4, startedAt: '2026-10-18T20:00:00Z', endedAt: '2026-10-19T08:00:00Z' })).toBe('in')
     expect(defrostStatus(limits, { endTemp: 6, startedAt: '2026-10-18T20:00:00Z', endedAt: '2026-10-19T08:00:00Z' })).toBe('out')
@@ -79,8 +81,10 @@ describe('Kitchen critical limits', () => {
 
   it('keeps the same defaults as the database', () => {
     const sql = readSource('supabase/migrations/20261123110000_kitchen_module.sql')
+    // The defaults as last replaced (frying ≤ 175 °C, owner 04/12/2026).
+    const defaults = readSource('supabase/migrations/20261231648100_kitchen_frying_limit_175.sql')
     for (const item of DEFAULT_LIMITS) {
-      const row = sql.match(new RegExp(`\\('${item.limitKey}', '[^']+', ([^,]+), ([^,]+), ([^)]+)\\)`))
+      const row = defaults.match(new RegExp(`\\('${item.limitKey}', '[^']+', ([^,]+), ([^,]+), ([^)]+)\\)`))
       expect(row, item.limitKey).not.toBeNull()
       const value = text => (/null/.test(text) ? null : Number(text.replace(/::\w+/, '')))
       expect([value(row[1]), value(row[2]), value(row[3])]).toEqual([item.minValue, item.maxValue, item.withinMinutes])
@@ -217,4 +221,17 @@ describe('Kitchen service', () => {
     expect(saved.code).toBe('PAR-0008')
     expect(saved).toMatchObject({ limitStatus: 'out', result: 'accepted_with_remarks' })
   })
+
+  // Owner, 04/12/2026: a cleaning company that also serves the kitchen is offered in its orders.
+  it('a supplier of the kitchen: category «Kitchen» or linked to a kitchen department', () => {
+    expect(isKitchenSupplier({ category: 'kitchen' })).toBe(true)
+    expect(isKitchenSupplier({ category: 'consumables', kitchen: true })).toBe(true)
+    expect(isKitchenSupplier({ category: 'consumables' })).toBe(false)
+    const service = readSource(new URL('../src/features/kitchen/kitchenService.ts', import.meta.url))
+    expect(service).toContain(".eq('is_kitchen', true)")
+    expect(service).toContain('(row.department_ids || []).some(id => kitchenDepartments.includes(id))')
+    // the certification body of the kitchen is not a supplier to order from
+    expect(service).toContain("row.category !== 'certification_body' && ")
+  })
 })
+

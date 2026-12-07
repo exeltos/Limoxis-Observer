@@ -2,7 +2,7 @@
 // the supplier, the evaluation's template and thresholds, a table of the criteria
 // with their weights, scores and weighted points, the result, the earlier
 // evaluations and the signatures. Pure: returns the document description.
-import { CRITERIA, SCORE_STEPS, approvalLabel, certificationState, evaluationApproval, evaluationPercent, supplierCategoryLabel } from './resourceModel'
+import { CRITERIA, SCORE_STEPS, approvalLabel, certificationState, currentCertifications, evaluationApproval, evaluationPercent, supplierCategoryLabel } from './resourceModel'
 import { evaluationSheetRows, formatPercent, isTemplateEvaluation } from './supplierTemplates'
 import type { ReportSection } from '../../../core/export/reportDocument'
 import type { Evaluation, EvaluationCriterion, EvaluationResultFields, EvaluationTemplate, Supplier, SupplierSheetRow, Thresholds } from './resourceTypes'
@@ -45,7 +45,8 @@ export function supplierEvaluationDocument(supplier: Pick<Supplier, 'name' | 'co
   const partial = sheet && (sheet.criteriaScores === 'partial' || sheet.criteriaScores === 'not_recorded')
   const weights = (sheet?.criteria || []).reduce((sum: number, item) => sum + Number(item.weight || 0), 0)
   const history = [...(supplier.evaluations || [])].sort((a, b) => String(b.evaluatedOn).localeCompare(String(a.evaluatedOn)))
-  const certificates = supplier.certifications || []
+  // The current ones: an old certificate replaced by a newer one is not counted.
+  const certificates = currentCertifications(supplier.certifications)
   const open = (supplier.nonconformities || []).filter(item => item.status !== 'closed')
   const L = (el: string, enText: string) => (en ? enText : el)
   return {

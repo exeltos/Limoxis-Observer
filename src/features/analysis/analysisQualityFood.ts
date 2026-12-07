@@ -4,7 +4,7 @@
 // same shape here from the demo stores. Plain counters and [key, ...counts]
 // rows only, so mergeDomainMetrics adds hospitals up; rates are worked out
 // when shown. Counts only — never a name of a patient or an employee.
-import { evaluationPercent, evaluationApproval, EXPIRY_SOON_DAYS } from '../quality/resources/resourceModel'
+import { currentCertifications, evaluationPercent, evaluationApproval, EXPIRY_SOON_DAYS } from '../quality/resources/resourceModel'
 import { satisfactionCounts } from '../quality/surveys/surveyModel'
 import { normalizeOpportunity, scored } from '../quality/risk/riskModel'
 import { FINDING_CLASSES, standardShort } from '../quality/audits/auditStandards'
@@ -58,7 +58,7 @@ export function buildQualityFoodMetrics(sources: QualityFoodSources = {}, range:
   const scoredEvaluations = evaluations.filter(row => row.score != null)
   const results = new Map<string, number[]>()
   for (const row of scoredEvaluations) if (['approved', 'conditional', 'rejected'].includes(row.result)) add(results, row.result, [1])
-  const certificates: DomainMetrics[] = active.flatMap(item => item.certifications || []).filter((row: DomainMetrics) => row.expiresOn)
+  const certificates: DomainMetrics[] = active.flatMap(item => currentCertifications(item.certifications || [])).filter((row: DomainMetrics) => row.expiresOn)
   const soon = addDays(today, EXPIRY_SOON_DAYS)
   const nonconformities: DomainMetrics[] = active.flatMap(item => item.nonconformities || [])
 

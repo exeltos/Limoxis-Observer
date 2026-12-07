@@ -41,6 +41,7 @@ import { TableSkeleton } from '../../design-system/LoadingSkeleton'
 import { lazyPage } from '../../core/errors/chunkRecovery'
 import { RouteLoading } from '../../design-system/RouteLoading'
 import type { NotificationItem } from '../../core/notifications/notificationTypes'
+import { DepartmentPocketCards } from '../training/DepartmentPocketCards'
 
 // The Division Director's home (its departments, rosters and interviews): its own chunk.
 const DivisionHome=lazyPage(()=>import('../division/DivisionHome'),'DivisionHome')
@@ -318,6 +319,7 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
           <CardHeader icon={Megaphone} title={departmentHome?tr('Ανακοινώσεις','Announcements'):tr('Ενημερώσεις & ανακοινώσεις','Updates & announcements')} subtitle={nctx.unreadCount?`${nctx.unreadCount} ${tr('μη αναγνωσμένες ειδοποιήσεις','unread notifications')}`:tr('Όλα διαβασμένα','All caught up')} actions={nctx.unreadCount>0&&<button type="button" className="text-button" onClick={nctx.markAllRead}><Bell size={14}/>{tr('Σήμανση όλων','Mark all read')}</button>}/>
           {shownAnnouncements.length?<div className="dashboard-announcements">{shownAnnouncements.map(a=><button key={a.id} onClick={()=>nctx.markRead(a.id)}><span className={`announcement-icon ${a.priority}`}><Megaphone size={15}/></span><span><strong>{a.title}</strong><small>{a.message}</small><em>{roleTitleText(a.createdBy,language) as string}</em></span>{!nctx.notificationItems.find(x=>x.id===a.id)?.read&&<i/>}</button>)}</div>:<div className="inline-empty">{tr('Οι νέες ενημερώσεις του οργανισμού θα εμφανίζονται εδώ.','New organization updates will appear here.')}</div>}
           {footer}
+          {(departmentHome||userHome)&&moduleEnabled('training')&&<DepartmentPocketCards departments={[department,membership?.departmentName,...(Array.isArray(membership?.departmentNames)?membership.departmentNames:[])]} language={language} canOpen={canOpen} onOpen={navigate}/>}
         </Card>
   const subtitleParts=windowSubtitleParts(periodWindow,language)
   if(divisionHome)return <Suspense fallback={<RouteLoading/>}><DivisionHome weekCard={weekCard||null}/></Suspense>

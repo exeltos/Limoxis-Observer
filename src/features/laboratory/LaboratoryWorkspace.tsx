@@ -107,7 +107,10 @@ export function LaboratoryWorkspace() {
   useEffect(() => { if (period === 'older' && recentOnly) showOlder() }, [period, recentOnly, showOlder])
   const [scope, setScope] = useState(saved.scope || defaultLabScope(role || actualRole))
   const [quick, setQuick] = useState(saved.quick || 'all')
-  const [newOpen, setNewOpen] = useState(false)
+  // «Νέο δείγμα» from the department's patients (owner 01/12/2026): /laboratory?new=1 opens the form, and closing it goes back.
+  const [newOpen, setNewOpenState] = useState(() => new URLSearchParams(window.location.search).get('new') === '1')
+  const fromDepartment = useRef(new URLSearchParams(window.location.search).get('new') === '1')
+  const setNewOpen = (open: boolean) => { if (!open && fromDepartment.current) { fromDepartment.current = false; navigate(-1); return } setNewOpenState(open) }
   const [patients, setPatients] = useState<Patient[]>([])
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(15)

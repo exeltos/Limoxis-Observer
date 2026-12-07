@@ -14,7 +14,7 @@ const checks=[
   ['surveillance route',read('src/app/App.jsx').includes('surveillance/:caseId')],
   ['quality route',read('src/app/App.jsx').includes('quality/:recordType/:recordId')],
   ['controls route',read('src/app/App.jsx').includes('controls/:controlId')],
-  ['patients registry hook',read('src/features/patients/PatientsPage.jsx').includes("useRegistryMemory('patients')")],
+  ['patients registry hook',read('src/features/patients/PatientsPage.jsx').includes("useRegistryMemory(departmentMode?'department-patients':'patients')")],
   ['patients row navigation',read('src/features/patients/PatientsPage.jsx').includes('registry.openRecord')],
   ['employees registry hook',employeeList.includes("useRegistryMemory('employees')")],
   ['employees registry variable',employeeList.includes("const registry=useRegistryMemory('employees')")],

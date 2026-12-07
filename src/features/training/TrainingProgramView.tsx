@@ -16,7 +16,7 @@ import { useTenant } from '../../core/tenant/TenantContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { formatDay } from '../../core/i18n/formatDay'
 import { hospitalToday } from '../../core/dates/hospitalDate'
-import { loadAttachments } from '../../core/attachments/attachmentService'
+import { getAttachmentUrl,loadAttachments } from '../../core/attachments/attachmentService'
 import { useCalendarScope } from '../calendar/useCalendarScope'
 import { loadTrainingParticipationAsync,loadTrainingRequestsAsync } from './trainingRequestService'
 import { trainingCategoryLabel,trainingDeliveryKindLabel,trainingMethodLabel } from './TrainingProgramForm'
@@ -71,10 +71,24 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
  const manages=canManageDepartmentProgram(role,program,ownDepartment)
  const [mode,setMode]=useState<'view'|'edit'|'participants'>(()=>manages&&location.state?.pickParticipants?'participants':'view'),[busy,setBusy]=useState(false)
  // The uploaded files of the programme (names only here: they open from «Έναρξη», where the reading time is counted).
- const [files,setFiles]=useState<{id: string,name: string}[]>([])
- useEffect(()=>{let active=true;if(isDemo||!organizationId||!program.dbId||manages)return()=>{active=false};loadAttachments(organizationId,'training_program',program.dbId).then(rows=>{if(active)setFiles(rows.map(file=>({id:file.id,name:file.name})))}).catch(()=>{if(active)setFiles([])});return()=>{active=false}},[isDemo,organizationId,program.dbId,manages])
- const listed=(program.materials||[]).filter((item: TrainingMaterial)=>item.title||item.url)
+ const [files,setFiles]=useState<{id: string,name: string,path: string}[]>([])
+ useEffect(()=>{let active=true;if(isDemo||!organizationId||!program.dbId||manages)return()=>{active=false};loadAttachments(organizationId,'training_program',program.dbId).then(rows=>{if(active)setFiles(rows.map(file=>({id:file.id,name:file.name,path:file.storagePath})))}).catch(()=>{if(active)setFiles([])});return()=>{active=false}},[isDemo,organizationId,program.dbId,manages])
+ // A material is listed only with something to open (owner 01/12/2026: «αυτά τα αρχεία που δεν υπάρχουν να μην τα
+ // συμπεριλάβεις»): a FileMaker material without a link is either an attached file of the same name or a file that never
+ // came over, so every role sees the same files and nothing without «Άνοιγμα».
+ const listed=(program.materials||[]).filter((item: TrainingMaterial)=>Boolean(linkOf(item.url)))
+ // The Department Manager and the Division Director open the files to read them (owner 01/12/2026); a participant opens
+ // them from «Έναρξη», where the reading time is counted.
+ const canOpenFiles=namesAllowed
+ async function openFile(path: string){
+  const win=window.open('','_blank')
+  try{const url=await getAttachmentUrl(path);if(win){if(url)win.location.href=url;else win.close()}}
+  catch(error){win?.close();notifyError(error,'load',{operation:'training_material_open'})}
+ }
  const deptRows=useMemo(()=>departmentAssignments(state,program.id,ownDepartment),[state,program.id,ownDepartment])
+ // «X από Y ολοκλήρωσαν»: the database's count, or the people listed when it has none (an assignment from FileMaker without
+ // a department on its employee row), so the line never says «nobody» above a list of names (owner 01/12/2026).
+ const shown=row.participation||(people.length?{assigned:people.length,completed:people.filter(person=>person.status==='completed').length}:null)
  async function saveParticipants(selected: TrainingEmployee[]){
   if(!ownDepartment||busy)return
   setBusy(true)
@@ -131,7 +145,7 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
       <h4>{tr('Εκπαιδευτικό υλικό','Training material')}</h4>
       {manages&&organizationId?<AttachmentField organizationId={organizationId} entityType="training_program" entityId={program.dbId||program.id} value={[]} onChange={()=>{}}/>:
       files.length||listed.length?<ul className="training-material-list training-program-view-files">
-       {files.map(file=><li key={file.id}><FileText size={14} aria-hidden="true"/><strong>{file.name}</strong></li>)}
+       {files.map(file=><li key={file.id}><FileText size={14} aria-hidden="true"/><strong>{file.name}</strong>{canOpenFiles&&file.path&&<button type="button" className="training-material-open" onClick={()=>openFile(file.path)}><ExternalLink size={13} aria-hidden="true"/>{tr('Άνοιγμα','Open')}</button>}</li>)}
        {listed.map(item=><li key={item.id}><FileText size={14} aria-hidden="true"/><strong>{item.title||item.url}</strong>{item.type&&<span>{item.type}</span>}{linkOf(item.url)&&<a href={linkOf(item.url)} target="_blank" rel="noreferrer"><ExternalLink size={13} aria-hidden="true"/>{tr('Άνοιγμα','Open')}</a>}</li>)}
       </ul>:<p className="muted">{tr('Δεν υπάρχει υλικό.','No material.')}</p>}
       {!manages&&(files.length>0||listed.length>0)&&<p className="training-program-view-note">{own?tr('Τα αρχεία ανοίγουν από το «Έναρξη» / «Συνέχεια», στη σελίδα της εκπαίδευσης.','The files open from “Start” / “Continue”, on the training page.'):tr('Τα αρχεία ανοίγουν στους συμμετέχοντες, από το «Έναρξη».','Participants open the files from “Start”.')}</p>}
@@ -153,7 +167,7 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
      <section className="training-program-view-card training-program-view-department" aria-label={tr('Συμμετοχή τμήματος','Department participation')}>
       <div className="training-program-view-card-head"><h3>{tr('Συμμετοχή τμήματος','Department participation')}{deptLabel&&<small>{deptLabel}</small>}</h3>{manages&&<Button variant="secondary" className="training-my-open" disabled={busy} onClick={()=>setMode('participants')}><UserPlus size={14}/>{tr('Συμμετέχοντες','Participants')}</Button>}</div>
       {!ownDepartment?<p className="muted">{tr('Ο λογαριασμός σας δεν έχει τμήμα.','Your account has no department.')}</p>
-      :row.participation?<div className="training-programme-participation training-program-view-meter"><span>{en?`${row.participation.completed} of ${row.participation.assigned} completed`:`${row.participation.completed} από ${row.participation.assigned} ολοκλήρωσαν`}</span><Meter value={row.participation.assigned?row.participation.completed/row.participation.assigned*100:0} tone={row.participation.completed===row.participation.assigned?'success':'neutral'} label={en?`${row.participation.completed} of ${row.participation.assigned} completed`:`${row.participation.completed} από ${row.participation.assigned} ολοκλήρωσαν`}/></div>
+      :shown?<div className="training-programme-participation training-program-view-meter"><span>{en?`${shown.completed} of ${shown.assigned} completed`:`${shown.completed} από ${shown.assigned} ολοκλήρωσαν`}</span><Meter value={shown.assigned?shown.completed/shown.assigned*100:0} tone={shown.completed===shown.assigned?'success':'neutral'} label={en?`${shown.completed} of ${shown.assigned} completed`:`${shown.completed} από ${shown.assigned} ολοκλήρωσαν`}/></div>
       :<p className="muted">{tr('Κανείς του τμήματος δεν έχει ανάθεση.','Nobody of the department is assigned.')}</p>}
       {namesAllowed&&people.length>0&&<RegistryTable wrapperClassName="scroll-table training-program-view-people" className="training-names-table" sortable={false} columns={[{key:'name',label:tr('Εργαζόμενος','Employee')},{key:'status',label:tr('Κατάσταση','Status')},{key:'due',label:tr('Προθεσμία','Due')},...(manages?[{key:'remove',label:'',ariaLabel:tr('Αφαίρεση','Remove')}]:[])]} rows={people}
        renderRow={person=><tr><td><strong>{person.name||'—'}</strong></td><td><Badge status={person.status}/></td><td className="training-my-due">{person.dueDate?fmt(person.dueDate):'—'}</td>{manages&&<td className="open-record-cell">{!person.started&&<IconButton size="sm" tone="danger" label={tr('Αφαίρεση συμμετέχοντα','Remove participant')} disabled={busy} onClick={()=>void removeParticipant(person.assignmentId,person.name)}><X size={14}/></IconButton>}</td>}</tr>}/>}

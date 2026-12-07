@@ -55,11 +55,11 @@ export function glanceItems(recordType: string,record: QualityRecord,{language,t
     const harmful=record.incidentClass==='harmful'
     const harm=harmLevel(record.impact)
     return [
-      reaches&&record.incidentClass?{id:'harm',label:en?'Outcome for the patient':'Έκβαση για τον ασθενή',value:harmful?vocabularyLabel(IMPACTS,harm,language):vocabularyLabel(INCIDENT_CLASSES,record.incidentClass||'nearMiss',language),tone:harmful?(['severe','death'].includes(harm)?'danger':'warning'):undefined,note:harmful?(en?'Harm (WHO)':'Βλάβη (WHO)'):undefined}
+      reaches&&record.incidentClass?{id:'harm',label:en?'Outcome for the patient':'Έκβαση για τον ασθενή',value:harmful?vocabularyLabel(IMPACTS,harm,language):vocabularyLabel(INCIDENT_CLASSES,record.incidentClass||'nearMiss',language),tone:harmful?(['severe','death'].includes(harm)?'danger':'warning'):undefined,note:harmful?(en?'Harm to the patient':'Βλάβη στον ασθενή'):undefined}
        :record.severity?{id:'severity',label:t('severity'),value:t(record.severity as string),tone:severityTone}:null,
       age(en?'Since the event':'Από το συμβάν',record.date,{en,language,open}),
       followUps(en?'Corrective actions':'Διορθωτικές ενέργειες',linked,{en,open:open&&kind!=='suggestion',noneText:en?'None yet':'Καμία ακόμη'}),
-      record.sentinel?deadline(en?'Root cause analysis':'Ανάλυση ριζικής αιτίας',record.rcaDueDate,{en,language,done:!open,doneText:en?'Closed':'Έκλεισε'}):{id:'severity',label:t('severity'),value:t(record.severity as string),tone:severityTone},
+      record.sentinel?deadline(en?'Root cause analysis':'Ανάλυση βασικής αιτίας',record.rcaDueDate,{en,language,done:!open,doneText:en?'Closed':'Έκλεισε'}):{id:'severity',label:t('severity'),value:t(record.severity as string),tone:severityTone},
     ].filter(Boolean).filter((item,index,list)=>list.findIndex(other=>other.id===item.id)===index) as RecordMetric[]
   }
   if(recordType==='findings')return [
@@ -101,10 +101,10 @@ export function incidentSummary(record: QualityRecord,{language,t}: {language: s
   const items: {text: string, tone?: string}[]=[]
   if(['clinical','nonClinical'].includes(kind)&&record.incidentClass){
     const harmful=record.incidentClass==='harmful'
-    items.push({text:harmful?`${vocabularyLabel(IMPACTS,harmLevel(record.impact),language)} (WHO)`:vocabularyLabel(INCIDENT_CLASSES,record.incidentClass||'nearMiss',language),tone:harmful?'danger':undefined})
+    items.push({text:harmful?vocabularyLabel(IMPACTS,harmLevel(record.impact),language):vocabularyLabel(INCIDENT_CLASSES,record.incidentClass||'nearMiss',language),tone:harmful?'danger':undefined})
   }
   items.push({text:`${t('severity')}: ${t(record.severity as string)}`,tone:['high','critical'].includes(record.severity as string)?'danger':undefined})
-  if(record.sentinel)items.push({text:'Sentinel',tone:'danger'})
+  if(record.sentinel)items.push({text:en?'Serious adverse event':'Σοβαρό ανεπιθύμητο συμβάν',tone:'danger'})
   const since=-Number(daysUntil(record.date))
   if(Number.isFinite(since))items.push({text:open?(en?`open ${Math.max(0,since)} ${plural(since,en,'ημέρα','ημέρες','day','days')}`:`ανοιχτό ${Math.max(0,since)} ${plural(since,en,'ημέρα','ημέρες','day','days')}`):(en?'closed':'κλειστό')})
   if(record.sentinel&&open&&record.rcaDueDate){

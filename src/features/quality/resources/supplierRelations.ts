@@ -11,7 +11,7 @@ import type { Certification, Contact, Evaluation, EvaluationDbRow, EvaluationTem
 
 export const SUPPLIER_SELECT = '*,certifications:quality_supplier_certifications(*),evaluations:quality_supplier_evaluations(*,scores:quality_supplier_evaluation_scores(*)),nonconformities:quality_supplier_nonconformities(*),contacts:quality_supplier_contacts(*)'
 export const TEMPLATE_SELECT = '*,criteria:quality_supplier_eval_template_criteria(*)'
-export const CERTIFICATION_FIELDS = ['certificate_type', 'title', 'document_kind', 'certificate_number', 'issuer', 'expires_on', 'attachment_id']
+export const CERTIFICATION_FIELDS = ['certificate_type', 'title', 'document_kind', 'certificate_number', 'issuer', 'expires_on', 'attachment_id', 'replaced_by']
 export const EVALUATION_FIELDS = ['evaluated_on', 'evaluator', 'notes', 'template_id', 'template_name', 'template_version', 'pass_threshold', 'conditional_threshold', 'score_scale', 'total_score', 'result', 'criteria_scores']
 export const SCORE_FIELDS = ['criterion', 'criterion_id', 'criterion_label', 'position', 'weight', 'score_scale', 'score']
 export const NONCONFORMITY_FIELDS = ['occurred_on', 'description', 'severity', 'status', 'capa_code', 'closed_on']
@@ -24,7 +24,7 @@ const byPosition = (a: { position?: number | null }, b: { position?: number | nu
 const isUuid = (value: unknown) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ''))
 const numberOrNull = (value: unknown) => (value === '' || value == null || Number.isNaN(Number(value)) ? null : Number(value))
 
-export const certificationFromRow = (row: Tables<'quality_supplier_certifications'>): Certification => ({ id: row.id, type: row.certificate_type || '', title: row.title || '', kind: row.document_kind || 'certificate', number: row.certificate_number || '', issuer: row.issuer || '', expiresOn: row.expires_on || '', attachmentId: row.attachment_id || '' })
+export const certificationFromRow = (row: Tables<'quality_supplier_certifications'>): Certification => ({ id: row.id, type: row.certificate_type || '', title: row.title || '', kind: row.document_kind || 'certificate', number: row.certificate_number || '', issuer: row.issuer || '', expiresOn: row.expires_on || '', attachmentId: row.attachment_id || '', replacedBy: row.replaced_by || '' })
 export const nonconformityFromRow = (row: Tables<'quality_supplier_nonconformities'>): Nonconformity => ({ id: row.id, date: row.occurred_on || '', description: row.description || '', severity: row.severity || 'minor', status: row.status || 'open', capaCode: row.capa_code || '', closedOn: row.closed_on || '' })
 export const contactFromRow = (row: Tables<'quality_supplier_contacts'>): Contact => ({ id: row.id, fullName: row.full_name || '', jobTitle: row.job_title || '', phone: row.phone || '', email: row.email || '', notes: row.notes || '' })
 
@@ -63,7 +63,7 @@ export function supplierListsFromRow(row: Pick<SupplierDbRow, 'certifications' |
   }
 }
 
-export const certificationRows = (list: Certification[] = []) => list.filter(item => String(item?.type || '').trim()).map(item => ({ id: rowId(item.id), certificate_type: String(item.type).trim(), title: text(item.title), document_kind: item.kind || 'certificate', certificate_number: text(item.number), issuer: text(item.issuer), expires_on: item.expiresOn || null, attachment_id: isUuid(item.attachmentId) ? item.attachmentId : null }))
+export const certificationRows = (list: Certification[] = []) => list.filter(item => String(item?.type || '').trim()).map(item => ({ id: rowId(item.id), certificate_type: String(item.type).trim(), title: text(item.title), document_kind: item.kind || 'certificate', certificate_number: text(item.number), issuer: text(item.issuer), expires_on: item.expiresOn || null, attachment_id: isUuid(item.attachmentId) ? item.attachmentId : null, replaced_by: isUuid(item.replacedBy) ? item.replacedBy : null }))
 export const nonconformityRows = (list: Nonconformity[] = []) => list.filter(item => item?.date && String(item.description || '').trim()).map(item => {
   const status = item.status === 'closed' ? 'closed' : 'open'
   return { id: rowId(item.id), occurred_on: item.date, description: String(item.description).trim(), severity: item.severity === 'major' ? 'major' : 'minor', status, capa_code: text(item.capaCode), closed_on: status === 'closed' ? item.closedOn || null : null }

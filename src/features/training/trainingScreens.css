@@ -218,6 +218,8 @@
 @media(max-width:1100px){.training-participant-manual{grid-template-rows:58px auto minmax(0,1fr)!important}.training-manual-form-row{grid-template-columns:1fr 1fr!important;height:auto!important;min-height:150px!important}}
 .training-material-list{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;padding:0;list-style:none}
 .training-material-list a{margin-left:auto;font-weight:700}
+/* Άνοιγμα αρχείου από τον Προϊστάμενο / τη Διεύθυνση (owner 01/12/2026), όπως ο σύνδεσμος ενός υλικού. */
+.training-material-list .training-material-open{margin-left:auto;display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--lo-color-primary);cursor:pointer}
 .training-participants-registry .training-participants-table th,
 .training-participants-registry .training-participants-table td{
   vertical-align:middle!important;

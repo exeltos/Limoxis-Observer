@@ -1,0 +1,71 @@
+/* «Κάρτες τσέπης» of the Training: the score tables in the colours of the printed cards. */
+.pocket-cards{display:grid;gap:12px;align-content:start;min-height:0}
+.pocket-card{background:var(--surface);border:1px solid var(--border-faint);border-radius:12px;padding:14px 16px;display:grid;gap:10px;min-width:0}
+.pocket-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pocket-card-head p{margin:2px 0 0;color:var(--text-muted);font-size:13px}
+.pocket-card-head small{color:var(--text-muted);font-size:12px}
+.pocket-card-warning{margin:0;color:var(--text-danger);font-weight:600;font-size:13px}
+.pocket-card-note{margin:6px 0 0;font-size:12.5px;color:var(--text-muted)}
+.pocket-card-body{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+.pocket-card-part{min-width:0}
+.pocket-card-part h3{margin:0 0 6px;font-size:14px}
+.pocket-table-wrap{overflow-x:auto}
+.pocket-card table{border-collapse:collapse;width:100%;font-size:12.5px}
+.pocket-card th,.pocket-card td{padding:4px 6px;border:1px solid var(--border-faint);vertical-align:top}
+.pocket-score{table-layout:fixed}
+.pocket-score th,.pocket-score td{text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pocket-col-param{width:24%}
+.pocket-col-age{width:15%}
+.pocket-score tbody th[scope=rowgroup]{vertical-align:middle;white-space:normal}
+.pocket-score tbody th,.pocket-plain tbody th,.pocket-response tbody th{text-align:left;font-weight:600;background:var(--surface-subtle)}
+.pocket-score tbody th{white-space:nowrap}
+.pocket-card thead th{background:var(--surface-muted);font-weight:700;text-align:left}
+.pocket-score thead th{text-align:center}
+.pocket-age{color:var(--text-danger);font-weight:600}
+.pocket-card .tone-3{background:var(--surface-danger-596);color:var(--text-inverse)}
+.pocket-card .tone-2{background:var(--surface-warning-825)}
+.pocket-card .tone-1{background:var(--surface-success-912)}
+.pocket-card .tone-0{background:var(--surface)}
+.pocket-response tbody th{width:28%}
+@media (max-width:1100px){.pocket-card-body{grid-template-columns:minmax(0,1fr)}}
+.pocket-response-note{margin:0 0 12px;border:1px solid var(--border-faint);border-left-width:6px;border-radius:10px;padding:10px 12px;display:grid;gap:6px;background:var(--surface)}
+.pocket-response-note header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pocket-response-note header small{color:var(--text-muted);font-size:12px}
+.pocket-response-note dl{margin:0;display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.2fr) minmax(0,1.2fr);gap:10px}
+.pocket-response-note dt{font-size:12px;color:var(--text-muted)}
+.pocket-response-note dd{margin:2px 0 0;font-weight:600}
+.pocket-response-note.tone-3{border-left-color:var(--surface-danger-596)}
+.pocket-response-note.tone-2{border-left-color:var(--surface-warning-825)}
+.pocket-response-note.tone-1{border-left-color:var(--surface-success-912)}
+@media (max-width:700px){.pocket-response-note dl{grid-template-columns:minmax(0,1fr)}}
+.pocket-cards-choice{display:grid;gap:2px;width:min(100%,340px)}
+.pocket-cards-choice .searchable-select-control>input{min-height:40px;padding:0 34px 0 12px;font-weight:700;font-size:17px;color:var(--text-heading)}
+.pocket-cards-choice .searchable-select-control>input:focus{outline:2px solid color-mix(in srgb,var(--lo-color-primary) 22%,transparent);border-color:color-mix(in srgb,var(--lo-color-primary) 45%,var(--lo-color-border))}
+.pocket-card-head small{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:flex-end}
+.pocket-card-source{flex-basis:100%;text-align:right}
+.pocket-list{margin:0;padding-left:20px;display:grid;gap:4px;font-size:13px;line-height:1.4}
+.pocket-card-part:only-child{grid-column:1/-1}
+.pocket-quiz{display:grid;gap:10px}
+.pocket-quiz-subtitle{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pocket-quiz-status,.pocket-quiz-result,.pocket-quiz-error,.pocket-quiz-loading{margin:0;font-size:13px}
+.pocket-quiz-status.is-valid{color:var(--text-success)}
+.pocket-quiz-status.is-expired,.pocket-quiz-error{color:var(--text-danger)}
+.pocket-quiz-result{border:1px solid var(--border-faint);border-left-width:6px;border-radius:10px;padding:8px 12px}
+.pocket-quiz-result.is-pass{border-left-color:var(--surface-success-912)}
+.pocket-quiz-result.is-fail{border-left-color:var(--surface-danger-596)}
+.pocket-quiz-questions{margin:0;padding-left:20px;display:grid;gap:10px}
+.pocket-quiz-questions fieldset{border:0;margin:0;padding:0;display:grid;gap:4px;min-width:0;background:none}
+.pocket-quiz-questions legend{font-weight:600;font-size:13.5px;margin:0 0 4px;padding:0;float:none;width:100%}
+.pocket-quiz-questions label{min-height:0;margin:0;font-weight:400;color:inherit;display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:4px 8px;border:1px solid var(--border-faint);border-radius:8px;cursor:pointer}
+.pocket-quiz-questions label.is-chosen{border-color:var(--text-heading);background:var(--surface-subtle)}
+.pocket-quiz-questions input[type=radio]{flex:0 0 auto;width:16px;height:16px;min-height:0;margin:2px 0 0;padding:0}
+.pocket-quiz-questions li.is-wrong label.is-chosen{border-color:var(--surface-danger-596)}
+.pocket-quiz-questions li.is-right label.is-chosen{border-color:var(--surface-success-912)}
+.pocket-quiz-mark{margin-left:8px;font-size:12px}
+.is-right .pocket-quiz-mark{color:var(--text-success)}
+.is-wrong .pocket-quiz-mark{color:var(--text-danger)}
+.pocket-quiz-attempts{font-size:12.5px;color:var(--text-muted)}
+.pocket-quiz-attempts ul{margin:4px 0 0;padding-left:18px}
+.pocket-quiz-questions label.check-option{align-items:flex-start;background:var(--surface);font-size:13px;color:inherit}
+.pocket-quiz-questions label.check-option>span{font-size:13px;font-weight:400;line-height:1.35;color:inherit}
+.pocket-quiz-questions label.check-option.is-chosen{background:var(--surface-subtle)}

@@ -160,7 +160,7 @@ export function calendarScopeFor({role,membership,userId=null,employeeId=null,de
  return {all:false,departments,ownCertificatesOnly:PLAIN_ROLES.has(String(role)),committees:false,...own}
 }
 // A training programme's audience for the whole staff: «Όλο το προσωπικό», «Κλινικό προσωπικό», «Όλο το νοσοκομείο»…
-const HOSPITAL_WIDE=['ολο το προσωπικο','κλινικο προσωπικο','ολο το νοσοκομειο','ολα τα τμηματα','ολο το νοσηλευτικο προσωπικο','all staff','clinical staff','whole hospital','entire hospital','all departments','hospital-wide']
+const HOSPITAL_WIDE=['ολο το προσωπικο','κλινικο προσωπικο','ολο το νοσοκομειο','ολα τα τμηματα','ολοι οι εργαζομενοι','ολο το νοσηλευτικο προσωπικο','all staff','clinical staff','whole hospital','entire hospital','all departments','hospital-wide']
 const escapeRegExp=(text: string)=>text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
 // Whether a programme's audience text names one of the departments (as a whole word, without minding accents or capitals) or the whole staff.
 export function audienceIncludes(audience: unknown,departments: readonly string[]){

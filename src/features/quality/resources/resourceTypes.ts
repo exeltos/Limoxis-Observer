@@ -107,6 +107,8 @@ export interface Certification {
   issuer: string
   expiresOn: string
   attachmentId?: string
+  // The newer certificate that replaced this one (it then leaves the list and the renewals).
+  replacedBy?: string
 }
 // A certificate in its dialog, with the file chosen to upload with it.
 export interface CertificationDraft extends Certification {

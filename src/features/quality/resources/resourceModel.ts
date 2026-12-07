@@ -262,6 +262,22 @@ export function certificationState(certification: Pick<Partial<Certification>, '
   const days = daysBetween(today, certification.expiresOn)
   return days < 0 ? 'expired' : days <= EXPIRY_SOON_DAYS ? 'expiring' : 'valid'
 }
+// An old certificate replaced by a newer one leaves the list, the counts and the renewals
+// (owner, 04/12/2026). An ISO certificate is replaced by a later one of the same standard;
+// any other one (many CE can coexist) when marked «Replaced by…» (replacedBy).
+const SUPERSEDING_TYPES = ['ISO 9001', 'ISO 13485', 'ISO 14001', 'ISO 45001', 'ISO 22000 / HACCP', 'ISO 15189 / ISO 17025']
+type CertificateLike = Partial<Certification>
+export function isSuperseded(certification: CertificateLike, certifications: CertificateLike[] = []) {
+  if (!SUPERSEDING_TYPES.includes(certification?.type as string) || !certification.expiresOn) return false
+  return certifications.some(other => other !== certification && other.type === certification.type && String(other.expiresOn || '') > String(certification.expiresOn))
+}
+export const replacementOf = <T extends CertificateLike>(certification: T, certifications: T[] = []) => (certification?.replacedBy && certifications.find(other => other !== certification && other.id === certification.replacedBy)) || null
+export const isReplaced = (certification: CertificateLike, certifications: CertificateLike[] = []) => Boolean(replacementOf(certification, certifications)) || isSuperseded(certification, certifications)
+export const currentCertifications = <T extends CertificateLike>(certifications: T[] = []) => certifications.filter(item => !isReplaced(item, certifications))
+// What a new document may replace: the current ones of the same kind, the expired first.
+export const replaceCandidates = (certification: Certification, certifications: Certification[] = []) => currentCertifications(certifications)
+  .filter(other => other.id !== certification.id && other.type === certification.type && (!certification.expiresOn || !other.expiresOn || other.expiresOn <= certification.expiresOn))
+  .sort((a, b) => String(a.expiresOn || '').localeCompare(String(b.expiresOn || '')))
 export const CERTIFICATION_STATES = [
   { value: 'valid', label: ['Σε ισχύ', 'Valid'], tone: 'success' },
   { value: 'expiring', label: ['Λήγει σε 60 ημέρες', 'Expires within 60 days'], tone: 'warning' },
@@ -290,7 +306,7 @@ export function supplierStatus(supplier: Supplier, today = todayIso(), templates
   const months = evaluationMonths(supplier, latest, templates)
   const nextEvaluation = latest ? addMonths(latest.evaluatedOn, months) : ''
   const evaluationDue = supplier.status !== 'inactive' && (!latest || nextEvaluation < today)
-  const certificates = (supplier.certifications || []).map(item => ({ ...item, state: certificationState(item, today) }))
+  const certificates = currentCertifications(supplier.certifications).map(item => ({ ...item, state: certificationState(item, today) }))
   const open = (supplier.nonconformities || []).filter(item => item.status !== 'closed')
   const contractDays = supplier.contractEndsOn ? daysBetween(today, supplier.contractEndsOn) : null
   return {

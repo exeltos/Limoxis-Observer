@@ -105,20 +105,20 @@ describe('the Demo keeps department trainings in its sample data', () => {
   afterAll(() => configureDataEnvironment({ mode: 'production' }))
 
   it('creates, edits, sets the participants of and cancels a department training', async () => {
-    const draft = { ...departmentTrainingDraft(icu), title: 'Αναρρόφηση τραχειοστομίας', trainer: 'Προϊσταμένη ΜΕΘ', startDate: '2026-12-01', dueDate: '2026-12-10', deliveryKind: 'external', owner: 'Άλλο', requiresAssessment: true }
+    const draft = { ...departmentTrainingDraft(icu), title: 'Αναρρόφηση τραχειοστομίας', trainer: 'Προϊσταμένη ΜΕΘ', startDate: '2099-12-01', dueDate: '2099-12-10', deliveryKind: 'external', owner: 'Άλλο', requiresAssessment: true }
     const { state, key } = await saveDepartmentTrainingAsync(null, draft, icu)
     const created = state.programs.find(p => p.id === key)!
     expect(created).toMatchObject({ deliveryKind: 'intra_department', owner: 'ΜΕΘ', organizerDepartmentId: 'D-ICU', departmentManaged: true, requiresAssessment: false, status: 'planned' })
     const staff = [{ id: 'EMP-001', firstName: 'Μαρία', lastName: 'Π.', department: 'ΜΕΘ' }, { id: 'EMP-009', firstName: 'Ιωάννα', lastName: 'Κ.', department: 'ΜΕΘ' }] as TrainingEmployee[]
     let next = await setDepartmentTrainingParticipantsAsync(null, created, icu, [], staff)
     const mine = next.assignments.filter(a => a.programId === key)
-    expect(mine.map(a => [a.employeeId, a.status, a.dueDate])).toEqual([['EMP-001', 'assigned', '2026-12-10'], ['EMP-009', 'assigned', '2026-12-10']])
+    expect(mine.map(a => [a.employeeId, a.status, a.dueDate])).toEqual([['EMP-001', 'assigned', '2099-12-10'], ['EMP-009', 'assigned', '2099-12-10']])
     // One left out (not started): cancelled; the other kept.
     next = await setDepartmentTrainingParticipantsAsync(null, created, icu, mine.filter(a => a.employeeId === 'EMP-001'), [])
     expect(next.assignments.filter(a => a.programId === key).map(a => [a.employeeId, a.status])).toEqual([['EMP-001', 'assigned'], ['EMP-009', 'cancelled']])
-    const edited = await saveDepartmentTrainingAsync(null, { ...created, dueDate: '2026-12-20' }, icu)
+    const edited = await saveDepartmentTrainingAsync(null, { ...created, dueDate: '2099-12-20' }, icu)
     expect(edited.key).toBe(key)
-    expect(edited.state.assignments.find(a => a.programId === key && a.employeeId === 'EMP-001')!.dueDate).toBe('2026-12-20')
+    expect(edited.state.assignments.find(a => a.programId === key && a.employeeId === 'EMP-001')!.dueDate).toBe('2099-12-20')
     const cancelled = await cancelDepartmentTrainingAsync(null, key)
     expect(cancelled.programs.find(p => p.id === key)!.status).toBe('cancelled')
     await expect(saveDepartmentTrainingAsync(null, { ...created, status: 'active' }, icu)).rejects.toThrow('TRAINING_PROGRAM_LOCKED')
@@ -129,7 +129,7 @@ describe('the screens', () => {
   it('«Νέα εκπαίδευση τμήματος» in the top bar, for the Department Manager only', () => {
     const view = readSource('src/features/training/TrainingMyView.tsx')
     expect(view).toContain('const canCreate=canCreateDepartmentTraining(role,canManageTraining,ownDepartment)')
-    expect(view).toContain("{canCreate&&<RecordActions actions={[UI_ACTIONS.CREATE]} resourceCapability={CAPABILITIES.VIEW_TRAINING} actionLabels={{[UI_ACTIONS.CREATE]:tr('Νέα εκπαίδευση τμήματος','New department training')}}")
+    expect(view).toContain("{canCreate&&shownView!=='cards'&&<RecordActions actions={[UI_ACTIONS.CREATE]} resourceCapability={CAPABILITIES.VIEW_TRAINING} actionLabels={{[UI_ACTIONS.CREATE]:tr('Νέα εκπαίδευση τμήματος','New department training')}}")
     // After the save the participants' picker opens on the new programme.
     expect(view).toContain('pickParticipants:true')
     const form = readSource('src/features/training/TrainingProgramForm.tsx')

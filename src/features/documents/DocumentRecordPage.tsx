@@ -14,7 +14,7 @@ import { IconButton } from '../../design-system/IconButton'
 import { SaveButton } from '../../design-system/SaveButton'
 import { AttachmentField } from '../../design-system/AttachmentField'
 import { useTenant } from '../../core/tenant/TenantContext'
-import { can, CAPABILITIES } from '../../core/permissions/roles'
+import { can, CAPABILITIES, ROLES } from '../../core/permissions/roles'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { useAuditActor } from '../../core/audit/useAuditActor'
 import { useLanguage } from '../../core/i18n/LanguageContext'
@@ -84,6 +84,8 @@ const toDraft = (record: DocumentRecord | null | undefined): DocumentDraft => ({
   description: record?.description || '',
   protocolKind: record?.protocolKind || '',
   clinicalArea: record?.clinicalArea || '',
+  sourceIssuer: record?.sourceIssuer || '',
+  sourceUrl: record?.sourceUrl || '',
   renewalMonths: record?.renewalMonths ?? '',
   requiredBy: record?.requiredBy || [],
 })
@@ -158,6 +160,7 @@ export function DocumentRecordPage() {
   })
 
   const canManage = can(permissionRole, CAPABILITIES.MANAGE_DOCUMENTS, addOns, custom)
+  const departmentReader = !canManage && ([ROLES.DEPARTMENT_MANAGER, ROLES.DEPARTMENT_USER, ROLES.LINK_NURSE] as string[]).includes(String(permissionRole))
   const canSubmitReview = can(permissionRole, CAPABILITIES.SUBMIT_DOCUMENT_REVIEW, addOns, custom)
   const canApprove = can(permissionRole, CAPABILITIES.APPROVE_DOCUMENT, addOns, custom)
   const canPublish = can(permissionRole, CAPABILITIES.PUBLISH_DOCUMENT, addOns, custom)
@@ -382,8 +385,8 @@ export function DocumentRecordPage() {
   const tabs = [
     { id: 'overview', label: en ? 'Overview' : 'Σύνοψη', icon: BookOpenCheck },
     { id: 'files', label: en ? 'Files' : 'Αρχεία', icon: Paperclip },
-    { id: 'distribution', label: en ? 'Distribution' : 'Κοινοποίηση', icon: Send },
-    { id: 'history', label: en ? 'History' : 'Ιστορικό', icon: FileClock },
+    // The department's roles read the document: no distribution, no history (owner 02/12/2026).
+    ...(departmentReader ? [] : [{ id: 'distribution', label: en ? 'Distribution' : 'Κοινοποίηση', icon: Send }, { id: 'history', label: en ? 'History' : 'Ιστορικό', icon: FileClock }]),
   ]
 
   const nextStep = record.status === 'draft' && canSubmitReview ? { label: en ? 'Submit for review' : 'Υποβολή για έλεγχο', run: submitReview, icon: <Send size={15} /> }

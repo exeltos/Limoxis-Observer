@@ -1,0 +1,59 @@
+// Αναφορά συμβάντος από κάθε οθόνη (ιδιοκτήτης 02/12/2026): κουμπί στο κάτω μέρος του μενού, «Συμβάντα» με επώνυμη και
+// ανώνυμη αναφορά.
+import { describe, expect, it } from 'vitest'
+import { readSource } from './helpers/readSource'
+
+describe('incident report entry', () => {
+  it('puts the button at the foot of the menu for every role that may report', () => {
+    const shell = readSource('src/app/AppShell.tsx')
+    expect(shell).toContain('canAny(role,[CAPABILITIES.REPORT_INCIDENT,CAPABILITIES.MANAGE_QUALITY]')
+    expect(shell).toContain("<SidebarIncidentReport label={t('sidebarNav.reportIncident')}")
+    expect(readSource('src/features/quality/SidebarIncidentReport.tsx')).toContain("navigate('/quality/my-reports')")
+  })
+  it('offers a named and an anonymous report on «Συμβάντα», the form opening with that choice', () => {
+    const page = readSource('src/features/quality/MyReportsPage.tsx')
+    expect(page).toContain("newReport('named')")
+    expect(page).toContain("newReport('anonymous')")
+    expect(readSource('src/features/quality/IncidentReportPage.tsx')).toContain("location.state?.privacy === 'anonymous' ? { privacy: 'anonymous', anonymous: true }")
+  })
+})
+
+describe('the ΟΔΙΠΥ fields on the report (owner 02/12/2026)', () => {
+  const form = readSource('src/features/quality/IncidentReportPage.tsx')
+  it('asks whom it concerns and the category, both required, and keeps them on the record', () => {
+    expect(form).toContain('draft.affects && isOdipyCategory(draft.category)')
+    expect(form).toContain("category: isOdipyCategory(draft.category) ? draft.category : 'other',")
+    expect(form).toContain("odipyGroupOptions(language).filter(group => group.value !== 'outcome')")
+  })
+  it('asks for the people involved, the patient of the department, and shows the form’s notes', () => {
+    expect(form).toContain("set('involvedPeople', event.target.value)")
+    expect(form).toContain("draft.affects === 'patient' ? draft.patientReference || '' : ''")
+    expect(form).toContain('className="quality-report-notice"')
+  })
+})
+
+describe('actions after the incident and the kind (owner 02/12/2026)', () => {
+  it('asks «Συμβάν ή παρ’ ολίγον συμβάν», required', () => {
+    const form = readSource('src/features/quality/IncidentReportPage.tsx')
+    expect(form).toContain('draft.incidentClass && draft.affects && isOdipyCategory(draft.category)')
+    expect(form).toContain("incidentClass: draft.incidentClass || 'nearMiss',")
+  })
+  it('stamps each action with its author in the database; anonymous reports only for Quality and the division', () => {
+    const sql = readSource('supabase/migrations/20261231647500_quality_incident_actions.sql')
+    expect(sql).toContain("(target_privacy = 'anonymous' and public.current_user_has_org_role(target_org, array['quality_manager', 'division_director']::public.app_role[]))")
+    expect(sql).toContain("(target_privacy <> 'anonymous' and public.current_user_has_org_role(target_org, array['hospital_admin']::public.app_role[]))")
+    expect(sql).toContain('insert into public.quality_incident_actions (organization_id, incident_id, body, author_id, author_name, author_role, author_department)')
+    expect(sql).toContain('= any (private.current_user_division_scope_keys())')
+    expect(sql).not.toMatch(/\b(drop|alter) policy\b/i)
+  })
+  it('lists the department’s incidents for the manager and the division director, with the actions', () => {
+    const page = readSource('src/features/quality/MyReportsPage.tsx')
+    expect(page).toContain('const teamRole = role === ROLES.DEPARTMENT_MANAGER || role === ROLES.DIVISION_DIRECTOR')
+    expect(page).toContain('<IncidentActionsSection incidentId={open.dbId || open.id}')
+    // One list (owner 02/12/2026): the scope switch, the totals as filters, the actions column, pages.
+    expect(page).toContain("useState<'team' | 'mine'>(() => (teamRole ? 'team' : 'mine'))")
+    expect(page).toContain('<RegistryPagination ')
+    expect(page).toContain("total('noAction'")
+    expect(readSource('src/features/quality/QualityRecordDocument.tsx')).toContain('actions.length ? actions.map(row =>')
+  })
+})

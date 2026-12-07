@@ -38,11 +38,13 @@ describe('Legislation: the hospital register', () => {
     const state = demoLegislation()
     const entries = buildRegister(state.versions, state.rows)
     const counts = registerCounts(entries)
-    expect(counts).toMatchObject({ newTexts: 1, updates: 1, nonCompliant: 1, reviewLate: 1, applicable: 4 })
+    // The demo carries the food texts of the catalogue too (Kitchen › HACCP plan › Legislation).
+    expect(counts).toMatchObject({ newTexts: 17, updates: 1, nonCompliant: 2, reviewLate: 1, applicable: 6 })
     expect(filterRegister(entries, NO_FILTERS)[0].state).toBe('new')
     expect(filterRegister(entries, { ...NO_FILTERS, quick: 'updates' }).map(entry => entry.text.code)).toEqual(['LEG-001'])
-    expect(filterRegister(entries, { ...NO_FILTERS, topic: 'food' }).map(entry => entry.text.code)).toEqual(['LEG-003'])
-    expect(registerExport(entries, 'el').rows).toHaveLength(5)
+    expect(filterRegister(entries, { ...NO_FILTERS, topic: 'food' }).map(entry => entry.text.code)).toHaveLength(20)
+    expect(filterRegister(entries, { ...NO_FILTERS, topic: 'waste' }).map(entry => entry.text.code)).toEqual(['LEG-001'])
+    expect(registerExport(entries, 'el').rows).toHaveLength(23)
   })
 
   it('a requirement not met opens a corrective action that names the text', () => {

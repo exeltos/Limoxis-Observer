@@ -277,7 +277,7 @@ td.quality-register-actions{width:48px;text-align:right}
 .record-section.quality-report-form .lo-form-grid.cols-3.lo-form-grid>*>span.lo-field-label{display:block!important;height:16px!important;line-height:16px!important;padding:0!important;box-sizing:border-box}
 .quality-report-form .lo-form-grid :is(input:not([type="checkbox"]),select,button.searchable-select-trigger){height:40px!important;min-height:40px!important;box-sizing:border-box}
 .quality-report-form .lo-form-grid .time-field-control{margin-top:1px}
-.quality-report-pair.lo-form-grid>*:first-child>label{display:block;height:24px;padding-bottom:5px;box-sizing:border-box}
+.quality-report-pair.lo-form-grid>*>label{display:block;height:24px;padding-bottom:5px;box-sizing:border-box}
 .quality-record-stack{display:flex;flex-direction:column;gap:14px;min-height:0;overflow:auto}
 .quality-record-stack>.record-section{flex:0 0 auto;overflow:visible;height:auto}
 .rca-empty{margin:0 0 12px;color:var(--muted)}
@@ -458,3 +458,13 @@ button.quality-column{border:0;background:none;padding:0;font:inherit;cursor:poi
 .linked-actions-main{display:flex;flex-direction:column;min-width:0;flex:1}
 .linked-actions-main>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-neutral-400)}
 .linked-actions-due{white-space:nowrap;color:var(--text-neutral-400);font-size:12px}
+/* The notes of the ΟΔΙΠΥ form above the report (owner 02/12/2026). */
+.quality-report-notice{grid-column:1/-1;margin:0;padding:10px 14px;border-radius:9px;background:var(--surface-warning-947);color:var(--text-neutral-392);font-size:12px;line-height:1.45}
+/* «Δράσεις μετά το συμβάν» (owner 02/12/2026): the entries with their author, then the new one. */
+.quality-incident-actions{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
+.quality-incident-actions h4{margin:0;font-size:13px}
+.quality-incident-actions ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.quality-incident-actions li{padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.quality-incident-actions li p{margin:0 0 4px;white-space:pre-wrap}
+.quality-incident-actions li small{color:var(--muted)}
+.quality-incident-actions-add{display:flex;flex-direction:column;gap:6px}

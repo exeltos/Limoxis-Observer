@@ -21,7 +21,7 @@ import { exportRegistry } from '../../core/export/registryExports'
 import { useContextualNavigation } from '../../core/navigation/useContextualNavigation'
 import { useLegislationAccess } from './legislationAccess'
 import { loadRegister, saveRegisterRow } from './legislationService'
-import { COMPLIANCE, buildRegister, complianceLabel, complianceTone, kindLabel, legislationCapaSource, registerStateLabel, registerStateTone, textStatusLabel, textStatusTone, todayIso, topicLabel } from './legislationModel'
+import { COMPLIANCE, buildRegister, isFoodText, complianceLabel, complianceTone, kindLabel, legislationCapaSource, registerStateLabel, registerStateTone, textStatusLabel, textStatusTone, todayIso, topicLabel } from './legislationModel'
 import { ComplianceBar } from './LegislationPage'
 import './legislation.css'
 import { LinkedActions } from '../quality/LinkedActions'
@@ -34,10 +34,11 @@ const LinkedActionsView = LinkedActions as (props: { sourceId: string, prefix?: 
 
 const plusYear = (day: string) => { const date = new Date(`${day}T12:00:00Z`); date.setUTCFullYear(date.getUTCFullYear() + 1); return date.toISOString().slice(0, 10) }
 
-export function LegislationRecordPage() {
+// `kitchen`: opened from the Kitchen (Σχέδιο HACCP › Νομοθεσία); only the food texts, kept by the kitchen manager too.
+export function LegislationRecordPage({ kitchen = false }: { kitchen?: boolean } = {}) {
   const { textId } = useParams()
   const navigate = useNavigate()
-  const { goBack } = useContextualNavigation('/documents?tab=legislation')
+  const { goBack } = useContextualNavigation(kitchen ? '/kitchen?tab=haccp&view=legislation' : '/documents?tab=legislation')
   const { language } = useLanguage()
   const en = language === 'en'
   const { notify } = useFeedback()
@@ -52,10 +53,10 @@ export function LegislationRecordPage() {
     try { setData(await loadRegister(tenant?.id)) } catch (error) { console.error(error); setData({ versions: [], rows: [] }) }
   }, [tenant?.id])
   useEffect(() => { void reload() }, [reload])
-  const entry = useMemo(() => (data ? buildRegister(data.versions.filter(item => item.textId === textId), data.rows.filter(item => item.textId === textId))[0] || null : null), [data, textId])
+  const entry = useMemo(() => { const found = data ? buildRegister(data.versions.filter(item => item.textId === textId), data.rows.filter(item => item.textId === textId))[0] || null : null; return found && kitchen && !isFoodText(found.text) ? null : found }, [data, textId, kitchen])
   // Opened by its code (from a corrective action): continue at the text's own address.
   const byCode = useMemo(() => (data && !entry ? data.versions.find(item => item.snapshot?.code === textId)?.textId || null : null), [data, entry, textId])
-  useEffect(() => { if (byCode) navigate(`/legislation/${byCode}`, { replace: true }) }, [byCode, navigate])
+  useEffect(() => { if (byCode) navigate(`${kitchen ? '/kitchen/legislation' : '/legislation'}/${byCode}`, { replace: true }) }, [byCode, kitchen, navigate])
   useEffect(() => { if (entry) setDraft(structuredClone(entry.row || { textId: textId as string, applicable: true, acceptedVersion: 0, responsible: '', compliance: {}, nextReviewOn: '', notes: '' })) }, [entry, textId])
 
   if (!data || (entry && !draft)) return <Page fill><TableSkeleton/></Page>
@@ -66,7 +67,7 @@ export function LegislationRecordPage() {
   const latest = history[history.length - 1]
   const accepted = history.find(item => item.version === (entry.row?.acceptedVersion || 0))
   const previousWording = new Map<string, string>((accepted?.snapshot?.requirements || []).map((item: LegislationRequirement) => [item.id, item.text]))
-  const locked = !access.canManage
+  const locked = !(access.canManage || (kitchen && access.canManageKitchen && isFoodText(text)))
   const set = (next: Partial<LegislationRow>) => setDraft(current => ({ ...current!, ...next }))
   const setRequirement = (id: string, next: ComplianceMark) => setDraft(current => ({ ...current!, compliance: { ...current?.compliance, [id]: { ...(current?.compliance?.[id] || {}), ...next, checkedOn: todayIso() } } }))
 
@@ -118,12 +119,12 @@ export function LegislationRecordPage() {
                 <Field label={en ? 'Evidence (document, record, control)' : 'Τεκμήριο (έγγραφο, μητρώο, έλεγχος)'}><input value={record.evidence || ''} onChange={e => setRequirement(item.id, { evidence: e.target.value })} /></Field>
                 <Field label={en ? 'Note / finding' : 'Σημείωση / διαπίστωση'}><input value={record.note || ''} onChange={e => setRequirement(item.id, { note: e.target.value })} /></Field>
               </FormGrid>
-              {(['non_compliant', 'partial'] as (string | undefined)[]).includes(record.status) && <Button variant="secondary" onClick={() => openCapa(item)}><CheckSquare2 size={15} />{en ? 'Corrective action' : 'Διορθωτική ενέργεια'}</Button>}
+              {access.canManage && (['non_compliant', 'partial'] as (string | undefined)[]).includes(record.status) && <Button variant="secondary" onClick={() => openCapa(item)}><CheckSquare2 size={15} />{en ? 'Corrective action' : 'Διορθωτική ενέργεια'}</Button>}
             </div>)}
           </li> })}
         </ol>
       </div>
-      {text.code && <LinkedActionsView sourceId={`LEG:${text.code}`} organizationId={tenant?.id} returnTab="requirements" />}
+      {text.code && access.canViewQuality && <LinkedActionsView sourceId={`LEG:${text.code}`} organizationId={tenant?.id} returnTab="requirements" />}
     </RecordTabPanel>}
     {tab === 'text' && <RecordTabPanel title={en ? 'The text' : 'Το κείμενο'} subtitle={en ? 'As published by the platform.' : 'Όπως το δημοσίευσε η πλατφόρμα.'}>
       <div className="leg-pad">

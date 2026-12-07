@@ -66,6 +66,8 @@ export const TOPICS: LegislationOption[] = [
   { value: 'data', label: ['Προσωπικά δεδομένα', 'Personal data'] },
 ]
 export const topicLabel = (value: string, language: string) => pick(TOPICS, value, language)
+// The food texts: the Kitchen shows them (Σχέδιο HACCP › Νομοθεσία) and its manager keeps them.
+export const isFoodText = (text: { topics?: string[] } | null | undefined) => Boolean(text?.topics?.includes('food'))
 
 // How a hospital meets one requirement.
 export const COMPLIANCE: LegislationOption[] = [

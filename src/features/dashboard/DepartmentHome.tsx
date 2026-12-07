@@ -10,6 +10,8 @@ import { SERIES_COLORS } from '../analysis/AnalysisCharts'
 import { periodRangeLabel, type DepartmentHomeOverview, type DepartmentHomeWindow } from './departmentHomeModel'
 import { PeriodTiles, numberText, percentText, periodTiles } from './homePeriodTiles'
 
+const DEPARTMENT_PATIENTS = '/my-department/patients'
+
 // «Το τμήμα μου» of the Department Manager (owner, 20/11/2026, final layout): the department's figures; then the
 // positive samples per week and «Μικρόβια του τμήματος» (numbers only); then «Για μένα σήμερα», the department's
 // register (without one, hand hygiene per month; without that either, its incidents) and the announcements with
@@ -45,7 +47,12 @@ export function DepartmentHome({ overview, window, status, language, moduleEnabl
   // The incidents only as the last choice: no register and the hand hygiene chart locked.
   const focus = useDepartmentFocus(moduleEnabled('quality') && !moduleEnabled('prevention'), window.period, window.compare, window.choice)
   const positivesTitle = window.bucket === 'month' ? tr('Θετικά δείγματα ανά μήνα', 'Positive samples per month') : tr('Θετικά δείγματα ανά εβδομάδα', 'Positive samples per week')
-  const chartAction = (to: string) => canOpen(to) && <button type="button" className="text-button" onClick={() => onOpen(to)}>{tr('Άνοιγμα', 'Open')}<ArrowRight size={14}/></button>
+  // The department's roles have no Laboratory or Surveillance in the menu (owner 01/12/2026): what pointed there opens the
+  // department's patients («Ασθενείς»).
+  const openTarget = (to: string) => !canOpen(to) && /^\/(laboratory|surveillance)\b/.test(to) && canOpen(DEPARTMENT_PATIENTS) ? DEPARTMENT_PATIENTS : to
+  const canGo = (to: string) => canOpen(openTarget(to))
+  const go = (to: string) => onOpen(openTarget(to))
+  const chartAction = (to: string) => canGo(to) && <button type="button" className="text-button" onClick={() => go(to)}>{tr('Άνοιγμα', 'Open')}<ArrowRight size={14}/></button>
 
   // «Το τμήμα (30 ημ.)»: falls / pressure ulcers, training completion and influenza vaccination (each when its module is on);
   // no falls / pressure ulcers while the incidents card shows them.
@@ -60,7 +67,7 @@ export function DepartmentHome({ overview, window, status, language, moduleEnabl
 
   return <div className="dephome">
     {status === 'error' && <div className="inline-empty dephome-error" role="status">{tr('Τα στοιχεία του τμήματος δεν φορτώθηκαν. Δοκιμάστε ξανά σε λίγο.', 'The department figures did not load. Please try again shortly.')}</div>}
-    <PeriodTiles tiles={tiles} loading={loading} comparing={comparing} language={language} compareText={compareText} canOpen={canOpen} onOpen={to => onOpen(to)}/>
+    <PeriodTiles tiles={tiles} loading={loading} comparing={comparing} language={language} compareText={compareText} canOpen={canGo} onOpen={go}/>
     {moduleEnabled('laboratory') && <div className="dephome-charts">
       <Card className="dashboard-card dephome-chart-card">
         <CardHeader title={positivesTitle} subtitle={periodText} actions={<>

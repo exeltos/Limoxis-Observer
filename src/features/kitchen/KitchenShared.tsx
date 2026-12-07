@@ -11,7 +11,7 @@ import { CAPABILITIES, ROLES, can } from '../../core/permissions/roles'
 import { kitchenSince, loadKitchen, loadKitchenDay, loadKitchenReceipt, loadKitchenTrace, mergeKitchenState } from './kitchenService'
 import { limitFor, limitText, statusLabel, statusTone } from './kitchenLimits'
 import './kitchen.css'
-import type { KitchenDefrostDraft, KitchenHaccpStep, KitchenMenu, KitchenProduct, KitchenProduction, KitchenPureeing, KitchenReceipt, KitchenRecallDrill, KitchenScreenState, KitchenState, KitchenStockRow, KitchenThermal, KitchenUsage } from './kitchenTypes'
+import type { KitchenOrderInput, KitchenDefrostDraft, KitchenHaccpStep, KitchenMenu, KitchenProduct, KitchenProduction, KitchenPureeing, KitchenReceipt, KitchenRecall, KitchenRecallDrill, KitchenScreenState, KitchenState, KitchenStockRow, KitchenThermal, KitchenUsage } from './kitchenTypes'
 import type { RegistryColumn } from '../../design-system/RegistryTable'
 import type { EmptyStateAction } from '../../design-system/RegistryEmptyState'
 import type { IconType } from '../../design-system/types'
@@ -35,6 +35,7 @@ export type KitchenAccess = ReturnType<typeof useKitchenAccess>
 export interface KitchenPanelProps {
   state: KitchenState; access: KitchenAccess; reload: () => Promise<unknown>; organizationId: string | null; stock: KitchenStockRow[]
   onDialog: (dialog: KitchenDialog | null) => void; onOpenDay: (id: string) => void; onTrace: (receiptItemId: string | null) => void; onRecall: (drill: KitchenRecallDrill | null) => void
+  onLiveRecall?: (recall: KitchenRecall | null) => void
 }
 // The filters of a list (query, period, the selects): text values, 'all' when unfiltered.
 export type KitchenFilters = Record<string, string>
@@ -43,6 +44,7 @@ export interface KitchenFilterProps { filters: KitchenFilters; setFilters: (next
 // it edits (initial: a new… draft of kitchenModel or a saved row) or the batch it withdraws from.
 export type KitchenDialog =
   | { type: 'receipt'; initial: KitchenReceipt }
+  | { type: 'order'; initial: KitchenOrderInput | null }
   | { type: 'thermal'; initial: KitchenThermal }
   | { type: 'defrost'; initial: KitchenDefrostDraft }
   | { type: 'pureeing'; initial: KitchenPureeing }
@@ -52,7 +54,7 @@ export type KitchenDialog =
   | { type: 'menu'; initial: KitchenMenu }
   | { type: 'step'; initial: Partial<KitchenHaccpStep> }
   | { type: 'production'; initial: KitchenProduction }
-  | { type: 'limits' | 'settings' }
+  | { type: 'limits' | 'settings' | 'recallPlan' }
 // What a trace reads beyond the loaded state (loadKitchenTrace).
 export type KitchenTraceSubject = NonNullable<Parameters<typeof loadKitchenTrace>[1]>
 
@@ -120,14 +122,14 @@ export interface KitchenListItem { id?: string; receiptItemId?: string }
 interface KitchenListProps<T extends KitchenListItem> {
   rows: T[]; query: string; onQueryChange: (query: string) => void; placeholder?: string; filters?: ReactNode; activeFilters?: number; onClear?: () => void
   columns: RegistryColumn<T>[]; renderRow: (row: T) => ReactNode; rowProps?: (row: T) => HTMLAttributes<HTMLTableRowElement> | null | undefined
-  empty?: boolean; emptyTitle?: ReactNode; emptyText?: ReactNode; emptyIcon?: IconType; emptyAction?: EmptyStateAction | null; end?: ReactNode; className?: string
+  empty?: boolean; emptyTitle?: ReactNode; emptyText?: ReactNode; emptyIcon?: IconType; emptyAction?: EmptyStateAction | null; end?: ReactNode; className?: string; initialPageSize?: number
 }
 
 // A kitchen list: search, filters, the table and pagination, as the registries.
-export function KitchenList<T extends KitchenListItem>({ rows, query, onQueryChange, placeholder, filters = null, activeFilters = 0, onClear, columns, renderRow, rowProps, empty, emptyTitle, emptyText, emptyIcon, emptyAction, end = null, className = '' }: KitchenListProps<T>) {
+export function KitchenList<T extends KitchenListItem>({ rows, query, onQueryChange, placeholder, filters = null, activeFilters = 0, onClear, columns, renderRow, rowProps, empty, emptyTitle, emptyText, emptyIcon, emptyAction, end = null, className = '', initialPageSize = 15 }: KitchenListProps<T>) {
   const { language } = useLanguage()
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(15)
+  const [pageSize, setPageSize] = useState(initialPageSize)
   useEffect(() => setPage(1), [query, activeFilters, pageSize, rows.length])
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize)), safePage = Math.min(page, totalPages)
   return <>

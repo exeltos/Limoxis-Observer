@@ -42,5 +42,7 @@ export function LoginBriefingDialog({open,onClose}: {open: boolean, onClose: () 
     </section>}
     <aside className="briefing-tip" aria-live="polite"><span className="briefing-tip-icon"><Lightbulb size={18}/></span><div key={tipIndex%tx.tips.length} className="briefing-tip-text"><strong>{tx.tipTitle}</strong><p>{tx.tips[tipIndex%tx.tips.length]}</p></div></aside>
     <div className="briefing-footer-flat"><Bell size={13}/>{tx.bell}</div>
+    {/* «Θα το δω αργότερα» keeps everything in the bell (shown again at the next sign-in); «Ολοκληρώθηκε» marks read what needs no answer (owner 02/12/2026). */}
+    <div className="briefing-actions"><Button variant="secondary" onClick={onClose}>{language==='en'?'I will look later':'Θα το δω αργότερα'}</Button><Button onClick={()=>{for(const item of n.operational)n.markRead(item.id);for(const item of unreadAnnouncements)if(!(item.requiresAck&&!item.acknowledged))n.markRead(item.id);onClose()}}>{language==='en'?'Done':'Ολοκληρώθηκε'}</Button></div>
   </ObserverDialog>
 }

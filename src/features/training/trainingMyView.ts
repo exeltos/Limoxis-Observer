@@ -9,7 +9,7 @@ import { foldSearch, matchesSearch } from '../../core/i18n/searchMatch'
 import { computedAssignmentStatus, type TrainingState } from './trainingData'
 import type { TrainingAssignment, TrainingCertificate, TrainingProgram } from './trainingTypes'
 
-export type TrainingMyScope = 'mine' | 'department' | 'hospital'
+export type TrainingMyScope = 'mine' | 'department' | 'hospital' | 'cards'
 export type TrainingMyStatus = 'open' | 'completed' | 'all'
 export type CertificateState = 'none' | 'valid' | 'expiring' | 'expired'
 export type ResultKind = 'score' | 'review' | 'done' | 'none'
@@ -221,6 +221,19 @@ export function programOrganisedByDepartment(program: Pick<TrainingProgram, 'id'
   return inTrainingDepartment({ departmentName: organizers.get(program.id) || '' }, department)
 }
 
+// A programme the hospital organised for everyone (owner, 01/12/2026: «όσα οργάνωσε το τμήμα ή όλο το νοσοκομείο»): its
+// organiser is one of the central services, «Όλα τα τμήματα», or nobody.
+export const HOSPITAL_WIDE_ORGANIZERS = Object.freeze(['Γραφείο Εκπαίδευσης', 'Νοσηλευτική Διεύθυνση', 'Ιατρική Υπηρεσία', 'Γραφείο Ποιότητας', 'Διεύθυνση Λειτουργιών', 'Τεχνική Υπηρεσία', 'Γραφείο Προσωπικού', 'Όλα τα τμήματα'])
+const hospitalWideNames = new Set(HOSPITAL_WIDE_ORGANIZERS.map(name => foldSearch(name).trim()))
+export function programOrganisedByHospital(program: Pick<TrainingProgram, 'id' | 'organizerDepartmentId'>, departments: TrainingDepartment[] = [], organizers: Map<string, string> = new Map()) {
+  if (program.organizerDepartmentId) {
+    const found = departments.find(item => item.id === program.organizerDepartmentId)
+    return Boolean(found) && hospitalWideNames.has(foldSearch(found!.name).trim())
+  }
+  const name = foldSearch(organizers.get(program.id) || '').trim()
+  return !name || hospitalWideNames.has(name)
+}
+
 // Completed of assigned for the department (or the whole hospital without one); null when nobody was assigned.
 export function programParticipation(programId: string, participation: TrainingParticipation[], department: TrainingDepartment | null = null) {
   const rows = participation.filter(row => row.programId === programId && (!department || inTrainingDepartment(row, department)))
@@ -242,7 +255,10 @@ export interface TrainingProgramOptions { department?: TrainingDepartment | null
 export function hospitalProgramRows(records: Records, own: Own, today: string, { department = null, participation = null, requests = [], departments = [], organizers = new Map(), en = false }: TrainingProgramOptions = {}): TrainingProgramRow[] {
   const mine = new Map(ownTrainingRows(records, own, today).map(row => [String(row.assignment.programId || ''), row]))
   const counts = participation || participationFromAssignments(records)
-  return sortProgramRows(records.programs.filter(program => program.status !== 'cancelled' && (!department || programOrganisedByDepartment(program, department, organizers) || Boolean(programParticipation(program.id, counts, department)))).map(program => ({
+  // «Του τμήματός μου»: only what the department itself organised (owner 02/12/2026: «πάλι βλέπω και άλλων τμημάτων»).
+  // The central services' and the other departments' programmes are in «Όλο το νοσοκομείο»; whoever attended one sees it
+  // in «Οι δικές μου».
+  return sortProgramRows(records.programs.filter(program => program.status !== 'cancelled' && (!department || programOrganisedByDepartment(program, department, organizers))).map(program => ({
     id: program.id, program, title: program.title || '', trainer: program.trainer || program.owner || '', audience: program.audience || '',
     startDate: day(program.startDate), dueDate: day(program.dueDate), state: programState(program, today), own: mine.get(String(program.id)) || null,
     participation: programParticipation(program.id, counts, department), request: latestOwnRequest(requests, program.id, own),

@@ -1,4 +1,4 @@
-import { ArrowRight, Check, CheckSquare2, ChevronRight, Minus } from 'lucide-react'
+import { ArrowRight, Check, CheckSquare2, ChevronRight, FileWarning, Minus } from 'lucide-react'
 import { Button } from '../../design-system/Button'
 import { StatusBadge } from '../../design-system/StatusBadge'
 import { Meter } from '../../design-system/MiniCharts'
@@ -40,8 +40,8 @@ function stepNote(id: string, status: string, { record, capas, language, t, kind
   }
   if (status === 'skipped') return en ? 'Not needed' : 'Δεν χρειάστηκε'
   if (id === 'reported') return [formatDay(record.date, language), record.privacy === 'confidential' ? (en ? 'Confidential' : 'Εμπιστευτικά') : record.anonymous ? (en ? 'Anonymous' : 'Ανώνυμα') : record.reportedBy].filter(Boolean).join(' · ')
-  if (id === 'assessment') return status === 'done' ? [t(record.severity as string), record.sentinel ? 'Sentinel' : ''].filter(Boolean).join(' · ') : en ? 'Severity, harm, root cause' : 'Σοβαρότητα, βλάβη, βασική αιτία'
-  if (id === 'capa') return capas.length ? (en ? `${capas.filter(isDone).length}/${capas.length} completed` : `${capas.filter(isDone).length}/${capas.length} ολοκληρώθηκαν`) : record.sentinel ? (en ? 'Root cause analysis required' : 'Απαιτείται ανάλυση ριζικής αιτίας') : (en ? 'If the assessment calls for one' : 'Αν η αξιολόγηση το ζητά')
+  if (id === 'assessment') return status === 'done' ? [t(record.severity as string), record.sentinel ? (en ? 'Serious adverse event' : 'Σοβαρό ανεπιθύμητο') : ''].filter(Boolean).join(' · ') : en ? 'Severity, harm, root cause' : 'Σοβαρότητα, βλάβη, βασική αιτία'
+  if (id === 'capa') return capas.length ? (en ? `${capas.filter(isDone).length}/${capas.length} completed` : `${capas.filter(isDone).length}/${capas.length} ολοκληρώθηκαν`) : record.sentinel ? (en ? 'Root cause analysis required' : 'Απαιτείται ανάλυση βασικής αιτίας') : (en ? 'If the assessment calls for one' : 'Αν η αξιολόγηση το ζητά')
   if (id === 'effectiveness' && status !== 'done' && capas.some((capa: QualityRecord) => !isDone(capa))) return en ? 'After the action is completed' : 'Μετά την ολοκλήρωση της ενέργειας'
   if (id === 'effectiveness') return status === 'done' ? (en ? 'Effective' : 'Αποτελεσματική') : capas.length ? vocabularyLabel(EFFECTIVENESS, capas[0].effectivenessStatus || 'pending', language) : ''
   if (id === 'closed') return status === 'done' ? (en ? 'The incident is closed' : 'Το συμβάν έκλεισε') : ''
@@ -59,12 +59,12 @@ export function nextIncidentStep(steps: FlowStep[], { record, capas, en, kind = 
     return { id: 'close', label: en ? 'Close the deviation' : 'Κλείσιμο απόκλισης' }
   }
   if (current === 'assessment') return { id: 'assess', label: en ? 'Assess the incident' : 'Αξιολόγηση συμβάντος' }
-  if (current === 'capa') return { id: 'capa', label: record.sentinel ? (en ? 'Open the root cause analysis' : 'Άνοιγμα ανάλυσης ριζικής αιτίας') : (en ? 'New corrective action' : 'Νέα διορθωτική ενέργεια'), hint: record.sentinel ? '' : (en ? 'Or close the incident if none is needed.' : 'Ή κλείστε το συμβάν, αν δεν χρειάζεται.') }
+  if (current === 'capa') return { id: 'capa', label: record.sentinel ? (en ? 'Open the root cause analysis' : 'Άνοιγμα ανάλυσης βασικής αιτίας') : (en ? 'New corrective action' : 'Νέα διορθωτική ενέργεια'), hint: record.sentinel ? '' : (en ? 'Or close the incident if none is needed.' : 'Ή κλείστε το συμβάν, αν δεν χρειάζεται.') }
   if (current === 'effectiveness') return { id: 'openCapa', label: en ? 'Open the corrective action' : 'Άνοιγμα διορθωτικής ενέργειας', capa: capas.find((capa: QualityRecord) => !isDone(capa)) || capas[0] }
   return { id: 'close', label: en ? 'Close the incident' : 'Κλείσιμο συμβάντος' }
 }
 
-export function IncidentFlowPanel({ steps = [], record, capas = [], language = 'el', t, activeTab, canAct = false, kind = 'incident', onSelect, onStep, onOpenCapa }: { steps?: FlowStep[], record: QualityRecord, capas?: QualityRecord[], language?: string, t: (key: string) => string, activeTab: string, canAct?: boolean, kind?: string, onSelect: (id: string) => void, onStep: (next: NonNullable<ReturnType<typeof nextIncidentStep>>) => void, onOpenCapa: (capa: QualityRecord) => void }) {
+export function IncidentFlowPanel({ steps = [], record, capas = [], language = 'el', t, activeTab, canAct = false, kind = 'incident', onSelect, onStep, onOpenCapa, onDeviation }: { steps?: FlowStep[], record: QualityRecord, capas?: QualityRecord[], language?: string, t: (key: string) => string, activeTab: string, canAct?: boolean, kind?: string, onSelect: (id: string) => void, onStep: (next: NonNullable<ReturnType<typeof nextIncidentStep>>) => void, onOpenCapa: (capa: QualityRecord) => void, onDeviation?: (() => void) | null }) {
   const en = language === 'en'
   const next = canAct ? nextIncidentStep(steps, { record, capas, en, kind }) : null
   return (
@@ -84,6 +84,10 @@ export function IncidentFlowPanel({ steps = [], record, capas = [], language = '
         {next && <div className="quality-next-step">
           <Button variant="primary" onClick={() => onStep(next)}><ArrowRight size={15} />{next.label}</Button>
           {next.hint && <small>{next.hint}</small>}
+        </div>}
+        {/* An incident can also open a deviation (owner, 02/12/2026), as it opens a corrective action. */}
+        {canAct && kind === 'incident' && onDeviation && <div className="quality-next-step">
+          <Button variant="secondary" onClick={onDeviation}><FileWarning size={15} />{en ? 'Deviation from this incident' : 'Απόκλιση από αυτό το συμβάν'}</Button>
         </div>}
       </section>
       {capas.length > 0 && <section className="risk-panel quality-panel">

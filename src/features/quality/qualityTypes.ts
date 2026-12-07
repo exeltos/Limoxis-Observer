@@ -172,6 +172,9 @@ export interface IncidentFields {
   contributingFactors?: string
   contributingFactorsEn?: string
   affects?: string
+  neverEvent?: string
+  patientInformed?: string
+  patientInformedOn?: string
   involvedPeople?: string
   patientReference?: string
   room?: string

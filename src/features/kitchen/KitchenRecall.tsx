@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Play, Timer, Trash2, Undo2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Play, Siren, Timer, Trash2 } from 'lucide-react'
 import { Button } from '../../design-system/Button'
 import { SignalBadge } from '../../design-system/StatusBadge'
 import { SectionHeader } from '../../design-system/SectionHeader'
@@ -19,10 +19,9 @@ import { reportExports } from '../../core/export/reportDocument'
 import { KitchenList, matches, useKitchenActor, useKitchenTrace, type KitchenAccess, type KitchenFilterProps, type KitchenPanelProps } from './KitchenShared'
 import { dietLabel, fmtQty, mealLabel, options, stockRows, unitLabel, writeoffReasonLabel } from './kitchenModel'
 import { BALANCE_TOLERANCE, RECALL_RESULTS, RECALL_SCENARIOS, drillFindings, drillSubject, elapsedMinutes, fmtDuration, recallProblems, recallResultLabel, recallResultTone, recallScenarioLabel, recallSummary, recallTrace, suggestedResult, withinTarget } from './kitchenRecallModel'
-import { kitchenErrorMessage, loadKitchenDishNames, removeEntry, saveRecallDrill, saveWriteoff } from './kitchenService'
+import { kitchenErrorMessage, loadKitchenDishNames, removeEntry, saveRecallDrill } from './kitchenService'
 import { recallDrillDocument } from './kitchenReports'
-import { hospitalToday } from '../../core/dates/hospitalDate'
-import type { KitchenRecallBatch, KitchenRecallDrill, KitchenState } from './kitchenTypes'
+import type { KitchenRecall, KitchenRecallDrill, KitchenRecallTrace, KitchenState, KitchenStockCounts } from './kitchenTypes'
 
 const fmtDay = (value: unknown) => { if (!value) return '—'; const [y, m, d] = String(value).slice(0, 10).split('-'); return `${d}/${m}/${y}` }
 const selectText = (en: boolean) => ({ emptyLabel: en ? 'No match' : 'Δεν βρέθηκε', clearLabel: en ? 'Clear' : 'Καθαρισμός' })
@@ -68,7 +67,7 @@ export function RecallPanel({ state, filters, setFilters, onRecall, switcher = n
 // A drill: scenario and subject, the running clock from the start, the forward and
 // backward trace with the mass balance worked out at once, then whom it notified, what
 // was done, the lessons and the result. A completed drill shows the trace as it was found.
-export function RecallDialog({ state: loaded, organizationId, access, initial, onClose, onSaved }: { state: KitchenState, organizationId: string | null | undefined, access: KitchenAccess, initial: KitchenRecallDrill, onClose: () => void, onSaved?: () => unknown }) {
+export function RecallDialog({ state: loaded, organizationId, access, initial, onClose, onSaved, onRealRecall }: { state: KitchenState, organizationId: string | null | undefined, access: KitchenAccess, initial: KitchenRecallDrill, onClose: () => void, onSaved?: () => unknown, onRealRecall?: (init: Partial<KitchenRecall>) => void }) {
   const { language } = useLanguage()
   const en = language === 'en'
   const { confirm, notify } = useFeedback()
@@ -118,14 +117,6 @@ export function RecallDialog({ state: loaded, organizationId, access, initial, o
     if (!await confirm({ title: en ? 'Delete drill' : 'Διαγραφή άσκησης', message: en ? 'The drill and its report are deleted.' : 'Η άσκηση και η αναφορά της διαγράφονται.', confirmLabel: en ? 'Delete' : 'Διαγραφή', danger: true })) return
     try { await removeEntry(organizationId, 'kitchen_recall_drills', draft.id); await onSaved?.(); onClose() } catch (error) { console.error(error); notify(kitchenErrorMessage(error, language), 'error') }
   }
-  // A real recall, not the drill: the remaining stock of a batch is written off with reason «Ανάκληση».
-  async function realRecall(batch: KitchenRecallBatch) {
-    if (!await confirm({ title: en ? 'Real recall: withdraw stock' : 'Πραγματική ανάκληση: απόσυρση αποθέματος', message: en ? `This is NOT part of the drill: ${fmtQty(batch.remaining, language)} ${unitLabel(batch.unit, language)} of ${batch.productName} (${batch.batchCode || batch.receiptCode}) leave the stock with reason «Recall».` : `Αυτό ΔΕΝ είναι μέρος της άσκησης: ${fmtQty(batch.remaining, language)} ${unitLabel(batch.unit, language)} από «${batch.productName}» (${batch.batchCode || batch.receiptCode}) φεύγουν από το απόθεμα με αιτία «Ανάκληση».`, confirmLabel: en ? 'Withdraw' : 'Απόσυρση', danger: true })) return
-    try {
-      await saveWriteoff(organizationId, { receiptItemId: batch.receiptItemId, writtenOffOn: hospitalToday(), quantity: String(batch.remaining), reason: 'recall', notes: `${en ? 'Recall' : 'Ανάκληση'}${draft.code ? ` · ${draft.code}` : ''}${draft.triggerText ? ` · ${draft.triggerText}` : ''}`, recordedByName: actor.name })
-      notify(en ? 'Withdrawn from stock.' : 'Αποσύρθηκε από το απόθεμα.', 'success'); await onSaved?.()
-    } catch (error) { console.error(error); notify(kitchenErrorMessage(error, language), 'error') }
-  }
   const scenarioChange = (value: string) => set({ scenario: value, receiptItemId: '', productId: '', productName: '', dishName: '', stockCounts: {} })
   const exportProps = reportExports(() => recallDrillDocument({ ...draft, elapsedMinutes: minutes }, trace, { language }), { onBlocked: blocked })
 
@@ -157,6 +148,30 @@ export function RecallDialog({ state: loaded, organizationId, access, initial, o
       </FormGrid>
       <Field label={en ? 'Trigger' : 'Αφορμή'} hint={en ? 'e.g. Supplier notice of a contaminated lot' : 'π.χ. Ειδοποίηση προμηθευτή για μολυσμένη παρτίδα'}><textarea rows={2} value={draft.triggerText || ''} onChange={e => set({ triggerText: e.target.value })} /></Field></>}
 
+    <RecallTraceSections trace={trace} readOnly={readOnly} scenario={draft.scenario} stockCounts={draft.stockCounts} onCounts={stockCounts => set({ stockCounts })} />
+
+    <SectionHeader title={en ? 'Notification, actions, result' : 'Ενημέρωση, ενέργειες, αποτέλεσμα'} subtitle={readOnly ? '' : (en ? `The trace suggests: ${recallResultLabel(suggestion, language)}.` : `Η ιχνηλάτηση προτείνει: ${recallResultLabel(suggestion, language)}.`)} />
+    {readOnly ? <RecordDetailsGrid fields={[{ label: en ? 'Notified' : 'Ενημερώθηκαν', value: draft.notified, className: 'kitchen-span-3' }, { label: en ? 'Actions' : 'Ενέργειες', value: draft.actions, className: 'kitchen-span-3' }, { label: en ? 'Lessons learned' : 'Συμπεράσματα και βελτιώσεις', value: draft.lessons, className: 'kitchen-span-3' }, { label: en ? 'Result' : 'Αποτέλεσμα', value: draft.result ? <SignalBadge tone={recallResultTone(draft.result)}>{recallResultLabel(draft.result, language)}</SignalBadge> : '—' }]} />
+      : <>
+        <Field label={en ? 'Who was notified *' : 'Ποιοι ενημερώθηκαν *'} hint={en ? 'Quality, management, infection control, supplier, wards…' : 'Ποιότητα, Διοίκηση, Πρόληψη Λοιμώξεων, προμηθευτής, τμήματα…'}><textarea rows={2} value={draft.notified || ''} onChange={e => set({ notified: e.target.value })} /></Field>
+        <Field label={en ? 'Actions *' : 'Ενέργειες *'}><textarea rows={2} value={draft.actions || ''} onChange={e => set({ actions: e.target.value })} /></Field>
+        <Field label={en ? 'Lessons learned' : 'Συμπεράσματα και βελτιώσεις'}><textarea rows={2} value={draft.lessons || ''} onChange={e => set({ lessons: e.target.value })} /></Field>
+        <FormGrid columns={3}><ChoiceField label={en ? 'Result *' : 'Αποτέλεσμα *'} value={draft.result} placeholder={recallResultLabel(suggestion, language)} options={options(RECALL_RESULTS, language)} onChange={value => set({ result: value })} /></FormGrid>
+      </>}
+
+    {access.canRecord && onRealRecall && draft.scenario !== 'dish' && live.batches.length > 0 && <section className="kitchen-recall-real">
+      <SectionHeader title={en ? 'Real recall (not the drill)' : 'Πραγματική ανάκληση (όχι άσκηση)'} subtitle={en ? 'Only when the recall is real: it opens a recall that holds these batches.' : 'Μόνο όταν η ανάκληση είναι πραγματική: ανοίγει ανάκληση που βάζει αυτές τις παρτίδες σε δέσμευση.'} />
+      <div className="kitchen-notes"><Button variant="secondary" onClick={() => onRealRecall({ scenario: draft.scenario, receiptItemId: draft.receiptItemId, productId: draft.productId, productName: draft.productName, reason: draft.triggerText })}><Siren size={15} />{en ? 'Start a real recall' : 'Έναρξη πραγματικής ανάκλησης'}</Button></div>
+    </section>}
+  </ObserverDialog>
+}
+
+// The trace of a drill or of a real recall: the mass balance with the batches (the stock counted on the shelf),
+// where it went, where it came from, and the write-offs.
+export function RecallTraceSections({ trace, readOnly, scenario, stockCounts, onCounts }: { trace: KitchenRecallTrace, readOnly: boolean, scenario: string, stockCounts: KitchenStockCounts | undefined, onCounts: (counts: KitchenStockCounts) => void }) {
+  const { language } = useLanguage()
+  const en = language === 'en'
+  return <>
     <SectionHeader title={en ? 'Mass balance' : 'Ισοζύγιο μάζας'} subtitle={en ? `Received = used + in stock + written off (within ± ${BALANCE_TOLERANCE} %). Enter the stock counted on the shelf.` : `Παραλήφθηκε = χρησιμοποιήθηκε + σε απόθεμα + απόσυρση (εντός ± ${BALANCE_TOLERANCE} %). Γράψτε το απόθεμα που μετρήθηκε στο ράφι.`} />
     <RecordDetailsGrid fields={[{ label: en ? 'Received' : 'Παραλήφθηκε', value: qty(trace.received, trace.unit, language) }, { label: en ? 'Used' : 'Χρησιμοποιήθηκε', value: qty(trace.used, trace.unit, language) }, { label: en ? 'In stock' : 'Σε απόθεμα', value: qty(trace.inStock, trace.unit, language) }, { label: en ? 'Written off' : 'Απόσυρση', value: qty(trace.writtenOff, trace.unit, language) },
       { label: en ? 'Accounted for' : 'Βρέθηκε', value: <SignalBadge tone={trace.percent == null ? 'neutral' : trace.balanced ? 'success' : 'danger'}>{pct(trace.percent, en)}</SignalBadge> }, { label: en ? 'Production days' : 'Ημέρες παραγωγής', value: String(trace.affectedDays) }, { label: en ? 'Meals' : 'Γεύματα', value: String(trace.affectedMeals) }, { label: en ? 'Portions' : 'Μερίδες', value: String(trace.affectedPortions), meta: trace.untraced ? (en ? `${trace.untraced} uses without a batch` : `${trace.untraced} καταναλώσεις χωρίς παρτίδα`) : '' }]} />
@@ -167,7 +182,7 @@ export function RecallDialog({ state: loaded, organizationId, access, initial, o
         <td>{row.supplierName || '—'}<small>{row.receiptCode} · {fmtDay(row.receivedOn)}</small></td>
         <td className="nowrap-cell">{qty(row.received, row.unit, language)}</td>
         <td className="nowrap-cell">{qty(row.used, row.unit, language)}</td>
-        <td className="nowrap-cell">{readOnly ? <>{qty(row.inStock, row.unit, language)}{row.counted && <small>{en ? 'counted' : 'καταμέτρηση'}</small>}</> : <input className="kitchen-recall-count" inputMode="decimal" aria-label={en ? 'Counted in stock' : 'Καταμέτρηση αποθέματος'} placeholder={fmtQty(Math.max(0, row.remaining), language)} value={draft.stockCounts?.[row.receiptItemId] ?? ''} onChange={e => set({ stockCounts: { ...draft.stockCounts, [row.receiptItemId]: e.target.value.replace(',', '.') } })} />}</td>
+        <td className="nowrap-cell">{readOnly ? <>{qty(row.inStock, row.unit, language)}{row.counted && <small>{en ? 'counted' : 'καταμέτρηση'}</small>}</> : <input className="kitchen-recall-count" inputMode="decimal" aria-label={en ? 'Counted in stock' : 'Καταμέτρηση αποθέματος'} placeholder={fmtQty(Math.max(0, row.remaining), language)} value={stockCounts?.[row.receiptItemId] ?? ''} onChange={e => onCounts({ ...stockCounts, [row.receiptItemId]: e.target.value.replace(',', '.') })} />}</td>
         <td className="nowrap-cell">{qty(row.writtenOff, row.unit, language)}</td>
         <td className="nowrap-cell">{row.percent == null ? '—' : <SignalBadge tone={Math.abs(row.percent - 100) <= BALANCE_TOLERANCE ? 'success' : 'danger'}>{pct(row.percent, en)}</SignalBadge>}</td>
       </>} />
@@ -183,7 +198,7 @@ export function RecallDialog({ state: loaded, organizationId, access, initial, o
         <td>{(row.meals || []).length ? (row.meals || []).map(meal => <small key={meal.id || `${meal.meal}-${meal.diet}`}>{mealLabel(meal.meal, language)} · {dietLabel(meal.diet, language)} · {meal.portions || '—'} {en ? 'portions' : 'μερίδες'}</small>) : <span className="kitchen-muted">{en ? 'No meal in the plan' : 'Χωρίς γεύμα στο πλάνο'}</span>}</td>
       </>} />
 
-    <SectionHeader title={en ? 'Where it came from (backward)' : 'Από πού ήρθε (πίσω)'} subtitle={draft.scenario === 'dish' ? (en ? 'The batches the dish was made from, with their supplier.' : 'Οι παρτίδες από τις οποίες φτιάχτηκε το πιάτο, με τον προμηθευτή τους.') : (en ? 'The other raw materials of the same dishes on the same days.' : 'Οι άλλες πρώτες ύλες των ίδιων πιάτων τις ίδιες ημέρες.')} />
+    <SectionHeader title={en ? 'Where it came from (backward)' : 'Από πού ήρθε (πίσω)'} subtitle={scenario === 'dish' ? (en ? 'The batches the dish was made from, with their supplier.' : 'Οι παρτίδες από τις οποίες φτιάχτηκε το πιάτο, με τον προμηθευτή τους.') : (en ? 'The other raw materials of the same dishes on the same days.' : 'Οι άλλες πρώτες ύλες των ίδιων πιάτων τις ίδιες ημέρες.')} />
     <RegistryTable className="kitchen-table" rows={trace.backward || []} rowKey={row => row.id} columns={[{ key: 'day', label: en ? 'Day' : 'Ημέρα' }, { key: 'dish', label: en ? 'Dish' : 'Πιάτο' }, { key: 'product', label: en ? 'Raw material · batch' : 'Πρώτη ύλη · παρτίδα' }, { key: 'supplier', label: en ? 'Supplier · receipt' : 'Προμηθευτής · παραλαβή' }, { key: 'qty', label: en ? 'Quantity' : 'Ποσότητα' }]}
       emptyTitle={en ? 'No other raw material' : 'Καμία άλλη πρώτη ύλη'}
       renderRow={row => <>
@@ -196,18 +211,5 @@ export function RecallDialog({ state: loaded, organizationId, access, initial, o
       <RegistryTable className="kitchen-table" rows={trace.writeoffs} rowKey={row => row.id} columns={[{ key: 'day', label: en ? 'Day' : 'Ημέρα' }, { key: 'product', label: en ? 'Product' : 'Προϊόν' }, { key: 'qty', label: en ? 'Quantity' : 'Ποσότητα' }, { key: 'reason', label: en ? 'Reason' : 'Αιτία' }]}
         renderRow={row => <><td className="nowrap-cell">{fmtDay(row.writtenOffOn)}</td><td>{row.productName}<small>{row.notes}</small></td><td className="nowrap-cell">{fmtQty(row.quantity, language)}</td><td>{writeoffReasonLabel(row.reason, language)}</td></>} /></>}
 
-    <SectionHeader title={en ? 'Notification, actions, result' : 'Ενημέρωση, ενέργειες, αποτέλεσμα'} subtitle={readOnly ? '' : (en ? `The trace suggests: ${recallResultLabel(suggestion, language)}.` : `Η ιχνηλάτηση προτείνει: ${recallResultLabel(suggestion, language)}.`)} />
-    {readOnly ? <RecordDetailsGrid fields={[{ label: en ? 'Notified' : 'Ενημερώθηκαν', value: draft.notified, className: 'kitchen-span-3' }, { label: en ? 'Actions' : 'Ενέργειες', value: draft.actions, className: 'kitchen-span-3' }, { label: en ? 'Lessons learned' : 'Συμπεράσματα και βελτιώσεις', value: draft.lessons, className: 'kitchen-span-3' }, { label: en ? 'Result' : 'Αποτέλεσμα', value: draft.result ? <SignalBadge tone={recallResultTone(draft.result)}>{recallResultLabel(draft.result, language)}</SignalBadge> : '—' }]} />
-      : <>
-        <Field label={en ? 'Who was notified *' : 'Ποιοι ενημερώθηκαν *'} hint={en ? 'Quality, management, infection control, supplier, wards…' : 'Ποιότητα, Διοίκηση, Πρόληψη Λοιμώξεων, προμηθευτής, τμήματα…'}><textarea rows={2} value={draft.notified || ''} onChange={e => set({ notified: e.target.value })} /></Field>
-        <Field label={en ? 'Actions *' : 'Ενέργειες *'}><textarea rows={2} value={draft.actions || ''} onChange={e => set({ actions: e.target.value })} /></Field>
-        <Field label={en ? 'Lessons learned' : 'Συμπεράσματα και βελτιώσεις'}><textarea rows={2} value={draft.lessons || ''} onChange={e => set({ lessons: e.target.value })} /></Field>
-        <FormGrid columns={3}><ChoiceField label={en ? 'Result *' : 'Αποτέλεσμα *'} value={draft.result} placeholder={recallResultLabel(suggestion, language)} options={options(RECALL_RESULTS, language)} onChange={value => set({ result: value })} /></FormGrid>
-      </>}
-
-    {access.canRecord && live.batches.some(batch => batch.remaining > 0.0005) && <section className="kitchen-recall-real">
-      <SectionHeader title={en ? 'Real recall (not the drill)' : 'Πραγματική ανάκληση (όχι άσκηση)'} subtitle={en ? 'Only when the recall is real: the remaining stock leaves the stock with reason «Recall».' : 'Μόνο όταν η ανάκληση είναι πραγματική: το υπόλοιπο φεύγει από το απόθεμα με αιτία «Ανάκληση».'} />
-      <div className="kitchen-notes">{live.batches.filter(batch => batch.remaining > 0.0005).map(batch => <Button key={batch.receiptItemId} variant="secondary" onClick={() => realRecall(batch)}><Undo2 size={15} />{batch.productName} · {batch.batchCode || batch.receiptCode} · {qty(batch.remaining, batch.unit, language)}</Button>)}</div>
-    </section>}
-  </ObserverDialog>
+  </>
 }

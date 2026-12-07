@@ -10,7 +10,7 @@ const read = file => readSource(path.join(root, file))
 const functionsDir = path.join(root, 'supabase/functions')
 const functionNames = fs.readdirSync(functionsDir).filter(name => !name.startsWith('_') && fs.existsSync(path.join(functionsDir, name, 'index.ts')))
 // Called only by the scheduler with a service key, never from a browser.
-const serverOnly = new Set(['platform-scheduled-tasks', 'filemaker-import', 'filemaker-staging-purge', 'protocol-review', 'library-news-ingest'])
+const serverOnly = new Set(['platform-scheduled-tasks', 'filemaker-import', 'filemaker-staging-purge', 'protocol-review', 'library-news-ingest', 'clinical-sources-watch', 'protocol-pdf-fetch'])
 
 function sourceFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {

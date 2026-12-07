@@ -7,7 +7,8 @@ import { demoResources } from '../quality/resources/resourceDemoData'
 import { seededRandom } from '../../core/data/demoSeed'
 import { DEFAULT_LIMITS } from './kitchenLimits'
 import { drillFindings, recallTrace } from './kitchenRecallModel'
-import type { KitchenDefrost, KitchenMenu, KitchenProduct, KitchenProduction, KitchenPureeing, KitchenReceipt, KitchenReceiptItem, KitchenState, KitchenStateInput, KitchenSupplier, KitchenThermal, KitchenUsage } from './kitchenTypes'
+import { newRecall, recallFindings } from './kitchenLiveRecallModel'
+import type { KitchenDefrost, KitchenOrder, KitchenMenu, KitchenProduct, KitchenProduction, KitchenPureeing, KitchenReceipt, KitchenReceiptItem, KitchenState, KitchenStateInput, KitchenSupplier, KitchenThermal, KitchenUsage } from './kitchenTypes'
 
 const day = (offset: number) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const at = (offset: number, time: string) => new Date(`${day(offset)}T${time}:00`).toISOString()
@@ -26,7 +27,7 @@ export const DEFAULT_HACCP_STEPS = Object.freeze(([
   ['cooking', 'Μαγείρεμα', [1, 0, 0, 0], 'Επιβίωση παθογόνων (Salmonella, Listeria, Campylobacter).', true, 'Μαγείρεμα ώσπου ο πυρήνας να φτάσει τουλάχιστον 75 °C.', 'cooking_core', 'Θερμόμετρο διείσδυσης στον πυρήνα του πιο χοντρού κομματιού.', 'Κάθε παρτίδα φαγητού', 'Συνέχιση του μαγειρέματος ώσπου να φτάσει το όριο· απόρριψη αν δεν είναι δυνατό.', 'Ημερήσια επαλήθευση, βαθμονόμηση θερμομέτρων.', 'Θερμικές επεξεργασίες.', 'Μάγειρας'],
   ['chilling', 'Ψύξη μαγειρεμένου', [1, 0, 0, 0], 'Βλάστηση σπόρων (Clostridium perfringens, Bacillus cereus) κατά την αργή ψύξη.', true, 'Ταχεία ψύξη (blast chiller) ώστε ο πυρήνας να πέσει στους 10 °C μέσα σε 2 ώρες.', 'chilling', 'Θερμοκρασία πυρήνα και χρόνος στον ψύκτη.', 'Κάθε παρτίδα που ψύχεται', 'Απόρριψη αν δεν έφτασε το όριο στον χρόνο.', 'Ημερήσια επαλήθευση.', 'Θερμικές επεξεργασίες (ψύξη).', 'Μάγειρας'],
   ['reheating', 'Αναθέρμανση', [1, 0, 0, 0], 'Επιβίωση μικροβίων που αναπτύχθηκαν μετά το μαγείρεμα.', true, 'Αναθέρμανση ώσπου ο πυρήνας να φτάσει τουλάχιστον 75 °C, μία φορά.', 'reheating', 'Θερμόμετρο διείσδυσης.', 'Κάθε αναθέρμανση', 'Συνέχιση ώσπου να φτάσει το όριο· απόρριψη αν δεν είναι δυνατό.', 'Ημερήσια επαλήθευση.', 'Θερμικές επεξεργασίες (αναθέρμανση).', 'Μάγειρας'],
-  ['frying', 'Τηγάνισμα', [1, 1, 0, 0], 'Ακρυλαμίδιο και πολικές ενώσεις από υπερθέρμανση ή παλιό λάδι· άψητο εσωτερικό.', false, 'Λάδι έως 180 °C, αλλαγή λαδιού κατά πρόγραμμα· πυρήνας ≥ 75 °C.', 'frying_oil', 'Θερμοκρασία λαδιού / πυρήνα.', 'Κάθε τηγάνισμα', 'Ρύθμιση θερμοκρασίας, αλλαγή λαδιού.', 'Ημερήσια επαλήθευση.', 'Θερμικές επεξεργασίες (τηγάνισμα).', 'Μάγειρας'],
+  ['frying', 'Τηγάνισμα', [1, 1, 0, 0], 'Ακρυλαμίδιο και πολικές ενώσεις από υπερθέρμανση ή παλιό λάδι· άψητο εσωτερικό.', false, 'Λάδι έως 175 °C, αλλαγή λαδιού κατά πρόγραμμα· πυρήνας ≥ 75 °C.', 'frying_oil', 'Θερμοκρασία λαδιού / πυρήνα.', 'Κάθε τηγάνισμα', 'Ρύθμιση θερμοκρασίας, αλλαγή λαδιού.', 'Ημερήσια επαλήθευση.', 'Θερμικές επεξεργασίες (τηγάνισμα).', 'Μάγειρας'],
   ['pureeing', 'Πολτοποίηση / σούρωμα', [1, 0, 1, 0], 'Επιμόλυνση από το μηχάνημα· ξένα σώματα από φθαρμένη λεπίδα.', false, 'Καθαρό και απολυμασμένο μηχάνημα, έλεγχος λεπίδας πριν και μετά, οπτικός έλεγχος του πολτού.', '', 'Οπτικός έλεγχος, έλεγχος λεπίδας.', 'Κάθε πολτοποίηση', 'Απόρριψη του πολτού, αντικατάσταση της λεπίδας.', 'Ημερήσια επαλήθευση.', 'Πολτοποιήσεις.', 'Μάγειρας'],
   ['serving', 'Διανομή', [1, 0, 1, 1], 'Ανάπτυξη μικροβίων σε θερμοκρασία μεταξύ 5 και 63 °C· λάθος δίαιτα / αλλεργιογόνο.', false, 'Ζεστά ≥ 63 °C, κρύα ≤ 5 °C, ετικέτα δίαιτας στον δίσκο.', '', 'Θερμοκρασία στη διανομή (Έλεγχοι).', 'Κάθε γεύμα', 'Αναθέρμανση ή απόρριψη, διόρθωση του δίσκου.', 'Μηνιαία επιθεώρηση.', 'Έλεγχοι διανομής.', 'Υπεύθυνος διανομής'],
 ] as HaccpStepRow[]).map(([stepKey, name, [b, c, p, a], hazards, isCcp, controlMeasure, limitKey, monitoring, frequency, correctiveAction, verification, records, responsible], index) => ({
@@ -136,12 +137,29 @@ export function kitchenDemoState(): KitchenState {
   const writeoffs = [{ id: 'kw-1', receiptItemId: 'kri-2', writtenOffOn: day(-2), quantity: '1', reason: 'expired', notes: 'Το υπόλοιπο έληξε· απορρίφθηκε.', recordedByName: CHEF }]
   addKitchenHistory({ receipts, productions, usage, thermal, pureeing, defrosting, menus, suppliers, weekday })
   const state = {
-    settings: { expiryWarningDays: 2, haccpReviewMonths: 12, haccpLastReviewOn: day(-340), haccpDocumentId: '', haccpTeam: `${MANAGER} (υπεύθυνη κουζίνας), Υπεύθυνος Ποιότητας, Νοσηλευτής/τρια Επιτήρησης Λοιμώξεων`, recallDrillMonths: 12, notes: '' },
+    settings: { expiryWarningDays: 2, haccpReviewMonths: 12, haccpLastReviewOn: day(-340), haccpDocumentId: '', haccpTeam: `${MANAGER} (υπεύθυνη κουζίνας), Υπεύθυνος Ποιότητας, Νοσηλευτής/τρια Επιτήρησης Λοιμώξεων`, recallDrillMonths: 12,
+      recallLead: `${MANAGER} (υπεύθυνη κουζίνας)`, recallDeputy: `${CHEF} (αρχιμάγειρας)`, recallTeam: 'Υπεύθυνος Ποιότητας, Νοσηλευτής/τρια Επιτήρησης Λοιμώξεων, Αποθηκάριος', recallTriggers: '', recallSteps: '', recallContacts: [], notes: '' },
     limits: DEFAULT_LIMITS.map(item => ({ limitKey: item.limitKey, minValue: item.minValue, maxValue: item.maxValue, withinMinutes: item.withinMinutes, active: true })),
     steps: DEFAULT_HACCP_STEPS.map(step => ({ ...step })),
-    products, menus, receipts, writeoffs, productions, usage, thermal, pureeing, defrosting, suppliers,
+    products, menus, receipts, orders: demoOrders(receipts), writeoffs, productions, usage, thermal, pureeing, defrosting, suppliers,
   }
-  return { ...state, recallDrills: recallDemoDrills(state) }
+  return { ...state, recallDrills: recallDemoDrills(state), recalls: recallDemoRecalls(state) }
+}
+
+// Three orders of the Demo (owner, 27/11/2026, Κουζίνα › Παραγγελίες): one fully received (PAR-0005), one partly
+// (PAR-0006 brought the milk, not the yoghurt) and one still a draft. The receipts point back at their order.
+export function demoOrders(receipts: KitchenReceipt[]): KitchenOrder[] {
+  const line = (id: string, productId: string, quantity: number) => { const p = product(productId); return { id, productId, productName: p.name, quantity: String(quantity), unit: p.unit, notes: '' } }
+  const orders: KitchenOrder[] = [
+    { id: 'ko-1', code: 'PRG-0001', orderedOn: day(-3), supplierId: 'sup-demo-9', supplierName: 'Κρεατεμπορική Θεσσαλίας Α.Ε.', status: 'sent', sentVia: 'email', sentAt: `${day(-3)}T10:20:00`, sentByName: MANAGER, expectedOn: day(-2), notes: '', source: 'demo',
+      items: [line('koi-1', 'kp-1', 18), line('koi-2', 'kp-4', 14)] },
+    { id: 'ko-2', code: 'PRG-0002', orderedOn: day(-2), supplierId: 'sup-demo-7', supplierName: '', status: 'sent', sentVia: 'phone', sentAt: `${day(-2)}T12:05:00`, sentByName: MANAGER, expectedOn: day(-1), notes: '', source: 'demo',
+      items: [line('koi-3', 'kp-6', 30), line('koi-4', 'kp-7', 40)] },
+    { id: 'ko-3', code: 'PRG-0003', orderedOn: day(0), supplierId: 'sup-demo-8', supplierName: '', status: 'draft', sentVia: '', sentAt: '', sentByName: '', expectedOn: day(1), notes: 'Για τη Δευτέρα.', source: 'demo',
+      items: [line('koi-5', 'kp-8', 15), line('koi-6', 'kp-10', 40)] },
+  ]
+  for (const [receiptId, orderId] of [['kr-5', 'ko-1'], ['kr-6', 'ko-2']]) { const receipt = receipts.find(row => row.id === receiptId); if (receipt) { receipt.orderId = orderId; receipt.orderReference = orderId === 'ko-1' ? 'PRG-0001' : 'PRG-0002' } }
+  return orders
 }
 
 // The kitchen's history from January 2025 to last week (owner, 9/11/2026: the Demo shows the
@@ -210,4 +228,24 @@ function recallDemoDrills(state: KitchenStateInput) {
     { id: 'krd-2', code: 'ANK-0002', drillDate: day(-2), startedAt: at(-2, '10:00'), finishedAt: at(-2, '11:35'), scenario: 'supplier_lot', triggerText: 'Ειδοποίηση προμηθευτή για μολυσμένη παρτίδα (Salmonella) στο στήθος κοτόπουλο L2410-118.', receiptItemId: 'kri-1', productId: 'kp-1', productName: 'Στήθος κοτόπουλο φιλέτο', dishName: '', targetMinutes: '240', stockCounts: { 'kri-1': '2' },
       notified: 'Υπεύθυνος Ποιότητας, Διοίκηση, Ομάδα Πρόληψης Λοιμώξεων, προμηθευτής (Κρεατεμπορική Θεσσαλίας).', actions: 'Το υπόλοιπο (2 kg) απομονώθηκε στον θάλαμο ψύξης με σήμανση «ΔΕΣΜΕΥΜΕΝΟ»· βρέθηκαν οι ημέρες και τα γεύματα που σερβιρίστηκε.', result: 'pass', lessons: 'Η ιχνηλάτηση ολοκληρώθηκε εντός στόχου· να προστεθεί στη διαδικασία το τηλέφωνο του προμηθευτή εκτός ωραρίου.', conductedByName: MANAGER, status: 'completed', notes: '' },
   ].map(drill => ({ ...drill, conductedByEmployeeId: '', ...drillFindings(drill, recallTrace(state, drill)) }))
+}
+
+// One real recall, closed (owner, 06/12/2026): the supplier recalled a lot of minced beef (Salmonella) after the
+// kitchen had used all of it; the wards watched patients for 72 hours and no case appeared.
+function recallDemoRecalls(state: KitchenStateInput) {
+  const lot = (state.receipts || []).filter(row => String(row.id).startsWith('kr-h')).flatMap(row => row.items || []).filter(row => row.productId === 'kp-3').pop()
+  if (!lot) return []
+  const recall = newRecall(state.settings, 'el', new Date(at(-3, '09:15')), {
+    id: 'krc-1', code: 'ANA-0001', closedAt: at(-3, '15:40'), scenario: 'supplier_lot', receiptItemId: lot.id, productId: 'kp-3', productName: product('kp-3').name,
+    source: 'supplier', reason: `Ο προμηθευτής ανακαλεί την παρτίδα ${lot.batchCode}: θετική σε Salmonella στον έλεγχο του εργοστασίου.`, hazard: 'Salmonella spp.', leadName: MANAGER,
+    outcome: 'other', outcomeNotes: 'Η παρτίδα είχε χρησιμοποιηθεί όλη. Η Επιτροπή Λοιμώξεων ενημέρωσε τα τμήματα να προσέχουν γαστρεντερικά συμπτώματα για 72 ώρες· κανένα κρούσμα.', lessons: 'Η ιχνηλάτηση βρήκε αμέσως τις ημέρες και τα γεύματα. Να ζητάμε από τον προμηθευτή ενημέρωση και εκτός ωραρίου.', status: 'closed',
+  })
+  recall.notifications = (recall.notifications || []).map((notice, index) => (index < 4 ? { ...notice, at: at(-3, ['09:20', '09:30', '09:45', '10:05'][index]), byName: MANAGER } : notice))
+  recall.log = [
+    { at: at(-3, '09:25'), text: 'Η ιχνηλάτηση δείχνει ότι η παρτίδα χρησιμοποιήθηκε όλη σε δύο ημέρες παραγωγής.', byName: MANAGER },
+    { at: at(-3, '10:30'), text: 'Η Επιτροπή Λοιμώξεων ενημέρωσε τα τμήματα για παρακολούθηση γαστρεντερικών συμπτωμάτων 72 ωρών.', byName: MANAGER },
+    { at: at(-3, '15:30'), text: 'Ο ΕΦΕΤ ενημερώθηκε γραπτά με την «Ενημέρωση για ανάκληση τροφίμου».', byName: MANAGER },
+  ]
+  const trace = recallTrace(state, recall)
+  return [{ ...recall, ...recallFindings(recall, trace) }]
 }

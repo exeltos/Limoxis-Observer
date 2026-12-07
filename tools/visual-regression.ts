@@ -58,6 +58,17 @@ async function dismissBriefing(frame) {
   if (await button.count()) await button.click({ timeout: 2000 }).catch(() => {})
 }
 
+// The page is captured once it stops changing: the same number of elements over three readings 400 ms apart (at most
+// about 6 s). A screen still loading its figures (the home) otherwise differed by an element between two runs.
+async function settle(page, frame) {
+  let last = -1; let same = 0
+  for (let index = 0; index < 15 && same < 2; index++) {
+    const count = await frame.evaluate(() => document.querySelectorAll('body *').length).catch(() => -1)
+    same = count === last ? same + 1 : 0; last = count
+    if (same < 2) await page.waitForTimeout(400)
+  }
+}
+
 async function capture(page, port, s) {
   await page.goto(`http://127.0.0.1:${port}/__visual_wrap.html?r=${encodeURIComponent(s.route)}&l=${s.lang}`)
   await page.waitForTimeout(1800)
@@ -75,6 +86,7 @@ async function capture(page, port, s) {
     }
   } catch { interacted = false }
   await page.waitForTimeout(700); await dismissBriefing(frame)
+  await settle(page, frame)
   const styles = await frame.evaluate(() => [...document.querySelectorAll('body *')].map(element => {
     const computed = getComputedStyle(element); const values = {}
     // Custom properties (--token) are not drawn: their effect shows in the real properties.

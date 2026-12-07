@@ -8,6 +8,9 @@ const L = (el: string, en: string) => [el, en]
 const listOf = <S extends KitchenStateInput, K extends KitchenListKey>(state: S, key: K): KitchenRows<S, K>[] => state[key] || []
 const pick = (list: readonly KitchenOption[], value: unknown, language: string): string => list.find(item => item.value === value)?.label[language === 'en' ? 1 : 0] || value as string || '—'
 
+// The suppliers offered in an order or a receipt: those of the kitchen (category «Κουζίνα» or a kitchen department).
+export const isKitchenSupplier = (row: { category?: string | null, kitchen?: boolean }) => row.category === 'kitchen' || !!row.kitchen
+
 export const CHECK_RESULTS = Object.freeze([{ value: 'compliant', label: L('Συμμόρφωση', 'Compliant') }, { value: 'noncompliant', label: L('Μη συμμόρφωση', 'Nonconforming') }])
 export const RECEIPT_CHECK_FIELDS = Object.freeze<{ field: KitchenReceiptCheck, label: KitchenLabel }[]>([
   { field: 'temperatureCheck', label: L('Θερμοκρασία', 'Temperature') },
@@ -21,7 +24,10 @@ export const TEMPERATURE_CLASSES = Object.freeze([
   { value: 'hot', label: L('Ζεστό φαγητό', 'Hot food') }, { value: 'ambient', label: L('Θερμοκρασία περιβάλλοντος', 'Ambient') },
 ])
 export const STORAGES = Object.freeze([{ value: 'chilled', label: L('Ψύξη', 'Chilled') }, { value: 'frozen', label: L('Κατάψυξη', 'Frozen') }, { value: 'ambient', label: L('Ξηρή αποθήκη', 'Ambient') }])
-export const UNITS = Object.freeze([{ value: 'kg', label: L('Κιλά', 'kg') }, { value: 'pcs', label: L('Τεμάχια', 'Pieces') }, { value: 'l', label: L('Λίτρα', 'Litres') }])
+export const UNITS = Object.freeze([{ value: 'kg', label: L('Κιλά', 'kg') }, { value: 'pcs', label: L('Τεμάχια', 'Pieces') }, { value: 'l', label: L('Λίτρα', 'Litres') },
+  // The FileMaker kitchen's packaging units (owner 01/12/2026).
+  { value: 'box', label: L('Κιβώτια', 'Boxes') }, { value: 'crate', label: L('Τελάρα', 'Crates') }, { value: 'sack', label: L('Τσουβάλια', 'Sacks') },
+  { value: 'card', label: L('Καρτέλες', 'Cards') }, { value: 'bundle', label: L('Δέματα', 'Bundles') }])
 export const PRODUCT_CATEGORIES = Object.freeze([
   { value: 'meat', label: L('Κρέας', 'Meat') }, { value: 'poultry', label: L('Πουλερικά', 'Poultry') }, { value: 'fish', label: L('Ψάρια', 'Fish') },
   { value: 'dairy', label: L('Γαλακτοκομικά', 'Dairy') }, { value: 'eggs', label: L('Αυγά', 'Eggs') }, { value: 'vegetables', label: L('Λαχανικά', 'Vegetables') },
@@ -51,6 +57,23 @@ export const WEEKDAYS = Object.freeze(['Δευτέρα', 'Τρίτη', 'Τετά
 const WEEKDAYS_EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 export const checkLabel = (value: unknown, language: string) => pick(CHECK_RESULTS, value, language)
+// The goods of a receipt follow its products (owner 01/12/2026): frozen if any is frozen, else chilled if any is chilled,
+// else ambient; with no product yet, chilled (the strictest check that is usual).
+export function receiptClassOf(storages: readonly unknown[]) {
+  const list = storages.filter(Boolean).map(String)
+  if (!list.length) return 'chilled'
+  return list.includes('frozen') ? 'frozen' : list.includes('chilled') ? 'chilled' : 'ambient'
+}
+// A receipt line as it is shown (owner 01/12/2026): «ok» in the notes of a FileMaker line is its temperature checked without a
+// number; the FileMaker lot label «23/11/2026_Βόειο κομμάτι» repeats the product, so its date alone names the batch.
+const OK_NOTE = /^\s*(ok|οκ)\s*\.?\s*$/iu
+const sameName = (a: unknown, b: unknown) => String(a || '').trim().toLocaleLowerCase('el') === String(b || '').trim().toLocaleLowerCase('el')
+export function receiptItemView(item: { batchCode?: string | null, lotLabel?: string | null, notes?: string | null, productName?: string | null }) {
+  const tempOk = OK_NOTE.test(String(item.notes || ''))
+  const lot = String(item.lotLabel || '')
+  const dated = lot.match(/^(\d{2}\/\d{2}\/\d{4})_(.+)$/)
+  return { batch: item.batchCode || (dated && sameName(dated[2], item.productName) ? dated[1] : lot), tempOk, notes: tempOk ? '' : String(item.notes || '') }
+}
 export const temperatureClassLabel = (value: unknown, language: string) => pick(TEMPERATURE_CLASSES, value, language)
 export const storageLabel = (value: unknown, language: string) => pick(STORAGES, value, language)
 export const unitLabel = (value: unknown, language: string) => pick(UNITS, value, language)
@@ -130,6 +153,12 @@ export function stockRows(state: KitchenStateInput, today = todayKey()): Kitchen
   const products = new Map<string | undefined, Partial<KitchenProduct>>((state.products || []).map(item => [item.id, item]))
   const suppliers = new Map<string | undefined, string | undefined>((state.suppliers || []).map(item => [item.id, item.name]))
   const warn = Number(state.settings?.expiryWarningDays ?? 2)
+  // A defrosted batch (HACCP, owner 29/11/2026): not frozen again, used within 24 hours of the end of its defrosting.
+  const thawed = new Map<string, { startedAt: string, endedAt: string }>()
+  for (const row of state.defrosting || []) if (row.receiptItemId && row.startedAt) {
+    const before = thawed.get(row.receiptItemId)
+    if (!before || String(row.startedAt) < before.startedAt) thawed.set(row.receiptItemId, { startedAt: String(row.startedAt), endedAt: String(row.endedAt || '') })
+  }
   const rows: KitchenStockRow[] = []
   for (const receipt of state.receipts || []) {
     for (const item of receipt.items || []) {
@@ -140,6 +169,8 @@ export function stockRows(state: KitchenStateInput, today = todayKey()): Kitchen
       const remaining = inStock ? round(received - usedQty - offQty) : 0
       const daysLeft = item.expiryOn ? daysBetween(today, item.expiryOn) : null
       const product = products.get(item.productId)
+      const thaw = thawed.get(item.id)
+      const useBy = thaw?.endedAt ? defrostUseBy(thaw.endedAt) : ''
       rows.push({
         receiptItemId: item.id, receiptId: receipt.id, receiptCode: receipt.code, receivedOn: receipt.receivedOn, supplierId: receipt.supplierId, supplierName: suppliers.get(receipt.supplierId) || receipt.supplierName || '',
         productId: item.productId, productName: item.productName, category: product?.category || '', storage: item.storage || product?.storage || '', batchCode: item.batchCode || '', lotLabel: item.lotLabel || '', expiryOn: item.expiryOn || '', unit: item.unit || 'kg',
@@ -147,6 +178,7 @@ export function stockRows(state: KitchenStateInput, today = todayKey()): Kitchen
         expired: inStock && remaining > 0 && daysLeft != null && daysLeft < 0, expiring: inStock && remaining > 0 && daysLeft != null && daysLeft >= 0 && daysLeft <= warn, daysLeft,
         overused: inStock && remaining < -0.0005,
         low: inStock && remaining > 0 && product?.lowStockQuantity !== '' && product?.lowStockQuantity != null && remaining <= Number(product.lowStockQuantity),
+        defrosted: Boolean(thaw), useBy, useExpired: Boolean(useBy) && inStock && remaining > 0.0005 && dayOf(useBy) < today,
       })
     }
   }
@@ -157,7 +189,7 @@ export const fifo = (a: KitchenFifoRow, b: KitchenFifoRow) => String(a.receivedO
 
 // Batches a production may take from: in stock, something left, not expired on the day; FIFO.
 export function availableBatches<T extends KitchenBatch>(stock: readonly T[], day = todayKey(), productId = '') {
-  return stock.filter(row => row.inStock && (row.remaining as number) > 0.0005 && !(row.expiryOn && row.expiryOn < day) && (!productId || row.productId === productId)).sort(fifo)
+  return stock.filter(row => row.inStock && (row.remaining as number) > 0.0005 && !(row.expiryOn && row.expiryOn < day) && !(row.useBy && dayOf(row.useBy) < day) && (!productId || row.productId === productId)).sort(fifo)
 }
 // Why a batch cannot be used on a day (the database refuses the same): '' when it can.
 export function batchProblem(row: KitchenBatch | null, day: string, quantity: unknown, language = 'el') {
@@ -165,6 +197,7 @@ export function batchProblem(row: KitchenBatch | null, day: string, quantity: un
   if (!row) return ''
   if (!row.inStock) return en ? 'The batch was rejected at receipt.' : 'Η παρτίδα απορρίφθηκε στην παραλαβή.'
   if (row.expiryOn && row.expiryOn < day) return en ? 'The batch has expired: it cannot be used.' : 'Η παρτίδα έχει λήξει: δεν χρησιμοποιείται.'
+  if (row.useBy && dayOf(row.useBy) < day) return en ? `The batch was defrosted: it was to be used by ${fmtStampShort(row.useBy)}.` : `Η παρτίδα αποψύχθηκε: χρησιμοποιούνταν έως ${fmtStampShort(row.useBy)}.`
   if (Number(quantity) > (row.remaining as number) + 0.0005) return en ? `Only ${fmtQty(row.remaining, language)} ${unitLabel(row.unit, language)} left in this batch.` : `Στην παρτίδα έχουν μείνει μόνο ${fmtQty(row.remaining, language)} ${unitLabel(row.unit, language)}.`
   return ''
 }
@@ -176,6 +209,74 @@ export function fifoAdvice<T extends KitchenBatch>(stock: readonly T[], row: Kit
 }
 export const fmtQty = (value: unknown, language = 'el') => (value == null || value === '' ? '—' : new Intl.NumberFormat(language === 'en' ? 'en-GB' : 'el-GR', { maximumFractionDigits: 3 }).format(Number(value)))
 export const fmtTemp = (value: unknown, language = 'el') => (value == null || value === '' || !Number.isFinite(Number(value)) ? '' : `${new Intl.NumberFormat(language === 'en' ? 'en-GB' : 'el-GR', { maximumFractionDigits: 1 }).format(Number(value))} °C`)
+
+// --- Menus and pureeing lists (owner 29/11/2026, phase B3) -------------------------------
+// A menu in two short lines: each meal («Μεσημεριανό», «Βραδινό») with its first dishes; a menu without meal headings
+// is one line.
+const MEAL_HEADING = /^(πρωιν|μεσημερ|βραδιν|απογευμ|breakfast|lunch|dinner|snack)/i
+export function menuSummary(text: unknown, dishes = 3): { heading: string, dishes: string[], more: number }[] {
+  const groups: { heading: string, dishes: string[] }[] = []
+  for (const raw of String(text || '').split(/\r?\n|\r/)) {
+    const line = raw.trim()
+    if (!line) continue
+    if (MEAL_HEADING.test(line.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) && line.length < 30) groups.push({ heading: line.replace(/[:·]+$/, ''), dishes: [] })
+    else { if (!groups.length) groups.push({ heading: '', dishes: [] }); groups[groups.length - 1].dishes.push(line) }
+  }
+  return groups.filter(group => group.dishes.length).slice(0, 2).map(group => ({ heading: group.heading, dishes: group.dishes.slice(0, dishes), more: Math.max(0, group.dishes.length - dishes) }))
+}
+// How many of the loaded production days took a standard menu, and the last one.
+export function menuUsage<S extends KitchenStateInput>(state: S, menuId: string | undefined) {
+  const days = listOf(state, 'productions').filter(row => menuId && row.menuId === menuId).map(row => String(row.productionDate)).sort()
+  return { days: days.length, last: days[days.length - 1] || '' }
+}
+// The pureeing of each day: how many, how many failed a check, the production day it belongs to.
+export interface PureeingDay { day: string, productionId: string, total: number, out: number, products: string[] }
+export function pureeingByDay<R extends { pureedOn?: string, productionId?: string | null, limitStatus?: string | null, productName?: string }>(rows: readonly R[]): PureeingDay[] {
+  const byDay = new Map<string, PureeingDay>()
+  for (const row of rows) {
+    const day = String(row.pureedOn || '').slice(0, 10)
+    const entry = byDay.get(day) || { day, productionId: '', total: 0, out: 0, products: [] }
+    entry.total += 1
+    if (row.limitStatus === 'out') entry.out += 1
+    if (!entry.productionId && row.productionId) entry.productionId = row.productionId
+    if (row.productName && !entry.products.includes(row.productName)) entry.products.push(row.productName)
+    byDay.set(day, entry)
+  }
+  return [...byDay.values()].sort((a, b) => b.day.localeCompare(a.day))
+}
+
+// --- Defrosting rules (HACCP, owner 29/11/2026) -------------------------------------------
+// In the refrigerator a defrosting ends within 72 hours, at 5 °C at most (the 'defrost' limit, checked when it ends);
+// the defrosted product is used within 24 hours of the end and is not frozen again.
+export const DEFROST_RUN_HOURS = 72
+export const DEFROST_USE_HOURS = 24
+const HOUR = 3600000
+export const defrostUseBy = (endedAt: string) => { const t = new Date(endedAt).getTime(); return Number.isNaN(t) ? '' : new Date(t + DEFROST_USE_HOURS * HOUR).toISOString() }
+export const fmtStampShort = (value: string) => { const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
+export type DefrostWatchKind = 'running' | 'use' | 'overdue'
+export interface DefrostWatch<R> { row: R, kind: DefrostWatchKind, useBy: string, hours: number }
+// What the kitchen watches now: defrostings in progress for more than 72 hours, defrosted products to use within their
+// 24 hours, and defrosted batches whose 24 hours passed with something left (then they are written off).
+export function defrostWatch<S extends KitchenStateInput>(state: S, now = new Date()): DefrostWatch<KitchenRows<S, 'defrosting'>>[] {
+  const at = now.getTime()
+  const stock = new Map<string, KitchenStockRow>(stockRows(state, todayKey(now)).map(row => [row.receiptItemId, row]))
+  const out: DefrostWatch<KitchenRows<S, 'defrosting'>>[] = []
+  for (const row of listOf(state, 'defrosting')) {
+    const started = new Date(String(row.startedAt || '')).getTime()
+    if (!row.endedAt) {
+      const hours = (at - started) / HOUR
+      if (Number.isFinite(hours) && hours > DEFROST_RUN_HOURS && hours < 24 * 14) out.push({ row, kind: 'running', useBy: '', hours: Math.floor(hours) })
+      continue
+    }
+    const useBy = defrostUseBy(String(row.endedAt))
+    const left = (new Date(useBy).getTime() - at) / HOUR
+    const batch = row.receiptItemId ? stock.get(String(row.receiptItemId)) : undefined
+    if (left > 0 && left <= DEFROST_USE_HOURS) out.push({ row, kind: 'use', useBy, hours: Math.ceil(left) })
+    else if (left <= 0 && left > -48 && batch && batch.remaining > 0.0005) out.push({ row, kind: 'overdue', useBy, hours: Math.floor(-left) })
+  }
+  const order: Record<DefrostWatchKind, number> = { overdue: 0, running: 1, use: 2 }
+  return out.sort((a, b) => order[a.kind] - order[b.kind] || a.useBy.localeCompare(b.useBy))
+}
 
 // --- Traceability -------------------------------------------------------------------------
 
@@ -230,7 +331,8 @@ export function verificationQueue<S extends KitchenStateInput>(state: S, { today
 
 // --- Overview ------------------------------------------------------------------------------
 
-export function overview<S extends KitchenStateInput>(state: S, today = todayKey()) {
+export function overview<S extends KitchenStateInput>(state: S, today = todayKey(), now = new Date()) {
+  const clock = todayKey(now) === today ? now : new Date(`${today}T12:00:00`)
   const stock = stockRows(state, today)
   const since = addDays(today, -30)
   const recent = (row: { date?: string }) => dayOf(row.date) >= since
@@ -253,6 +355,7 @@ export function overview<S extends KitchenStateInput>(state: S, today = todayKey
     lowStock: stock.filter(row => row.low),
     inStock: stock.filter(row => row.inStock && row.remaining > 0.0005).length,
     toVerify: verificationQueue(state, { today }).length,
+    defrostWatch: defrostWatch(state, clock),
   }
 }
 
@@ -302,23 +405,26 @@ export function receiptProblems(receipt: KitchenReceiptInput, language = 'el', s
   return problems
 }
 
-// Two levels of tabs: four groups, each with its own tabs. ?tab= keeps naming the inner tab
-// (old links still open the same place); a group name opens that group's first tab.
-// The five tabs of the kitchen. Storage and Safety hold more than one list: `view` says which.
-export const KITCHEN_TABS = ['today', 'days', 'storage', 'safety', 'haccp']
-export const KITCHEN_VIEWS: Record<string, string[]> = { storage: ['receipts', 'stock', 'products'], safety: ['verification', 'recall'] }
+// The six tabs of the kitchen in the order of its work (owner, 27/11/2026, structure A): receipts, storage, production,
+// verification and recall, the HACCP plan. Storage, Production and Safety hold more than one list: `view` says which (one
+// level of views, no switch inside a switch).
+export const KITCHEN_TABS = ['today', 'receipts', 'storage', 'production', 'safety', 'haccp']
+export const KITCHEN_VIEWS: Record<string, string[]> = { receipts: ['orders', 'receipts'], storage: ['stock', 'products'], production: ['days', 'defrosting', 'pureeing', 'menus'], safety: ['verification', 'recalls', 'recall'], haccp: ['plan', 'legislation'] }
 // The tabs of earlier versions (and the old group names) still open: each lands on its new tab and view.
 const OLD_KITCHEN_TABS: Record<string, { tab: string, view?: string }> = {
-  overview: { tab: 'today' },
-  plan: { tab: 'days' }, production: { tab: 'days' }, thermal: { tab: 'days' }, defrost: { tab: 'days' }, pureeing: { tab: 'days' },
-  receipts: { tab: 'storage', view: 'receipts' }, stock: { tab: 'storage', view: 'stock' }, usage: { tab: 'storage', view: 'stock' },
-  verification: { tab: 'safety', view: 'verification' }, recall: { tab: 'safety', view: 'recall' },
+  overview: { tab: 'today' }, orders: { tab: 'receipts', view: 'orders' },
+  days: { tab: 'production', view: 'days' }, plan: { tab: 'production', view: 'days' }, thermal: { tab: 'production', view: 'days' },
+  defrost: { tab: 'production', view: 'defrosting' }, defrosting: { tab: 'production', view: 'defrosting' }, pureeing: { tab: 'production', view: 'pureeing' }, menus: { tab: 'production', view: 'menus' },
+  stock: { tab: 'storage', view: 'stock' }, usage: { tab: 'storage', view: 'stock' }, products: { tab: 'storage', view: 'products' },
+  verification: { tab: 'safety', view: 'verification' }, recall: { tab: 'safety', view: 'recall' }, recalls: { tab: 'safety', view: 'recalls' },
 }
 export function resolveKitchenLocation(tab: string | null, view?: string | null) {
+  // «Storage › Receipts» of the previous version is the Receipts tab now.
+  if (tab === 'storage' && view === 'receipts') return { tab: 'receipts', view: 'receipts' }
   const target = tab && KITCHEN_TABS.includes(tab) ? { tab } as { tab: string, view?: string } : OLD_KITCHEN_TABS[tab as string] || { tab: 'today' }
   const views = KITCHEN_VIEWS[target.tab]
   return { tab: target.tab, view: views ? (views.includes(view as string) ? view : target.view || views[0]) : '' }
 }
 export const resolveKitchenTab = (value: string, view?: string | null) => resolveKitchenLocation(value, view).tab
-// The one primary button of the top bar for each tab (Export is always beside it).
-export const KITCHEN_PRIMARY_ACTION: Record<string, string | null> = { today: 'production', days: 'day', storage: 'receipt', safety: 'drill', haccp: null }
+// The one primary button of the top bar for each tab (Export is always beside it); the product list keeps its «+ Product».
+export const KITCHEN_PRIMARY_ACTION: Record<string, string | null> = { today: 'production', receipts: 'receipt', storage: null, production: 'day', safety: 'drill', haccp: null }
