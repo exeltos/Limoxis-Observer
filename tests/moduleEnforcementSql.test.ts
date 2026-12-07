@@ -30,6 +30,7 @@ const capabilityRows = tuples(latestFunction('private.module_capabilities').body
 const gatedRows = tuples(latestFunction('private.module_gated_tables').body, /\('([a-z_]+)', array\[([^\]]*)\]\)/g)
   .map(([, table, list]) => ({ table, modules: [...list.matchAll(/'([a-z_]+)'/g)].map(item => item[1]) }))
 const disabledModulesBody = latestFunction('private.org_disabled_modules').body
+const dialysisCentre = [...disabledModulesBody.match(/operating_profile = 'dialysis' then c\.module <> all \(array\[([^\]]*)\]\)/)[1].matchAll(/'([a-z_]+)'/g)].map(item => item[1])
 const legacyLaboratory = [...disabledModulesBody.match(/operating_profile = 'laboratory' then c\.module <> all \(array\[([^\]]*)\]\)/)[1].matchAll(/'([a-z_]+)'/g)].map(item => item[1])
 
 // The SQL CASE of private.org_disabled_modules, transliterated rule for rule.
@@ -39,9 +40,10 @@ function sqlDisabledModules(org) {
     if (kind === 'addon') return org.enabled_addons != null && !org.enabled_addons.includes(module)
     if (org.enabled_modules != null) return !org.enabled_modules.includes(module)
     if (org.operating_profile === 'laboratory') return !legacyLaboratory.includes(module)
+    if (org.operating_profile === 'dialysis') return !dialysisCentre.includes(module)
     if (org.operating_profile === 'basic') return tier > 0
     if (org.operating_profile === 'surveillance') return tier > 1
-    return false
+    return tier > 2
   }).map(item => item.module)
 }
 const sqlDisabledCapabilities = org => {
@@ -49,7 +51,7 @@ const sqlDisabledCapabilities = org => {
   return new Set(capabilityRows.filter(row => off.has(row.module)).map(row => row.capability))
 }
 
-const TIER = { basic: 0, surveillance: 1, full: 2 }
+const TIER = { basic: 0, surveillance: 1, full: 2, dialysis: 3 }
 
 describe('module enforcement in the database mirrors operatingProfile.js', () => {
   it('lists every module and add-on with the same kind and preset', () => {
@@ -66,7 +68,7 @@ describe('module enforcement in the database mirrors operatingProfile.js', () =>
   it('takes away the same capabilities per module and add-on', () => {
     for (const module of [...OPTIONAL_MODULES, ...ADDONS]) {
       const org = ADDONS.includes(module)
-        ? { operating_profile: 'full', enabled_modules: null, enabled_addons: ADDONS.filter(item => item !== module) }
+        ? { operating_profile: 'custom', enabled_modules: [...OPTIONAL_MODULES], enabled_addons: ADDONS.filter(item => item !== module) }
         : { operating_profile: 'custom', enabled_modules: OPTIONAL_MODULES.filter(item => item !== module), enabled_addons: [...ADDONS] }
       const js = [...disabledCapabilitiesFor(org)]
       expect(js.every(Boolean), `${module}: a capability constant is undefined in operatingProfile.js`).toBe(true)
@@ -80,7 +82,7 @@ describe('module enforcement in the database mirrors operatingProfile.js', () =>
 
   it('gives the same disabled capabilities for presets, custom lists and add-ons', () => {
     const fixtures = []
-    for (const operating_profile of ['basic', 'surveillance', 'full', 'custom', 'laboratory', 'unknown', undefined]) {
+    for (const operating_profile of ['basic', 'surveillance', 'full', 'dialysis', 'custom', 'laboratory', 'unknown', undefined]) {
       fixtures.push({ operating_profile, enabled_modules: null, enabled_addons: null })
       fixtures.push({ operating_profile, enabled_modules: null, enabled_addons: ['pharmacy', 'not_an_addon'] })
       fixtures.push({ operating_profile, enabled_modules: [], enabled_addons: [] })

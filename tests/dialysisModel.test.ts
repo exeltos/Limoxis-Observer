@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest'
+import { catheterShare, censusCounts, countedEvents, firstWorkingDays, rateRows, sameEventAs, scheduledOn, type DialysisCensus, type DialysisEvent, type DialysisPatient } from '../src/features/dialysis/dialysisModel'
+import { dialysisDemoState } from '../src/features/dialysis/dialysisDemoData'
+import { dialysisDepartmentCapabilities } from '../src/core/permissions/dialysisDepartment'
+import { CAPABILITIES } from '../src/core/permissions/capabilityCatalogue'
+import { ROLES } from '../src/core/permissions/systemRoleMatrix'
+
+const event = (id: string, eventDate: string, extra: Partial<DialysisEvent> = {}): DialysisEvent => ({ id, dialysisPatientId: 'p1', eventDate, kind: 'positive_blood_culture', accessType: 'tunneled_cvc', bsiSource: 'access', accessSigns: [], status: 'confirmed', ...extra })
+const census = (month: string, counts: Partial<DialysisCensus>): DialysisCensus => ({ id: month, month, censusDate: month, avf: 0, avg: 0, tunneled_cvc: 0, nontunneled_cvc: 0, other: 0, ...counts })
+
+describe('dialysis (NHSN Dialysis Event)', () => {
+  it('counts a positive blood culture again only after 21 days', () => {
+    const rows = [event('a', '2026-11-01'), event('b', '2026-11-15'), event('c', '2026-11-22')]
+    expect(countedEvents(rows).map(row => row.id)).toEqual(['a', 'c'])
+    expect(sameEventAs(rows, rows[1])?.id).toBe('a')
+    expect(sameEventAs(rows, rows[2])).toBeNull()
+  })
+
+  it('keeps patients and kinds apart, counts access signs every time, skips contamination and unconfirmed events', () => {
+    const rows = [
+      event('a', '2026-11-01'),
+      event('b', '2026-11-03', { dialysisPatientId: 'p2' }),
+      event('c', '2026-11-04', { kind: 'iv_antimicrobial', bsiSource: null }),
+      event('d', '2026-11-05', { kind: 'access_signs', accessSigns: ['pus'] }),
+      event('e', '2026-11-06', { kind: 'access_signs', accessSigns: ['redness'] }),
+      event('f', '2026-11-30', { bsiSource: 'contamination' }),
+      event('g', '2026-11-30', { dialysisPatientId: 'p3', status: 'suggested' }),
+    ]
+    expect(countedEvents(rows).map(row => row.id)).toEqual(['a', 'b', 'c', 'd', 'e'])
+  })
+
+  it('gives rates per 100 patient-months from the monthly census, per access type', () => {
+    const state = { census: [census('2026-10-01', { avf: 40, tunneled_cvc: 10 }), census('2026-11-01', { avf: 40, tunneled_cvc: 10 })], events: [event('a', '2026-10-10'), event('b', '2026-11-20', { bsiSource: 'other_site', accessType: 'avf' })] }
+    const rows = rateRows(state, '2026-10-01', '2026-11-01')
+    const all = rows.find(row => row.accessType === 'all')!
+    expect(all.patientMonths).toBe(100)
+    expect(all.counts).toEqual({ bsi: 2, accessBsi: 1, localAccess: 0, ivStart: 0 })
+    expect(all.rates.bsi).toBe(2)
+    expect(rows.find(row => row.accessType === 'tunneled_cvc')!.rates.bsi).toBe(5)
+    expect(rows.find(row => row.accessType === 'avg')!.rates.bsi).toBeNull()
+    expect(catheterShare({ avf: 40, tunneled_cvc: 10 })).toBe(20)
+  })
+
+  it('takes the census in the first 2 working days and from the current accesses', () => {
+    expect(firstWorkingDays('2026-11-01')).toEqual(['2026-11-02', '2026-11-03'])
+    const state = dialysisDemoState('2026-12-07')
+    const counts = censusCounts(state, '2026-12-07')
+    expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(state.patients.filter(row => row.status === 'active').length)
+    expect(counts.tunneled_cvc + counts.nontunneled_cvc).toBeGreaterThan(0)
+  })
+
+  it('places a patient on the days of their schedule', () => {
+    const patient = { schedule: 'mwf', scheduleDays: [], startedOn: '2026-01-01', status: 'active' } as unknown as DialysisPatient
+    expect(scheduledOn(patient, '2026-12-07')).toBe(true)
+    expect(scheduledOn(patient, '2026-12-08')).toBe(false)
+  })
+
+  it('gives the dialysis department staff the capabilities the database gives them', () => {
+    const scopes = [{ department: { is_dialysis: true, is_active: true } }]
+    expect(dialysisDepartmentCapabilities(ROLES.DEPARTMENT_MANAGER, scopes)).toContain(CAPABILITIES.MANAGE_DIALYSIS)
+    expect(dialysisDepartmentCapabilities(ROLES.DEPARTMENT_USER, scopes)).toEqual([CAPABILITIES.VIEW_DIALYSIS, CAPABILITIES.RECORD_DIALYSIS])
+    expect(dialysisDepartmentCapabilities(ROLES.DEPARTMENT_USER, [{ department: { is_dialysis: true, is_active: false } }])).toEqual([])
+    expect(dialysisDepartmentCapabilities(ROLES.LINK_NURSE, scopes)).toEqual([])
+  })
+})

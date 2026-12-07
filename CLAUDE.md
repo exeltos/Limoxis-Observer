@@ -42,7 +42,7 @@
 - **Migrations:** όνομα `YYYYMMDDHHMMSS_περιγραφή.sql` στο `supabase/migrations`, εφαρμογή με το Supabase MCP (`apply_migration`). Χρησιμοποίησε `create`/`create or replace`.
 - **Δεν εκτελούνται από τον agent** (το MCP κολλά ή το σύστημα το μπλοκάρει): `drop`, `revoke`, `delete`, `ALTER POLICY` σε υπάρχοντες πίνακες. Γράψε το SQL σε αρχείο και ζήτα από τον ιδιοκτήτη να το τρέξει στο SQL Editor· μετά επιβεβαίωσε με ερώτημα μόνο ανάγνωσης. Ποτέ δεν τα παρακάμπτεις.
 - **Edge functions:** αλλαγή κώδικα και τεστ γίνονται κανονικά· η ανάρτηση (`deploy_edge_function`) γίνεται μόνο με ρητό ΟΚ του ιδιοκτήτη. Νέο function: πρόσθεσε `verify_jwt` στο `supabase/config.toml` και έλεγξε το `tests/platformHardening.test.ts`.
-- Δεν σβήνονται δεδομένα παραγωγής χωρίς έγκριση. Κρατάμε τα 4 demo νοσοκομεία.
+- Δεν σβήνονται δεδομένα παραγωγής χωρίς έγκριση. Κρατάμε τα demo νοσοκομεία («Demo Νοσοκομείο» και το «Γενικό Νοσοκομείο Demo» του ιδιοκτήτη).
 - Δοκιμές email: μόνο στο demo «ΤΕΣΤ ΒΕΡΓΑΣ» και στις διευθύνσεις του ιδιοκτήτη (abotfilo@gmail.com ή abotfilo+κάτι@gmail.com, και info@exeltos.com για τα αιτήματα της Σελίδας παρουσίασης). Ποτέ σε πραγματικούς προμηθευτές ή χρήστες.
 - Στις δοκιμές RLS χρησιμοποίησε συναλλαγή που ακυρώνεται (`begin; … rollback;`) και `set local role authenticated` με `request.jwt.claims`.
 

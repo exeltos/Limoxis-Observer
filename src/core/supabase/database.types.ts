@@ -3987,6 +3987,7 @@ export type Database = {
           patient_days_separate: boolean
           patient_days_tracked: boolean
           is_kitchen: boolean
+          is_dialysis: boolean
         }
         Insert: {
           code?: string | null
@@ -3999,6 +4000,7 @@ export type Database = {
           patient_days_separate?: boolean
           patient_days_tracked?: boolean
           is_kitchen?: boolean
+          is_dialysis?: boolean
         }
         Update: {
           code?: string | null
@@ -4011,10 +4013,369 @@ export type Database = {
           patient_days_separate?: boolean
           patient_days_tracked?: boolean
           is_kitchen?: boolean
+          is_dialysis?: boolean
         }
         Relationships: [
           {
             foreignKeyName: "departments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dialysis_accesses: {
+        Row: {
+          access_type: string
+          created_at: string
+          created_by: string | null
+          dialysis_patient_id: string
+          end_reason: string | null
+          ended_on: string | null
+          id: string
+          notes: string | null
+          organization_id: string
+          placed_on: string
+          site: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          access_type: string
+          created_at?: string
+          created_by?: string | null
+          dialysis_patient_id: string
+          end_reason?: string | null
+          ended_on?: string | null
+          id?: string
+          notes?: string | null
+          organization_id: string
+          placed_on: string
+          site?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          access_type?: string
+          created_at?: string
+          created_by?: string | null
+          dialysis_patient_id?: string
+          end_reason?: string | null
+          ended_on?: string | null
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          placed_on?: string
+          site?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dialysis_accesses_dialysis_patient_id_organization_id_fkey"
+            columns: ["dialysis_patient_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "dialysis_patients"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "dialysis_accesses_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dialysis_census: {
+        Row: {
+          avf: number
+          avg: number
+          census_date: string
+          created_at: string
+          created_by: string | null
+          id: string
+          month: string
+          nontunneled_cvc: number
+          notes: string | null
+          organization_id: string
+          other: number
+          tunneled_cvc: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          avf?: number
+          avg?: number
+          census_date: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          month: string
+          nontunneled_cvc?: number
+          notes?: string | null
+          organization_id: string
+          other?: number
+          tunneled_cvc?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          avf?: number
+          avg?: number
+          census_date?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          month?: string
+          nontunneled_cvc?: number
+          notes?: string | null
+          organization_id?: string
+          other?: number
+          tunneled_cvc?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dialysis_census_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dialysis_events: {
+        Row: {
+          access_signs: string[]
+          access_type: string | null
+          antimicrobial: string | null
+          bsi_source: string | null
+          created_at: string
+          created_by: string | null
+          dialysis_patient_id: string
+          event_date: string
+          id: string
+          kind: string
+          microbiology_result_id: string | null
+          notes: string | null
+          organism: string | null
+          organization_id: string
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          access_signs?: string[]
+          access_type?: string | null
+          antimicrobial?: string | null
+          bsi_source?: string | null
+          created_at?: string
+          created_by?: string | null
+          dialysis_patient_id: string
+          event_date: string
+          id?: string
+          kind: string
+          microbiology_result_id?: string | null
+          notes?: string | null
+          organism?: string | null
+          organization_id: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          access_signs?: string[]
+          access_type?: string | null
+          antimicrobial?: string | null
+          bsi_source?: string | null
+          created_at?: string
+          created_by?: string | null
+          dialysis_patient_id?: string
+          event_date?: string
+          id?: string
+          kind?: string
+          microbiology_result_id?: string | null
+          notes?: string | null
+          organism?: string | null
+          organization_id?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dialysis_events_dialysis_patient_id_organization_id_fkey"
+            columns: ["dialysis_patient_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "dialysis_patients"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "dialysis_events_microbiology_result_id_organization_id_fkey"
+            columns: ["microbiology_result_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "microbiology_results"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "dialysis_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dialysis_patients: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          dedicated_machine: boolean
+          department_id: string | null
+          end_reason: string | null
+          ended_on: string | null
+          hbsag_positive: boolean
+          id: string
+          machine: string | null
+          notes: string | null
+          organization_id: string
+          patient_id: string
+          schedule: string
+          schedule_days: number[]
+          shift: number
+          started_on: string
+          station: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          dedicated_machine?: boolean
+          department_id?: string | null
+          end_reason?: string | null
+          ended_on?: string | null
+          hbsag_positive?: boolean
+          id?: string
+          machine?: string | null
+          notes?: string | null
+          organization_id: string
+          patient_id: string
+          schedule?: string
+          schedule_days?: number[]
+          shift?: number
+          started_on: string
+          station?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          dedicated_machine?: boolean
+          department_id?: string | null
+          end_reason?: string | null
+          ended_on?: string | null
+          hbsag_positive?: boolean
+          id?: string
+          machine?: string | null
+          notes?: string | null
+          organization_id?: string
+          patient_id?: string
+          schedule?: string
+          schedule_days?: number[]
+          shift?: number
+          started_on?: string
+          station?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dialysis_patients_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dialysis_patients_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dialysis_patients_patient_id_organization_id_fkey"
+            columns: ["patient_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      dialysis_sessions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          dialysis_patient_id: string
+          id: string
+          machine: string | null
+          notes: string | null
+          organization_id: string
+          session_date: string
+          shift: number | null
+          station: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          dialysis_patient_id: string
+          id?: string
+          machine?: string | null
+          notes?: string | null
+          organization_id: string
+          session_date: string
+          shift?: number | null
+          station?: string | null
+          status: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          dialysis_patient_id?: string
+          id?: string
+          machine?: string | null
+          notes?: string | null
+          organization_id?: string
+          session_date?: string
+          shift?: number | null
+          station?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dialysis_sessions_dialysis_patient_id_organization_id_fkey"
+            columns: ["dialysis_patient_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "dialysis_patients"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "dialysis_sessions_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -19112,6 +19473,31 @@ export type Database = {
       }
       department_register_sync: {
         Args: { p_register_id: string }
+        Returns: string
+      }
+      dialysis_register_patient: {
+        Args: {
+          p_access_placed_on: string
+          p_access_site: string
+          p_access_type: string
+          p_date_of_birth: string
+          p_dedicated_machine: boolean
+          p_department_id: string
+          p_father_name: string
+          p_first_name: string
+          p_hbsag_positive: boolean
+          p_last_name: string
+          p_machine: string
+          p_organization_id: string
+          p_patient_id: string
+          p_record_number: string
+          p_schedule: string
+          p_schedule_days: number[]
+          p_sex: string
+          p_shift: number
+          p_started_on: string
+          p_station: string
+        }
         Returns: string
       }
       document_acknowledgement_members: {

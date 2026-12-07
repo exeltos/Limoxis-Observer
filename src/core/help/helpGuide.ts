@@ -206,6 +206,24 @@ export const guideContent = {
       ],
       success: l('Κάθε εύρημα έχει διορθωτική ενέργεια με υπεύθυνο, κάθε έλεγχος έχει αποτέλεσμα και τίποτα δεν είναι εκπρόθεσμο χωρίς λόγο.', 'Every finding has a CAPA with an owner, every control has a result and nothing is overdue without a reason.'),
     },
+    {
+      id: 'dialysis',
+      forWhom: l('Κέντρο ή μονάδα αιμοκάθαρσης που θέλει επιτήρηση λοιμώξεων κατά NHSN (Dialysis Event): πρόγραμμα συνεδριών, αγγειακές προσπελάσεις, συμβάντα και δείκτες ανά 100 ασθενείς-μήνες. Σε νοσοκομείο η ενότητα ξεκλειδώνει χωριστά στο «Πακέτο και ενότητες».', 'A dialysis centre or unit that wants infection surveillance as NHSN defines it (Dialysis Event): session schedule, vascular access, events and rates per 100 patient-months. In a hospital the module is unlocked separately under “Package and modules”.'),
+      goal: l('Να φαίνεται κάθε μήνα πόσες λοιμώξεις αίματος έγιναν ανά τύπο προσπέλασης και πόσοι ασθενείς έχουν ακόμη καθετήρα.', 'Each month shows how many bloodstream infections occurred per access type and how many patients still have a catheter.'),
+      steps: [
+        { title: l('Επιλογή πακέτου', 'Choose the package'), who: l('Platform Owner', 'Platform Owner'), text: l('Επιλέξτε «Κέντρο αιμοκάθαρσης» και αποθηκεύστε. Εισαγωγές, ΜΕΘ και κουζίνα δεν εμφανίζονται.', 'Choose “Dialysis centre” and save. Admissions, ICU and kitchen are hidden.') },
+        { title: l('Ασθενείς', 'Patients'), who: l('Ομάδα Ελέγχου Λοιμώξεων', 'Infection Control team'), text: l('Αιμοκάθαρση › Ασθενείς › «Νέος ασθενής»: πρόγραμμα (Δευτέρα-Τετάρτη-Παρασκευή ή Τρίτη-Πέμπτη-Σάββατο), βάρδια, θέση και η τωρινή προσπέλαση.', 'Dialysis › Patients › “New patient”: schedule (Mon-Wed-Fri or Tue-Thu-Sat), shift, station and the current access.') },
+        { title: l('Συνεδρίες', 'Sessions'), who: l('Νοσηλευτές μονάδας', 'Unit nurses'), text: l('Καρτέλα «Σήμερα»: «Έγινε» ή «Απουσία» για κάθε ασθενή της βάρδιας.', '“Today” tab: “Done” or “Missed” for each patient of the shift.') },
+        { title: l('Συμβάντα', 'Events'), who: l('Ομάδα Ελέγχου Λοιμώξεων', 'Infection Control team'), text: l('Οι θετικές αιμοκαλλιέργειες από το Εργαστήριο έρχονται ως «Προτεινόμενο». Επιβεβαιώστε ή απορρίψτε και γράψτε την πηγή.', 'Positive blood cultures from the Laboratory arrive as “Suggested”. Confirm or dismiss and record the source.') },
+        { title: l('Μηνιαία απογραφή', 'Monthly census'), who: l('Ομάδα Ελέγχου Λοιμώξεων', 'Infection Control team'), text: l('Τις 2 πρώτες εργάσιμες του μήνα μετρήστε τους ασθενείς ανά τύπο προσπέλασης (Δείκτες › «Απογραφή»).', 'In the first 2 working days of the month count the patients per access type (Indicators › “Census”).') },
+      ],
+      firstWeek: [
+        l('Όλοι οι ασθενείς της μονάδας έχουν καταχωριστεί με πρόγραμμα και προσπέλαση.', 'All the unit’s patients are registered with a schedule and an access.'),
+        l('Οι συνεδρίες της εβδομάδας έχουν σημειωθεί.', 'The week’s sessions have been marked.'),
+        l('Κάθε «Προτεινόμενο» συμβάν από το Εργαστήριο έχει επιβεβαιωθεί ή απορριφθεί.', 'Every “Suggested” event from the Laboratory has been confirmed or dismissed.'),
+      ],
+      success: l('Κάθε μήνα υπάρχει απογραφή και οι δείκτες βγαίνουν χωρίς χειροκίνητη μέτρηση.', 'Every month has a census and the rates come out without manual counting.'),
+    },
   ],
 
   // The most common custom combination.
@@ -301,6 +319,13 @@ export const guideContent = {
       needs: null,
       analysis: l('Καρτέλα «Ποιότητα & ασφάλεια τροφίμων».', 'Tab “Food quality & safety”.'),
       start: l('Σχέδιο HACCP › ορίστε τα κρίσιμα όρια· Αποθήκη › Παραλαβή: καταχωρήστε την πρώτη παραλαβή· Σήμερα › Σημερινή παραγωγή: ανοίξτε την ημέρα.', 'HACCP plan › set the critical limits; Storage › Receipt: record the first receipt; Today › Production of the day: open the day.'),
+    },
+    dialysis: {
+      what: l('Αιμοκάθαρση σε τέσσερις καρτέλες (Σήμερα, Ασθενείς, Συμβάντα, Δείκτες): πρόγραμμα και βάρδιες, συνεδρίες, αγγειακές προσπελάσεις, συμβάντα NHSN (θετική αιμοκαλλιέργεια, έναρξη ενδοφλέβιου αντιμικροβιακού, σημεία στην προσπέλαση) με τον κανόνα των 21 ημερών και δείκτες ανά 100 ασθενείς-μήνες.', 'Dialysis in four tabs (Today, Patients, Events, Indicators): schedule and shifts, sessions, vascular access, NHSN events (positive blood culture, IV antimicrobial start, signs at the access) with the 21-day rule and rates per 100 patient-months.'),
+      users: l('Ομάδα Ελέγχου Λοιμώξεων, Διαχειριστής Νοσοκομείου, προσωπικό τμήματος «Μονάδα αιμοκάθαρσης».', 'Infection Control team, Hospital Admin, staff of a “Dialysis unit” department.'),
+      needs: null,
+      analysis: l('Δεν έχει καρτέλα στις Αναλύσεις: οι δείκτες είναι στην καρτέλα «Δείκτες» της ενότητας.', 'No tab in Analysis: the rates are in the module’s “Indicators” tab.'),
+      start: l('Ασθενείς › «Νέος ασθενής»: καταχωρίστε τους ασθενείς με πρόγραμμα και προσπέλαση· Δείκτες › «Απογραφή»: την πρώτη μηνιαία απογραφή.', 'Patients › “New patient”: register the patients with schedule and access; Indicators › “Census”: the first monthly census.'),
     },
     suppliers: {
       what: l('Μητρώο προμηθευτών με αξιολογήσεις και πιστοποιητικά, ειδοποίηση για ληγμένα πιστοποιητικά και φόρμα αντικατάστασης για τον προμηθευτή· τα πιστοποιητικά που αντικαταστάθηκαν πηγαίνουν στα «Παλαιότερα».', 'Supplier register with evaluations and certificates, expired-certificate notices and a replacement form for the supplier; replaced certificates go to «Older».'),

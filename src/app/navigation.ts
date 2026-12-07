@@ -1,4 +1,4 @@
-import { Activity, UsersRound, Award, CalendarClock, Target, Truck, BarChart3, Beaker, BookOpenCheck, Building2, CalendarCheck, CalendarDays, CalendarRange, ChefHat, ClipboardCheck, ClipboardList, FileText, ListChecks, Gauge, GraduationCap, Home, LayoutDashboard, LibraryBig, LineChart, MessagesSquare, Network, Pill, ShieldCheck, Stethoscope, UserSearch, Users } from 'lucide-react'
+import { Activity, UsersRound, Award, CalendarClock, Target, Truck, BarChart3, Beaker, BookOpenCheck, Building2, CalendarCheck, CalendarDays, CalendarRange, ChefHat, Droplets, ClipboardCheck, ClipboardList, FileText, ListChecks, Gauge, GraduationCap, Home, LayoutDashboard, LibraryBig, LineChart, MessagesSquare, Network, Pill, ShieldCheck, Stethoscope, UserSearch, Users } from 'lucide-react'
 import { CAPABILITIES, MANAGEMENT_CAPABILITIES, ROLES, can, canAny, isProfileDisabled } from '../core/permissions/roles'
 import { sectionTabsFor } from '../core/navigation/sectionTabs'
 import type { LucideIcon } from 'lucide-react'
@@ -44,6 +44,7 @@ const calendarCapabilities=[
 ]
 
 const kitchenCapabilities=[CAPABILITIES.VIEW_KITCHEN,CAPABILITIES.RECORD_KITCHEN,CAPABILITIES.MANAGE_KITCHEN]
+const dialysisCapabilities=[CAPABILITIES.VIEW_DIALYSIS,CAPABILITIES.RECORD_DIALYSIS,CAPABILITIES.MANAGE_DIALYSIS]
 
 // Canonical destinations. Visibility comes from capabilities; sidebar placement
 // and ordering are resolved separately per role so each workspace reflects the
@@ -100,6 +101,7 @@ export const navigation: NavItem[]=[
   // «Βιβλιοθήκη»: trusted sources (links, guidelines, clinical guides, news) for every role, staff users included.
   {to:'/library',key:'library',label:'libraryNav.menu',icon:LibraryBig,everyone:true},
   {to:'/kitchen',key:'kitchen',icon:ChefHat,capability:CAPABILITIES.VIEW_KITCHEN,anyCapabilities:kitchenCapabilities},
+  {to:'/dialysis',key:'dialysis',icon:Droplets,capability:CAPABILITIES.VIEW_DIALYSIS,anyCapabilities:dialysisCapabilities},
   {to:'/pharmacy',key:'pharmacy',icon:Pill,capability:CAPABILITIES.VIEW_PHARMACY},
   {to:'/occupational-health',key:'occupationalHealth',icon:Stethoscope,capability:CAPABILITIES.VIEW_OCCUPATIONAL_HEALTH},
   {to:'/calendar',key:'calendar',icon:CalendarDays,capability:CAPABILITIES.VIEW_DOCUMENTS,anyCapabilities:calendarCapabilities},
@@ -135,7 +137,7 @@ export const NAV_GROUP_LABELS: Readonly<Record<string, string>>=Object.freeze({
 // Hospital leadership (Administrator, Platform Owner inside a hospital).
 const hospitalLeadershipGroups: [string, string[]][]=[
   ['overview',['dashboard','executiveDashboard','indicators','platformAnalyticsNav','calendar']],
-  ['clinical',['surveillance','laboratory','prevention','pharmacy']],
+  ['clinical',['surveillance','laboratory','dialysis','prevention','pharmacy']],
   ['operations',['controls','cultureProgramme','kitchen']],
   ['quality',['quality','qualityMeasures','meetings','documents','library']],
   ['staff',['employees','rosters','training','interviews','occupationalHealth']],
@@ -151,12 +153,12 @@ const roleMenuPolicy: Readonly<Record<string, ListPolicy | GroupedPolicy>>=Objec
   // The demo account sees every module: the same headed groups, so the menu never scrolls.
   [ROLES.DEMO]:groupedPolicy(hospitalLeadershipGroups),
   [ROLES.INFECTION_CONTROL_LEAD]:policy(
-    ['dashboard','surveillance','laboratory','prevention','controls','cultureProgramme','indicators','meetings','calendar'],
+    ['dashboard','surveillance','laboratory','dialysis','prevention','controls','cultureProgramme','indicators','meetings','calendar'],
     ['platformAnalyticsNav','quality','employees','training','documents','library','kitchen'],
     ['pharmacy','occupationalHealth'],
   ),
   [ROLES.INFECTION_CONTROL_MEMBER]:policy(
-    ['dashboard','surveillance','laboratory','prevention','controls','calendar'],
+    ['dashboard','surveillance','laboratory','dialysis','prevention','controls','calendar'],
     ['indicators','training','documents','library'],
     ['pharmacy','occupationalHealth','management'],
   ),
@@ -166,7 +168,7 @@ const roleMenuPolicy: Readonly<Record<string, ListPolicy | GroupedPolicy>>=Objec
     ['management','pharmacy','occupationalHealth'],
   ),
   [ROLES.DEPARTMENT_MANAGER]:policy(
-    ['myDepartment','departmentPatients','departmentCalendar','departmentMeetings','rosters','controls','departmentRegisters','departmentSuppliers','departmentSelfAssessment','employees','calendar'],
+    ['myDepartment','departmentPatients','dialysis','departmentCalendar','departmentMeetings','rosters','controls','departmentRegisters','departmentSuppliers','departmentSelfAssessment','employees','calendar'],
     ['training','documents','library'],
     // The hospital's indicators are not the department's: its numbers are on «Το τμήμα μου».
     ['indicators','management','pharmacy','occupationalHealth'],
@@ -177,7 +179,7 @@ const roleMenuPolicy: Readonly<Record<string, ListPolicy | GroupedPolicy>>=Objec
     ['management','pharmacy','occupationalHealth'],
   ),
   [ROLES.DEPARTMENT_USER]:policy(
-    ['myDepartment','departmentPatients','departmentCalendar','departmentMeetings','rosters','controls','calendar'],
+    ['myDepartment','departmentPatients','dialysis','departmentCalendar','departmentMeetings','rosters','controls','calendar'],
     ['training','documents','library','quality','meetings'],
     ['management','pharmacy','occupationalHealth'],
   ),

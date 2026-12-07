@@ -1,6 +1,11 @@
 {
   "$comment": "SECURITY DEFINER functions in public that anon or authenticated may execute. Checked by tools/check-security-definer.mjs (npm run audit:security-definer). rls-helper: returns only what the caller may do; rpc: must check the caller itself; public-token: callable before sign-in, guarded by a random access token or exposing no organisation data.",
   "functions": {
+    "dialysis_register_patient": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Dialysis module: registers a dialysis patient (patients row without an admission, code ΑΙΜ-0001…, first vascular access). Checks auth.uid(), the dialysis module of the organisation (MODULE_LOCKED) and record_dialysis through private.current_user_dialysis_orgs('record') or the Platform Owner."
+    },
     "complete_password_change": {
       "category": "rpc",
       "authenticated": true,

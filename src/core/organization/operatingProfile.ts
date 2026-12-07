@@ -16,7 +16,8 @@ export interface ProfileSource {
 interface ModuleDefinition {
   el: string
   en: string
-  from: 'basic' | 'surveillance' | 'full'
+  // 'dialysis': only in the dialysis-centre package (or unlocked by the Platform Owner in a hospital)
+  from: 'basic' | 'surveillance' | 'full' | 'dialysis'
   analysis: boolean
 }
 
@@ -30,7 +31,7 @@ interface ChoiceLabel {
 // The three presets fill in the module list; any other combination is stored as 'custom'.
 // 'laboratory' is the former first preset: still accepted for organizations saved before
 // the laboratory became an unlockable module, and read as patients + laboratory + EODY/EARS-Net.
-export const OPERATING_PROFILES: readonly string[] = Object.freeze(['basic', 'surveillance', 'full'])
+export const OPERATING_PROFILES: readonly string[] = Object.freeze(['basic', 'surveillance', 'full', 'dialysis'])
 const LEGACY_PROFILE_MODULES: Readonly<Record<string, string[]>> = Object.freeze({ laboratory: ['patients', 'laboratory', 'national', 'analysis'] })
 const CUSTOM_PROFILE = 'custom'
 export const ADDONS: readonly string[] = Object.freeze(['occupational_health', 'pharmacy', 'prevalence_survey', 'lira'])
@@ -40,6 +41,7 @@ export const PROFILE_LABELS: Readonly<Record<string, ChoiceLabel>> = Object.free
   basic: { el: 'Βασική καταγραφή', en: 'Basic records', hintEl: 'Μόνο η καταγραφή ασθενών. Το Εργαστήριο και οι αναφορές ΕΟΔΥ & EARS-Net ξεκλειδώνονται όπου χρειάζονται.', hintEn: 'Patient records only. Laboratory and ΕΟΔΥ & EARS-Net reports can be unlocked where needed.' },
   surveillance: { el: 'Εργαστήριο & Επιτήρηση λοιμώξεων', en: 'Laboratory & infection surveillance', hintEl: 'Εργαστηριακή καταγραφή και αναφορές ΕΟΔΥ & EARS-Net, μαζί με επιτήρηση (ΛΣΦΥ, απομόνωση, αγωγή, έκβαση) και δείκτες.', hintEn: 'Laboratory records and ΕΟΔΥ & EARS-Net reports, plus surveillance (HAI, isolation, therapy, outcome) and indicators.' },
   full: { el: 'Πλήρες πρόγραμμα Ελέγχου Λοιμώξεων', en: 'Full infection control programme', hintEl: 'Ό,τι η επιτήρηση, μαζί με Πρόληψη, Ελέγχους, Ποιότητα, Εκπαίδευση, Επιτροπές και Έγγραφα.', hintEn: 'Surveillance plus Prevention, Controls, Quality, Training, Committees and Documents.' },
+  dialysis: { el: 'Κέντρο αιμοκάθαρσης', en: 'Dialysis centre', hintEl: 'Αιμοκάθαρση (πρόγραμμα, προσπελάσεις, συμβάντα CDC/NHSN), με Εργαστήριο, Πρόληψη, Ελέγχους, Ποιότητα, Εκπαίδευση, Επιτροπές και Έγγραφα. Χωρίς νοσηλείες, τμήματα νοσηλείας και κουζίνα.', hintEn: 'Dialysis (schedule, accesses, CDC/NHSN events), with Laboratory, Prevention, Controls, Quality, Training, Committees and Documents. No admissions, wards or kitchen.' },
 })
 export const ADDON_LABELS: Readonly<Record<string, ChoiceLabel>> = Object.freeze({
   occupational_health: { el: 'Υγεία εργαζομένων (Ιατρός Εργασίας)', en: 'Occupational health', hintEl: 'Εμβολιασμοί, επισκέψεις Ιατρού Εργασίας και επανέλεγχοι προσωπικού.', hintEn: 'Staff vaccination, occupational physician visits and follow-ups.' },
@@ -66,12 +68,17 @@ export const MODULES: Readonly<Record<string, ModuleDefinition>> = Object.freeze
   interviews: { el: 'Συνεντεύξεις υποψηφίων (HR)', en: 'Candidate interviews (HR)', from: 'full', analysis: false },
   analysis: { el: 'Ανάλυση', en: 'Analysis', from: 'surveillance', analysis: false },
   executive: { el: 'Πίνακας Διοίκησης (Διευθυντής)', en: 'Executive dashboard (Director)', from: 'full', analysis: false },
+  dialysis: { el: 'Αιμοκάθαρση (πρόγραμμα, προσπελάσεις, συμβάντα CDC/NHSN)', en: 'Dialysis (schedule, accesses, CDC/NHSN events)', from: 'dialysis', analysis: false },
 })
 // Always on for every organization; the Platform Owner switches the rest one by one.
 export const CORE_MODULES: readonly string[] = Object.freeze(['patients'])
 export const OPTIONAL_MODULES = Object.freeze(Object.keys(MODULES).filter(key => !CORE_MODULES.includes(key)))
 const PROFILE_RANK: Readonly<Record<string, number>> = Object.freeze({ basic: 0, surveillance: 1, full: 2 })
+// The dialysis-centre package: no admissions, wards or kitchen; the dialysis unit with the laboratory, prevention,
+// controls, quality, training, committees & documents and analysis (as private.org_disabled_modules).
+const DIALYSIS_CENTRE_MODULES: readonly string[] = Object.freeze(['patients', 'laboratory', 'dialysis', 'prevention', 'controls', 'quality', 'training', 'governance', 'analysis'])
 export function profileModules(profile: string | null | undefined): string[] {
+  if (profile === 'dialysis') return Object.keys(MODULES).filter(key => DIALYSIS_CENTRE_MODULES.includes(key))
   const rank = PROFILE_RANK[String(profile)] ?? PROFILE_RANK[DEFAULT_PROFILE]
   return Object.keys(MODULES).filter(key => PROFILE_RANK[MODULES[key].from] <= rank)
 }
@@ -95,6 +102,7 @@ const MODULE_CAPABILITIES: Readonly<Record<string, string[]>> = Object.freeze({
   quality: [C.VIEW_QUALITY, C.MANAGE_QUALITY, C.REPORT_INCIDENT],
   training: [C.VIEW_TRAINING, C.MANAGE_TRAINING],
   kitchen: [C.VIEW_KITCHEN, C.RECORD_KITCHEN, C.MANAGE_KITCHEN],
+  dialysis: [C.VIEW_DIALYSIS, C.RECORD_DIALYSIS, C.MANAGE_DIALYSIS],
   suppliers: [], // the Suppliers tab and record of Quality; gated there
   interviews: [C.VIEW_INTERVIEWS, C.MANAGE_INTERVIEWS],
   analysis: [C.VIEW_ANALYSIS],

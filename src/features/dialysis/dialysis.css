@@ -1,0 +1,23 @@
+/* Αιμοκάθαρση: μόνο ό,τι δεν καλύπτουν τα κοινά στοιχεία του Observer. */
+.dialysis-patient-cell{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dialysis-code{font-size:12px;color:var(--lo-color-muted);background:var(--lo-color-surface-muted, var(--lo-color-surface));border:1px solid var(--lo-color-border);border-radius:6px;padding:1px 6px}
+.dialysis-muted{color:var(--lo-color-muted);font-size:12.5px}
+.dialysis-detail{display:block;margin-top:2px;color:var(--lo-color-muted);font-size:12px}
+.dialysis-link{all:unset;cursor:pointer;border-radius:6px}
+.dialysis-link:hover strong{text-decoration:underline}
+.dialysis-link:focus-visible{outline:2px solid var(--lo-color-primary);outline-offset:2px}
+.dialysis-mark{display:inline-flex;gap:6px;flex-wrap:wrap}
+.dialysis-menu-cell{width:44px;text-align:right}
+.dialysis-card{display:flex;flex-direction:column;gap:12px}
+.dialysis-card-line{margin:0;color:var(--lo-color-muted);font-size:13px}
+.dialysis-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.dialysis-card-actions{display:inline-flex;gap:6px;flex-wrap:wrap}
+.dialysis-dialog-flags{display:flex;gap:18px;flex-wrap:wrap;margin:4px 0}
+.dialysis-dialog-note,.dialysis-note{margin:6px 0 0;color:var(--lo-color-muted);font-size:12.5px}
+.dialysis-note{padding:0 18px 12px}
+.dialysis-notice{display:flex;align-items:center;gap:8px;margin:8px 18px;padding:8px 12px;border-radius:10px;font-size:13px;color:var(--lo-status-warning-fg);background:var(--lo-status-warning-bg);border:1px solid var(--lo-status-warning-border)}
+.dialysis-notice .button,.dialysis-notice button{margin-left:auto}
+.dialysis-period-line{margin:10px 0 6px;padding:0 18px;font-size:13.5px}
+.dialysis-rates td:not(:first-child),.dialysis-rates th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.dialysis-total-row td{border-top:2px solid var(--lo-color-border);font-weight:700}
+@media(max-width:900px){.dialysis-card-grid{grid-template-columns:1fr}}
