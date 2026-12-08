@@ -103,5 +103,13 @@ describe('dialysis (NHSN Dialysis Event)', () => {
     const service = readSource('src/features/dialysis/dialysisService.ts')
     expect(service).toContain('p_patient_id: candidate.patientId')
   })
+
+  it('keeps dialysis-unit records out of the Home inpatients and admissions today', () => {
+    const sql = readSource('supabase/migrations/20261231649600_home_excludes_dialysis_unit.sql')
+    expect(sql).toContain("dd.is_dialysis")
+    expect(sql).toContain("department_home_period_overview(uuid,uuid[],date,date,date,date,text)")
+    expect(sql).toContain("dashboard_metrics(uuid,uuid[])")
+    expect(sql).toContain("raise exception")
+  })
 })
 
