@@ -6,6 +6,7 @@
 // The definition lives in the register (fields, sheet, indicators), so a
 // hospital builds its own without a code change.
 
+import { icdCategory, icdLabel } from './icd10Neoplasms'
 import { cellsOf } from './registerTypes'
 import type { EntryValues, FieldOption, IndicatorFilter, Register, RegisterEntry, RegisterField, RegisterIndicator, SheetAxisItem } from './registerTypes'
 import { hospitalInstant } from '../../core/dates/hospitalDate'
@@ -213,6 +214,8 @@ export function formatValue(field: RegisterField, value: unknown, language = 'el
   if (field.type === 'choice') return textOf((field.options || []).find((option: FieldOption) => option.value === value), language) || String(value)
   if (field.type === 'multiChoice') return (Array.isArray(value) ? value : [value]).map(item => textOf((field.options || []).find((option: FieldOption) => option.value === item), language) || item).join(', ')
   if (field.type === 'gestation') return `${gestationText(value)} ${en ? 'wk' : 'εβδ.'}`
+  // A diagnosis kept as an ICD-10 code reads with its name («C50 · Μαστός»).
+  if (field.type === 'text' && field.key === 'diagnosis') return icdLabel(value, language)
   if (field.type === 'time') return String(value).slice(0, 5)
   if (field.type === 'date') { const [y, m, d] = String(value).slice(0, 10).split('-'); return y && m && d ? `${Number(d)}/${Number(m)}/${y}` : String(value) }
   if (field.type === 'number' || field.type === 'computed') {
@@ -304,6 +307,19 @@ export const treatmentActive = (entry: RegisterEntry, day: string) => {
   return Boolean(start) && start <= day && (!end || end > day)
 }
 export const periodEntries = (register: Register, entries: RegisterEntry[] = [], period: Period, indicator?: RegisterIndicator | null) => (isActiveCensus(register, indicator) ? entries.filter(entry => treatmentActive(entry, period.to)) : entriesInPeriod(entries, period, indicator))
+
+// A treatment register per value of a list field (per doctor): the patients in treatment on the last day of the period,
+// those who started in it (on the day recorded when the start is unknown) and those who ended in it.
+export type TreatmentShare = { option: FieldOption, active: number, started: number, ended: number }
+export function treatmentByChoice(register: Register, entries: RegisterEntry[] = [], period: Period, field: string): TreatmentShare[] {
+  const definition = (register.fields || []).find((item: RegisterField) => item.key === field && item.type === 'choice')
+  if (!definition || !isTreatmentRegister(register)) return []
+  const inside = (value: unknown) => { const day = String(value || '').slice(0, 10); return Boolean(day) && day >= period.from && day <= period.to }
+  return (definition.options || []).map((option: FieldOption) => {
+    const mine = entries.filter(entry => entry.values?.[field] === option.value)
+    return { option, active: mine.filter(entry => treatmentActive(entry, period.to)).length, started: mine.filter(entry => inside(entry.values?.start_date || entry.entryDate)).length, ended: mine.filter(entry => inside(entry.values?.end_date)).length }
+  }).filter(row => row.active || row.started || row.ended)
+}
 
 const mean = (numbers: number[]) => (numbers.length ? numbers.reduce((sum, n) => sum + n, 0) / numbers.length : null)
 const median = (numbers: number[]) => {
@@ -518,11 +534,14 @@ export function breakdown(register: Register, indicator: RegisterIndicator, entr
   const definition = (register.fields || []).find((item: RegisterField) => item.key === field)
   if (!definition) return []
   const inPeriod = periodEntries(register, entries, period, indicator).map(entry => computeValues(register.fields, entry.values || {}, entry.entryDate))
+  // A diagnosis kept as ICD-10 codes is split by category, every one of them, with its name («C50 · Μαστός»): C18 and C18.7 together.
+  const icd = definition.type === 'text' && field === 'diagnosis' && inPeriod.some(values => icdCategory(values[field]))
+  const keyOf = (value: unknown) => (icd ? icdCategory(value) || String(value ?? '').trim() : String(value ?? '').trim())
   // A text field (the diagnosis) is split by what was written, the most frequent first.
-  const written = definition.type === 'text' ? [...inPeriod.reduce<Map<string, number>>((map, values) => { const text = String(values[field] || '').trim(); return text ? map.set(text, (map.get(text) || 0) + 1) : map }, new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([text]) => ({ value: text, label: text, labelEn: text })) : null
+  const written = definition.type === 'text' ? [...inPeriod.reduce<Map<string, number>>((map, values) => { const text = keyOf(values[field]); return text ? map.set(text, (map.get(text) || 0) + 1) : map }, new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, icd ? undefined : 8).map(([text]) => ({ value: text, label: icd ? icdLabel(text, 'el') : text, labelEn: icd ? icdLabel(text, 'en') : text })) : null
   const options: FieldOption[] = [...(written || definition.options || []), { value: '', label: 'Χωρίς τιμή', labelEn: 'No value' }]
   return options.map(option => {
-    const rows = inPeriod.filter(values => (option.value === '' ? isBlank(values[field]) : Array.isArray(values[field]) ? values[field].includes(option.value) : values[field] === option.value))
+    const rows = inPeriod.filter(values => (option.value === '' ? isBlank(values[field]) : Array.isArray(values[field]) ? values[field].includes(option.value) : (written ? keyOf(values[field]) : values[field]) === option.value))
     return { option, count: rows.length, share: inPeriod.length ? round((rows.length / inPeriod.length) * 100) : null }
   }).filter(row => row.count > 0)
 }
