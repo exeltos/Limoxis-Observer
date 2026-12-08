@@ -78,5 +78,7 @@ describe('dialysis (NHSN Dialysis Event)', () => {
     expect(sql).toContain("current_user_dialysis_orgs('view')")
     expect(sql).toContain("current_user_locked_module_orgs('{dialysis}'")
     expect(sql).toContain('revoke all on function public.dialysis_inpatients(uuid) from public, anon;')
+    // Επισκέψεις της ίδιας της μονάδας γραμμένες ως νοσηλείες (π.χ. από το εργαστηριακό σύστημα) δεν είναι νοσηλεία.
+    expect(readSource('supabase/migrations/20261231649400_dialysis_inpatient_other_ward.sql')).toContain('and not coalesce(ward.is_dialysis, false)')
   })
 })
