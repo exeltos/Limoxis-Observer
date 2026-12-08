@@ -43,13 +43,15 @@ export const ROLE_GUIDE: Readonly<Record<string, { who: { el: string, en: string
 const roleLabelKey=(role: string)=>`${role.replace(/_([a-z])/g,(_,c: string)=>c.toUpperCase())}Role`
 const scenarioTitle=(key: string,en: boolean)=>{const scenario=DEMO_ALL_SCENARIOS.find(item=>item.key===key);return scenario?(en?scenario.titleEn:scenario.titleEl):key}
 
-export function HelpRolesView(){
+export function HelpRolesView({showDemo=true}: { showDemo?: boolean }={}){
   const {language,t}=useLanguage();const en=language==='en'
+  // The Demo scenarios matter only in a Demo hospital or to the Platform Owner (owner, 08/12/2026).
+  const isDemo=showDemo
   const pick=(text: { el: string, en: string })=>en?text.en:text.el
   return <main className="manual-special manual-roles">
     <span className="manual-step-label">{en?'WHO IS WHO':'ΠΟΙΟΣ ΕΙΝΑΙ ΠΟΙΟΣ'}</span>
     <h1>{en?'Roles in Limoxis Observer':'Ρόλοι στο Limoxis Observer'}</h1>
-    <p>{en?'Who each role is, what its menu shows and what it does. In a Demo, each role is guided through the scenarios of its own work.':'Ποιος είναι κάθε ρόλος, τι δείχνει το μενού του και τι κάνει. Στο Demo, κάθε ρόλος καθοδηγείται στα σενάρια της δικής του δουλειάς.'}</p>
+    <p>{en?`Who each role is, what its menu shows and what it does.${isDemo?' In a Demo, each role is guided through the scenarios of its own work.':''}`:`Ποιος είναι κάθε ρόλος, τι δείχνει το μενού του και τι κάνει.${isDemo?' Στο Demo, κάθε ρόλος καθοδηγείται στα σενάρια της δικής του δουλειάς.':''}`}</p>
     <div className="manual-roles-table" role="table" aria-label={en?'Roles':'Ρόλοι'}>
       <div className="manual-roles-head" role="row">{[en?'Role':'Ρόλος',en?'Who':'Ποιος είναι',en?'Sees':'Τι βλέπει',en?'Does':'Τι κάνει'].map(label=><span key={label} role="columnheader">{label}</span>)}</div>
       {PREVIEWABLE_ROLES.filter(role=>ROLE_GUIDE[role]).map(role=>{const guide=ROLE_GUIDE[role];const scenarios: string[]=(DEMO_ROLE_SCENARIOS as Record<string, string[]>)[role]||[]
@@ -57,7 +59,7 @@ export function HelpRolesView(){
           <b role="cell">{t(roleLabelKey(role))}</b>
           <span role="cell">{pick(guide.who)}</span>
           <span role="cell">{navigationFor({role}).map(item=>t(item.label||item.key)).join(', ')}</span>
-          <span role="cell">{pick(guide.does)}{scenarios.length>0&&<small>{en?'Demo scenarios':'Σενάρια Demo'}: {scenarios.map(key=>scenarioTitle(key,en)).join(' · ')}</small>}</span>
+          <span role="cell">{pick(guide.does)}{isDemo&&scenarios.length>0&&<small>{en?'Demo scenarios':'Σενάρια Demo'}: {scenarios.map(key=>scenarioTitle(key,en)).join(' · ')}</small>}</span>
         </div>})}
     </div>
   </main>

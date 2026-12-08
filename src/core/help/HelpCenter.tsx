@@ -45,8 +45,9 @@ const uiText={
   updatedTitle:'Πάντα ενημερωμένη',updatedBody:'Η προεπισκόπηση ακολουθεί πάντα την τρέχουσα έκδοση της εφαρμογής.',
   glossaryEyebrow:'ΟΡΟΛΟΓΙΑ',glossaryTitle:'Κλινικοί & λειτουργικοί όροι',glossaryBody:'Οι όροι που χρησιμοποιούνται μέσα στο Limoxis Observer.',
   aboutTitle:'Σχετικά με την εφαρμογή',currentVersion:'ΤΡΕΧΟΥΣΑ ΕΚΔΟΣΗ',access:'ΠΡΟΣΒΑΣΗ',languages:'ΓΛΩΣΣΕΣ',governance:'ΔΙΑΚΥΒΕΡΝΗΣΗ',
-  purpose:'Σκοπός',purposeBody:'Το Limoxis Observer οργανώνει την καθημερινή εργασία πρόληψης και ελέγχου λοιμώξεων σε ένα ενιαίο περιβάλλον. Η εμπειρία προσαρμόζεται στον πραγματικό χρήστη: menu, οθόνες, ενέργειες, ειδοποιήσεις και εγχειρίδιο ακολουθούν τον ίδιο μηχανισμό πρόσβασης.',
-  noResults:'Δεν βρέθηκε ενότητα με αυτόν τον όρο.'
+  purpose:'Σκοπός',purposeBody:'Το Limoxis Observer οργανώνει την καθημερινή εργασία πρόληψης και ελέγχου λοιμώξεων σε ένα ενιαίο περιβάλλον. Η εμπειρία προσαρμόζεται στον πραγματικό χρήστη: μενού, οθόνες, ενέργειες, ειδοποιήσεις και εγχειρίδιο ακολουθούν τον ίδιο μηχανισμό πρόσβασης.',
+  noResults:'Δεν βρέθηκε ενότητα με αυτόν τον όρο.',searchResults:'ΑΠΟΤΕΛΕΣΜΑΤΑ ΑΝΑΖΗΤΗΣΗΣ',
+  aboutTagline:'Πλατφόρμα πρόληψης λοιμώξεων, επιτήρησης και διακυβέρνησης νοσοκομείων.',accessValue:'Ρόλος και εύρος',accessNote:'Δικαιώματα και αναθέσεις',languagesNote:'Ενιαίο περιβάλλον',governanceValue:'Ιχνηλασιμότητα',governanceNote:'Κάθε ενέργεια καταγράφεται'
  },
  en:{
   center:'Help & Information Center',guide:'Limoxis Observer User Guide',
@@ -65,7 +66,8 @@ const uiText={
   glossaryEyebrow:'GLOSSARY',glossaryTitle:'Clinical & operational terminology',glossaryBody:'Terms used throughout Limoxis Observer.',
   aboutTitle:'About the application',currentVersion:'CURRENT VERSION',access:'ACCESS',languages:'LANGUAGES',governance:'GOVERNANCE',
   purpose:'Purpose',purposeBody:'Limoxis Observer organizes day-to-day infection prevention and surveillance work in one environment. Menus, screens, actions, notifications and this guide follow the same role-aware access model.',
-  noResults:'No section matches this search.'
+  noResults:'No section matches this search.',searchResults:'SEARCH RESULTS',
+  aboutTagline:'Hospital infection prevention, surveillance and governance platform.',accessValue:'Role and scope',accessNote:'Permissions and assignments',languagesNote:'Unified interface',governanceValue:'Traceability',governanceNote:'Every action is recorded'
  }
 }
 
@@ -78,7 +80,7 @@ interface HelpCenterProps {
 export function HelpCenter({open,onClose,onResetScreenGuides=null}: HelpCenterProps){
  const {pathname,hash}=useLocation()
  const {language}=useLanguage()
- const {role,membership,actualRole,tenant,moduleEnabled,operatingProfile}=useTenant()
+ const {role,membership,actualRole,tenant,moduleEnabled,operatingProfile,isDemo}=useTenant()
  const platformMode=actualRole==='platform_owner'&&!tenant
  const searchRef=useRef<HTMLInputElement | null>(null)
  const [query,setQuery]=useState('')
@@ -95,6 +97,10 @@ export function HelpCenter({open,onClose,onResetScreenGuides=null}: HelpCenterPr
  const normalizedQuery=query.trim().toLowerCase()
  const filtered=visible.filter(x=>`${x.manual.title} ${x.manual.summary} ${x.manual.chapters.flat().join(' ')}`.toLowerCase().includes(normalizedQuery))
  const current=resolveManual(selected,book)
+ // Search: every chapter whose title or text has the words, and the matching terms (owner, 08/12/2026).
+ const searching=mode==='manual'&&normalizedQuery.length>=2
+ const hits=searching?visible.flatMap(x=>x.manual.chapters.map((c,i)=>({to:x.to,section:x.manual.title,index:i,title:c[0],text:c[1]})).filter(c=>`${c.title} ${c.text}`.toLowerCase().includes(normalizedQuery))).slice(0,40):[]
+ const snippet=(text: string)=>{const at=text.toLowerCase().indexOf(normalizedQuery);if(at<0)return text.slice(0,160);const from=Math.max(0,at-60);return `${from?'…':''}${text.slice(from,at+100)}${at+100<text.length?'…':''}`}
  const hashKey=hash.replace(/^#/,'').split('?')[0]
  // The owner's «Legislation & sources» spans the legislation, the Library's guides and the external sources (#management?group=sources); LIRA & AI is #management?group=lira.
  const managementGroup=hashKey==='management'?new URLSearchParams(hash.split('?')[1]||'').get('group'):null
@@ -145,7 +151,7 @@ export function HelpCenter({open,onClose,onResetScreenGuides=null}: HelpCenterPr
   <section className="manual-center">
    <header className="manual-topbar">
     <div className="manual-brand"><span>L</span><p><strong>LIMOXIS OBSERVER</strong><small>{tx.guide}</small></p></div>
-    <label className="manual-search"><Search size={15}/><input ref={searchRef} value={query} onChange={e=>setQuery(e.target.value)} placeholder={mode==='glossary'?tx.searchGlossary:tx.searchGuide}/><kbd>Ctrl K</kbd></label>
+    <label className="manual-search"><Search size={15}/><input ref={searchRef} value={query} onChange={e=>{setQuery(e.target.value);if(mode!=='glossary'&&mode!=='manual')setMode('manual')}} placeholder={mode==='glossary'?tx.searchGlossary:tx.searchGuide}/><kbd>Ctrl K</kbd></label>
     <div className="manual-actions manual-actions-clean"><span>{tx.roleGuide}</span><button className="manual-close" aria-label={language==='en'?'Close Help Center':'Κλείσιμο Κέντρου Βοήθειας'} onClick={onClose}><X size={19}/></button></div>
    </header>
 
@@ -165,7 +171,15 @@ export function HelpCenter({open,onClose,onResetScreenGuides=null}: HelpCenterPr
      </div>
     </aside>
 
-    {mode==='manual'&&<main className="manual-article">
+    {searching&&<main className="manual-article manual-search-results">
+      <span className="manual-step-label">{tx.searchResults}</span>
+      <h1>«{query.trim()}»</h1>
+      {hits.length===0&&terms.length===0&&<p className="manual-summary">{tx.noResults}</p>}
+      {hits.length>0&&<section className="manual-hit-list">{hits.map(hit=><button key={`${hit.to}-${hit.index}`} onClick={()=>{setMode('manual');setSelected(hit.to);setChapter(hit.index);setQuery('')}}><small>{hit.section}</small><strong>{hit.index+1}. {hit.title}</strong><span>{snippet(hit.text)}</span></button>)}</section>}
+      {terms.length>0&&<section className="manual-hit-terms"><h3>{tx.glossary}</h3><div className="manual-glossary">{terms.slice(0,8).map(g=><div key={g.term}><strong>{g.term}</strong><span>{language==='el'?g.el:g.en}</span></div>)}</div></section>}
+    </main>}
+
+    {mode==='manual'&&!searching&&<main className="manual-article">
       <div className="manual-breadcrumb">{tx.userGuide}<ChevronRight size={12}/><span>{current.title}</span>{isCurrent&&<em>{tx.currentScreen}</em>}</div>
       <h1>{current.title}</h1>
       <p className="manual-summary">{current.summary}</p>
@@ -200,7 +214,7 @@ export function HelpCenter({open,onClose,onResetScreenGuides=null}: HelpCenterPr
       </article>
     </main>}
 
-    {mode==='manual'&&<aside className="manual-preview-pane real-screen-pane">
+    {mode==='manual'&&!searching&&<aside className="manual-preview-pane real-screen-pane">
       <header><span>{platformMode?tx.previewLabel:tx.liveScreen}</span><b>{current.title}</b></header>
       {platformMode?<div className="manual-preview-unavailable"><ShieldCheck size={20}/><strong>{tx.platformPreviewTitle}</strong><span>{tx.platformPreviewBody}</span></div>:<button className="real-screen-thumb netlify-screen-thumb" onClick={()=>setImageOpen(true)} title={tx.zoom} aria-label={`${tx.zoom}: ${current.title}`}><iframe src={netlifyPreviewUrl(selected,role,language)} title={`${tx.previewFrameTitle} ${current.title}`} tabIndex={-1}/></button>}
       {!platformMode&&<section className="manual-explain"><h3>{tx.realScreen}</h3><div><b>1</b><p><strong>{tx.liveTitle}</strong><span>{tx.liveBody}</span></p></div><div><b>2</b><p><strong>{tx.updatedTitle}</strong><span>{tx.updatedBody}</span></p></div></section>}
@@ -216,10 +230,10 @@ export function HelpCenter({open,onClose,onResetScreenGuides=null}: HelpCenterPr
 
     {mode==='start'&&<HelpGuideView language={language} hospitalMode={Boolean(tenant)&&!platformMode} moduleEnabled={moduleEnabled} currentProfile={operatingProfile?.profile}/>}
 
-    {mode==='roles'&&<HelpRolesView/>}
-    {mode==='glossary'&&<main className="manual-special"><span className="manual-step-label">{tx.glossaryEyebrow}</span><h1>{tx.glossaryTitle}</h1><p>{tx.glossaryBody}</p><label className="manual-special-search"><Search size={15}/><input ref={searchRef} value={query} onChange={e=>setQuery(e.target.value)} placeholder={tx.searchGlossary}/></label><div className="manual-glossary">{terms.map(g=><div key={g.term}><strong>{g.term}</strong><span>{language==='el'?g.el:g.en}</span></div>)}</div></main>}
+    {mode==='roles'&&<HelpRolesView showDemo={isDemo||platformMode}/>}
+    {mode==='glossary'&&<main className="manual-special"><span className="manual-step-label">{tx.glossaryEyebrow}</span><h1>{tx.glossaryTitle}</h1><p>{tx.glossaryBody}</p><div className="manual-glossary">{terms.map(g=><div key={g.term}><strong>{g.term}</strong><span>{language==='el'?g.el:g.en}</span></div>)}</div></main>}
 
-    {mode==='about'&&<main className="manual-special manual-about"><span className="manual-step-label">LIMOXIS OBSERVER</span><h1>{tx.aboutTitle}</h1><p>Hospital Infection Prevention, Surveillance & Governance platform.</p><div className="manual-about-grid"><section><small>{tx.currentVersion}</small><strong>v{APP_VERSION}</strong><span>Build {BUILD_ID}</span></section><section><small>{tx.access}</small><strong>Role + Scope</strong><span>Capabilities & assignments</span></section><section><small>{tx.languages}</small><strong>EL / EN</strong><span>{language==='en'?'Unified interface':'Ενιαίο περιβάλλον'}</span></section><section><small>{tx.governance}</small><strong>Traceability</strong><span>Audit-aware workflows</span></section></div><div className="manual-about-text"><h2>{tx.purpose}</h2><p>{tx.purposeBody}</p></div></main>}
+    {mode==='about'&&<main className="manual-special manual-about"><span className="manual-step-label">LIMOXIS OBSERVER</span><h1>{tx.aboutTitle}</h1><p>{tx.aboutTagline}</p><div className="manual-about-grid"><section><small>{tx.currentVersion}</small><strong>v{APP_VERSION}</strong><span>Build {BUILD_ID}</span></section><section><small>{tx.access}</small><strong>{tx.accessValue}</strong><span>{tx.accessNote}</span></section><section><small>{tx.languages}</small><strong>EL / EN</strong><span>{tx.languagesNote}</span></section><section><small>{tx.governance}</small><strong>{tx.governanceValue}</strong><span>{tx.governanceNote}</span></section></div><div className="manual-about-text"><h2>{tx.purpose}</h2><p>{tx.purposeBody}</p></div></main>}
    </div>
   </section>
  </aside>
