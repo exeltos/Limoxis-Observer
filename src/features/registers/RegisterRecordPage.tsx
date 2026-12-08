@@ -135,7 +135,7 @@ const historyTitle = (action: string, language: string) => ((language === 'en' ?
 // What a case's row shows: the name and number (when the role sees them), the short code, the state and every column.
 export function entrySearchParts(register: Register, entry: RegisterEntry, language: string) {
   const en = language === 'en'
-  const values = computeValues(register.fields, entry.values)
+  const values = computeValues(register.fields, entry.values, entry.entryDate)
   return [entry.identity?.patientName, entry.identity?.caseNumber, String(entry.id).slice(-6).toUpperCase(), isTreatmentRegister(register) ? (entry.values?.end_date ? (en ? 'Completed' : 'Ολοκλήρωσε') : (en ? 'Active' : 'Ενεργός')) : '',
     ...listFields(register).map(field => { const marker = field.key === 'category' ? caseMarker(register, values, language) : null; return marker ? marker.label : field.key === 'discharge_date' && !values[field.key] ? (en ? 'Still in' : 'Νοσηλεύεται') : formatValue(field, values[field.key], language, values) })]
 }
@@ -187,7 +187,7 @@ function RegisterCases({ register, entries, withIdentity, canRecord, loading }: 
     <RegistryTable sortable={false} className="register-table" rows={paged} columns={[{ key: 'who', label: withIdentity ? (en ? 'Case' : 'Περιστατικό') : '#' }, ...(treatment ? [{ key: 'state', label: en ? 'Status' : 'Κατάσταση' }] : []), ...columns.map(field => ({ key: field.key, label: textOf(field, language) }))]}
       rowProps={entry => ({ className: `registry-row-clickable${entry.values?.category && registerThemeKey(register) === 'icu' ? ` is-category-${entry.values.category}` : ''}`, onClick: () => open(entry), tabIndex: 0, onKeyDown: event => { if (event.key === 'Enter') open(entry) } })}
       renderRow={entry => {
-        const values = computeValues(register.fields, entry.values)
+        const values = computeValues(register.fields, entry.values, entry.entryDate)
         return <>
           <td>{withIdentity ? <><strong>{entry.identity?.patientName || '—'}</strong><small>{entry.identity?.caseNumber || ''}</small></> : <strong>{String(entry.id).slice(-6).toUpperCase()}</strong>}</td>
           {treatment && <td><StatusBadge tone={entry.values?.end_date ? 'neutral' : 'success'}>{entry.values?.end_date ? (en ? 'Completed' : 'Ολοκλήρωσε') : (en ? 'Active' : 'Ενεργός')}</StatusBadge></td>}
@@ -222,5 +222,5 @@ export function registerExport(register: Register, entries: RegisterEntry[], { l
   const all = register.fields.filter(field => print || field.type !== 'text')
   // The summary has the columns of the list on screen: the date the case counts on, then the marked fields.
   const fields = detail === 'summary' ? listFields(register) : all
-  return { name: `${register.code}_${title}`, headers: ['#', ...fields.map(field => textOf(field, language))], rows: entries.map(entry => { const values = computeValues(register.fields, entry.values); return [String(entry.id).slice(-6).toUpperCase(), ...fields.map(field => { const value = values[field.key]; return value == null || value === '' ? '' : ['number', 'computed'].includes(field.type) ? Number(value) : formatValue(field, value, language) })] }) }
+  return { name: `${register.code}_${title}`, headers: ['#', ...fields.map(field => textOf(field, language))], rows: entries.map(entry => { const values = computeValues(register.fields, entry.values, entry.entryDate); return [String(entry.id).slice(-6).toUpperCase(), ...fields.map(field => { const value = values[field.key]; return value == null || value === '' ? '' : ['number', 'computed'].includes(field.type) ? Number(value) : formatValue(field, value, language) })] }) }
 }
