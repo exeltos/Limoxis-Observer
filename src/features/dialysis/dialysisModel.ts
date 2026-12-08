@@ -33,6 +33,8 @@ export interface DialysisPatient {
   endedOn?: string | null
   endReason?: string | null
   notes?: string | null
+  // Ανοιχτή νοσηλεία στο ίδιο νοσοκομείο (από τη βάση, public.dialysis_inpatients): ένδειξη «Νοσηλεύεται».
+  inpatient?: { department: string | null, since: string } | null
 }
 
 export interface DialysisAccess {

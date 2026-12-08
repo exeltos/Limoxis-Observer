@@ -19478,6 +19478,14 @@ export type Database = {
         Args: { p_register_id: string }
         Returns: string
       }
+      dialysis_inpatients: {
+        Args: { p_organization_id: string }
+        Returns: {
+          admission_date: string
+          department_name: string
+          dialysis_patient_id: string
+        }[]
+      }
       dialysis_register_patient: {
         Args: {
           p_access_placed_on: string

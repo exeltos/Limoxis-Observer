@@ -17,3 +17,6 @@ revoke all on function private.demo_seed_dialysis(uuid, uuid, uuid, uuid, intege
 revoke all on function private.demo_seed_dialysis_centre(uuid, uuid) from public, anon, authenticated;
 revoke all on function private.demo_seed_dialysis_unit(uuid, uuid) from public, anon, authenticated;
 drop function if exists public.submit_demo_request(text, text, text, text, text, text, text, boolean, text);
+
+-- Ένδειξη «Νοσηλεύεται» (20261231649300): μόνο συνδεδεμένοι χρήστες.
+revoke all on function public.dialysis_inpatients(uuid) from public, anon;

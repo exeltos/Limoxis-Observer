@@ -38,6 +38,8 @@ export function dialysisDemoState(today = hospitalToday()): DialysisState {
       startedOn, schedule, scheduleDays: schedule === 'mwf' ? [1, 3, 5] : [2, 4, 6], shift,
       station: String(Math.floor(index / 6) + 1 + (index % 2) * 4), machine: `Μ-${String((index % 12) + 1).padStart(2, '0')}`,
       dedicatedMachine: index === 3, hbsagPositive: index === 3, status: 'active',
+      // Ο πέμπτος ασθενής νοσηλεύεται τώρα στη ΜΕΘ και κάνει τις συνεδρίες του στη μονάδα.
+      inpatient: index === 4 ? { department: 'ΜΕΘ', since: addDays(today, -3) } : null,
     })
     // Ο δεύτερος ασθενής είχε φίστουλα που θρομβώθηκε: τώρα έχει καθετήρα με σήραγγα.
     if (index === 1) {

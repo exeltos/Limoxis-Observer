@@ -62,15 +62,18 @@ export async function loadDialysisState(organizationId: string | null | undefine
   if (!organizationId) return emptyDialysisState()
   const db = client()
   const since = addDays(hospitalToday(), -120)
-  const [patients, accesses, sessions, events, census] = await Promise.all([
+  const [patients, accesses, sessions, events, census, inpatients] = await Promise.all([
     selectAllPages(() => db.from('dialysis_patients').select('*, patient:patients(patient_code, first_name, last_name, date_of_birth)').eq('organization_id', organizationId).order('started_on')),
     selectAllPages(() => db.from('dialysis_accesses').select('*').eq('organization_id', organizationId).order('placed_on')),
     selectAllPages(() => db.from('dialysis_sessions').select('*').eq('organization_id', organizationId).gte('session_date', since).order('session_date')),
     selectAllPages(() => db.from('dialysis_events').select('*').eq('organization_id', organizationId).order('event_date')),
     selectAllPages(() => db.from('dialysis_census').select('*').eq('organization_id', organizationId).order('month')),
+    db.rpc('dialysis_inpatients', { p_organization_id: organizationId }).then(result => result.error ? [] : result.data || []),
   ])
+  // Όσοι της μονάδας νοσηλεύονται τώρα: μόνο η ένδειξη, όχι η νοσηλεία (ο χρήστης της μονάδας μπορεί να μη βλέπει τα άλλα τμήματα).
+  const inpatientOf = new Map(inpatients.map(row => [row.dialysis_patient_id, { department: row.department_name, since: row.admission_date }]))
   return {
-    patients: (patients as PatientRow[]).map(toPatient),
+    patients: (patients as PatientRow[]).map(row => ({ ...toPatient(row), inpatient: inpatientOf.get(row.id) || null })),
     accesses: (accesses as Tables['dialysis_accesses']['Row'][]).map(toAccess),
     sessions: (sessions as Tables['dialysis_sessions']['Row'][]).map(toSession),
     events: (events as Tables['dialysis_events']['Row'][]).map(toEvent),

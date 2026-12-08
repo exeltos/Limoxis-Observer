@@ -34,9 +34,12 @@ export function AccessBadge({ type, en }: { type?: DialysisAccessType | null, en
   if (!type) return <span className="dialysis-muted">—</span>
   return <StatusBadge tone={ACCESS_TONES[type]}>{accessLabel(type, en)}</StatusBadge>
 }
-const PatientCell = ({ patient, full = false }: { patient: DialysisPatient, full?: boolean }) => <span className="dialysis-patient-cell">
+// Νοσηλεύεται: ο ασθενής της μονάδας έχει ανοιχτή νοσηλεία σε τμήμα του νοσοκομείου (π.χ. ΜΕΘ).
+export const inpatientLabel = (patient: DialysisPatient, en: boolean) => patient.inpatient ? `${en ? 'Inpatient' : 'Νοσηλεύεται'}${patient.inpatient.department ? ` · ${patient.inpatient.department}` : ''}` : ''
+const PatientCell = ({ patient, en, full = false }: { patient: DialysisPatient, en: boolean, full?: boolean }) => <span className="dialysis-patient-cell">
   <strong>{full ? fullName(patient) : initials(patient)}</strong><span className="dialysis-code">{patient.code}</span>
   {patient.hbsagPositive && <StatusBadge tone="warning">HBsAg+</StatusBadge>}
+  {patient.inpatient && <span title={`${en ? 'Admitted on' : 'Εισαγωγή στις'} ${fmtDay(patient.inpatient.since)}`}><StatusBadge tone="info">{inpatientLabel(patient, en)}</StatusBadge></span>}
 </span>
 
 // --- Σήμερα -----------------------------------------------------------------------------
@@ -70,7 +73,7 @@ export function DialysisToday({ state, en, rights, onMark, onEvent, onOpenPatien
         renderRow={row => <>
           <td>{row.patient.shift}</td>
           <td>{row.patient.station || '—'}</td>
-          <td><button type="button" className="dialysis-link" onClick={() => onOpenPatient(row.patient)}><PatientCell patient={row.patient} /></button></td>
+          <td><button type="button" className="dialysis-link" onClick={() => onOpenPatient(row.patient)}><PatientCell patient={row.patient} en={en} /></button></td>
           <td><AccessBadge type={row.access?.accessType} en={en} /></td>
           <td>{row.patient.machine || '—'}{row.patient.dedicatedMachine && <span className="dialysis-muted"> · {en ? 'dedicated' : 'αποκλειστικό'}</span>}</td>
           <td>{row.session ? <StatusBadge tone={row.session.status === 'done' ? 'success' : 'danger'}>{row.session.status === 'done' ? (en ? 'Done' : 'Έγινε') : (en ? 'Absent' : 'Απουσία')}</StatusBadge>
@@ -115,7 +118,7 @@ export function DialysisPatients({ state, en, onOpenPatient }: { state: Dialysis
         ]} rows={rows} rowKey={row => row.patient.id}
         rowProps={row => ({ className: 'clickable-row', tabIndex: 0, onClick: () => onOpenPatient(row.patient), onKeyDown: event => { if (event.key === 'Enter') onOpenPatient(row.patient) } })}
         renderRow={row => <>
-          <td><PatientCell patient={row.patient} full />{row.patient.status === 'ended' && <span className="dialysis-muted"> · {en ? 'left' : 'αποχώρησε'} {fmtDay(row.patient.endedOn)}</span>}</td>
+          <td><PatientCell patient={row.patient} en={en} full />{row.patient.status === 'ended' && <span className="dialysis-muted"> · {en ? 'left' : 'αποχώρησε'} {fmtDay(row.patient.endedOn)}</span>}</td>
           <td>{scheduleLabel(row.patient, en)}</td>
           <td>{row.patient.shift} / {row.patient.station || '—'}</td>
           <td><AccessBadge type={row.access?.accessType} en={en} /></td>
@@ -187,7 +190,7 @@ export function DialysisEvents({ state, en, rights, onReview, onDismiss, onOpenP
           rows={rows} rowKey={row => row.id}
           renderRow={row => { const patient = patients.get(row.dialysisPatientId); return <>
             <td>{fmtDay(row.eventDate)}</td>
-            <td>{patient ? <button type="button" className="dialysis-link" onClick={() => onOpenPatient(patient)}><PatientCell patient={patient} full /></button> : '—'}</td>
+            <td>{patient ? <button type="button" className="dialysis-link" onClick={() => onOpenPatient(patient)}><PatientCell patient={patient} en={en} full /></button> : '—'}</td>
             <td>{eventLabel(row.kind, en)}<EventDetail event={row} en={en} /></td>
             <td><AccessBadge type={row.accessType} en={en} /></td>
             <td>{row.status === 'suggested' && rights.canRecord ? <span className="dialysis-mark"><Button onClick={() => onReview(row)}>{en ? 'Confirm' : 'Επιβεβαίωση'}</Button></span> : <EventOutcome events={state.events} event={row} en={en} />}{row.bsiSource && row.status === 'confirmed' && row.kind === 'positive_blood_culture' && <span className="dialysis-detail">{en ? BSI_SOURCE_LABELS[row.bsiSource].en : BSI_SOURCE_LABELS[row.bsiSource].el}</span>}</td>

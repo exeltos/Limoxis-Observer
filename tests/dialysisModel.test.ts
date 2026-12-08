@@ -4,6 +4,8 @@ import { dialysisDemoState } from '../src/features/dialysis/dialysisDemoData'
 import { dialysisDepartmentCapabilities } from '../src/core/permissions/dialysisDepartment'
 import { CAPABILITIES } from '../src/core/permissions/capabilityCatalogue'
 import { ROLES } from '../src/core/permissions/systemRoleMatrix'
+import { inpatientLabel } from '../src/features/dialysis/DialysisViews'
+import { readSource } from './helpers/readSource'
 
 const event = (id: string, eventDate: string, extra: Partial<DialysisEvent> = {}): DialysisEvent => ({ id, dialysisPatientId: 'p1', eventDate, kind: 'positive_blood_culture', accessType: 'tunneled_cvc', bsiSource: 'access', accessSigns: [], status: 'confirmed', ...extra })
 const census = (month: string, counts: Partial<DialysisCensus>): DialysisCensus => ({ id: month, month, censusDate: month, avf: 0, avg: 0, tunneled_cvc: 0, nontunneled_cvc: 0, other: 0, ...counts })
@@ -61,5 +63,20 @@ describe('dialysis (NHSN Dialysis Event)', () => {
     expect(dialysisDepartmentCapabilities(ROLES.DEPARTMENT_USER, scopes)).toEqual([CAPABILITIES.VIEW_DIALYSIS, CAPABILITIES.RECORD_DIALYSIS])
     expect(dialysisDepartmentCapabilities(ROLES.DEPARTMENT_USER, [{ department: { is_dialysis: true, is_active: false } }])).toEqual([])
     expect(dialysisDepartmentCapabilities(ROLES.LINK_NURSE, scopes)).toEqual([])
+  })
+
+  it('marks unit patients who are also admitted, from the database function only', () => {
+    const state = dialysisDemoState('2026-12-08')
+    const admitted = state.patients.filter(patient => patient.inpatient)
+    expect(admitted).toHaveLength(1)
+    expect(inpatientLabel(admitted[0], false)).toBe('Νοσηλεύεται · ΜΕΘ')
+    expect(inpatientLabel(admitted[0], true)).toBe('Inpatient · ΜΕΘ')
+    expect(inpatientLabel({ ...admitted[0], inpatient: { department: null, since: '2026-12-05' } }, false)).toBe('Νοσηλεύεται')
+    expect(inpatientLabel({ ...admitted[0], inpatient: null }, false)).toBe('')
+    expect(readSource('src/features/dialysis/dialysisService.ts')).toContain("rpc('dialysis_inpatients'")
+    const sql = readSource('supabase/migrations/20261231649300_dialysis_inpatient_flag.sql')
+    expect(sql).toContain("current_user_dialysis_orgs('view')")
+    expect(sql).toContain("current_user_locked_module_orgs('{dialysis}'")
+    expect(sql).toContain('revoke all on function public.dialysis_inpatients(uuid) from public, anon;')
   })
 })
