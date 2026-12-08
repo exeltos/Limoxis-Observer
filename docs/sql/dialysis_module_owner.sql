@@ -23,3 +23,12 @@ revoke all on function public.dialysis_inpatients(uuid) from public, anon;
 
 -- «Προσθήκη από το τμήμα» (20261231649500): μόνο συνδεδεμένοι χρήστες.
 revoke all on function public.dialysis_unit_candidates(uuid) from public, anon;
+
+-- Ονόματα ασθενών της μονάδας όταν νοσηλεύονται σε άλλο τμήμα (20261231649700): μόνο συνδεδεμένοι χρήστες.
+revoke all on function public.dialysis_patient_identities(uuid) from public, anon;
+
+-- Για βάση που στήνεται από την αρχή: ο τύπος «κέντρο αιμοκάθαρσης» βάζει το πακέτο 'dialysis', που πρέπει να επιτρέπεται.
+-- (Στη ζωντανή βάση ισχύει ήδη από 08/12/2026· δεν χρειάζεται να ξανατρέξει.)
+alter table public.organizations drop constraint if exists organizations_operating_profile_check;
+alter table public.organizations add constraint organizations_operating_profile_check
+  check (operating_profile = any (array['basic', 'laboratory', 'surveillance', 'full', 'custom', 'dialysis']));

@@ -19486,6 +19486,16 @@ export type Database = {
           dialysis_patient_id: string
         }[]
       }
+      dialysis_patient_identities: {
+        Args: { p_organization_id: string }
+        Returns: {
+          date_of_birth: string
+          dialysis_patient_id: string
+          first_name: string
+          last_name: string
+          patient_code: string
+        }[]
+      }
       dialysis_unit_candidates: {
         Args: { p_organization_id: string }
         Returns: {

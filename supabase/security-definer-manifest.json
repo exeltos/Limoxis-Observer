@@ -11,6 +11,11 @@
       "authenticated": true,
       "reason": "Dialysis module: returns only which active dialysis patients of the organisation have an open admission (department name and admission date) for the Inpatient mark. Returns nothing unless the caller views dialysis in that organisation (private.current_user_dialysis_orgs('view')) or is the Platform Owner, and nothing while the module is locked."
     },
+    "dialysis_patient_identities": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Dialysis module: returns only code, name and date of birth of the organisation's dialysis programme patients, so the unit still identifies a patient admitted to another ward. Returns nothing unless the caller views dialysis in that organisation (private.current_user_dialysis_orgs('view')) or is the Platform Owner, and nothing while the module is locked."
+    },
     "dialysis_register_patient": {
       "category": "rpc",
       "authenticated": true,

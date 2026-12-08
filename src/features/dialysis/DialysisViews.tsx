@@ -15,7 +15,7 @@ import { reportExports } from '../../core/export/reportDocument'
 import { hospitalToday } from '../../core/dates/hospitalDate'
 import {
   ACCESS_END_LABELS, ACCESS_SIGN_LABELS, ACCESS_TONES, ACCESS_TYPES, BSI_SOURCE_LABELS, EVENT_STATUS_LABELS, RATE_KEYS, RATE_LABELS, WEEKDAY_LABELS,
-  accessLabel, accessOn, catheterShare, countedEvents, dayRows, eventLabel, firstWorkingDays, fullName, initials, isoWeekday, monthOf, rateRows, sameEventAs, scheduleLabel,
+  accessLabel, accessOn, catheterShare, countedEvents, dayRows, eventLabel, firstWorkingDays, fullName, initials, isoWeekday, missingCensusMonths, monthOf, rateRows, sameEventAs, scheduleLabel,
   type DialysisAccessType, type DialysisEvent, type DialysisEventKind, type DialysisPatient, type DialysisState,
 } from './dialysisModel'
 
@@ -214,6 +214,7 @@ export function DialysisIndicators({ state, en, rights, onCensus }: { state: Dia
   const rows = useMemo(() => rateRows(state, from, end), [state, from, end])
   const census = state.census.filter(row => row.month >= from && row.month <= end)
   const lastCensus = state.census.find(row => row.month === end)
+  const missing = span === '1' ? [] : missingCensusMonths(state.census, from, end < monthOf(hospitalToday()) ? end : monthOf(hospitalToday()))
   const share = lastCensus ? catheterShare(lastCensus) : null
   const thisMonth = monthOf(today)
   const due = rights.canRecord && !state.census.some(row => row.month === thisMonth) && today >= firstWorkingDays(thisMonth)[0]
@@ -231,6 +232,7 @@ export function DialysisIndicators({ state, en, rights, onCensus }: { state: Dia
     {!census.length ? <RegistryEmptyState icon={Droplets} language={en ? 'en' : 'el'} title={en ? 'No census for this period.' : 'Δεν υπάρχει μέτρηση για αυτή την περίοδο.'} text={en ? 'The rates need the monthly census of patients by access type.' : 'Οι δείκτες χρειάζονται τη μηνιαία μέτρηση ασθενών ανά τύπο προσπέλασης.'} />
       : <>
         <p className="dialysis-period-line"><strong>{periodLabel}</strong> · {span === '1' && lastCensus ? (en ? `${total.patientMonths} patients in the census (${fmtDay(lastCensus.censusDate)})` : `${total.patientMonths} ασθενείς στη μηνιαία μέτρηση (${fmtDay(lastCensus.censusDate)})`) : (en ? `${total.patientMonths} patient-months` : `${total.patientMonths} μήνες-ασθενή`)}{share != null && <> · {en ? 'with a catheter' : 'με καθετήρα'} <strong>{share}%</strong></>}</p>
+        {missing.length > 0 && <div className="dialysis-notice" role="status"><AlertTriangle size={15} />{en ? `No census for ${missing.map(month => monthName(month, en)).join(', ')}: the events of ${missing.length === 1 ? 'that month are' : 'those months are'} not counted.` : `Λείπει η μέτρηση για ${missing.length === 1 ? 'έναν μήνα' : `${missing.length} μήνες`} (${missing.map(month => monthName(month, en)).join(', ')}): τα συμβάντα ${missing.length === 1 ? 'του' : 'τους'} δεν μετρούν.`}</div>}
         <div className="scroll-table" tabIndex={0} role="region" aria-label={en ? 'Rates' : 'Δείκτες'}>
           <RegistryTable bare className="dialysis-rates" columns={[{ key: 'type', label: en ? 'Access type' : 'Τύπος προσπέλασης' }, { key: 'pm', label: span === '1' ? (en ? 'Patients' : 'Ασθενείς') : (en ? 'Patient-months' : 'Μήνες-ασθενή') }, ...RATE_KEYS.map(key => ({ key, label: en ? RATE_LABELS[key].en : RATE_LABELS[key].el }))]}
             rows={rows} rowKey={row => row.accessType}

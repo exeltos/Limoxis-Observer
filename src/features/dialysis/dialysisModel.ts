@@ -262,10 +262,12 @@ export const RATE_LABELS: Readonly<Record<DialysisRateKey, Label>> = Object.free
 export interface DialysisRateRow { accessType: DialysisAccessType | 'all', patientMonths: number, counts: Record<DialysisRateKey, number>, rates: Record<DialysisRateKey, number | null> }
 
 // Δείκτες περιόδου (από–έως, μήνες 'YYYY-MM-01'): μήνες-ασθενή από τη μηνιαία μέτρηση, συμβάντα που μετρούν, ανά τύπο
-// προσπέλασης τη στιγμή του συμβάντος. Ρυθμός = συμβάντα / μήνες-ασθενή × 100 (κενό χωρίς μέτρηση).
+// προσπέλασης τη στιγμή του συμβάντος. Ρυθμός = συμβάντα / μήνες-ασθενή × 100 (κενό χωρίς μέτρηση). Μετρούν μόνο τα
+// συμβάντα των μηνών που έχουν μέτρηση, ώστε αριθμητής και παρονομαστής να καλύπτουν τους ίδιους μήνες.
 export function rateRows(state: Pick<DialysisState, 'events' | 'census'>, fromMonth: string, toMonth: string): DialysisRateRow[] {
   const months = state.census.filter(row => row.month >= fromMonth && row.month <= toMonth)
-  const events = countedEvents(state.events).filter(row => monthOf(row.eventDate) >= fromMonth && monthOf(row.eventDate) <= toMonth)
+  const measured = new Set(months.map(row => row.month))
+  const events = countedEvents(state.events).filter(row => measured.has(monthOf(row.eventDate)))
   const make = (accessType: DialysisAccessType | 'all'): DialysisRateRow => {
     const patientMonths = accessType === 'all' ? months.reduce((sum, row) => sum + censusTotal(row), 0) : months.reduce((sum, row) => sum + Number(row[accessType] || 0), 0)
     const mine = accessType === 'all' ? events : events.filter(row => (row.accessType || 'other') === accessType)
@@ -280,6 +282,15 @@ export function rateRows(state: Pick<DialysisState, 'events' | 'census'>, fromMo
   }
   return [...ACCESS_TYPES.map(make), make('all')]
 }
+
+// Οι μήνες της περιόδου (έως και τον τελευταίο που έχει ξεκινήσει) χωρίς μηνιαία μέτρηση: τα συμβάντα τους δεν μετρούν.
+export function missingCensusMonths(census: readonly DialysisCensus[], fromMonth: string, toMonth: string): string[] {
+  const have = new Set(census.map(row => row.month))
+  const missing: string[] = []
+  for (let month = fromMonth; month <= toMonth; month = nextMonth(month)) if (!have.has(month)) missing.push(month)
+  return missing
+}
+const nextMonth = (month: string) => { const [y, m] = month.split('-').map(Number); return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01` }
 
 // Ποσοστό ασθενών με καθετήρα σε μια μέτρηση: ο ισχυρότερος παράγοντας κινδύνου.
 export const catheterShare = (counts: Partial<DialysisCensusCounts>) => { const total = censusTotal(counts); return total ? Math.round(CATHETER_TYPES.reduce((sum, type) => sum + Number(counts[type] || 0), 0) / total * 100) : null }

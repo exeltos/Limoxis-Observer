@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { catheterShare, censusCounts, countedEvents, firstWorkingDays, rateRows, sameEventAs, scheduledOn, type DialysisCensus, type DialysisEvent, type DialysisPatient } from '../src/features/dialysis/dialysisModel'
+import { catheterShare, censusCounts, countedEvents, firstWorkingDays, missingCensusMonths, rateRows, sameEventAs, scheduledOn, type DialysisCensus, type DialysisEvent, type DialysisPatient } from '../src/features/dialysis/dialysisModel'
 import { dialysisDemoState } from '../src/features/dialysis/dialysisDemoData'
 import { dialysisDepartmentCapabilities } from '../src/core/permissions/dialysisDepartment'
 import { CAPABILITIES } from '../src/core/permissions/capabilityCatalogue'
@@ -42,6 +42,27 @@ describe('dialysis (NHSN Dialysis Event)', () => {
     expect(rows.find(row => row.accessType === 'tunneled_cvc')!.rates.bsi).toBe(5)
     expect(rows.find(row => row.accessType === 'avg')!.rates.bsi).toBeNull()
     expect(catheterShare({ avf: 40, tunneled_cvc: 10 })).toBe(20)
+  })
+
+  it('counts only the events of months that have a census', () => {
+    const state = { census: [census('2026-11-01', { avf: 100 })], events: [event('a', '2026-11-10'), event('b', '2026-12-20')] }
+    const all = rateRows(state, '2026-10-01', '2026-12-01').find(row => row.accessType === 'all')!
+    expect(all.patientMonths).toBe(100)
+    expect(all.counts.bsi).toBe(1)
+    expect(all.rates.bsi).toBe(1)
+    expect(missingCensusMonths(state.census, '2026-10-01', '2026-12-01')).toEqual(['2026-10-01', '2026-12-01'])
+    expect(missingCensusMonths(state.census, '2026-12-01', '2027-01-01')).toEqual(['2026-12-01', '2027-01-01'])
+  })
+
+  it('keeps unit patients identifiable, recorded session details and the access of the collection day', () => {
+    const service = readSource('src/features/dialysis/dialysisService.ts')
+    expect(service).toContain("db.rpc('dialysis_patient_identities'")
+    expect(service).not.toContain('patient:patients(')
+    expect(service).toMatch(/update\(\{ status \}\)[^\n]*session_date', date\)/)
+    const sql = readSource('supabase/migrations/20261231649700_dialysis_review_fixes.sql')
+    expect(sql).toContain("private.current_user_dialysis_orgs('view')")
+    expect(sql).toContain('a.placed_on <= v_date and (a.ended_on is null or a.ended_on > v_date)')
+    expect(readSource('docs/sql/dialysis_module_owner.sql')).toContain("'custom', 'dialysis'")
   })
 
   it('takes the census in the first 2 working days and from the current accesses', () => {
