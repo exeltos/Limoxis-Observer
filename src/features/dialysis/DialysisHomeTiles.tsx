@@ -15,6 +15,8 @@ export function DialysisHomeTiles({ language, canOpen, onOpen }: { language: str
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let active = true
+    // Another hospital: no figures of the previous one while the new ones load.
+    setCounts(null); setFailed(false)
     loadDialysisState(tenant?.id).then(state => { if (active) setCounts(dayCounts(state, dayRows(state, hospitalToday()))) }).catch(() => { if (active) setFailed(true) })
     return () => { active = false }
   }, [tenant?.id])

@@ -165,6 +165,8 @@ describe('a dialysis unit department (owner, 08/12/2026)', () => {
     expect(keys(false)).toContain('departmentPatients')
     expect(keys(true)).not.toContain('departmentPatients')
     expect(keys(true)).toContain('dialysis')
+    // A Link Nurse of the unit has no dialysis rights: «Ασθενείς» stays.
+    expect(navigationFor({ role: ROLES.LINK_NURSE, customCapabilities: dialysisDepartmentCapabilities(ROLES.LINK_NURSE, [{ department: { is_dialysis: true } }]), dialysisUnit: true }).map(item => item.key)).toContain('departmentPatients')
   })
 
   it('shows today\'s dialysis on the unit\'s home and offers the first patient when the programme is empty', () => {

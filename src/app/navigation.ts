@@ -295,7 +295,8 @@ const SUPERSEDED: [string, string][]=[['departmentCalendar','calendar'],['qualit
 export function navigationFor({role,addOns=[],customCapabilities=[],hasAssignments=false,dialysisUnit=false}: {role?: string|null, addOns?: string[], customCapabilities?: string[], hasAssignments?: boolean, dialysisUnit?: boolean}={}): NavItem[]{
   const permitted=navigation.filter(item=>
     // A dialysis unit's staff have their patients under «Αιμοκάθαρση»; the ward list («Ασθενείς») would be a second, different list (owner, 08/12/2026).
-    dialysisUnit&&item.key==='departmentPatients'?false:
+    // Only when the member reaches «Αιμοκάθαρση» (a Link Nurse of the unit has no dialysis rights and keeps «Ασθενείς»).
+    dialysisUnit&&item.key==='departmentPatients'&&can(role,CAPABILITIES.VIEW_DIALYSIS,addOns,customCapabilities)?false:
     item.excludeRoles&&item.excludeRoles.includes(role as string)?false:
     item.roles&&!item.roles.includes(role as string)?false:
     // Open to every member of a hospital, whatever the role (no capability of its own).
