@@ -9,3 +9,11 @@ revoke all on function private.dialysis_suggest_event_from_result() from public,
 -- Ο παλιός κανόνας ξεχνούσε Κουζίνα, Προμηθευτές, Συνεντεύξεις, Ανάλυση, Πίνακα Διοίκησης και Αιμοκάθαρση·
 -- τον αντικαθιστά ο έλεγχος trg_organization_modules_guard.
 alter table public.organizations drop constraint if exists organizations_enabled_modules_check;
+
+-- 20261231649100 / 20261231649200 (08/12/2026): κλείδωμα των νέων εσωτερικών συναρτήσεων και αφαίρεση της παλιάς
+-- μορφής του αιτήματος παρουσίασης (η εφαρμογή καλεί τη νέα, με τον τύπο μονάδας).
+revoke all on function private.organization_type_profile() from public, anon, authenticated;
+revoke all on function private.demo_seed_dialysis(uuid, uuid, uuid, uuid, integer) from public, anon, authenticated;
+revoke all on function private.demo_seed_dialysis_centre(uuid, uuid) from public, anon, authenticated;
+revoke all on function private.demo_seed_dialysis_unit(uuid, uuid) from public, anon, authenticated;
+drop function if exists public.submit_demo_request(text, text, text, text, text, text, text, boolean, text);

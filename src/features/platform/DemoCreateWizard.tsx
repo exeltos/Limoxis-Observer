@@ -45,7 +45,12 @@ export function wizardAdmin(draft: Pick<DemoWizardDraft,'adminName'|'contactName
 }
 
 // What every Demo contains (the full data pack).
-function demoContents(en: boolean){
+// Ένα κέντρο αιμοκάθαρσης γεμίζει με τη μονάδα του, χωρίς νοσηλείες, ΜΕΘ και κουζίνα (20261231649100).
+export const isDialysisCentre=(type: string|null|undefined)=>type==='dialysis_centre'
+function demoContents(en: boolean,dialysis=false){
+  if(dialysis)return en
+    ?['The dialysis unit and an isolation room, 48 patients in 3 shifts','Schedule, sessions of the last 2 weeks and vascular accesses','Dialysis events (CDC/NHSN) and 3 monthly censuses with rates','Hand hygiene, controls, training with certificates','Quality incidents, committees and documents']
+    :['Η μονάδα και μια αίθουσα απομόνωσης, 48 ασθενείς σε 3 βάρδιες','Πρόγραμμα, συνεδρίες των 2 τελευταίων εβδομάδων και αγγειακές προσπελάσεις','Συμβάντα αιμοκάθαρσης (CDC/NHSN) και 3 μηνιαίες μετρήσεις με δείκτες','Υγιεινή χεριών, έλεγχοι, εκπαιδεύσεις με πιστοποιητικά','Συμβάντα ποιότητας, επιτροπές και έγγραφα']
   return en
     ?['8 departments, 48 patients and their stays','Surveillance with HAI, isolation, microbiology and antibiograms','Hand hygiene, bundles, waste and antiseptics','Recurring controls with findings, training with certificates','Pharmacy DDD, quality incidents and CAPA, committees and documents','Occupational health: vaccinations, visits, exposures']
     :['8 τμήματα, 48 ασθενείς με τις νοσηλείες τους','Επιτήρηση με ΛΣΦΥ, απομονώσεις, μικροβιολογικά και αντιβιογράμματα','Υγιεινή χεριών, δέσμες μέτρων, απόβλητα και αντισηπτικά','Επαναλαμβανόμενοι έλεγχοι με ευρήματα, εκπαιδεύσεις με πιστοποιητικά','Φαρμακείο DDD, συμβάντα ποιότητας και διορθωτικές ενέργειες, επιτροπές και έγγραφα','Επαγγελματική υγεία: εμβολιασμοί, επισκέψεις, εκθέσεις']
@@ -84,12 +89,12 @@ export function DemoCreateWizard({language,defaultDurationDays=30,maxUsers=5,sav
     {step===0&&<div className="platform-form-shell">
       <section className="platform-form-section"><header><strong>{tx('Υποψήφιος πελάτης','Prospect')}</strong></header><div className="platform-form-grid">
         <label className="field field-wide"><span>{tx('Επωνυμία οργανισμού','Organization name')} *</span><input autoFocus value={draft.label} onChange={e=>set('label',e.target.value)}/></label>
-        <label className="field"><span>{tx('Τύπος','Type')}</span><select value={draft.type} onChange={e=>set('type',e.target.value)}><option value="hospital">{tx('Νοσοκομείο','Hospital')}</option><option value="clinic">{tx('Κλινική','Clinic')}</option><option value="group">{tx('Όμιλος','Group')}</option><option value="other">{tx('Άλλο','Other')}</option></select></label>
+        <label className="field"><span>{tx('Τύπος','Type')}</span><select value={draft.type} onChange={e=>set('type',e.target.value)}><option value="hospital">{tx('Νοσοκομείο','Hospital')}</option><option value="clinic">{tx('Κλινική','Clinic')}</option><option value="dialysis_centre">{tx('Κέντρο αιμοκάθαρσης','Dialysis centre')}</option><option value="group">{tx('Όμιλος','Group')}</option><option value="other">{tx('Άλλο','Other')}</option></select></label>
         <label className="field"><span>{tx('Περιφέρεια','Region')}</span><select value={draft.region} onChange={e=>set('region',e.target.value)}><option value="">{tx('Επιλογή…','Select…')}</option>{GREEK_REGIONS.map(r=><option key={r}>{r}</option>)}</select></label>
         <label className="field field-wide"><span>{tx('Υγειονομική Περιφέρεια (ΥΠΕ)','Health Region')}</span><select value={draft.healthRegion} onChange={e=>set('healthRegion',e.target.value)}><option value="">{tx('Επιλογή…','Select…')}</option>{HEALTH_REGIONS.map(r=><option key={r}>{r}</option>)}</select></label>
         <LocationAutocompleteField label={tx('Πόλη','City')} value={draft.city} onChange={v=>set('city',v)} options={CITY_OPTIONS}/>
         <LocationAutocompleteField label={tx('Χώρα','Country')} value={draft.country} onChange={v=>set('country',v)} options={COUNTRY_OPTIONS}/>
-        <label className="field"><span>{tx('Δυναμικότητα κλινών','Bed capacity')}</span><input type="number" min="0" value={draft.bedCapacity} onChange={e=>set('bedCapacity',e.target.value)}/></label>
+        <label className="field"><span>{isDialysisCentre(draft.type)?tx('Θέσεις αιμοκάθαρσης','Dialysis stations'):tx('Δυναμικότητα κλινών','Bed capacity')}</span><input type="number" min="0" value={draft.bedCapacity} onChange={e=>set('bedCapacity',e.target.value)}/></label>
       </div></section>
       <section className="platform-form-section"><header><strong>{tx('Υπεύθυνος επικοινωνίας','Contact person')}</strong><span>{tx('Προτείνεται ως Διαχειριστής του Demo.','Suggested as the Demo admin.')}</span></header><div className="platform-form-grid">
         <label className="field"><span>{tx('Ονοματεπώνυμο','Full name')}</span><input value={draft.contactName} onChange={e=>set('contactName',e.target.value)}/></label>
@@ -121,7 +126,7 @@ export function DemoCreateWizard({language,defaultDurationDays=30,maxUsers=5,sav
       </section>
       <section className="platform-form-section demo-wizard-contents">
         <header><div><strong>{tx('Τι θα βρει στο Demo','What the Demo contains')}</strong><span>{tx('Κάθε Demo γεμίζει με το πλήρες πακέτο έξι μηνών, με συνοχή σε όλες τις ενότητες.','Every Demo gets the full six-month pack, consistent across all areas.')}</span></div></header>
-        <ul>{demoContents(en).map(item=><li key={item}><Check size={13}/>{item}</li>)}</ul>
+        <ul>{demoContents(en,isDialysisCentre(draft.type)).map(item=><li key={item}><Check size={13}/>{item}</li>)}</ul>
       </section>
     </div>}
 
@@ -131,7 +136,7 @@ export function DemoCreateWizard({language,defaultDurationDays=30,maxUsers=5,sav
         <dl className="demo-wizard-summary">
           <div><dt>{tx('Οργανισμός','Organization')}</dt><dd>{draft.label}{draft.city?` · ${draft.city}`:''}</dd></div>
           <div><dt>{tx('Διάρκεια','Duration')}</dt><dd>{fmtDay(draft.validFrom,en)} – {fmtDay(draft.validUntil,en)} ({durationDays} {tx('ημέρες','days')})</dd></div>
-          <div><dt>{tx('Δεδομένα','Data')}</dt><dd>{tx('Πλήρες νοσοκομείο, 6 μήνες','Full hospital, 6 months')}</dd></div>
+          <div><dt>{tx('Δεδομένα','Data')}</dt><dd>{isDialysisCentre(draft.type)?tx('Κέντρο αιμοκάθαρσης, 48 ασθενείς','Dialysis centre, 48 patients'):tx('Πλήρες νοσοκομείο, 6 μήνες','Full hospital, 6 months')}</dd></div>
           <div><dt>{tx('Χρήστες','Users')}</dt><dd>{tx(`Έως ${maxUsers}, τους δημιουργεί ο Διαχειριστής`,`Up to ${maxUsers}, created by the admin`)}</dd></div>
         </dl>
         <table className="demo-wizard-review-users">
@@ -182,6 +187,7 @@ function DemoCreatedDialog({language,result,onClose}: {language: string,result: 
 }
 
 function seedSummary(seed: DemoSeedSummary,en: boolean){
+  if(seed?.ok!==false&&seed?.kind==='dialysis')return en?`Data: ${seed.dialysisPatients??0} dialysis patients, ${seed.departments??0} departments.`:`Δεδομένα: ${seed.dialysisPatients??0} ασθενείς αιμοκάθαρσης, ${seed.departments??0} τμήματα.`
   if(seed?.ok===false)return en?'The data could not be written; use "Reset data" on the Demo record.':'Τα δεδομένα δεν γράφτηκαν· χρησιμοποιήστε «Επαναφορά δεδομένων» στην καρτέλα του Demo.'
   return en?`Data: ${seed.patients??0} patients, ${seed.surveillanceCases??0} surveillance cases, ${seed.departments??0} departments.`:`Δεδομένα: ${seed.patients??0} ασθενείς, ${seed.surveillanceCases??0} περιστατικά επιτήρησης, ${seed.departments??0} τμήματα.`
 }

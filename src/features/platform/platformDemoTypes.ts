@@ -21,6 +21,9 @@ export interface DemoOrganization {
   contact_phone?: string | null
   bed_capacity?: number | null
   is_demo?: boolean | null
+  operating_profile?: string | null
+  enabled_addons?: string[] | null
+  enabled_modules?: string[] | null
 }
 
 // Ένα Demo (γραμμή του platform_demo_entitlements) με τον οργανισμό του.
@@ -83,6 +86,9 @@ export interface DemoSeedSummary {
   surveillanceCases?: number
   departments?: number
   laboratorySamples?: number
+  // Κέντρο αιμοκάθαρσης (20261231649100).
+  kind?: string
+  dialysisPatients?: number
 }
 
 // Το αποτέλεσμα της δημιουργίας ενός Demo (παράθυρο «Το Demo είναι έτοιμο»).

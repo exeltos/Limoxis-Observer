@@ -3368,6 +3368,7 @@ export type Database = {
         Row: {
           created_at: string
           email: string
+          facility_type: string
           full_name: string
           handled_at: string | null
           handled_by: string | null
@@ -3384,6 +3385,7 @@ export type Database = {
         Insert: {
           created_at?: string
           email: string
+          facility_type?: string
           full_name: string
           handled_at?: string | null
           handled_by?: string | null
@@ -3400,6 +3402,7 @@ export type Database = {
         Update: {
           created_at?: string
           email?: string
+          facility_type?: string
           full_name?: string
           handled_at?: string | null
           handled_by?: string | null
@@ -20194,6 +20197,7 @@ export type Database = {
           p_organization: string
           p_phone?: string
           p_privacy_accepted?: boolean
+          p_facility_type?: string
           p_role: string
           p_website?: string
         }
@@ -20386,7 +20390,7 @@ export type Database = {
         | "division_director"
       member_status: "invited" | "active" | "disabled"
       organization_status: "active" | "suspended" | "archived"
-      organization_type: "group" | "hospital" | "clinic" | "other"
+      organization_type: "group" | "hospital" | "clinic" | "other" | "dialysis_centre"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -20536,7 +20540,7 @@ export const Constants = {
       ],
       member_status: ["invited", "active", "disabled"],
       organization_status: ["active", "suspended", "archived"],
-      organization_type: ["group", "hospital", "clinic", "other"],
+      organization_type: ["group", "hospital", "clinic", "other", "dialysis_centre"],
     },
   },
 } as const

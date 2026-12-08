@@ -13,7 +13,8 @@ export type OperatingProfileSaved = Awaited<ReturnType<typeof setOrganizationOpe
 type ModuleRow = { id: string, text: string, on: boolean, open?: boolean, fixed?: boolean, editable?: boolean, analysis?: boolean, warning?: string, onToggle?: ()=>void }
 
 // The largest preset fully contained in a module list: the package a saved profile is shown under.
-const basePackage=(modules: string[])=>[...OPERATING_PROFILES].reverse().find(id=>profileModules(id).every(key=>modules.includes(key)))||OPERATING_PROFILES[0]
+// (By size: a hospital with its dialysis unit unlocked stays under «Full», not «Dialysis centre».)
+const basePackage=(modules: string[])=>[...OPERATING_PROFILES].sort((a,b)=>profileModules(b).length-profileModules(a).length).find(id=>profileModules(id).every(key=>modules.includes(key)))||OPERATING_PROFILES[0]
 
 // Platform Owner: which parts of the platform this organization uses.
 // Pick a package, then click the lock of any module to unlock (or lock) it for this hospital.

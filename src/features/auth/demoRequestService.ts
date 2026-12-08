@@ -10,10 +10,20 @@ export interface DemoRequestInput {
   email: string
   phone: string
   message: string
+  // Νοσοκομείο, Κλινική ή Κέντρο αιμοκάθαρσης: ο οδηγός «Νέο Demo» το προσυμπληρώνει.
+  facilityType: DemoFacilityType
   privacyAccepted: boolean
   // Το κρυφό πεδίο-παγίδα: ο άνθρωπος δεν το βλέπει και το αφήνει κενό.
   website: string
   language: 'el' | 'en'
+}
+
+export type DemoFacilityType = 'hospital' | 'clinic' | 'dialysis_centre'
+export const DEMO_FACILITY_TYPES: DemoFacilityType[] = ['hospital', 'clinic', 'dialysis_centre']
+export const DEMO_FACILITY_LABELS: Record<DemoFacilityType, { el: string, en: string }> = {
+  hospital: { el: 'Νοσοκομείο', en: 'Hospital' },
+  clinic: { el: 'Κλινική', en: 'Clinic' },
+  dialysis_centre: { el: 'Κέντρο αιμοκάθαρσης', en: 'Dialysis centre' },
 }
 
 export type DemoRequestFailure = 'rate' | 'invalid' | 'unavailable' | 'failed'
@@ -39,6 +49,7 @@ export async function submitDemoRequest(input: DemoRequestInput): Promise<void> 
       p_language: input.language,
       p_privacy_accepted: input.privacyAccepted,
       p_website: input.website || undefined,
+      p_facility_type: input.facilityType || 'hospital',
     })
   } catch { throw new DemoRequestError('failed') }
   const { error } = result

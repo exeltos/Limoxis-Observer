@@ -391,12 +391,13 @@ export async function createPlatformDemoAccess(payload: { contactEmail?: string 
   return invokeAuthenticatedFunction('create-demo-access', { ...payload, country: countryOrDefault(payload.country) })
 }
 
-// Platform Owner only (RLS): which modules the organization uses.
+// Platform Owner only (RLS): which modules the organization uses. Demos too (owner, 08/12/2026): a Demo can be a
+// dialysis centre or a hospital with its dialysis unit unlocked, and «Reset data» then follows its package.
 export async function setOrganizationOperatingProfile(organizationId: string | null | undefined, { profile, addons, modules }: { profile: string; addons: string[]; modules: string[] | null }) {
   if (!supabase || !organizationId) throw new Error('SUPABASE_NOT_CONFIGURED')
   const { data, error } = await supabase.from('organizations')
     .update({ operating_profile: profile, enabled_addons: addons, enabled_modules: modules, updated_at: new Date().toISOString() })
-    .eq('id', organizationId).eq('is_demo', false)
+    .eq('id', organizationId)
     .select('id, operating_profile, enabled_addons, enabled_modules').single()
   if (error) throw error
   return data
