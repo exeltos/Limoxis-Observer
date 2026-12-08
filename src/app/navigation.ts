@@ -292,8 +292,11 @@ function applyRoleMenuPolicy(role: string|null|undefined,items: NavItem[]){
 // One entry per destination: the department's calendar replaces the general one, and «Indicators & objectives» holds the indicators.
 const SUPERSEDED: [string, string][]=[['departmentCalendar','calendar'],['qualityMeasures','indicators']]
 
-export function navigationFor({role,addOns=[],customCapabilities=[],hasAssignments=false}: {role?: string|null, addOns?: string[], customCapabilities?: string[], hasAssignments?: boolean}={}): NavItem[]{
+export function navigationFor({role,addOns=[],customCapabilities=[],hasAssignments=false,dialysisUnit=false}: {role?: string|null, addOns?: string[], customCapabilities?: string[], hasAssignments?: boolean, dialysisUnit?: boolean}={}): NavItem[]{
   const permitted=navigation.filter(item=>
+    // A dialysis unit's staff have their patients under «Αιμοκάθαρση»; the ward list («Ασθενείς») would be a second, different list (owner, 08/12/2026).
+    // Only when the member reaches «Αιμοκάθαρση» (a Link Nurse of the unit has no dialysis rights and keeps «Ασθενείς»).
+    dialysisUnit&&item.key==='departmentPatients'&&can(role,CAPABILITIES.VIEW_DIALYSIS,addOns,customCapabilities)?false:
     item.excludeRoles&&item.excludeRoles.includes(role as string)?false:
     item.roles&&!item.roles.includes(role as string)?false:
     // Open to every member of a hospital, whatever the role (no capability of its own).

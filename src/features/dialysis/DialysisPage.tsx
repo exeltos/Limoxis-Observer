@@ -100,7 +100,7 @@ export function DialysisPage() {
     <CanonicalTabs items={tabs} value={tab} onChange={setTab} ariaLabel={en ? 'Dialysis' : 'Αιμοκάθαρση'} />
     <section className={`surface registry-workspace workspace-column workspace-fill dialysis-workspace dialysis-tab-${tab}`}>
       {loading ? <TableSkeleton /> : <>
-        {tab === 'today' && <DialysisToday state={state} en={en} rights={rights} onMark={mark} onEvent={(patient, kind) => setDialog({ kind: 'event', patientId: patient.id, eventKind: kind })} onOpenPatient={openPatient} />}
+        {tab === 'today' && <DialysisToday state={state} en={en} rights={rights} onMark={mark} onEvent={(patient, kind) => setDialog({ kind: 'event', patientId: patient.id, eventKind: kind })} onOpenPatient={openPatient} onAddPatient={canRecord ? () => setDialog({ kind: 'patient' }) : undefined} onImport={canRecord && departments?.length ? () => setDialog({ kind: 'import' }) : undefined} />}
         {tab === 'patients' && <DialysisPatients state={state} en={en} onOpenPatient={openPatient} />}
         {tab === 'events' && <DialysisEvents state={state} en={en} rights={rights} onReview={event => setDialog({ kind: 'review', event })} onDismiss={dismiss} onOpenPatient={openPatient} />}
         {tab === 'indicators' && <DialysisIndicators state={state} en={en} rights={rights} onCensus={month => setDialog({ kind: 'census', month })} />}

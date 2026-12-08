@@ -200,6 +200,17 @@ export function dayRows(state: DialysisState, date: string): DialysisDayRow[] {
     .sort((a, b) => a.patient.shift - b.patient.shift || station(a.patient.station) - station(b.patient.station) || fullName(a.patient).localeCompare(fullName(b.patient), 'el'))
 }
 
+// Τα νούμερα μιας ημέρας: συνεδρίες, με καθετήρα, απουσίες, και τα συμβάντα που περιμένουν έλεγχο (όλα, όχι μόνο της ημέρας).
+// Τα ίδια στην καρτέλα «Σήμερα» και στην κάρτα «Αιμοκάθαρση σήμερα» της αρχικής της μονάδας.
+export function dayCounts(state: Pick<DialysisState, 'events'>, rows: readonly DialysisDayRow[]): { sessions: number, catheters: number, missed: number, suggested: number } {
+  return {
+    sessions: rows.length,
+    catheters: rows.filter(row => row.access && (row.access.accessType === 'tunneled_cvc' || row.access.accessType === 'nontunneled_cvc')).length,
+    missed: rows.filter(row => row.session?.status === 'missed').length,
+    suggested: state.events.filter(row => row.status === 'suggested').length,
+  }
+}
+
 // Κανόνας 21 ημερών: ποια επιβεβαιωμένα συμβάντα μετρούν. Η θετική αιμοκαλλιέργεια και η έναρξη ενδοφλέβιου
 // αντιμικροβιακού μετρούν μόνο αν απέχουν 21 ημέρες ή περισσότερο από το προηγούμενο που μετρήθηκε (ίδιος ασθενής,
 // ίδιο είδος). Τα σημεία λοίμωξης στην προσπέλαση μετρούν κάθε φορά. Η επιμόλυνση δεν είναι θετική αιμοκαλλιέργεια.

@@ -47,6 +47,7 @@ import { DepartmentPocketCards } from '../training/DepartmentPocketCards'
 const DivisionHome=lazyPage(()=>import('../division/DivisionHome'),'DivisionHome')
 // The Department Manager's «Το τμήμα μου» (figures, charts, register or incidents): its own chunk.
 const DepartmentHome=lazyPage(()=>import('./DepartmentHome'),'DepartmentHome')
+const DialysisHomeTiles=lazyPage(()=>import('../dialysis/DialysisHomeTiles'),'DialysisHomeTiles')
 // The Department User's and the Link Nurse's home (four figures, their day, trainings, the department's week): its own chunk.
 const UserHome=lazyPage(()=>import('./UserHome'),'UserHome')
 // The hospital administrator's home (five figures, the departments, what else needs a decision, the week): its own chunk.
@@ -149,7 +150,7 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
   const tr=(el: string,en: string)=>english?en:el
   const nctx=useNotifications()
   const navigate=useNavigate()
-  const menuPaths=useMemo(()=>new Set(navigationFor({role,addOns:membership?.capabilities??[],customCapabilities:membership?.customCapabilities??[],hasAssignments:Boolean(membership?.assignments?.length)}).map(item=>item.to)),[role,membership])
+  const menuPaths=useMemo(()=>new Set(navigationFor({role,addOns:membership?.capabilities??[],customCapabilities:membership?.customCapabilities??[],hasAssignments:Boolean(membership?.assignments?.length),dialysisUnit:Boolean(membership?.dialysisUnit)}).map(item=>item.to)),[role,membership])
   const [metrics,setMetrics]=useState<DashboardMetrics>({})
   // 'loading' until the first read ends; 'stale' while the last counts of this user show and the fresh ones load;
   // 'error' when it failed, so a failed read never shows as «—» (the last counts stay, if there are any).
@@ -334,7 +335,7 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
     </Page>
   }
   if(departmentHome)return <Page fill className="dashboard-page" title={title||tr('Το τμήμα μου','My department')} subtitle={<><span className="dephome-subtitle-period">{subtitleParts.period} </span>{subtitleParts.compare}</>} actions={<DepartmentPeriodControls window={periodWindow} language={language} onKind={departmentPeriod.setKind} onChoice={departmentPeriod.setChoice} onStep={departmentPeriod.step}/>}>
-    <Suspense fallback={<RouteLoading/>}><DepartmentHome overview={overview} window={periodWindow} status={overviewStatus} language={language} moduleEnabled={moduleEnabled} canOpen={canOpen} onOpen={navigate} todoCard={todoCard} announcementsCard={announcementsCard}/></Suspense>
+    <Suspense fallback={<RouteLoading/>}><DepartmentHome overview={overview} window={periodWindow} status={overviewStatus} language={language} moduleEnabled={moduleEnabled} canOpen={canOpen} onOpen={navigate} todoCard={todoCard} announcementsCard={announcementsCard} dialysisTiles={membership?.dialysisUnit&&moduleEnabled('dialysis')&&canOpen('/dialysis')?<DialysisHomeTiles language={language} canOpen={canOpen} onOpen={navigate}/>:undefined}/></Suspense>
   </Page>
 
   if(adminHome){

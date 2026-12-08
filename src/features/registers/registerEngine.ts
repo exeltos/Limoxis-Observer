@@ -6,6 +6,7 @@
 // The definition lives in the register (fields, sheet, indicators), so a
 // hospital builds its own without a code change.
 
+import { icdCategory, icdLabel } from './icd10Neoplasms'
 import { cellsOf } from './registerTypes'
 import type { EntryValues, FieldOption, IndicatorFilter, Register, RegisterEntry, RegisterField, RegisterIndicator, SheetAxisItem } from './registerTypes'
 import { hospitalInstant } from '../../core/dates/hospitalDate'
@@ -126,11 +127,13 @@ export function derivedHours(fields: RegisterField[] = [], values: EntryValues =
 }
 
 // The values of an entry with its computed fields filled in.
-export function computeValues(fields: RegisterField[] = [], values: EntryValues = {}): EntryValues {
+// An age with no end date (a treatment register without the start of treatment) is counted up to the day recorded.
+export function computeValues(fields: RegisterField[] = [], values: EntryValues = {}, entryDate?: unknown): EntryValues {
   const next: EntryValues = { ...values, ...derivedHours(fields, values) }
   for (const field of fields) {
     if (field.type !== 'computed') continue
-    const from = next[field.from!], to = field.to ? next[field.to] : null
+    const from = next[field.from!], end = field.to ? next[field.to] : null
+    const to = (end == null || end === '') && field.computed === 'ageYears' && entryDate ? String(entryDate).slice(0, 10) : end
     let value: number | null = null
     if (field.computed === 'days') value = daysBetween(from, to)
     if (field.computed === 'ageDays') value = daysBetween(from, to)
@@ -211,6 +214,8 @@ export function formatValue(field: RegisterField, value: unknown, language = 'el
   if (field.type === 'choice') return textOf((field.options || []).find((option: FieldOption) => option.value === value), language) || String(value)
   if (field.type === 'multiChoice') return (Array.isArray(value) ? value : [value]).map(item => textOf((field.options || []).find((option: FieldOption) => option.value === item), language) || item).join(', ')
   if (field.type === 'gestation') return `${gestationText(value)} ${en ? 'wk' : 'εβδ.'}`
+  // A diagnosis kept as an ICD-10 code reads with its name («C50 · Μαστός»).
+  if (field.type === 'text' && field.key === 'diagnosis') return icdLabel(value, language)
   if (field.type === 'time') return String(value).slice(0, 5)
   if (field.type === 'date') { const [y, m, d] = String(value).slice(0, 10).split('-'); return y && m && d ? `${Number(d)}/${Number(m)}/${y}` : String(value) }
   if (field.type === 'number' || field.type === 'computed') {
@@ -281,7 +286,8 @@ export const matchesAll = (filters: IndicatorFilter[] = [], values: EntryValues 
 
 // The day an entry counts on for an indicator: the indicator's date field
 // (e.g. the discharge date for length of stay), else the entry date.
-const entryDay = (entry: RegisterEntry, indicator?: RegisterIndicator | null) => (indicator?.dateField ? entry.values?.[indicator.dateField] : null) || entry.periodStart || entry.entryDate
+// The end of a treatment has no stand-in: a patient still in treatment is not counted among those who ended.
+const entryDay = (entry: RegisterEntry, indicator?: RegisterIndicator | null) => (indicator?.dateField ? entry.values?.[indicator.dateField] : null) || (indicator?.dateField === 'end_date' ? null : entry.periodStart || entry.entryDate)
 
 // A sheet entry that holds the total of several months (periodEnd, e.g. a year imported as one figure) counts only in a
 // period that holds all of it (the year), never in one of its months.
@@ -301,6 +307,19 @@ export const treatmentActive = (entry: RegisterEntry, day: string) => {
   return Boolean(start) && start <= day && (!end || end > day)
 }
 export const periodEntries = (register: Register, entries: RegisterEntry[] = [], period: Period, indicator?: RegisterIndicator | null) => (isActiveCensus(register, indicator) ? entries.filter(entry => treatmentActive(entry, period.to)) : entriesInPeriod(entries, period, indicator))
+
+// A treatment register per value of a list field (per doctor): the patients in treatment on the last day of the period,
+// those who started in it (on the day recorded when the start is unknown) and those who ended in it.
+export type TreatmentShare = { option: FieldOption, active: number, started: number, ended: number }
+export function treatmentByChoice(register: Register, entries: RegisterEntry[] = [], period: Period, field: string): TreatmentShare[] {
+  const definition = (register.fields || []).find((item: RegisterField) => item.key === field && item.type === 'choice')
+  if (!definition || !isTreatmentRegister(register)) return []
+  const inside = (value: unknown) => { const day = String(value || '').slice(0, 10); return Boolean(day) && day >= period.from && day <= period.to }
+  return (definition.options || []).map((option: FieldOption) => {
+    const mine = entries.filter(entry => entry.values?.[field] === option.value)
+    return { option, active: mine.filter(entry => treatmentActive(entry, period.to)).length, started: mine.filter(entry => inside(entry.values?.start_date || entry.entryDate)).length, ended: mine.filter(entry => inside(entry.values?.end_date)).length }
+  }).filter(row => row.active || row.started || row.ended)
+}
 
 const mean = (numbers: number[]) => (numbers.length ? numbers.reduce((sum, n) => sum + n, 0) / numbers.length : null)
 const median = (numbers: number[]) => {
@@ -344,7 +363,7 @@ function recordedFields(register: Register, entries: RegisterEntry[]) {
   if (known?.register === register) return known.fields
   const fields = new Set<string>()
   for (const entry of entries) {
-    const values = computeValues(register.fields, entry.values || {})
+    const values = computeValues(register.fields, entry.values || {}, entry.entryDate)
     for (const key of Object.keys(values)) if (isFilled(values[key])) fields.add(key)
   }
   recordedCache.set(entries, { register, fields })
@@ -373,8 +392,9 @@ export function indicatorNotRecorded(register: Register, indicator: RegisterIndi
   }
   const rateDays = indicator.aggregation === 'rate' && Boolean(indicator.field)
   const need = new Set<string>([...(indicator.denominatorFilters || []).map((filter: IndicatorFilter) => filter.field), rateDays ? '' : indicator.field].filter(Boolean))
-  // A date-based count of a treatment register rests on the start dates (no one ended yet is a real 0, no dates at all is not).
-  if (indicator.dateField) need.add(isTreatmentRegister(register) ? 'start_date' : indicator.dateField)
+  // A date-based count of a treatment register counts each patient on the start of treatment, else on the day recorded:
+  // every patient has a date, so no one ended yet is a real 0.
+  if (indicator.dateField && !isTreatmentRegister(register)) need.add(indicator.dateField)
   if (!need.size && !indicator.denominatorField) return false
   const recorded = recordedFields(register, entries)
   // Days summed from several fields («a+b»): recorded when any of them is.
@@ -424,7 +444,7 @@ function computeIndicatorValue(register: Register, indicator: RegisterIndicator,
     result.small = false
     return withStatus(result, indicator)
   }
-  const rows = inPeriod.map(entry => computeValues(register.fields, entry.values || {}))
+  const rows = inPeriod.map(entry => computeValues(register.fields, entry.values || {}, entry.entryDate))
   const selected = isActiveCensus(register, indicator) ? rows : rows.filter(values => matchesAll(indicator.filters, values))
   switch (indicator.aggregation) {
     case 'count':
@@ -513,12 +533,15 @@ export type BreakdownRow = { option: FieldOption, count: number, share: number |
 export function breakdown(register: Register, indicator: RegisterIndicator, entries: RegisterEntry[] = [], period: Period, field: string) {
   const definition = (register.fields || []).find((item: RegisterField) => item.key === field)
   if (!definition) return []
-  const inPeriod = periodEntries(register, entries, period, indicator).map(entry => computeValues(register.fields, entry.values || {}))
+  const inPeriod = periodEntries(register, entries, period, indicator).map(entry => computeValues(register.fields, entry.values || {}, entry.entryDate))
+  // A diagnosis kept as ICD-10 codes is split by category, every one of them, with its name («C50 · Μαστός»): C18 and C18.7 together.
+  const icd = definition.type === 'text' && field === 'diagnosis' && inPeriod.some(values => icdCategory(values[field]))
+  const keyOf = (value: unknown) => (icd ? icdCategory(value) || String(value ?? '').trim() : String(value ?? '').trim())
   // A text field (the diagnosis) is split by what was written, the most frequent first.
-  const written = definition.type === 'text' ? [...inPeriod.reduce<Map<string, number>>((map, values) => { const text = String(values[field] || '').trim(); return text ? map.set(text, (map.get(text) || 0) + 1) : map }, new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([text]) => ({ value: text, label: text, labelEn: text })) : null
+  const written = definition.type === 'text' ? [...inPeriod.reduce<Map<string, number>>((map, values) => { const text = keyOf(values[field]); return text ? map.set(text, (map.get(text) || 0) + 1) : map }, new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, icd ? undefined : 8).map(([text]) => ({ value: text, label: icd ? icdLabel(text, 'el') : text, labelEn: icd ? icdLabel(text, 'en') : text })) : null
   const options: FieldOption[] = [...(written || definition.options || []), { value: '', label: 'Χωρίς τιμή', labelEn: 'No value' }]
   return options.map(option => {
-    const rows = inPeriod.filter(values => (option.value === '' ? isBlank(values[field]) : Array.isArray(values[field]) ? values[field].includes(option.value) : values[field] === option.value))
+    const rows = inPeriod.filter(values => (option.value === '' ? isBlank(values[field]) : Array.isArray(values[field]) ? values[field].includes(option.value) : (written ? keyOf(values[field]) : values[field]) === option.value))
     return { option, count: rows.length, share: inPeriod.length ? round((rows.length / inPeriod.length) * 100) : null }
   }).filter(row => row.count > 0)
 }
@@ -552,7 +575,7 @@ export function indicatorReport(register: Register, entries: RegisterEntry[] = [
   const answerField = (key: string) => (register.fields || []).some((field: RegisterField) => field.key === key && ['yesNo', 'choice'].includes(field.type) && field.key !== 'outcome')
   const never = (indicator: RegisterIndicator) => entries.length > 0 && (indicator.denominatorFilters || []).some((filter: IndicatorFilter) => ['filled', 'eq', 'yes', 'no'].includes(filter.op) && answerField(filter.field) && !entries.some(entry => { const value = entry.values?.[filter.field]; return value != null && value !== '' }))
   // A mean of a field nobody has filled (the age, when no birth date is known) has nothing to show.
-  const empty = (indicator: RegisterIndicator) => entries.length > 0 && ['mean', 'median'].includes(indicator.aggregation) && register.kind !== 'sheet' && !entries.some(entry => !isBlank(computeValues(register.fields, entry.values || {})[indicator.field!]))
+  const empty = (indicator: RegisterIndicator) => entries.length > 0 && ['mean', 'median'].includes(indicator.aggregation) && register.kind !== 'sheet' && !entries.some(entry => !isBlank(computeValues(register.fields, entry.values || {}, entry.entryDate)[indicator.field!]))
   return (register.indicators || []).filter((indicator: RegisterIndicator) => !never(indicator) && !empty(indicator)).map((indicator: RegisterIndicator) => ({
     indicator,
     current: computeIndicator(register, indicator, entries, period),

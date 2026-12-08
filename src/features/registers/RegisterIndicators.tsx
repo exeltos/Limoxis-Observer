@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { SearchableSelect } from '../../design-system/SearchableSelect'
-import { AlertOctagon, AlertTriangle, ArrowDownRight, ArrowLeft, ArrowUpRight, ArrowUpDown, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, Minus, Target } from 'lucide-react'
+import { AlertOctagon, AlertTriangle, ArrowDownRight, ArrowLeft, ArrowUpRight, ArrowUpDown, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, Minus, Stethoscope, Target, Users } from 'lucide-react'
 import { CanonicalTabs } from '../../design-system/CanonicalTabs'
 import { IconButton } from '../../design-system/IconButton'
 import { RecordTabPanel } from '../../design-system/RecordTabPanel'
@@ -8,14 +8,14 @@ import { PeriodStepper } from '../../design-system/PeriodStepper'
 import { StatusBadge } from '../../design-system/StatusBadge'
 import { Sparkline } from '../../design-system/MiniCharts'
 import { ExportMenu } from '../../design-system/ExportMenu'
-import { KpiFigures } from '../../design-system/KpiCard'
+import { KpiCard, KpiFigures, KpiStrip } from '../../design-system/KpiCard'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { exportRegistry } from '../../core/export/registryExports'
 import { downloadReportWord, printReport } from '../../core/export/reportDocument'
 import { comparePeriod, comparisonFor, indicatorsDocument } from './registerReport'
 import { RegisterPrintDialog, type RegisterPrintChoice } from './RegisterPrintDialog'
-import { PERIODS, breakdown, computeIndicator, isActiveCensus, sheetBreakdowns, sheetCoverage, filterText, indicatorReport, monthlySeries, optionsOf, periodLabel, periodLength, periodOf, shiftPeriod, textOf } from './registerEngine'
+import { PERIODS, breakdown, computeIndicator, isActiveCensus, sheetBreakdowns, sheetCoverage, filterText, indicatorReport, monthlySeries, optionsOf, periodLabel, periodLength, periodOf, shiftPeriod, textOf, treatmentByChoice } from './registerEngine'
 import { dailyFromOf } from './RegisterSheet'
 import { caseMarker, registerThemeKey } from './registerThemes'
 import { formatIndicatorValue, indicatorStatusLabel, indicatorStatusTone, shortUnit } from './registerText'
@@ -72,6 +72,8 @@ export function RegisterIndicators({ register, entries: allEntries, onDefineTarg
     if (!days.some(day => day >= shown.from && day <= shown.to)) setMonth(latest.slice(0, 7))
   }, [allEntries]) // eslint-disable-line react-hooks/exhaustive-deps
   const [openId, setOpenId] = useState<string | null>(null)
+  // A doctor's card opens «Active patients» on the split by doctor.
+  const [firstSplit, setFirstSplit] = useState<string | null>(null)
   const [exporting] = useState(false)
   const [printOpen, setPrintOpen] = useState(false)
   // The cards above the table filter it by status; the search and the sort work on the shown rows.
@@ -117,6 +119,12 @@ export function RegisterIndicators({ register, entries: allEntries, onDefineTarg
     figure('breach', AlertOctagon, 'breach', en ? 'Past the limit' : 'Πέρα από το όριο', 'danger'),
     figure('context', CircleDashed, 'context', en ? 'No target' : 'Χωρίς στόχο', null),
   ]
+  // Chemotherapy (owner, 8/12/2026): a treatment register without targets shows one card per doctor instead of the
+  // counts by status (always «no target»): patients in treatment on the last day, with those who started and ended.
+  const doctors = useMemo(() => treatmentByChoice(register, entries, period, 'physician'), [register, entries, period.key]) // eslint-disable-line react-hooks/exhaustive-deps
+  const census = report.find(row => isActiveCensus(register, row.indicator)) || null
+  const showDoctors = doctors.length > 0 && !report.some(row => row.indicator.direction === 'higher' || row.indicator.direction === 'lower')
+  const openDoctors = census ? () => { setFirstSplit('physician'); setOpenId(census.indicator.id) } : undefined
   // First the indicators that are judged (better higher or lower), then the ones shown for context.
   const judged = sorted.filter(row => row.indicator.direction === 'higher' || row.indicator.direction === 'lower')
   const context = sorted.filter(row => !judged.includes(row))
@@ -157,8 +165,12 @@ export function RegisterIndicators({ register, entries: allEntries, onDefineTarg
       {!open && categories.length > 0 && <div className="register-category-filter" role="group" aria-label={en ? 'Kind of patient' : 'Είδος ασθενούς'}>
         {([{ value: 'all', label: en ? 'All' : 'Όλοι' }, ...categories.map((option: FieldOption) => { const marker = caseMarker(register, { category: option.value }, language); return { value: option.value, label: marker?.label || textOf(option, language), Icon: marker?.Icon } })] as CategoryChoice[]).map(({ value, label, Icon }) => <button key={value} type="button" className={`is-${value}${category === value ? ' is-selected' : ''}`} aria-pressed={category === value} onClick={() => setCategory(value)}>{Icon && <Icon size={15} aria-hidden="true" />}{label}</button>)}
       </div>}
-      {!open && report.length > 0 && <KpiFigures label={en ? 'Indicators by status' : 'Δείκτες ανά κατάσταση'} figures={figures} />}
-      {open && <IndicatorDetail basis={mixedBasis ? basisOf(register, open.indicator, language) : ''} register={register} entries={entries} onPickMonth={value => { setKind('month'); setMonth(value) }} row={open} period={period} language={language} order={ordered} onOpen={setOpenId} onClose={() => setOpenId(null)} onDefineTarget={onDefineTarget} />}
+      {!open && report.length > 0 && !showDoctors && <KpiFigures label={en ? 'Indicators by status' : 'Δείκτες ανά κατάσταση'} figures={figures} />}
+      {!open && showDoctors && <KpiStrip label={en ? 'Patients by doctor' : 'Ασθενείς ανά ιατρό'} columns={Math.min(4, doctors.length + 1)} className="register-doctor-cards">
+        {doctors.map(row => <KpiCard key={row.option.value} icon={Stethoscope} value={row.active} label={textOf(row.option, language)} target={en ? `new ${row.started} · ended ${row.ended}` : `νέοι ${row.started} · λήξεις ${row.ended}`} onOpen={openDoctors} />)}
+        <KpiCard icon={Users} value={census?.current.value ?? doctors.reduce((sum, row) => sum + row.active, 0)} label={en ? 'All in treatment' : 'Σύνολο ενεργών'} target={en ? 'on the last day' : 'την τελευταία ημέρα'} onOpen={openDoctors} />
+      </KpiStrip>}
+      {open && <IndicatorDetail firstSplit={open.indicator.id === census?.indicator.id ? firstSplit : null} basis={mixedBasis ? basisOf(register, open.indicator, language) : ''} register={register} entries={entries} onPickMonth={value => { setKind('month'); setMonth(value) }} row={open} period={period} language={language} order={ordered} onOpen={setOpenId} onClose={() => { setOpenId(null); setFirstSplit(null) }} onDefineTarget={onDefineTarget} />}
       {!open && report.length > 0 && <table className="data-table register-indicator-table">
         <thead><tr>{sortHead('name', en ? 'Indicator' : 'Δείκτης')}{sortHead('value', en ? 'Value' : 'Τιμή', 'register-num')}{sortHead('status', en ? 'Target' : 'Στόχος')}<th>{en ? 'Last 12 months' : 'Τάση 12 μηνών'}</th><th>{en ? 'Compared with' : 'Σύγκριση με'}</th></tr></thead>
         {grouped.map(group => <tbody key={group.key}>
@@ -211,8 +223,8 @@ function IndicatorRow({ note, basis, row, register, entries, period, language, a
   </tr>
 }
 
-interface IndicatorDetailProps { basis: string, register: Register, entries: RegisterEntry[], onPickMonth: (month: string) => void, row: ReportRow, period: Period, language: string, order: ReportRow[], onOpen: (id: string) => void, onClose: () => void, onDefineTarget?: ((indicatorId: string) => void) | null }
-function IndicatorDetail({ basis, register, entries, onPickMonth, row, period, language, order, onOpen, onClose, onDefineTarget }: IndicatorDetailProps) {
+interface IndicatorDetailProps { basis: string, register: Register, entries: RegisterEntry[], onPickMonth: (month: string) => void, row: ReportRow, period: Period, language: string, order: ReportRow[], onOpen: (id: string) => void, onClose: () => void, onDefineTarget?: ((indicatorId: string) => void) | null, firstSplit?: string | null }
+function IndicatorDetail({ basis, register, entries, onPickMonth, row, period, language, order, onOpen, onClose, onDefineTarget, firstSplit = null }: IndicatorDetailProps) {
   const en = language === 'en'
   const { indicator, current, previous, lastYear } = row
   const year = period.from.slice(0, 4)
@@ -223,9 +235,9 @@ function IndicatorDetail({ basis, register, entries, onPickMonth, row, period, l
   const short = (month: number) => new Intl.DateTimeFormat(en ? 'en-GB' : 'el-GR', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(Number(year), month - 1, 1)))
   // The breakdowns: a case register's list fields; a sheet's rows and measures (per procedure, per shift).
   const splits: Split[] = register.kind === 'case'
-    ? (register.settings?.breakdowns || []).map((key: string) => { const field = register.fields.find(item => item.key === key); return field && { key, label: `${en ? 'By' : 'Ανά'} ${textOf(field, language).toLowerCase()}`, rows: breakdown(register, indicator, entries, period, key) } }).filter(Boolean).filter(split => split.rows.length)
+    ? (register.settings?.breakdowns || []).map((key: string) => { const field = register.fields.find(item => item.key === key); return field && { key, label: `${en ? 'By' : 'Ανά'} ${textOf(field, language).replace(/^./, first => first.toLowerCase())}`, rows: breakdown(register, indicator, entries, period, key) } }).filter(Boolean).filter(split => split.rows.length)
     : indicator.aggregation === 'count' ? [] : sheetBreakdowns(register, indicator, entries, period).map(split => ({ ...split, label: en ? split.labelEn : split.label }))
-  const [splitKey, setSplitKey] = useState<string | null>(null)
+  const [splitKey, setSplitKey] = useState<string | null>(firstSplit)
   const split = splits.find(item => item.key === splitKey) || splits[0] || null
   const index = order.findIndex(item => item.indicator.id === indicator.id)
   const unit = en ? indicator.unitEn || indicator.unit : indicator.unit

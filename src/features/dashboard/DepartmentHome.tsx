@@ -30,9 +30,11 @@ export interface DepartmentHomeProps {
   onOpen: (to: string, options?: { state?: unknown }) => void
   todoCard: ReactNode
   announcementsCard: (footer: ReactNode) => ReactNode
+  // A dialysis unit: today's dialysis in place of the ward figures (owner, 08/12/2026).
+  dialysisTiles?: ReactNode
 }
 
-export function DepartmentHome({ overview, window, status, language, moduleEnabled, canOpen, onOpen, todoCard, announcementsCard }: DepartmentHomeProps) {
+export function DepartmentHome({ overview, window, status, language, moduleEnabled, canOpen, onOpen, todoCard, announcementsCard, dialysisTiles }: DepartmentHomeProps) {
   const en = language === 'en'
   const tr = (el: string, enText: string) => en ? enText : el
   const o = overview
@@ -67,7 +69,7 @@ export function DepartmentHome({ overview, window, status, language, moduleEnabl
 
   return <div className="dephome">
     {status === 'error' && <div className="inline-empty dephome-error" role="status">{tr('Τα στοιχεία του τμήματος δεν φορτώθηκαν. Δοκιμάστε ξανά σε λίγο.', 'The department figures did not load. Please try again shortly.')}</div>}
-    <PeriodTiles tiles={tiles} loading={loading} comparing={comparing} language={language} compareText={compareText} canOpen={canGo} onOpen={go}/>
+    {dialysisTiles || <PeriodTiles tiles={tiles} loading={loading} comparing={comparing} language={language} compareText={compareText} canOpen={canGo} onOpen={go}/>}
     {moduleEnabled('laboratory') && <div className="dephome-charts">
       <Card className="dashboard-card dephome-chart-card">
         <CardHeader title={positivesTitle} subtitle={periodText} actions={<>
