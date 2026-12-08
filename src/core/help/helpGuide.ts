@@ -1,5 +1,5 @@
-// Setup and user guide: ONE source for the in-app "Getting started" help and the PDF manual
-// (tools/build-manual-pdf.mjs). Every text is a {el,en} pair so the two languages cannot drift.
+// Setup and user guide: ONE source for the in-app "Getting started" help.
+// Every text is a {el,en} pair so the two languages cannot drift.
 // Module and add-on names/contents come from core/organization/operatingProfile.js at render time.
 // Ένα κείμενο στις δύο γλώσσες.
 export interface Bilingual {
@@ -501,7 +501,7 @@ export const guideContent = {
   ],
 }
 
-// Ο οδηγός σε μία γλώσσα (pickGuide(guideContent, γλώσσα)), όπως τον διαβάζουν η οθόνη και το PDF.
+// Ο οδηγός σε μία γλώσσα (pickGuide(guideContent, γλώσσα)), όπως τον διαβάζει η οθόνη.
 export interface GuideText {
   title: string
   subtitle: string

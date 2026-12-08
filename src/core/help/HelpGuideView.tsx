@@ -24,7 +24,7 @@ const ui = {
   },
 }
 
-// Getting-started guide inside the Help Center. Same content as the PDF manual (helpGuide.js).
+// Getting-started guide inside the Help Center (content in helpGuide.js).
 interface HelpGuideViewProps {
   language?: string
   hospitalMode?: boolean

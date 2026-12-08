@@ -1,5 +1,4 @@
-// Captures one screenshot per manual section (Demo data, Greek and English) for the
-// illustrated PDF manual (tools/build-manual-pdf.ts embeds them when present).
+// Captures one screenshot per manual section (Demo data, Greek and English) for review.
 //
 //   npm run build && npm run manual:screens        # writes docs/manual/screens/<lang>/<id>.jpg
 //   node tools/capture-manual-screens.ts --lang el --only patients,laboratory
