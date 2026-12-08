@@ -50,6 +50,8 @@ export interface RolePreview {
   role: string
   department: string
   departmentName?: string
+  // Τι είδους τμήμα είναι το τμήμα της προβολής: «kitchen», «dialysis» ή κενό (δίνει τα δικαιώματα της κουζίνας ή της μονάδας).
+  departmentKind?: string
   // Διευθυντής Διεύθυνσης: η Διεύθυνση και τα τμήματα που καλύπτει.
   division?: string
   divisionName?: string
@@ -77,8 +79,8 @@ export interface TenantContextValue {
   rolePreview: RolePreview | null
   canRolePreview: boolean
   isRolePreview: boolean
-  startRolePreview: (role: string, department?: string, departmentName?: string) => boolean
-  updateRolePreviewDepartment: (department?: string, departmentName?: string) => void
+  startRolePreview: (role: string, department?: string, departmentName?: string, departmentKind?: string) => boolean
+  updateRolePreviewDepartment: (department?: string, departmentName?: string, departmentKind?: string) => void
   updateRolePreviewDivision: (division?: string, divisionName?: string, departmentIds?: string[]) => void
   // Η Διεύθυνση που βλέπει ο Διευθυντής Διεύθυνσης (στην προεπισκόπηση, αυτή της προεπισκόπησης).
   divisionId: string | null

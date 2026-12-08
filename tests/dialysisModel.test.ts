@@ -134,3 +134,14 @@ describe('dialysis (NHSN Dialysis Event)', () => {
   })
 })
 
+
+describe('role preview of a unit department', () => {
+  it('gives a previewed dialysis or kitchen department its unit capabilities', () => {
+    const context = readSource('src/core/tenant/TenantContext.tsx')
+    expect(context).toContain("is_dialysis: rolePreview.departmentKind === 'dialysis'")
+    expect(context).toContain('...dialysisDepartmentCapabilities(rolePreview.role, scopes)')
+    const shell = readSource('src/app/AppShell.tsx')
+    expect(shell).toContain("item?.is_dialysis?'dialysis':item?.is_kitchen?'kitchen':''")
+    expect(readSource('src/features/management/departmentsService.ts')).toContain('is_kitchen,is_dialysis')
+  })
+})

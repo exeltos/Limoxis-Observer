@@ -5,6 +5,8 @@ import { ROLES, configureProfileAccess, isPreviewableRole } from '../permissions
 import { MODULES, disabledCapabilitiesFor, moduleEnabled as organizationModuleEnabled, normalizeProfile } from '../organization/operatingProfile'
 import { uxPolicyFor, recordWithinRoleScope, canSeeSensitiveEmployeeHealth } from '../permissions/roleUxPolicy'
 import { SCOPES } from '../permissions/accessModel'
+import { kitchenDepartmentCapabilities } from '../permissions/kitchenDepartment'
+import { dialysisDepartmentCapabilities } from '../permissions/dialysisDepartment'
 import { getPlatformOwnerDemoMembership, listMemberships, listPlatformOwnerOrganizations, openPlatformOwnerDemo } from './tenantService'
 import { isOwnerPreview } from '../preview/ownerPreview'
 import { configureDataEnvironment } from '../data/dataEnvironment'
@@ -38,7 +40,7 @@ function savedSelection(userId: string | null | undefined): SavedSelection | nul
 }
 
 // A saved role preview: the department (department roles) or the division and its departments (Division Director).
-const restoredPreview=(saved: Partial<RolePreview>): RolePreview=>({role:saved.role as string,department:saved.department||'',departmentName:saved.departmentName||'',division:saved.division||'',divisionName:saved.divisionName||'',departmentIds:Array.isArray(saved.departmentIds)?saved.departmentIds:[]})
+const restoredPreview=(saved: Partial<RolePreview>): RolePreview=>({role:saved.role as string,department:saved.department||'',departmentName:saved.departmentName||'',departmentKind:saved.departmentKind||'',division:saved.division||'',divisionName:saved.divisionName||'',departmentIds:Array.isArray(saved.departmentIds)?saved.departmentIds:[]})
 
 function withTimeout<T>(promise: Promise<T>,ms=HYDRATION_TIMEOUT_MS): Promise<T>{
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -201,8 +203,13 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
       return {...preview, departmentIds, divisionId: division || null, divisionName: rolePreview.divisionName || '', previewDepartment: null, previewDepartments: sampleData ? departmentIds : null}
     }
     // In a real organization the previewed department is a real department:
-    // scope by its id (as a member of that department) and show its name.
-    if (tenant?.mode !== 'demo' && !platformDemoMode && rolePreview.department) return {...preview, departmentIds: [rolePreview.department], departmentId: rolePreview.department, departmentName: rolePreview.departmentName || '', departmentNames: rolePreview.departmentName ? [rolePreview.departmentName] : [], previewDepartment: null}
+    // scope by its id (as a member of that department) and show its name. A kitchen
+    // or dialysis unit gives its staff that unit's capabilities, as a real membership does.
+    if (tenant?.mode !== 'demo' && !platformDemoMode && rolePreview.department) {
+      const scopes = [{department: {is_kitchen: rolePreview.departmentKind === 'kitchen', is_dialysis: rolePreview.departmentKind === 'dialysis'}}]
+      const customCapabilities = [...kitchenDepartmentCapabilities(rolePreview.role, scopes), ...dialysisDepartmentCapabilities(rolePreview.role, scopes)]
+      return {...preview, customCapabilities, departmentIds: [rolePreview.department], departmentId: rolePreview.department, departmentName: rolePreview.departmentName || '', departmentNames: rolePreview.departmentName ? [rolePreview.departmentName] : [], previewDepartment: null}
+    }
     if (tenant?.mode !== 'demo' && !platformDemoMode) return {...preview, departmentIds: [], previewDepartment: null}
     // Sample data: a department-scoped role without a chosen department is in the ICU.
     const ownDepartment = rolePreview.department || (uxPolicyFor(rolePreview.role).scope === SCOPES.DEPARTMENT ? SAMPLE_DEFAULT_DEPARTMENT : null)
@@ -271,9 +278,9 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
     rolePreview,
     canRolePreview,
     isRolePreview: Boolean(canRolePreview && rolePreview?.role),
-    startRolePreview: (previewRole: string, department='', departmentName='') => {
+    startRolePreview: (previewRole: string, department='', departmentName='', departmentKind='') => {
       if (!canRolePreview || !isPreviewableRole(previewRole)) return false
-      setRolePreview({role:previewRole,department,departmentName,division:'',divisionName:'',departmentIds:[]})
+      setRolePreview({role:previewRole,department,departmentName,departmentKind,division:'',divisionName:'',departmentIds:[]})
       return true
     },
     // The Division Director's preview: the division and the departments it covers.
@@ -281,7 +288,7 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
     // The division a Division Director looks at (home «Διεύθυνση ▾»); in a preview, the previewed one.
     divisionId: canRolePreview && rolePreview?.role === ROLES.DIVISION_DIRECTOR ? (membership?.divisionId || null) : selectedDivision,
     selectDivision: setSelectedDivision,
-    updateRolePreviewDepartment: (department='', departmentName='') => { if (canRolePreview) setRolePreview(current=>current?{...current,department,departmentName}:current) },
+    updateRolePreviewDepartment: (department='', departmentName='', departmentKind='') => { if (canRolePreview) setRolePreview(current=>current?{...current,department,departmentName,departmentKind}:current) },
     stopRolePreview: () => setRolePreview(null),
     uxPolicy: uxPolicyFor(role),
     canAccessRecord: (record) => recordWithinRoleScope({role, membership, userId:user?.id, record}),
