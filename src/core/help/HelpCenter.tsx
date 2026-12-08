@@ -92,7 +92,7 @@ export function HelpCenter({open,onClose,onResetScreenGuides=null}: HelpCenterPr
 
  const book: HelpBook=platformMode?platformHelp[language==='en'?'en':'el']:(language==='en'?helpManualEn:helpManual)
  const tx=uiText[language==='en'?'en':'el']
- const nav=navigationFor({role,addOns:membership?.capabilities??[],customCapabilities:membership?.customCapabilities??[],hasAssignments:Boolean(membership?.assignments?.length)})
+ const nav=navigationFor({role,addOns:membership?.capabilities??[],customCapabilities:membership?.customCapabilities??[],hasAssignments:Boolean(membership?.assignments?.length),dialysisUnit:Boolean(membership?.dialysisUnit)})
  const visible=((platformMode?platformHelpNavigation:nav) as HelpNavigationItem[]).map(x=>({...x,manual:book[x.to]})).filter(x=>x.manual)
  const normalizedQuery=query.trim().toLowerCase()
  const filtered=visible.filter(x=>`${x.manual.title} ${x.manual.summary} ${x.manual.chapters.flat().join(' ')}`.toLowerCase().includes(normalizedQuery))

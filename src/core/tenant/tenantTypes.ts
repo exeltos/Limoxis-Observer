@@ -31,6 +31,8 @@ export interface Membership {
   departmentName?: string
   // Τα ονόματα όλων των τμημάτων του εύρους (organization_member_scopes): το ημερολόγιο ταιριάζει τις εγγραφές με το όνομα.
   departmentNames?: string[]
+  // Το τμήμα του χρήστη είναι μονάδα αιμοκάθαρσης (departments.is_dialysis): το μενού κρύβει τους «Ασθενείς» της νοσηλείας και η αρχική δείχνει την αιμοκάθαρση της ημέρας.
+  dialysisUnit?: boolean
   // Το τμήμα (όνομα) της προεπισκόπησης στο νοσοκομείο-δείγμα.
   previewDepartment?: string | null
   // Διευθυντής Διεύθυνσης: η Διεύθυνση (hr_divisions) και, στο δείγμα, τα τμήματά της με το όνομά τους.

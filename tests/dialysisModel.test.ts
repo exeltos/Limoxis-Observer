@@ -145,3 +145,33 @@ describe('role preview of a unit department', () => {
     expect(readSource('src/features/management/departmentsService.ts')).toContain('is_kitchen,is_dialysis')
   })
 })
+
+describe('a dialysis unit department (owner, 08/12/2026)', () => {
+  it('counts the day as the «Σήμερα» tab does', async () => {
+    const { dayCounts, dayRows } = await import('../src/features/dialysis/dialysisModel')
+    const state = dialysisDemoState()
+    const date = state.sessions[0]?.sessionDate || '2026-12-01'
+    const rows = dayRows(state, date)
+    const counts = dayCounts(state, rows)
+    expect(counts.sessions).toBe(rows.length)
+    expect(counts.missed).toBe(rows.filter(row => row.session?.status === 'missed').length)
+    expect(counts.suggested).toBe(state.events.filter(row => row.status === 'suggested').length)
+  })
+
+  it('hides the ward «Ασθενείς» from a dialysis unit\'s menu only', async () => {
+    const { navigationFor } = await import('../src/app/navigation')
+    const custom = dialysisDepartmentCapabilities(ROLES.DEPARTMENT_MANAGER, [{ department: { is_dialysis: true } }])
+    const keys = (dialysisUnit: boolean) => navigationFor({ role: ROLES.DEPARTMENT_MANAGER, customCapabilities: custom, dialysisUnit }).map(item => item.key)
+    expect(keys(false)).toContain('departmentPatients')
+    expect(keys(true)).not.toContain('departmentPatients')
+    expect(keys(true)).toContain('dialysis')
+  })
+
+  it('shows today\'s dialysis on the unit\'s home and offers the first patient when the programme is empty', () => {
+    expect(readSource('src/features/dashboard/DashboardPage.tsx')).toContain("membership?.dialysisUnit&&moduleEnabled('dialysis')&&canOpen('/dialysis')?<DialysisHomeTiles")
+    expect(readSource('src/features/dashboard/DepartmentHome.tsx')).toContain('{dialysisTiles || <PeriodTiles')
+    const views = readSource('src/features/dialysis/DialysisViews.tsx')
+    expect(views).toContain("secondaryAction={firstPatient && onImport")
+    expect(readSource('src/core/tenant/tenantService.ts')).toContain('dialysisUnit: (membership.scopes ?? []).some')
+  })
+})

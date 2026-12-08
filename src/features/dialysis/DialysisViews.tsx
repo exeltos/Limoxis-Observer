@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { AlertTriangle, CheckCircle2, ClipboardList, Droplets, Plus, UserX } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ClipboardList, Droplets, ListPlus, Plus, UserX } from 'lucide-react'
 import { Button } from '../../design-system/Button'
 import { RegistryTable } from '../../design-system/RegistryTable'
 import { RegistryTotals } from '../../design-system/RegistryTotals'
@@ -15,7 +15,7 @@ import { reportExports } from '../../core/export/reportDocument'
 import { hospitalToday } from '../../core/dates/hospitalDate'
 import {
   ACCESS_END_LABELS, ACCESS_SIGN_LABELS, ACCESS_TONES, ACCESS_TYPES, BSI_SOURCE_LABELS, EVENT_STATUS_LABELS, RATE_KEYS, RATE_LABELS, WEEKDAY_LABELS,
-  accessLabel, accessOn, catheterShare, countedEvents, dayRows, eventLabel, firstWorkingDays, fullName, initials, isoWeekday, missingCensusMonths, monthOf, rateRows, sameEventAs, scheduleLabel,
+  accessLabel, accessOn, catheterShare, countedEvents, dayCounts, dayRows, eventLabel, firstWorkingDays, fullName, initials, isoWeekday, missingCensusMonths, monthOf, rateRows, sameEventAs, scheduleLabel,
   type DialysisAccessType, type DialysisEvent, type DialysisEventKind, type DialysisPatient, type DialysisState,
 } from './dialysisModel'
 
@@ -43,16 +43,16 @@ const PatientCell = ({ patient, en, full = false }: { patient: DialysisPatient, 
 </span>
 
 // --- Σήμερα -----------------------------------------------------------------------------
-export function DialysisToday({ state, en, rights, onMark, onEvent, onOpenPatient }: { state: DialysisState, en: boolean, rights: DialysisAccessRights, onMark: (patient: DialysisPatient, date: string, status: 'done' | 'missed') => void, onEvent: (patient: DialysisPatient, kind: DialysisEventKind) => void, onOpenPatient: (patient: DialysisPatient) => void }) {
+export function DialysisToday({ state, en, rights, onMark, onEvent, onOpenPatient, onAddPatient, onImport }: { state: DialysisState, en: boolean, rights: DialysisAccessRights, onMark: (patient: DialysisPatient, date: string, status: 'done' | 'missed') => void, onEvent: (patient: DialysisPatient, kind: DialysisEventKind) => void, onOpenPatient: (patient: DialysisPatient) => void, onAddPatient?: () => void, onImport?: () => void }) {
   const today = hospitalToday()
   const [date, setDate] = useState(today)
   const [shift, setShift] = useState('all')
   const rows = useMemo(() => dayRows(state, date), [state, date])
   const shifts = [...new Set(rows.map(row => row.patient.shift))].sort()
   const shown = shift === 'all' ? rows : rows.filter(row => String(row.patient.shift) === shift)
-  const catheters = rows.filter(row => row.access && (row.access.accessType === 'tunneled_cvc' || row.access.accessType === 'nontunneled_cvc')).length
-  const missed = rows.filter(row => row.session?.status === 'missed').length
-  const suggested = state.events.filter(row => row.status === 'suggested').length
+  const { catheters, missed, suggested } = dayCounts(state, rows)
+  // Χωρίς κανέναν ασθενή στο πρόγραμμα: το άδειο μήνυμα προσθέτει τον πρώτο, «Από το τμήμα» ή «Νέος ασθενής».
+  const firstPatient = !state.patients.length && rights.canRecord
   const dayLabel = `${en ? WEEKDAY_LABELS[isoWeekday(date) - 1].en : WEEKDAY_LABELS[isoWeekday(date) - 1].el} ${fmtDay(date)}`
   return <>
     <FilterBar compact end={<RegistryTotals label={en ? 'Today' : 'Σήμερα'} items={[
@@ -64,7 +64,9 @@ export function DialysisToday({ state, en, rights, onMark, onEvent, onOpenPatien
       <PeriodStepper label={dayLabel} onPrevious={() => setDate(addDays(date, -1))} onNext={() => setDate(addDays(date, 1))} nextDisabled={date >= today} />
       {shifts.length > 1 && <SegmentedControl ariaLabel={en ? 'Shift' : 'Βάρδια'} value={shift} onChange={setShift} options={[{ value: 'all', label: en ? 'All shifts' : 'Όλες οι βάρδιες' }, ...shifts.map(n => ({ value: String(n), label: `${en ? 'Shift' : 'Βάρδια'} ${n}` }))]} />}
     </FilterBar>
-    {!rows.length ? <RegistryEmptyState icon={Droplets} language={en ? 'en' : 'el'} title={en ? 'No sessions on this day.' : 'Καμία συνεδρία αυτή την ημέρα.'} text={state.patients.length ? (en ? 'No patient of the programme dialyses on this day.' : 'Κανένας ασθενής του προγράμματος δεν κάνει αιμοκάθαρση αυτή την ημέρα.') : (en ? 'Add the first patient of the programme.' : 'Προσθέστε τον πρώτο ασθενή του προγράμματος.')} />
+    {!rows.length ? <RegistryEmptyState icon={Droplets} language={en ? 'en' : 'el'} title={en ? 'No sessions on this day.' : 'Καμία συνεδρία αυτή την ημέρα.'} text={state.patients.length ? (en ? 'No patient of the programme dialyses on this day.' : 'Κανένας ασθενής του προγράμματος δεν κάνει αιμοκάθαρση αυτή την ημέρα.') : (en ? 'Add the first patient of the programme.' : 'Προσθέστε τον πρώτο ασθενή του προγράμματος.')}
+        action={firstPatient && onAddPatient ? { label: en ? 'New patient' : 'Νέος ασθενής', icon: Plus, onClick: onAddPatient } : null}
+        secondaryAction={firstPatient && onImport ? { label: en ? 'From the unit' : 'Από το τμήμα', icon: ListPlus, onClick: onImport } : null} />
       : <div className="scroll-table" tabIndex={0} role="region" aria-label={en ? 'Sessions' : 'Συνεδρίες'}>
         <RegistryTable bare columns={[
           { key: 'shift', label: en ? 'Shift' : 'Βάρδια' }, { key: 'station', label: en ? 'Station' : 'Θέση' }, { key: 'patient', label: en ? 'Patient' : 'Ασθενής' },

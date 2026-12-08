@@ -36,6 +36,8 @@ export async function listMemberships(userId: string | null | undefined): Promis
     departmentName: (membership.scopes ?? []).map((item) => item.department?.name).find(Boolean) || '',
     // Every department of the scopes by name: the calendar matches its items by the department's name.
     departmentNames: (membership.scopes ?? []).map((item) => item.department?.name).filter((name): name is string => Boolean(name)),
+    // The member's department is a dialysis unit (an active one, as in dialysisDepartmentCapabilities).
+    dialysisUnit: (membership.scopes ?? []).some((item) => item.department?.is_dialysis && item.department.is_active !== false),
     capabilities: (membership.add_ons ?? []).map((item) => item.capability).filter(Boolean),
     // The kitchen's (departments.is_kitchen) and the dialysis unit's (departments.is_dialysis) capabilities of their staff, as the database grants them.
     customCapabilities: [...new Set([...(membership.custom_role?.capabilities ?? []).map((item) => item.capability).filter(Boolean), ...kitchenDepartmentCapabilities(membership.role, membership.scopes), ...dialysisDepartmentCapabilities(membership.role, membership.scopes)])],
