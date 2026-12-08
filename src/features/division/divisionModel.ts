@@ -26,7 +26,7 @@ export function monthTitle(month = hospitalToday().slice(0, 7), language = 'el')
 export function rosterPill(row: DivisionDepartment | null | undefined, language = 'el'): [string, string] {
   const nights = Number(row?.uncoveredNights) || 0
   if (row?.rosterNextMonth === 'published') return [pick(language, 'Δημοσιευμένο', 'Published'), 'success']
-  if (row?.rosterNextMonth === 'draft') return nights ? [pick(language, `Προσχέδιο · ${nights} ${nights === 1 ? 'νύχτα' : 'νύχτες'}`, `Draft · ${nights} ${nights === 1 ? 'night' : 'nights'}`), 'warning'] : [pick(language, 'Προσχέδιο', 'Draft'), 'info']
+  if (row?.rosterNextMonth === 'draft') return nights ? [pick(language, `Πρόχειρο · ${nights} ${nights === 1 ? 'νύχτα' : 'νύχτες'}`, `Draft · ${nights} ${nights === 1 ? 'night' : 'nights'}`), 'warning'] : [pick(language, 'Πρόχειρο', 'Draft'), 'info']
   return [pick(language, 'Λείπει', 'Missing'), 'danger']
 }
 
@@ -54,7 +54,7 @@ export function attentionItems(departments: DivisionDepartment[] = [], nextMonth
   }
   for (const row of departments) {
     const nights = Number(row.uncoveredNights) || 0
-    if (row.rosterNextMonth === 'draft' && nights) items.push({ key: `nights-${row.id}`, departmentId: row.id, tone: 'warning', to: 'rosters', count: nights, title: `${row.name}: ${pick(language, nights === 1 ? 'ακάλυπτη νύχτα στο προσχέδιο' : 'ακάλυπτες νύχτες στο προσχέδιο', nights === 1 ? 'uncovered night in the draft' : 'uncovered nights in the draft')}` })
+    if (row.rosterNextMonth === 'draft' && nights) items.push({ key: `nights-${row.id}`, departmentId: row.id, tone: 'warning', to: 'rosters', count: nights, title: `${row.name}: ${pick(language, nights === 1 ? 'ακάλυπτη νύχτα στο πρόχειρο' : 'ακάλυπτες νύχτες στο πρόχειρο', nights === 1 ? 'uncovered night in the draft' : 'uncovered nights in the draft')}` })
   }
   for (const row of departments) {
     const expiring = Number(row.trainingExpiring30) || 0

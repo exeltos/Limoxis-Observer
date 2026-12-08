@@ -93,7 +93,7 @@ export function useOrganizationUsers({ organizationId, language, initialTab, sel
     const ids = new Set(users.map(user => user.userId))
     return allSessions.filter(row => ids.has(row.userId))
   }, [allSessions, users])
-  // «Χρήστες & Ρόλοι» › «Εργαζόμενοι χωρίς λογαριασμό» (N1, Platform Owner only).
+  // «Χρήστες & ρόλοι» › «Εργαζόμενοι χωρίς λογαριασμό» (N1, Platform Owner only).
   const [usersView, setUsersView] = useState('accounts')
   const [roster, setRoster] = useState<Roster>({ employees: [], departments: [] })
   const [rosterLoading, setRosterLoading] = useState(false)

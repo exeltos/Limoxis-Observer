@@ -95,7 +95,7 @@ export function auditReportDocument(audit: QualityAudit, findings: AuditFinding[
         ],
       },
       {
-        title: L('Διαπιστώσεις', 'Observations and nonconformities'),
+        title: L('Παρατηρήσεις και μη συμμορφώσεις', 'Observations and nonconformities'),
         table: { columns: [L('Άρθρο', 'Clause'), L('Ερώτηση', 'Question'), L('Αποτέλεσμα', 'Result'), L('Κατάταξη', 'Class'), L('Διαπίστωση / τεκμήρια', 'Found / evidence')], rows: notMet.map((row: AuditAnswer) => [row.clauseRef || '—', row.item, resultLabel(row.answer, language), findingClassLabel(row.findingClass, language) || '—', [row.note, row.evidence].filter(Boolean).join(' — ') || '—']), empty: L('Όλες οι απαντήσεις συμμορφώνονται.', 'Every answer conforms.') },
       },
       {
@@ -136,7 +136,7 @@ function summaryText(audit: QualityAudit, score: AuditScore, own: AuditFinding[]
   if (low.length) lines.push(L(`Οι αποκλίσεις βρίσκονται σε ${low.length} από ${score.chapters.length} κεφάλαια: ${low.slice(0, 4).map((chapter: AuditChapterScore) => chapter.ref || chapter.title).join(', ')}${low.length > 4 ? '…' : ''}.`, `Deviations are in ${low.length} of ${score.chapters.length} chapters: ${low.slice(0, 4).map((chapter: AuditChapterScore) => chapter.ref || chapter.title).join(', ')}${low.length > 4 ? '…' : ''}.`))
   else if (o.total) lines.push(L('Δεν εντοπίστηκε απόκλιση σε κανένα κεφάλαιο.', 'No deviation was found in any chapter.'))
   if (own.length) lines.push(L(`Καταγράφηκαν ${own.length} ευρήματα (${own.filter((finding: AuditFinding) => finding.status === 'closed').length} κλειστά).`, `${own.length} findings were raised (${own.filter((finding: AuditFinding) => finding.status === 'closed').length} closed).`))
-  else if (notMet.length) lines.push(L(`Υπάρχουν ${notMet.length} διαπιστώσεις προς καταχώρηση ως ευρήματα.`, `${notMet.length} deviations are to be raised as findings.`))
+  else if (notMet.length) lines.push(L(`Υπάρχουν ${notMet.length} διαπιστώσεις προς καταχώριση ως ευρήματα.`, `${notMet.length} deviations are to be raised as findings.`))
   return lines.join('\n')
 }
 const chapterName = (chapter: AuditChapterScore) => [chapter.ref, chapter.title].filter(Boolean).join(' · ') || '—'

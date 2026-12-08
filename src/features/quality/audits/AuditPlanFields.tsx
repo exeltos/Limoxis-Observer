@@ -124,7 +124,7 @@ export function AuditTeamField({ team = [], department = {}, competence, languag
       {team.map((member, index) => <li key={member.id || `${member.name}-${index}`}>
         <span className="audit-team-name"><strong>{member.name}</strong><small>{member.external ? [L(en, 'Εξωτερικός', 'External'), member.affiliation].filter(Boolean).join(' · ') : member.department || ''}</small></span>
         <ChoiceField label={L(en, 'Ρόλος', 'Role')} value={member.role || 'member'} options={TEAM_ROLES.map(item => ({ value: item.value, label: pick(item.label, en) }))} onChange={role => set(index, { role })} />
-        {member.external ? <Field label={L(en, 'Φορέας / ιδιότητα', 'Organisation / capacity')}><input value={member.affiliation || ''} onChange={event => set(index, { affiliation: event.target.value })} /></Field> : <span className="audit-team-flags">
+        {member.external ? <Field label={L(en, 'Φορέας / ιδιότητα', 'Organization / capacity')}><input value={member.affiliation || ''} onChange={event => set(index, { affiliation: event.target.value })} /></Field> : <span className="audit-team-flags">
           {issues.find(issue => issue.member === member) && <StatusBadge tone={issues.find(issue => issue.member === member)?.level === 'block' ? 'danger' : 'warning'}>{L(en, 'Ίδιο τμήμα', 'Own department')}</StatusBadge>}
           {untrained.includes(member) && <StatusBadge tone="warning">{L(en, 'Χωρίς πιστοποίηση επιθεωρητή', 'No auditor certificate')}</StatusBadge>}
         </span>}

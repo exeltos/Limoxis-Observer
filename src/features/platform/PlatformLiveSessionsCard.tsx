@@ -16,7 +16,7 @@ const hhmm=athensTime
 type LiveState = { sessions: LoginSession[], attempts: LoginAttempt[], locks: LoginLock[], now: number, failed?: boolean }
 
 // Επισκόπηση › «Συνδεδεμένοι τώρα»: who is signed in right now, from which IP and device and since when,
-// plus the failed sign-ins of the last 24 hours and the active locks (Ιστορικό & Υγεία › Συνδέσεις has the full list).
+// plus the failed sign-ins of the last 24 hours and the active locks (Ιστορικό & υγεία › Συνδέσεις has the full list).
 export function PlatformLiveSessionsCard({tx,en=false,onNavigate,users=[]}: {tx: Translate,en?: boolean,onNavigate: (to: string)=>void,users?: PlatformUserRef[]}){
   // Each person opens their record (not the Platform Owner, who has none); Back returns to the Overview.
   const {userOf,openUser}=useRecordLinks({users,returnTo:'/platform'})
@@ -41,7 +41,7 @@ export function PlatformLiveSessionsCard({tx,en=false,onNavigate,users=[]}: {tx:
     {state==null?<p className="platform-overview-empty">{tx('Φόρτωση…','Loading…')}</p>
       :online.length?<ul className="platform-live-list">{online.slice(0,LIVE_ROWS).map((row: LoginSession)=><li key={row.sessionId}>
         <span className="platform-overview-avatar" aria-hidden="true">{initialsOf(row.fullName||row.username)}</span>
-        <span className="platform-live-copy"><strong>{nameOf(row)}</strong><small>{[row.isPlatformOwner?tx('Ιδιοκτήτης Πλατφόρμας','Platform Owner'):row.organizations,row.lastIp||row.ip,deviceLabel(row.userAgent,en)].filter(Boolean).join(' · ')}</small></span>
+        <span className="platform-live-copy"><strong>{nameOf(row)}</strong><small>{[row.isPlatformOwner?tx('Ιδιοκτήτης πλατφόρμας','Platform Owner'):row.organizations,row.lastIp||row.ip,deviceLabel(row.userAgent,en)].filter(Boolean).join(' · ')}</small></span>
         <span className="platform-live-time">{tx('από','since')} {hhmm(row.startedAt)}<small>{durationText(row,state.now,en)}</small></span>
       </li>)}</ul>
       :<p className="platform-overview-empty">{state.failed?tx('Δεν ήταν δυνατή η φόρτωση των συνδέσεων.','Sign-ins could not be loaded.'):tx('Κανείς δεν είναι συνδεδεμένος αυτή τη στιγμή.','Nobody is signed in right now.')}</p>}

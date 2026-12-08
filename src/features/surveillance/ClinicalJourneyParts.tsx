@@ -89,7 +89,7 @@ export function ClinicalEntryDetail({
             ],
             [t('status'), clinicalValueLabel(row.status || 'active', language, t)],
             [
-              language === 'el' ? 'Stewardship' : 'Stewardship',
+              language === 'el' ? 'Ορθολογική χρήση αντιμικροβιακών' : 'Stewardship',
               approvalStatusLabel(row.approvalStatus as string, language),
             ],
           ]

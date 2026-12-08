@@ -96,7 +96,7 @@ export function SupplierRenewalsPage() {
   }
   const exportQueue = () => exportRegistry({
     name: en ? 'supplier-certificates-to-renew' : 'pistopoiitika-pros-ananeosi',
-    headers: en ? ['Supplier code', 'Supplier', 'Certificate', 'Expires', 'State', 'E-mail', 'Request', 'Certificate request'] : ['Κωδικός', 'Προμηθευτής', 'Πιστοποιητικό', 'Λήξη', 'Κατάσταση', 'Email', 'Αίτημα', 'Πιστοποιητικό στο αίτημα'],
+    headers: en ? ['Supplier code', 'Supplier', 'Certificate', 'Expires', 'State', 'Email', 'Request', 'Certificate request'] : ['Κωδικός', 'Προμηθευτής', 'Πιστοποιητικό', 'Λήξη', 'Κατάσταση', 'Email', 'Αίτημα', 'Πιστοποιητικό στο αίτημα'],
     rows: rows.flatMap(group => group.rows.map(row => [row.supplierCode, row.supplierName, certificateText(row.certification), row.certification.expiresOn, certificationStateLabel(row.state, language), row.recipient, row.request && isOpenItem(row.item) ? requestStatusLabel(row.request.status, language) : '', row.item ? itemStatusLabel(row.item.status, language) : ''])),
   })
   const selectedRows = queue.filter(row => selected.includes(row.key) && row.selectable)
@@ -117,11 +117,11 @@ export function SupplierRenewalsPage() {
 
   return <Page fill icon={<ShieldCheck size={19} />} className="supplier-renewals-page" navigation={<BackButton onClick={goBack} label={en ? 'Back to suppliers' : 'Πίσω στους προμηθευτές'} />}
     title={en ? 'Certificates to renew' : 'Πιστοποιητικά προς ανανέωση'}
-    subtitle={en ? 'Expired supplier certificates, by supplier. After approval each supplier gets one e-mail with a personal link listing all its certificates to replace; you then accept each one and it replaces the old one.' : 'Τα ληγμένα πιστοποιητικά, ανά προμηθευτή. Μετά την έγκριση κάθε προμηθευτής λαμβάνει ένα email με προσωπικό σύνδεσμο για όλα τα πιστοποιητικά του· όταν αποδεχθείτε το καθένα, αντικαθιστά το παλιό.'}
+    subtitle={en ? 'Expired supplier certificates, by supplier. After approval each supplier gets one email with a personal link listing all its certificates to replace; you then accept each one and it replaces the old one.' : 'Τα ληγμένα πιστοποιητικά, ανά προμηθευτή. Μετά την έγκριση κάθε προμηθευτής λαμβάνει ένα email με προσωπικό σύνδεσμο για όλα τα πιστοποιητικά του· όταν αποδεχθείτε το καθένα, αντικαθιστά το παλιό.'}
     actions={<div className="row-actions"><ExportMenu disabled={!rows.length} onExcel={exportQueue} />
       {perms.send && <Button variant="secondary" onClick={() => setAutoOpen(true)}><Moon size={15} />{en ? 'Automatic' : 'Αυτόματα'}</Button>}
       {perms.send && allExpired.length > 0 && !selectedRows.length && <Button onClick={() => setSending(allExpired)}><Send size={15} />{en ? `Send to all expired (${allSuppliers})` : `Αποστολή σε όλους τους ληγμένους (${allSuppliers})`}</Button>}
-      {selectedRows.length > 0 && <Button onClick={() => setSending(selectedRows)}><Send size={15} />{perms.send ? (en ? `Approve & send (${selectedSuppliers} e-mails)` : `Έγκριση & αποστολή (${selectedSuppliers} email)`) : (en ? `Propose (${selectedRows.length})` : `Πρόταση για αποστολή (${selectedRows.length})`)}</Button>}</div>}>
+      {selectedRows.length > 0 && <Button onClick={() => setSending(selectedRows)}><Send size={15} />{perms.send ? (en ? `Approve & send (${selectedSuppliers} emails)` : `Έγκριση & αποστολή (${selectedSuppliers} email)`) : (en ? `Propose (${selectedRows.length})` : `Πρόταση για αποστολή (${selectedRows.length})`)}</Button>}</div>}>
     <section className="surface registry-workspace workspace-column workspace-fill">
       {!perms.send && <p className="supplier-renewal-locked-note"><Lock size={14} /><span>{en ? `Sending and reminders: ${lockedText.toLowerCase()}. You can propose requests for approval.` : `Αποστολή και υπενθυμίσεις: ${lockedText}. Μπορείτε να προτείνετε αιτήματα για έγκριση.`}</span></p>}
       {submitted.length > 0 && <div className="supplier-renewal-review">
@@ -136,7 +136,7 @@ export function SupplierRenewalsPage() {
             <td>{perms.review && <Button variant="secondary" onClick={() => setReviewing({ item, row })}><FileText size={15} />{en ? 'Review' : 'Έλεγχος'}</Button>}</td>
           </> }} />
       </div>}
-      <FilterBar query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search supplier, certificate, e-mail…' : 'Αναζήτηση προμηθευτή, πιστοποιητικού, email…'} activeAdvancedCount={(filters.state !== 'expired' ? 1 : 0) + (filters.request !== 'all' ? 1 : 0)} onClear={() => setFilters({ ...NO_FILTERS })} end={totals}>
+      <FilterBar query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search supplier, certificate, email…' : 'Αναζήτηση προμηθευτή, πιστοποιητικού, email…'} activeAdvancedCount={(filters.state !== 'expired' ? 1 : 0) + (filters.request !== 'all' ? 1 : 0)} onClear={() => setFilters({ ...NO_FILTERS })} end={totals}>
         <FilterSelect label={en ? 'Certificate' : 'Πιστοποιητικό'} value={filters.state} onChange={value => set('state', value)}><option value="expired">{en ? 'Expired' : 'Ληγμένα'}</option><option value="expiring">{en ? 'Expiring within 60 days' : 'Λήγουν σε 60 ημέρες'}</option><option value="all">{en ? 'Expired or expiring' : 'Ληγμένα ή που λήγουν'}</option></FilterSelect>
         <FilterSelect label={en ? 'Request' : 'Αίτημα'} value={filters.request} onChange={value => set('request', value)}><option value="all">{en ? 'All' : 'Όλα'}</option><option value="none">{en ? 'Something to send' : 'Με πιστοποιητικά προς αποστολή'}</option><option value="proposed">{requestStatusLabel('proposed', language)}</option><option value="sent">{requestStatusLabel('sent', language)}</option><option value="no_response">{en ? 'No answer' : 'Χωρίς απάντηση'}</option><option value="submitted">{en ? 'Submitted, to review' : 'Υποβλήθηκαν, προς έλεγχο'}</option></FilterSelect>
       </FilterBar>
@@ -148,7 +148,7 @@ export function SupplierRenewalsPage() {
             <td><CheckboxField label="" ariaLabel={`${group.supplierName} · ${group.rows.length}`} checked={keys.length > 0 && keys.every((key: string) => selected.includes(key))} disabled={!keys.length} onChange={on => toggle(keys, on)} /></td>
             {/* The e-mail sits under the supplier (no column of its own, no sideways scroll). */}
             <td><strong>{group.supplierName}</strong><small>{group.supplierCode}{group.rows.length > 1 ? ` · ${en ? `${group.rows.length} certificates` : `${group.rows.length} πιστοποιητικά`}` : ''}</small>
-              {group.recipient ? <small>{group.recipient}{group.recipients.length > 1 ? (en ? ` (+${group.recipients.length - 1} more)` : ` (+${group.recipients.length - 1} ακόμη)`) : ''}</small> : <StatusBadge tone="warning">{en ? 'No e-mail' : 'Χωρίς email'}</StatusBadge>}</td>
+              {group.recipient ? <small>{group.recipient}{group.recipients.length > 1 ? (en ? ` (+${group.recipients.length - 1} more)` : ` (+${group.recipients.length - 1} ακόμη)`) : ''}</small> : <StatusBadge tone="warning">{en ? 'No email' : 'Χωρίς email'}</StatusBadge>}</td>
             <td><ul className="supplier-renewal-certs">{group.rows.map(row => <li key={row.key}>
               {/* Title, expiry and state in three aligned columns. */}
               <span className="supplier-renewal-cert-title">{certificateText(row.certification) || '—'}</span>
@@ -162,7 +162,7 @@ export function SupplierRenewalsPage() {
               {request.tokenExpiresAt && group.link !== 'expired' && <small>{en ? 'link until' : 'σύνδεσμος έως'} {formatDay(request.tokenExpiresAt, language)}</small>}
             </> : '—'}</td>
             <td><div className="row-actions">
-              {request?.status === 'proposed' && <SenderLocked allowed={perms.send} language={language}><IconButton size="sm" disabled={!perms.send} label={perms.send ? (en ? 'Approve & send' : 'Έγκριση & αποστολή') : lockedText} onClick={() => act(request, 'approve', en ? 'Approved; the e-mail is on its way.' : 'Εγκρίθηκε· το email στέλνεται.')}><Send size={14} /></IconButton></SenderLocked>}
+              {request?.status === 'proposed' && <SenderLocked allowed={perms.send} language={language}><IconButton size="sm" disabled={!perms.send} label={perms.send ? (en ? 'Approve & send' : 'Έγκριση & αποστολή') : lockedText} onClick={() => act(request, 'approve', en ? 'Approved; the email is on its way.' : 'Εγκρίθηκε· το email στέλνεται.')}><Send size={14} /></IconButton></SenderLocked>}
               {request?.status === 'sent' && <SenderLocked allowed={perms.send} language={language}><IconButton size="sm" disabled={!perms.send} label={perms.send ? (en ? 'Reminder: the same link again, valid 14 more days' : 'Υπενθύμιση: ο ίδιος σύνδεσμος ξανά, ισχύει 14 ημέρες ακόμη') : `${en ? 'Reminder' : 'Υπενθύμιση'}: ${lockedText}`} onClick={() => act(request, 'remind', en ? 'Reminder sent; the link is valid 14 more days.' : 'Στάλθηκε υπενθύμιση· ο σύνδεσμος ισχύει 14 ημέρες ακόμη.')}><BellRing size={14} /></IconButton></SenderLocked>}
               {request?.status === 'sent' && <SenderLocked allowed={perms.send} language={language}><IconButton size="sm" disabled={!perms.send} label={perms.send ? (en ? 'Resend with a new link' : 'Επαναποστολή με νέο σύνδεσμο') : lockedText} onClick={() => act(request, 'resend', en ? 'A new link was sent; the previous one no longer works.' : 'Στάλθηκε νέος σύνδεσμος· ο προηγούμενος δεν ισχύει πια.')}><RefreshCw size={14} /></IconButton></SenderLocked>}
               {perms.cancel && request && <IconButton size="sm" tone="danger" label={en ? 'Cancel the request' : 'Ακύρωση αιτήματος'} onClick={() => act(request, 'cancel', en ? 'Request cancelled.' : 'Το αίτημα ακυρώθηκε.')}><X size={14} /></IconButton>}
@@ -195,15 +195,15 @@ export function RenewalAutoDialog({ organizationId, onClose }: { organizationId:
     try { await saveRenewalSettings(organizationId, settings); notify(en ? 'Saved.' : 'Αποθηκεύτηκε.', 'success'); onClose() } catch (error) { console.error(error); notify(en ? 'It could not be saved.' : 'Δεν αποθηκεύτηκε.', 'error') } finally { setBusy(false) }
   }
   const last = settings.lastRunAt ? formatDay(settings.lastRunAt.slice(0, 10), language) : ''
-  return <ObserverDialog title={en ? 'Automatic e-mails to suppliers' : 'Αυτόματα email στους προμηθευτές'}
-    subtitle={isDemoDataEnvironment() ? (en ? 'Demo: nothing is actually e-mailed.' : 'Demo: δεν στέλνεται πραγματικό email.') : (en ? 'Every night the platform checks the supplier certificates.' : 'Κάθε βράδυ η πλατφόρμα ελέγχει τα πιστοποιητικά των προμηθευτών.')}
+  return <ObserverDialog title={en ? 'Automatic emails to suppliers' : 'Αυτόματα email στους προμηθευτές'}
+    subtitle={isDemoDataEnvironment() ? (en ? 'Demo: nothing is actually emailed.' : 'Demo: δεν στέλνεται πραγματικό email.') : (en ? 'Every night the platform checks the supplier certificates.' : 'Κάθε βράδυ η πλατφόρμα ελέγχει τα πιστοποιητικά των προμηθευτών.')}
     onClose={onClose} footer={<DialogActions onSave={save} disabled={busy || !loaded} saveLabel={en ? 'Save' : 'Αποθήκευση'} />}>
     <div className="supplier-renewal-send">
-      <CheckboxField label={en ? 'E-mail suppliers with expired certificates automatically' : 'Αυτόματη αποστολή email στους προμηθευτές με ληγμένα πιστοποιητικά'} checked={settings.autoEnabled} disabled={!loaded} onChange={value => set('autoEnabled', value)} />
-      <small>{en ? 'Each supplier gets one e-mail with the link to the form. Suppliers without an e-mail, with a request in progress or asked in the last 30 days are skipped.' : 'Κάθε προμηθευτής παίρνει ένα email με τον σύνδεσμο της φόρμας. Παραλείπονται όσοι δεν έχουν email, έχουν ανοιχτό αίτημα ή τους ζητήθηκε τις τελευταίες 30 ημέρες.'}</small>
+      <CheckboxField label={en ? 'Email suppliers with expired certificates automatically' : 'Αυτόματη αποστολή email στους προμηθευτές με ληγμένα πιστοποιητικά'} checked={settings.autoEnabled} disabled={!loaded} onChange={value => set('autoEnabled', value)} />
+      <small>{en ? 'Each supplier gets one email with the link to the form. Suppliers without an email, with a request in progress or asked in the last 30 days are skipped.' : 'Κάθε προμηθευτής παίρνει ένα email με τον σύνδεσμο της φόρμας. Παραλείπονται όσοι δεν έχουν email, έχουν ανοιχτό αίτημα ή τους ζητήθηκε τις τελευταίες 30 ημέρες.'}</small>
       <Field label={en ? 'Remind after (days)' : 'Υπενθύμιση μετά από (ημέρες)'}><input type="number" min="3" max="30" value={settings.remindAfterDays} disabled={!settings.autoEnabled} onChange={e => set('remindAfterDays', e.target.value)} /></Field>
       <Field label={en ? 'Reminders at most' : 'Το πολύ υπενθυμίσεις'}><input type="number" min="0" max="5" value={settings.maxReminders} disabled={!settings.autoEnabled} onChange={e => set('maxReminders', e.target.value)} /></Field>
-      <small>{en ? 'The Platform Owner is notified by e-mail when suppliers submit new certificates.' : 'Ο Ιδιοκτήτης πλατφόρμας ειδοποιείται με email όταν οι προμηθευτές υποβάλλουν νέα πιστοποιητικά.'}</small>
+      <small>{en ? 'The Platform Owner is notified by email when suppliers submit new certificates.' : 'Ο Ιδιοκτήτης πλατφόρμας ειδοποιείται με email όταν οι προμηθευτές υποβάλλουν νέα πιστοποιητικά.'}</small>
       {last && <small>{en ? `Last check: ${last}` : `Τελευταίος έλεγχος: ${last}`}{settings.lastResult?.ok === false ? (en ? ' · failed' : ' · απέτυχε') : ''}</small>}
     </div>
   </ObserverDialog>
@@ -227,18 +227,18 @@ export function RenewalSendDialog({ rows, canSend, onClose, onDone }: { rows: Re
     try {
       const result = await createCertificateRequests(tenant?.id, sendItems(rows, rows.map(row => row.key), recipients), { send: canSend })
       const done = Number(result?.created || 0), mails = Number(result?.sent || 0), skipped = (result?.skipped || []).length
-      const demo = isDemoDataEnvironment() ? (en ? ' (demo: no e-mail is actually sent)' : ' (demo: δεν στέλνεται πραγματικό email)') : ''
-      notify(canSend ? (en ? `${mails} e-mail${mails === 1 ? '' : 's'} sent for ${done} certificate${done === 1 ? '' : 's'}${skipped ? `, ${skipped} skipped` : ''}.${demo}` : `Στάλθηκαν ${mails} email για ${done} πιστοποιητικά${skipped ? `· ${skipped} παραλείφθηκαν` : ''}.${demo}`) : (en ? `${done} certificate${done === 1 ? '' : 's'} proposed for approval.` : `Προτάθηκαν ${done} πιστοποιητικά για έγκριση.`), 'success')
+      const demo = isDemoDataEnvironment() ? (en ? ' (demo: no email is actually sent)' : ' (demo: δεν στέλνεται πραγματικό email)') : ''
+      notify(canSend ? (en ? `${mails} email${mails === 1 ? '' : 's'} sent for ${done} certificate${done === 1 ? '' : 's'}${skipped ? `, ${skipped} skipped` : ''}.${demo}` : `Στάλθηκαν ${mails} email για ${done} πιστοποιητικά${skipped ? `· ${skipped} παραλείφθηκαν` : ''}.${demo}`) : (en ? `${done} certificate${done === 1 ? '' : 's'} proposed for approval.` : `Προτάθηκαν ${done} πιστοποιητικά για έγκριση.`), 'success')
       await onDone()
     } catch (error) { console.error(error); notify(en ? 'The requests could not be created.' : 'Δεν ήταν δυνατή η δημιουργία των αιτημάτων.', 'error') } finally { setBusy(false) }
   }
   return <ObserverDialog width="wide" title={canSend ? (en ? 'Approve & send renewal requests' : 'Έγκριση & αποστολή αιτημάτων ανανέωσης') : (en ? 'Propose renewal requests' : 'Πρόταση αιτημάτων ανανέωσης')}
-    subtitle={canSend ? (en ? 'Each supplier gets one e-mail with a personal link, valid 14 days, listing all its certificates to upload.' : 'Κάθε προμηθευτής λαμβάνει ένα email με προσωπικό σύνδεσμο (ισχύει 14 ημέρες) με όλα τα πιστοποιητικά που πρέπει να ανεβάσει.') : (en ? `${senderOnlyHint(language)} approve them before anything is sent.` : `${senderOnlyHint(language)} τα εγκρίνουν πριν σταλεί οτιδήποτε.`)}
-    onClose={onClose} footer={<DialogActions onSave={send} disabled={busy || Boolean(invalid.length)} saveLabel={busy ? (en ? 'Sending…' : 'Αποστολή…') : canSend ? (en ? `Approve & send (${groups.length} e-mails)` : `Έγκριση & αποστολή (${groups.length} email)`) : (en ? `Propose (${rows.length})` : `Πρόταση (${rows.length})`)} />}>
+    subtitle={canSend ? (en ? 'Each supplier gets one email with a personal link, valid 14 days, listing all its certificates to upload.' : 'Κάθε προμηθευτής λαμβάνει ένα email με προσωπικό σύνδεσμο (ισχύει 14 ημέρες) με όλα τα πιστοποιητικά που πρέπει να ανεβάσει.') : (en ? `${senderOnlyHint(language)} approve them before anything is sent.` : `${senderOnlyHint(language)} τα εγκρίνουν πριν σταλεί οτιδήποτε.`)}
+    onClose={onClose} footer={<DialogActions onSave={send} disabled={busy || Boolean(invalid.length)} saveLabel={busy ? (en ? 'Sending…' : 'Αποστολή…') : canSend ? (en ? `Approve & send (${groups.length} emails)` : `Έγκριση & αποστολή (${groups.length} email)`) : (en ? `Propose (${rows.length})` : `Πρόταση (${rows.length})`)} />}>
     <div className="supplier-renewal-send">
       {groups.map(group => <div key={group.supplierId} className="supplier-renewal-send-row">
         <div><strong>{group.supplierName}</strong>{group.rows.map(row => <small key={row.key}>{certificateText(row.certification)} · {en ? 'expiry' : 'λήξη'} {formatDay(row.certification.expiresOn, language) || '—'}</small>)}</div>
-        <Field label={en ? 'E-mail *' : 'Email *'} error={recipients[group.supplierId] && !isEmail(recipients[group.supplierId]) ? (en ? 'Not a valid e-mail' : 'Μη έγκυρο email') : ''}><input type="email" value={recipients[group.supplierId] || ''} onChange={e => setRecipients(current => ({ ...current, [group.supplierId]: e.target.value }))} /></Field>
+        <Field label={en ? 'Email *' : 'Email *'} error={recipients[group.supplierId] && !isEmail(recipients[group.supplierId]) ? (en ? 'Not a valid email' : 'Μη έγκυρο email') : ''}><input type="email" value={recipients[group.supplierId] || ''} onChange={e => setRecipients(current => ({ ...current, [group.supplierId]: e.target.value }))} /></Field>
       </div>)}
     </div>
   </ObserverDialog>
@@ -291,7 +291,7 @@ export function RenewalReviewDialog({ item, row, canManage, canSend, onClose, on
         : <p className="inline-empty">{isDemoDataEnvironment() ? (en ? 'Demo: the file is not kept.' : 'Demo: το αρχείο δεν φυλάσσεται.') : (en ? 'No file.' : 'Χωρίς αρχείο.')}</p>}
       {rejecting && <>
         <Field label={en ? 'Why is it rejected? *' : 'Γιατί απορρίπτεται; *'}><textarea rows={3} autoFocus value={comment} onChange={e => setComment(e.target.value)} placeholder={en ? 'e.g. the certificate does not cover the products we buy' : 'π.χ. το πιστοποιητικό δεν καλύπτει τα προϊόντα που προμηθευόμαστε'} /></Field>
-        <SenderLocked allowed={canSend} language={language}><CheckboxField label={en ? 'Ask for it again on the same link, with this comment (reminder e-mail)' : 'Νέο αίτημα στον ίδιο σύνδεσμο, με το σχόλιο (email υπενθύμισης)'} checked={canSend && resend} disabled={!canSend} onChange={setResend} /></SenderLocked>
+        <SenderLocked allowed={canSend} language={language}><CheckboxField label={en ? 'Ask for it again on the same link, with this comment (reminder email)' : 'Νέο αίτημα στον ίδιο σύνδεσμο, με το σχόλιο (email υπενθύμισης)'} checked={canSend && resend} disabled={!canSend} onChange={setResend} /></SenderLocked>
       </>}
     </div>
   </ObserverDialog>

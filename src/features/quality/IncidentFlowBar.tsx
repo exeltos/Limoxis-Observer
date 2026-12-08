@@ -13,7 +13,7 @@ import type { QualityRecord } from './qualityTypes'
 const STEPS: Record<string, { label: string[], tab: string }> = {
   reported: { label: ['Αναφορά', 'Reported'], tab: 'details' },
   assessment: { label: ['Αξιολόγηση', 'Assessment'], tab: 'assessment' },
-  capa: { label: ['Διορθωτική ενέργεια', 'CAPA'], tab: 'links' },
+  capa: { label: ['Διορθωτική ενέργεια', 'Corrective action'], tab: 'links' },
   effectiveness: { label: ['Αποτελεσματικότητα', 'Effectiveness'], tab: 'links' },
   closed: { label: ['Κλείσιμο', 'Closed'], tab: 'assessment' },
 }

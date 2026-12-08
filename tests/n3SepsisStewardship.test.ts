@@ -70,7 +70,7 @@ describe('protocols are data-driven and timed against the hour', () => {
       expect(stringsEn.sepsis.protocols[protocol.key].name).toBeTruthy()
     }
     expect(stringsEl.sepsis.protocols.sepsis_hour1.name).toBe('Δέσμη σήψης 1ης ώρας')
-    expect(stringsEl.sepsis.protocols.septic_shock.name).toBe('Σηπτικό shock')
+    expect(stringsEl.sepsis.protocols.septic_shock.name).toBe('Σηπτική καταπληξία')
     expect(protocolByKey('septic_shock').steps.find(step => step.key === 'vasopressor').emphasis).toBe(true)
   })
   it('green within 60 min, amber pending in the hour, red after it or cultures after the antibiotic', () => {

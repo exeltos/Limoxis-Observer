@@ -61,7 +61,7 @@ export function RegulationsPage() {
       const template = creating.templateKey ? await loadTemplate(creating.templateKey) : null
       const id = await createRegulation(tenant?.id as string, { title: creating.title.trim(), category: creating.category, template, hospital: tenant?.name || '', codes: state.regulations.map(item => item.code) })
       setCreating(null)
-      notify(en ? 'The regulation was created as a draft.' : 'Ο κανονισμός δημιουργήθηκε ως προσχέδιο.', 'success')
+      notify(en ? 'The regulation was created as a draft.' : 'Ο κανονισμός δημιουργήθηκε ως πρόχειρο.', 'success')
       navigate(`/regulations/${id}`, { state: { tab: 'edit' } })
     } catch { notify(en ? 'The regulation could not be created.' : 'Ο κανονισμός δεν δημιουργήθηκε.', 'error') }
   }
@@ -91,7 +91,7 @@ export function RegulationsPage() {
       })}</div> : <div className="reg-empty">
         <BookMarked size={30} />
         <strong>{canManage ? (en ? 'No regulations yet' : 'Δεν υπάρχουν ακόμη κανονισμοί') : (en ? 'No regulation is in force yet' : 'Δεν υπάρχει ακόμη κανονισμός σε ισχύ')}</strong>
-        <span>{canManage ? (en ? 'Start one from a template: it becomes your draft to adapt and approve.' : 'Ξεκινήστε από ένα πρότυπο: γίνεται το προσχέδιό σας, για προσαρμογή και έγκριση.') : (en ? 'Approved regulations appear here.' : 'Οι εγκεκριμένοι κανονισμοί θα εμφανίζονται εδώ.')}</span>
+        <span>{canManage ? (en ? 'Start one from a template: it becomes your draft to adapt and approve.' : 'Ξεκινήστε από ένα πρότυπο: γίνεται το πρόχειρό σας, για προσαρμογή και έγκριση.') : (en ? 'Approved regulations appear here.' : 'Οι εγκεκριμένοι κανονισμοί θα εμφανίζονται εδώ.')}</span>
       </div>}
       {archived.length > 0 && canManage && <details className="reg-archived"><summary>{en ? `Archived (${archived.length})` : `Αρχειοθετημένοι (${archived.length})`}</summary>
         <ul>{archived.map(item => <li key={item.id}><button type="button" className="reg-link" onClick={() => navigate(`/regulations/${item.id}`)}><BookOpen size={13} /> {item.code} · {item.title}</button></li>)}</ul>
@@ -105,7 +105,7 @@ export function RegulationsPage() {
       </li>)}</ul>
     </section>}
     {creating && <ObserverDialog title={en ? 'New regulation' : 'Νέος κανονισμός'} subtitle={en ? 'From a template, or a blank one.' : 'Από πρότυπο ή κενός.'} width="wide" onClose={() => setCreating(null)}
-      footer={<DialogActions onCancel={() => setCreating(null)} onSave={create} saveLabel={en ? 'Create the draft' : 'Δημιουργία προσχεδίου'} disabled={!String(creating.title || '').trim()} />}>
+      footer={<DialogActions onCancel={() => setCreating(null)} onSave={create} saveLabel={en ? 'Create the draft' : 'Δημιουργία πρόχειρου'} disabled={!String(creating.title || '').trim()} />}>
       <div className="reg-create">
         <div className="reg-create-templates" role="radiogroup" aria-label={en ? 'Template' : 'Πρότυπο'}>
           {[...state.templates, { key: '', title: en ? 'Blank regulation' : 'Κενός κανονισμός', description: en ? 'Chapters and sections of your own.' : 'Δικά σας κεφάλαια και ενότητες.', category: 'other' } as TemplateChoice].map(item => <button type="button" key={item.key || 'blank'} role="radio" aria-checked={creating.templateKey === item.key} className={creating.templateKey === item.key ? 'active' : ''}

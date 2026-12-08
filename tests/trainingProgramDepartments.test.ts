@@ -4,9 +4,9 @@ import { readSource } from './helpers/readSource'
 
 describe('Training list: type and organising department', () => {
   it('the organiser is kept as the department, a person counts as their department', () => {
-    const programs = [{ id: 'a', owner: 'Ποιότητα & Ασφάλεια' }, { id: 'b', owner: 'Μαρία Παπαδοπούλου' }, { id: 'c', owner: '' }] as never
+    const programs = [{ id: 'a', owner: 'Ποιότητα & ασφάλεια' }, { id: 'b', owner: 'Μαρία Παπαδοπούλου' }, { id: 'c', owner: '' }] as never
     const map = programOrganizerMap(programs, [{ firstName: 'Μαρία', lastName: 'Παπαδοπούλου', department: 'ΜΕΘ' }])
-    expect(map.get('a')).toBe('Ποιότητα & Ασφάλεια')
+    expect(map.get('a')).toBe('Ποιότητα & ασφάλεια')
     expect(map.get('b')).toBe('ΜΕΘ')
     expect(map.get('c')).toBe('')
   })

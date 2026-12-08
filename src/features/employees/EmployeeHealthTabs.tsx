@@ -159,7 +159,7 @@ export function EmployeeOccupationalTab({ employee, t, language, fmt, organizati
   return (
     <section className="record-section record-secondary-registry">
       <SectionTitle
-        title={language === 'en' ? 'Occupational Health' : 'Ιατρός Εργασίας'}
+        title={language === 'en' ? 'Occupational health' : 'Ιατρός Εργασίας'}
         subtitle={
           language === 'en'
             ? 'Visits are read from the Occupational Health clinical record.'
@@ -234,7 +234,7 @@ export function EmployeeOccupationalTab({ employee, t, language, fmt, organizati
       {selected && (
         <ObserverDialog
           width="wide"
-          eyebrow={language === 'en' ? 'Occupational Health' : 'Ιατρός Εργασίας'}
+          eyebrow={language === 'en' ? 'Occupational health' : 'Ιατρός Εργασίας'}
           title={`${fmt(selected.date)} · ${label(selected.type, t)}`}
           onClose={() => setSelected(null)}
         >

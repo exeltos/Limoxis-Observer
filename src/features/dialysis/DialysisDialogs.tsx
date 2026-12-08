@@ -37,7 +37,7 @@ export function DialysisPatientDialog({ organizationId, en, onClose, onSaved, de
     catch (error) { notifyError(error, 'save', { operation: 'dialysis_register_patient' }) }
     finally { setSaving(false) }
   }
-  return <ObserverDialog width="wide" title={en ? 'New dialysis patient' : 'Νέος ασθενής αιμοκάθαρσης'} subtitle={en ? 'Gets a code (ΑΙΜ-…) without an admission.' : 'Παίρνει κωδικό (ΑΙΜ-…) χωρίς νοσηλεία.'} onClose={onClose} footer={<DialogActions onSave={save} disabled={!ready || saving} />}>
+  return <ObserverDialog width="wide" title={en ? 'New dialysis patient' : 'Νέος ασθενής αιμοκάθαρσης'} subtitle={en ? 'Gets a code without an admission.' : 'Παίρνει κωδικό (ΑΙΜ-…) χωρίς νοσηλεία.'} onClose={onClose} footer={<DialogActions onSave={save} disabled={!ready || saving} />}>
     <FormGrid columns={3}>
       <Field label={en ? 'Surname' : 'Επώνυμο'} required><input autoFocus value={draft.lastName} onChange={e => set({ lastName: e.target.value })} /></Field>
       <Field label={en ? 'First name' : 'Όνομα'} required><input value={draft.firstName} onChange={e => set({ firstName: e.target.value })} /></Field>
@@ -221,7 +221,7 @@ export function DialysisUnitImportDialog({ organizationId, en, onClose, onSaved,
     } catch (error) { notifyError(error, 'save', { operation: 'dialysis_unit_import' }) }
     finally { setSaving(false) }
   }
-  return <ObserverDialog width="wide" title={en ? 'Add from the unit' : 'Προσθήκη από το τμήμα'} subtitle={en ? 'Patients recorded in the dialysis unit in the last 3 months who are not in the programme yet. They keep their existing record.' : 'Ασθενείς με καταγραφή στη μονάδα τους τελευταίους 3 μήνες που δεν είναι ακόμα στο πρόγραμμα. Κρατούν την καρτέλα που έχουν.'} onClose={onClose}
+  return <ObserverDialog width="wide" title={en ? 'Add from the department' : 'Προσθήκη από το τμήμα'} subtitle={en ? 'Patients recorded in the dialysis unit in the last 3 months who are not in the programme yet. They keep their existing record.' : 'Ασθενείς με καταγραφή στη μονάδα τους τελευταίους 3 μήνες που δεν είναι ακόμα στο πρόγραμμα. Κρατούν την καρτέλα που έχουν.'} onClose={onClose}
     footer={<DialogActions onSave={save} saveLabel={en ? `Add ${picked.length}` : `Προσθήκη ${picked.length}`} disabled={!picked.length || saving} />}>
     {!rows ? <p className="dialysis-dialog-note">{en ? 'Loading…' : 'Φόρτωση…'}</p> : !rows.length ? <p className="dialysis-dialog-note">{en ? 'No patients of the unit are waiting to be added.' : 'Δεν υπάρχουν ασθενείς της μονάδας που περιμένουν να προστεθούν.'}</p> : <>
       <FormGrid>

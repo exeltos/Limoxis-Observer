@@ -127,7 +127,7 @@ describe('the record of a patient under surveillance', () => {
     await openRecord('SUR-260041')
     expect(screen.getAllByRole('tab').map(tab => tab.textContent.trim())).toEqual([
       'Σύνοψη',
-      'Επιτήρηση & Δείγματα',
+      'Επιτήρηση & δείγματα',
       'Φόρμες & ερωτηματολόγια',
       'Έγγραφα',
       'Ιστορικό',
@@ -157,7 +157,7 @@ describe('the record of a patient under surveillance', () => {
     expect(within(strip).getByText(/Η επανεκτίμηση έχει λήξει/)).toBeInTheDocument()
     expect(within(strip).getByText('Δείγματα χωρίς αποτέλεσμα: LAB-260779')).toBeInTheDocument()
     fireEvent.click(within(strip).getByRole('button', { name: /Δείγματα χωρίς αποτέλεσμα/ }))
-    expect(screen.getByRole('tab', { name: /Επιτήρηση & Δείγματα/ })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: /Επιτήρηση & δείγματα/ })).toHaveAttribute(
       'aria-selected',
       'true',
     )
@@ -168,7 +168,7 @@ describe('the record of a patient under surveillance', () => {
     expect(await screen.findByText('Αγωγή σε αναμονή έγκρισης: Meropenem')).toBeInTheDocument()
     expect(screen.getByText('σε αναμονή έγκρισης')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Αγωγή σε αναμονή έγκρισης/ }))
-    expect(screen.getByRole('tab', { name: /Επιτήρηση & Δείγματα/ })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: /Επιτήρηση & δείγματα/ })).toHaveAttribute(
       'aria-selected',
       'true',
     )
@@ -176,7 +176,7 @@ describe('the record of a patient under surveillance', () => {
 
   it('marks an overdue review in the journey and offers a follow-up only for samples with a result', async () => {
     await openRecord('SUR-260041')
-    fireEvent.click(screen.getByRole('tab', { name: /Επιτήρηση & Δείγματα/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /Επιτήρηση & δείγματα/ }))
     const episode = (await screen.findByText('Λοίμωξη αιματικής ροής')).closest<HTMLElement>('.sv-episode')
     expect(within(episode).getByText(/εκπρόθεσμη \d+ ημέρ/)).toBeInTheDocument()
     const rowOf = code => screen.getByText(new RegExp(code)).closest<HTMLElement>('.sv-sample')

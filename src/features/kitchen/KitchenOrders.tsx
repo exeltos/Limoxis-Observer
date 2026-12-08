@@ -1,4 +1,4 @@
-// Κουζίνα › Παραγγελίες & Παραλαβές › «Παραγγελίες» (owner, 27/11/2026, phase B1), as FileMaker's «Λεπτομέρειες Παραγγελίας»:
+// Κουζίνα › Παραγγελίες & παραλαβές › «Παραγγελίες» (owner, 27/11/2026, phase B1), as FileMaker's «Λεπτομέρειες Παραγγελίας»:
 // an order to one supplier, chosen from that supplier's products with what is in stock beside each; it is sent by email
 // or by phone, printed, and the receipt opens from it with its products. «Partly» / «fully received» follow its receipts.
 import { useMemo, useState } from 'react'

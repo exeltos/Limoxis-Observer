@@ -87,7 +87,7 @@ export function PlatformHealthView({organizations=[],language='el',tabs=null}: {
   const healthLabel=failures>0?tx('Χρειάζεται έλεγχος','Needs review'):warnings>0?tx('Με προειδοποιήσεις','Warnings present'):tx('Ομαλή λειτουργία','Operating normally')
 
   return <Page
-    title={tx('Ιστορικό & Υγεία','History & Health')}
+    title={tx('Ιστορικό & υγεία','History & health')}
     actions={<div className="row-actions"><ExportMenu items={[{id:'events',label:tx('Excel: συμβάντα','Excel: events'),disabled:!filtered.length,onClick:()=>exportRegistry({name:tx('symvanta-leitourgias','platform-events'),headers:[tx('Ημερομηνία / ώρα','Date / time'),tx('Οργανισμός','Organization'),tx('Κατάσταση','Status'),tx('Ενότητα','Area'),tx('Οθόνη','Screen'),tx('Περιγραφή','Description'),tx('Αναφορά','Reference'),tx('Χρήστης','User'),tx('Έκδοση','Version')],rows:filtered.map(row=>[fmtDate(row.occurredAt),organizationMap.get(row.organizationId)?.name||row.organizationName||'',(severityMeta[row.severity]||severityMeta.info)[en?'en':'el'],localModule(row.module,language),localRoute(row.route,language),row.message||'',row.diagnosticCode||'',row.actorName||'',row.appVersion||''])})}]}/><IconButton label={tx('Ανανέωση','Refresh')} onClick={load} disabled={loading}><RefreshCw size={16}/></IconButton></div>}
   >
     {tabs}

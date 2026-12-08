@@ -64,7 +64,7 @@ export function controlsExport(rows: {item: Row,departments: string[]}[],{en,fre
  }
  return {
   name:en?'controls-programme':'programma-elegxon',
-  headers:en?['Code','Control','Category','Department','Frequency','Criticality','Responsible','Entries','With finding','Last done','Next due','Status']:['Κωδικός','Έλεγχος','Κατηγορία','Τμήμα','Συχνότητα','Κρισιμότητα','Υπεύθυνος','Καταχωρήσεις','Με εύρημα','Τελευταία','Επόμενη','Κατάσταση'],
+  headers:en?['Code','Check','Category','Department','Frequency','Criticality','Responsible','Entries','With finding','Last done','Next due','Status']:['Κωδικός','Έλεγχος','Κατηγορία','Τμήμα','Συχνότητα','Κρισιμότητα','Υπεύθυνος','Καταχωρίσεις','Με εύρημα','Τελευταία','Επόμενη','Κατάσταση'],
   rows:lines,
  }
 }

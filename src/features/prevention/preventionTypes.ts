@@ -3,7 +3,7 @@ import type { Vaccination } from '../occupational-health/vaccinationService'
 
 // Τύποι της Πρόληψης: οι γραμμές της βάσης (database.types) και οι εγγραφές
 // όπως τις κρατούν οι οθόνες (από τους mappers των υπηρεσιών). Οι demo
-// εγγραφές και τα προσχέδια των φορμών έχουν το ίδιο σχήμα, με λιγότερα
+// εγγραφές και τα πρόχειρα των φορμών έχουν το ίδιο σχήμα, με λιγότερα
 // συμπληρωμένα πεδία — γι' αυτό τα πεδία είναι προαιρετικά.
 
 type DepartmentRef = { id: string, name: string } | null
@@ -162,7 +162,7 @@ export interface WasteMeasurement extends PreventionRecord {
   type?: string
   typeEn?: string
   wasteTypeId?: string | null
-  // Αριθμοί από τη βάση· στο προσχέδιο της φόρμας μένουν κείμενο.
+  // Αριθμοί από τη βάση· στο πρόχειρο της φόρμας μένουν κείμενο.
   weight?: number | string
   containers?: number | string
   patientDays?: number | string | null
@@ -192,7 +192,7 @@ export interface AntisepticRecord extends PreventionRecord {
 }
 
 // --- Εμβολιασμοί προσωπικού ---
-// Ο εμβολιασμός (υπηρεσία της Υγείας εργαζομένων)· στο προσχέδιο της φόρμας
+// Ο εμβολιασμός (υπηρεσία της Υγείας εργαζομένων)· στο πρόχειρο της φόρμας
 // τα πεδία συμπληρώνονται σταδιακά.
 export type StaffVaccinationDraft = Omit<Vaccination, 'id' | 'employeeId'> & { id?: string, employeeId?: string }
 // Ο εργαζόμενος όπως τον διαβάζουν οι εμβολιασμοί της Πρόληψης.

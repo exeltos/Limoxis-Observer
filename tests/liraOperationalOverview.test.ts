@@ -34,7 +34,7 @@ describe('LIRA operational overview',()=>{
 
  it('does not present the prioritization as a clinical risk score',()=>{
   const answer=buildOperationalOverview(data,{department:'ΜΕΘ',today:'2026-09-02',language:'el'})
-  expect(answer.points.at(-1)).toContain('όχι αυτόνομο κλινικό risk score')
+  expect(answer.points.at(-1)).toContain('όχι αυτόνομη κλινική βαθμολογία κινδύνου')
  })
 
  it('identifies what worsened across matched periods',()=>{
@@ -43,7 +43,7 @@ describe('LIRA operational overview',()=>{
   expect(answer.title).toBe('Τι άλλαξε;')
   expect(answer.points.join(' ')).toContain('AMR / MDR-XDR: 0 → 1 · επιδεινώθηκε')
   expect(answer.points.join(' ')).toContain('συμμόρφωση υγιεινής χεριών: 88% → 62% · επιδεινώθηκε')
-  expect(answer.points.join(' ')).toContain('bundle all-or-none συμμόρφωση: 100% → 0% · επιδεινώθηκε')
+  expect(answer.points.join(' ')).toContain('συμμόρφωση όλα-ή-τίποτα στις δέσμες μέτρων: 100% → 0% · επιδεινώθηκε')
   expect(answer.changes.filter(x=>x.worsened).length).toBeGreaterThanOrEqual(3)
  })
 })

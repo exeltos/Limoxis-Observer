@@ -73,7 +73,7 @@ export const CALENDAR_KINDS=['controls','cultures','capa','audits','training','d
 
 const KIND_LABELS: Record<'el' | 'en', Record<string, string>>={
  el:{controls:'Έλεγχοι',cultures:'Καλλιέργειες',capa:'Διορθωτικές ενέργειες',audits:'Επιθεωρήσεις',training:'Εκπαίδευση',documents:'Έγγραφα',committees:'Επιτροπές',suppliers:'Προμηθευτές',kitchen:'Κουζίνα'},
- en:{controls:'Controls',cultures:'Cultures',capa:'CAPA',audits:'Audits',training:'Training',documents:'Documents',committees:'Committees',suppliers:'Suppliers',kitchen:'Kitchen'},
+ en:{controls:'Checks',cultures:'Cultures',capa:'Corrective actions',audits:'Audits',training:'Training',documents:'Documents',committees:'Committees',suppliers:'Suppliers',kitchen:'Kitchen'},
 }
 export const calendarKindLabel=(kind: string,language='el')=>KIND_LABELS[language==='en'?'en':'el'][kind]||kind
 
@@ -83,7 +83,7 @@ export const calendarKindLabel=(kind: string,language='el')=>KIND_LABELS[languag
 export const CALENDAR_FILTERS=['controls','cultures','training','meetings','expiries','other']
 const FILTER_LABELS: Record<'el' | 'en', Record<string, string>>={
  el:{controls:'Έλεγχοι',cultures:'Καλλιέργειες',training:'Εκπαιδεύσεις',meetings:'Συνεδριάσεις',expiries:'Λήξεις',other:'Λοιπά'},
- en:{controls:'Controls',cultures:'Cultures',training:'Trainings',meetings:'Meetings',expiries:'Expiries',other:'Other'},
+ en:{controls:'Checks',cultures:'Cultures',training:'Trainings',meetings:'Meetings',expiries:'Expiries',other:'Other'},
 }
 // In a department's calendar the meetings are the department's own: «Συναντήσεις».
 export const calendarFilterLabel=(filter: string,language='el',departmentView=false)=>departmentView&&filter==='meetings'?(language==='en'?'Department meetings':'Συναντήσεις'):FILTER_LABELS[language==='en'?'en':'el'][filter]||filter
@@ -192,7 +192,7 @@ function capaEvents(capas: CalendarQualityRecord[],range: Range | null,today: st
   const path=`/quality/capas/${capa.id}`
   const closed=['closed','completed'].includes(capa.status as string)
   if(!closed){
-   push(list,{id:`capa:${capa.id}`,kind:'capa',date:toDay(capa.dueDate),title,detail:en?'CAPA due':'Προθεσμία διορθωτικής ενέργειας',department,path,state:stateOf(toDay(capa.dueDate),today)},range)
+   push(list,{id:`capa:${capa.id}`,kind:'capa',date:toDay(capa.dueDate),title,detail:en?'Corrective action due':'Προθεσμία διορθωτικής ενέργειας',department,path,state:stateOf(toDay(capa.dueDate),today)},range)
    for(const step of capa.subActions||[]){
     if(step.done)continue
     push(list,{id:`capa-step:${capa.id}:${step.id}`,kind:'capa',date:toDay(step.dueDate),title:step.title as string,detail:`${capa.displayId||capa.id}${step.owner?` · ${step.owner}`:''}`,owner:step.owner||'',department,path,state:stateOf(toDay(step.dueDate),today)},range)

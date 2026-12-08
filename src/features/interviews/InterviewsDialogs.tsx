@@ -110,7 +110,7 @@ export function CandidateDialog({ initial, organizationId, positions = [], onClo
       <Text label={en ? 'Why did you choose us?' : 'Γιατί επιλέξατε εμάς;'} rows={2} value={draft.whyUs} onChange={value => set({ whyUs: value })} />
       <Text label={en ? 'Reason for applying' : 'Λόγος αίτησης'} rows={2} value={draft.applicationReason} onChange={value => set({ applicationReason: value })} />
       <Text label={en ? 'Activities / interests' : 'Δραστηριότητες / ενδιαφέροντα'} rows={2} value={draft.activities} onChange={value => set({ activities: value })} />
-      <Text label={en ? 'Notes (HR)' : 'Σημειώσεις (HR)'} rows={2} value={draft.notes} onChange={value => set({ notes: value })} />
+      <Text label={en ? 'Notes (HR)' : 'Σημειώσεις (Γραφείο Προσωπικού)'} rows={2} value={draft.notes} onChange={value => set({ notes: value })} />
     </FormGrid>
     <SectionHeader title={en ? 'Personal data' : 'Προσωπικά δεδομένα'} subtitle={en ? 'Without the signed consent the application is not kept.' : 'Χωρίς την υπογεγραμμένη συναίνεση η αίτηση δεν τηρείται.'} />
     <FormGrid columns={2}>

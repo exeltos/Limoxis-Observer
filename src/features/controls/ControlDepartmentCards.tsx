@@ -26,7 +26,7 @@ interface ControlDepartmentCardsProps { cards?: CardView[], total?: number, over
 export function ControlDepartmentCards({ cards = [], total = 0, overdue = 0, totals = null, period = DEFAULT_PERIOD, loading = false, language = 'el', onOpen, single = false, picking = false, hidden = null, onToggle, hiddenCount = 0, onShowAll, closedCount = 0 }: ControlDepartmentCardsProps) {
   const en = language === 'en'
   const numbers = (card: CardView) => <span className="control-department-card-numbers">
-    <span><b>{card.controls}</b>{en ? 'controls' : 'έλεγχοι'}</span>
+    <span><b>{card.controls}</b>{en ? 'checks' : 'έλεγχοι'}</span>
     <span className={card.overdue ? 'is-late' : ''}><b>{card.overdue}</b>{en ? 'overdue' : 'εκπρόθεσμοι'}</span>
     <span><b>{todayText(card.todayDone, card.todayRequired)}</b>{en ? 'today' : 'σήμερα'}</span>
   </span>
@@ -55,9 +55,9 @@ export function ControlDepartmentCards({ cards = [], total = 0, overdue = 0, tot
   const hiddenLine = hiddenCount > 0 && <p className="control-department-hidden-line">{en ? `${hiddenCount} hidden ${hiddenCount === 1 ? 'department' : 'departments'}` : `${hiddenCount} ${hiddenCount === 1 ? 'κρυμμένο τμήμα' : 'κρυμμένα τμήματα'}`} · <button type="button" onClick={onShowAll}>{en ? 'Show' : 'Εμφάνιση'}</button></p>
   return <div className="control-department-cards">
     <button type="button" className="control-department-card is-all" onClick={() => onOpen?.('all')}>
-      <span className="control-department-card-head"><ListChecks size={18} aria-hidden="true" /><strong>{en ? 'All controls' : 'Όλοι οι έλεγχοι'}</strong><ChevronRight size={18} aria-hidden="true" /></span>
+      <span className="control-department-card-head"><ListChecks size={18} aria-hidden="true" /><strong>{en ? 'All checks' : 'Όλοι οι έλεγχοι'}</strong><ChevronRight size={18} aria-hidden="true" /></span>
       <span className="control-department-card-numbers">
-        <span><b>{total}</b>{en ? 'controls' : 'έλεγχοι'}</span>
+        <span><b>{total}</b>{en ? 'checks' : 'έλεγχοι'}</span>
         <span className={overdue ? 'is-late' : ''}><b>{overdue}</b>{en ? 'overdue' : 'εκπρόθεσμοι'}</span>
         <span><b>{todayText(todayDone, todayRequired)}</b>{en ? 'today' : 'σήμερα'}</span>
       </span>
@@ -70,7 +70,7 @@ export function ControlDepartmentCards({ cards = [], total = 0, overdue = 0, tot
       <CardFigures figures={card} period={period} language={language} />
       {foot(card)}
     </button>)}
-    {!cards.length && <div className="inline-empty">{en ? 'No departments with controls.' : 'Δεν υπάρχουν τμήματα με ελέγχους.'}</div>}
+    {!cards.length && <div className="inline-empty">{en ? 'No departments with checks.' : 'Δεν υπάρχουν τμήματα με ελέγχους.'}</div>}
     {hiddenLine}
     {closedCount > 0 && <p className="control-department-hidden-line">{en ? `${closedCount} ${closedCount === 1 ? 'department works' : 'departments work'} Monday–Friday: not shown today` : `${closedCount} ${closedCount === 1 ? 'τμήμα λειτουργεί' : 'τμήματα λειτουργούν'} Δευτέρα–Παρασκευή: δεν εμφανίζονται σήμερα`}</p>}
   </div>

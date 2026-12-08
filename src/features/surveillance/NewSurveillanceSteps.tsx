@@ -164,7 +164,7 @@ export function StartStep({ contextDepartment, language, setStart, startDraft, f
       />
       <ReadOnlyField
         label={t('room')}
-        value={language === 'el' ? 'Δεν έχει καταχωρηθεί στη νοσηλεία' : 'Not recorded on admission'}
+        value={language === 'el' ? 'Δεν έχει καταχωριστεί στη νοσηλεία' : 'Not recorded on admission'}
         hint={
           language === 'el'
             ? 'Η θέση ασθενούς δεν αλλάζει από την επιτήρηση'

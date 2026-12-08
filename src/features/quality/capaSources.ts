@@ -14,7 +14,7 @@ export const SOURCE_KINDS: Record<string, string[]> = {
   finding: ['Απόκλιση', 'Deviation'],
   incident: ['Συμβάν', 'Incident'],
   audit: ['Επιθεώρηση', 'Audit'],
-  control: ['Έλεγχος', 'Control'],
+  control: ['Έλεγχος', 'Check'],
   bundle: ['Δέσμη μέτρων', 'Bundle'],
   training: ['Εκπαίδευση', 'Training'],
   risk: ['Κίνδυνος', 'Risk'],

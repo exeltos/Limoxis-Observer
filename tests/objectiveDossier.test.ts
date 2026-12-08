@@ -29,7 +29,7 @@ describe('the quality objectives file for the auditor', () => {
   it('holds every objective: the departments\' and the committees\' annual plans, the year\'s indicators and the surveys', () => {
     const department = objective({ id: 'o3', code: 'QO-2026-03', level: 'department', registerId: 'r1' })
     const plan: CommitteeTarget = { id: 'p1', committeeName: 'Επιτροπή Λοιμώξεων', title: 'Μείωση CLABSI', indicator: 'CLABSI', baseline: '2,4', target: '< 1,5', ownerLabel: 'ΕΝΛ', dueDate: '2026-12-31', status: 'in_progress', year: 2026 } as never
-    const extras: Parameters<typeof objectivesDossier>[0]['extras'] = { year: 2026, indicatorRows: [{ def: { id: 'who-hh', titleEl: 'Συμμόρφωση Υγιεινής Χεριών WHO', unit: '%', target: 85, direction: 'higher' }, value: 79.1 }], surveyRows: [{ survey: { code: 'SRV-1', title: 'Ικανοποίηση' }, summary: { responses: 10, satisfied: 90, target: 80, nps: 20 } }] } as never
+    const extras: Parameters<typeof objectivesDossier>[0]['extras'] = { year: 2026, indicatorRows: [{ def: { id: 'who-hh', titleEl: 'Συμμόρφωση υγιεινής χεριών WHO', unit: '%', target: 85, direction: 'higher' }, value: 79.1 }], surveyRows: [{ survey: { code: 'SRV-1', title: 'Ικανοποίηση' }, summary: { responses: 10, satisfied: 90, target: 80, nps: 20 } }] } as never
     const hospital = objective({ platformIndicatorKey: 'who-hh', target: 80, direction: 'higher', unit: '%' })
     const doc = objectivesDossier({ objectives: [hospital, department], committeeTargets: [plan], histories: new Map(), reviews: [], extras, year: 2026, language: 'el' })
     const titles = doc.sections.map(section => section.title)

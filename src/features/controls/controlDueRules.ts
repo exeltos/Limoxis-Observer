@@ -26,7 +26,7 @@
 // A control is overdue when next_due_at has passed. The period that counts
 // how many entries are required (the over-entry guard, «3/4 σήμερα») is the
 // day for daily and every-N-days controls, the week, the month or the year.
-// Extra entries («Έκτακτη καταχώρηση», is_extra) never count.
+// Extra entries («Έκτακτη καταχώριση», is_extra) never count.
 
 import type { ControlExecution, ControlFrequency } from './controlTypes'
 

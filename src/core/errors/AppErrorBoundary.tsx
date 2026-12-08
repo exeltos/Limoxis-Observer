@@ -37,7 +37,7 @@ export class AppErrorBoundary extends Component<{ children?: ReactNode }, Bounda
     const english = typeof document !== 'undefined' && document.documentElement.lang === 'en'
     const storageBlocked = isBrowserStorageBlocked(this.state.error)
     const title = storageBlocked
-      ? (english ? 'Browser storage is blocked' : 'Ο browser μπλοκάρει την αποθήκευση δεδομένων')
+      ? (english ? 'Browser storage is blocked' : 'Το πρόγραμμα περιήγησης μπλοκάρει την αποθήκευση δεδομένων')
       : (english ? 'Something went wrong' : 'Παρουσιάστηκε πρόβλημα')
     const message = storageBlocked
       ? (english

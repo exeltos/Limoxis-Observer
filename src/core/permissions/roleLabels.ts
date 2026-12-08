@@ -15,7 +15,7 @@ export const ROLE_LABELS=Object.freeze({
   department_user:{el:'Χρήστης Τμήματος',en:'Department User'},
   laboratory:{el:'Εργαστήριο',en:'Laboratory'},
   committee_secretariat:{el:'Γραμματεία Επιτροπών',en:'Committee Secretariat'},
-  hr_office:{el:'Γραφείο Προσωπικού (HR)',en:'HR Office'},
+  hr_office:{el:'Γραφείο Προσωπικού',en:'HR Office'},
   pharmacy:{el:'Φαρμακείο',en:'Pharmacy'},
   occupational_physician:{el:'Ιατρός Εργασίας',en:'Occupational Physician'},
   doctor_reviewer:{el:'Ιατρός Αξιολογητής',en:'Doctor Reviewer'},

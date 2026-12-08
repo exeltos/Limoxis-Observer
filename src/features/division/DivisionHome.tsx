@@ -196,7 +196,7 @@ export function DivisionDepartmentView({ departmentId }: { departmentId: string 
     [Users, tr('Προσωπικό', 'Staff'), '/employees'],
     [GraduationCap, tr('Εκπαίδευση', 'Training'), '/training'],
     [ClipboardList, tr('Μητρώα', 'Registers'), '/registers'],
-    [ListChecks, tr('Έλεγχοι', 'Controls'), '/controls'],
+    [ListChecks, tr('Έλεγχοι', 'Checks'), '/controls'],
   ]
   return <Page fill className="dashboard-page division-page" title={row?.name || tr('Τμήμα', 'Department')} subtitle={[data?.division?.name, tr('μόνο ανάγνωση', 'read only')].filter(Boolean).join(' · ')} actions={back}>
     <DivisionKpis totals={{ ...(row || {}), rosterPublished: row?.rosterNextMonth === 'published' ? 1 : 0 }} nextMonth={data?.nextMonth} departmentCount={1} loading={loading} />

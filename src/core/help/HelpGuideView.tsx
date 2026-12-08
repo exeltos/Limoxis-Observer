@@ -24,7 +24,7 @@ const ui = {
   },
 }
 
-// Getting-started guide inside the Help Center (content in helpGuide.js).
+// Getting-started guide inside the Help Centre (content in helpGuide.js).
 // In a hospital, the stages only the Platform Owner does stay as a title (numbering unchanged).
 const OWNER_STAGES = ['organization', 'profile', 'change']
 interface HelpGuideViewProps {

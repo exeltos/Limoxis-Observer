@@ -95,8 +95,8 @@ export function ControlEditor({initial,onCancel,onSave,departmentOnly=false,fixe
  const valid=draft.title.trim()&&draft.category.trim()&&draft.departments.length>0&&(hasOwner||!ownerRequired)&&(draft.frequency.kind!=='daily'||times.every(Boolean))&&(mode!=='checklist'||checklist.some(item=>String(item.el||'').trim()))&&(mode!=='choice'||options.length>=2)
  // The same rule as every form: what is missing is named beside Save once it is pressed, never before.
  const form=useFormValidation([
-  {key:'title',label:en?'Control name':'Ονομασία ελέγχου',valid:Boolean(draft.title.trim())},
-  {key:'category',label:en?'Control type':'Είδος ελέγχου',valid:Boolean(draft.category.trim())},
+  {key:'title',label:en?'Check name':'Ονομασία ελέγχου',valid:Boolean(draft.title.trim())},
+  {key:'category',label:en?'Check type':'Είδος ελέγχου',valid:Boolean(draft.category.trim())},
   {key:'departments',label:en?'Departments':'Τμήματα εφαρμογής',valid:draft.departments.length>0},
   ownerRequired&&{key:'owner',label:en?'Responsible position or person':'Θέση ή πρόσωπο ευθύνης',valid:hasOwner},
   draft.frequency.kind==='daily'&&{key:'times',label:en?'Execution times':'Ώρες εκτέλεσης',valid:times.every(Boolean)},
@@ -126,7 +126,7 @@ export function ControlEditor({initial,onCancel,onSave,departmentOnly=false,fixe
  function importBundle(id:string){const template=bundleTemplates.find(x=>String(x.id)===String(id));if(!template)return;const existing=new Set(checklist.map(x=>x.el));setChecklist([...checklist.filter(x=>String(x.el||'').trim()),...(template.elements||[]).filter(el=>!existing.has(el.labelEl)).map(el=>({id:newItemId(),el:el.labelEl,en:el.labelEn||el.labelEl,required:el.required!==false}))])}
  function submit(){if(!valid)return;onSave({...draft,titleEn:draft.titleEn||draft.title,responseConfig:mode==='checklist'?{...response,checklist:checklist.filter(x=>String(x.el||'').trim())}:response,frequency:{...draft.frequency,timesPerDay:count,times:draft.frequency.kind==='daily'?times:[]}})}
 
- const title=initial?(en?'Edit control':'Επεξεργασία ελέγχου'):(en?'New control':'Νέος έλεγχος')
+ const title=initial?(en?'Edit check':'Επεξεργασία ελέγχου'):(en?'New check':'Νέος έλεγχος')
  const freqLabel:Record<string,string>={daily:en?'Daily':'Ημερήσια',weekly:en?'Weekly':'Εβδομαδιαία',monthly:en?'Monthly / every N months':'Μηνιαία / ανά Χ μήνες',yearly:en?'Yearly':'Ετήσια',custom:en?'Every N days':'Κάθε Χ ημέρες'}
  const intervalUnit=({weekly:en?'weeks':'εβδομάδες',monthly:en?'months':'μήνες',yearly:en?'years':'έτη',custom:en?'days':'ημέρες'} as Record<string,string>)[draft.frequency.kind as string]
  const multiText={searchPlaceholder:en?'Search…':'Αναζήτηση…',emptyLabel:en?'No match':'Καμία αντιστοιχία',selectAllLabel:en?'Select all':'Επιλογή όλων',clearAllLabel:en?'Clear all':'Αποεπιλογή όλων'}
@@ -135,14 +135,14 @@ export function ControlEditor({initial,onCancel,onSave,departmentOnly=false,fixe
  // «Head of Department» and «Shift manager» are always offered; the library's positions and any typed text follow.
  const positionOptions=useMemo(()=>{const base=[{value:en?'Head of Department':'Προϊστάμενος/η Τμήματος',label:en?'Head of Department':'Προϊστάμενος/η Τμήματος'},{value:en?'Shift manager':'Υπεύθυνος/η βάρδιας',label:en?'Shift manager':'Υπεύθυνος/η βάρδιας'}];const extra=libraryOptions(libraries.positions||[],language).filter(option=>!base.some(item=>item.label===option.label));return [...base,...extra]},[en,language,libraries.positions])
  return <Page fill className="control-editor-page">
-  <EntityRecordShell className="control-create-shell workspace-fill" avatar={<ClipboardCheck size={19}/>} eyebrow={en?'CONTROLS':'ΕΛΕΓΧΟΙ'} title={draft.title.trim()||title} subtitle={draft.title.trim()?title:(en?'Define what is checked, how it is recorded, where and when it runs.':'Ορίστε τι ελέγχεται, πώς καταχωρείται, πού εφαρμόζεται και πότε εκτελείται.')} tabs={[{id:'details',label:en?'Details':'Στοιχεία',icon:LockKeyhole},{id:'departments',label:`${en?'Departments':'Τμήματα'} (${draft.departments.length})`,icon:Building2},{id:'instructions',label:en?'Instructions':'Οδηγίες',icon:FileText}]} activeTab={tab} onTabChange={setTab} onBack={onCancel}>
+  <EntityRecordShell className="control-create-shell workspace-fill" avatar={<ClipboardCheck size={19}/>} eyebrow={en?'CHECKS':'ΕΛΕΓΧΟΙ'} title={draft.title.trim()||title} subtitle={draft.title.trim()?title:(en?'Define what is checked, how it is recorded, where and when it runs.':'Ορίστε τι ελέγχεται, πώς καταχωρείται, πού εφαρμόζεται και πότε εκτελείται.')} tabs={[{id:'details',label:en?'Details':'Στοιχεία',icon:LockKeyhole},{id:'departments',label:`${en?'Departments':'Τμήματα'} (${draft.departments.length})`,icon:Building2},{id:'instructions',label:en?'Instructions':'Οδηγίες',icon:FileText}]} activeTab={tab} onTabChange={setTab} onBack={onCancel}>
    <div className="record-section control-editor-body" ref={form.scopeRef}>
     {tab==='details'&&<>
     <section className="control-editor-card control-editor-wide">
      <header><strong>{en?'What is checked':'Τι ελέγχεται'}</strong><span>{en?'Name, type, where it applies and who is responsible':'Ονομασία, είδος, πού εφαρμόζεται και ποιος είναι υπεύθυνος'}</span></header>
      <div className="control-editor-grid identity">
-      <Field label={en?'Control name':'Ονομασία ελέγχου'} {...form.field('title')}><input autoFocus value={draft.title} onChange={e=>set('title',e.target.value)} placeholder={en?'e.g. Medication refrigerator temperature':'π.χ. Θερμοκρασία ψυγείου φαρμάκων'}/></Field>
-      <SearchableSelect label={en?'Control type':'Είδος ελέγχου'} {...form.field('category')} value={draft.category} options={typeOptions as SearchableOption[]} onChange={changeCategory} allowCustom placeholder={en?'Choose or type':'Επιλέξτε ή γράψτε'} {...selectText}/>
+      <Field label={en?'Check name':'Ονομασία ελέγχου'} {...form.field('title')}><input autoFocus value={draft.title} onChange={e=>set('title',e.target.value)} placeholder={en?'e.g. Medication refrigerator temperature':'π.χ. Θερμοκρασία ψυγείου φαρμάκων'}/></Field>
+      <SearchableSelect label={en?'Check type':'Είδος ελέγχου'} {...form.field('category')} value={draft.category} options={typeOptions as SearchableOption[]} onChange={changeCategory} allowCustom placeholder={en?'Choose or type':'Επιλέξτε ή γράψτε'} {...selectText}/>
       <SearchableSelect label={en?'Location':'Χώρος'} value={draft.location||''} options={[]} onChange={v=>set('location',v)} allowCustom placeholder={en?'Optional, e.g. Nurses station':'Προαιρετικό, π.χ. Σταθμός νοσηλευτών'} {...selectText}/>
       <SearchableSelect label={en?'Equipment / point':'Εξοπλισμός / σημείο'} value={draft.equipment||''} options={equipmentOptions as SearchableOption[]} onChange={v=>set('equipment',v)} allowCustom placeholder={en?'Optional, e.g. Medication refrigerator':'Προαιρετικό, π.χ. Ψυγείο φαρμάκων'} {...selectText}/>
       <SearchableSelect label={en?'Responsible position':'Θέση ευθύνης'} {...form.field('owner')} required={false} value={draft.owner||''} options={positionOptions as SearchableOption[]} onChange={v=>set('owner',v)} allowCustom placeholder={en?'e.g. Head of Department':'π.χ. Προϊστάμενος/η Τμήματος'} {...selectText}/>
@@ -150,7 +150,7 @@ export function ControlEditor({initial,onCancel,onSave,departmentOnly=false,fixe
      </div>
      {!hasOwner&&!ownerRequired&&<small className="control-editor-hint">{en?'No one is responsible yet: choose a position or a person when you know it.':'Δεν έχει οριστεί υπεύθυνος: επιλέξτε θέση ή πρόσωπο όταν είναι γνωστό.'}</small>}
      {similar.length>0&&<div className="control-editor-similar" role="status">
-      <strong>{similar.some(item=>item.same)?(en?'A control with this name already exists.':'Υπάρχει ήδη έλεγχος με αυτή την ονομασία.'):(en?'A control with a very similar name exists.':'Υπάρχει έλεγχος με πολύ παρόμοια ονομασία.')}</strong>
+      <strong>{similar.some(item=>item.same)?(en?'A check with this name already exists.':'Υπάρχει ήδη έλεγχος με αυτή την ονομασία.'):(en?'A check with a very similar name exists.':'Υπάρχει έλεγχος με πολύ παρόμοια ονομασία.')}</strong>
       <span>{en?'If it is the same check, add your department to it instead of creating a new one: ':'Αν είναι ο ίδιος έλεγχος, προσθέστε το τμήμα σας σε αυτόν αντί να δημιουργήσετε νέο: '}{similar.map(({control},index)=><span key={control.id}>{index>0&&', '}<Link to={`/controls/${control.id}`}>{control.title}</Link></span>)}</span>
      </div>}
     </section>
@@ -170,7 +170,7 @@ export function ControlEditor({initial,onCancel,onSave,departmentOnly=false,fixe
     </section>
 
     <section className="control-editor-card control-editor-wide">
-     <header><strong>{en?'How it is recorded':'Τρόπος καταχώρησης'}</strong><span>{en?'What the person recording fills in':'Τι συμπληρώνει όποιος καταχωρεί'}</span></header>
+     <header><strong>{en?'How it is recorded':'Τρόπος καταχώρισης'}</strong><span>{en?'What the person recording fills in':'Τι συμπληρώνει όποιος καταχωρεί'}</span></header>
      <SearchableSelect className="control-editor-modes" label={en?'Result format':'Μορφή αποτελέσματος'} value={mode} onChange={next=>next&&(changeMode)(next)} options={[
       {value:'numeric',label:en?'Measurement':'Μέτρηση'},
       {value:'choice',label:en?'Status':'Κατάσταση'},
@@ -216,14 +216,14 @@ export function ControlEditor({initial,onCancel,onSave,departmentOnly=false,fixe
      <header><strong>{en?'Criticality':'Κρισιμότητα'}</strong><span>{en?'Priority and proof':'Προτεραιότητα και τεκμήριο'}</span></header>
      <div className="control-editor-grid two">
       <SearchableSelect label={en?'Criticality':'Κρισιμότητα'} value={controlCriticality(draft)} onChange={v=>v&&setR('criticality',v)} options={CRITICALITY_LEVELS.map(level=>({value:level,label:criticalityLabel(level,language)}))}/>
-      <YesNoField label={en?'Evidence on every entry':'Τεκμήριο σε κάθε καταχώρηση'} value={requiresEvidence(draft)} onChange={value=>setR('requiresEvidence',value)}/>
+      <YesNoField label={en?'Evidence on every entry':'Τεκμήριο σε κάθε καταχώριση'} value={requiresEvidence(draft)} onChange={value=>setR('requiresEvidence',value)}/>
      </div>
     </section>
 
     </>}
     {tab==='departments'&&<>
     <section className="control-editor-card control-editor-wide control-editor-departments">
-     <header><strong>{en?'Departments of the control':'Τμήματα του ελέγχου'}</strong><span>{en?'Fill in only what a department does differently; the rest follows «Details».':'Συμπληρώνετε μόνο ό,τι κάνει διαφορετικά ένα τμήμα· τα υπόλοιπα ακολουθούν τα «Στοιχεία».'}</span></header>
+     <header><strong>{en?'Departments of the check':'Τμήματα του ελέγχου'}</strong><span>{en?'Fill in only what a department does differently; the rest follows «Details».':'Συμπληρώνετε μόνο ό,τι κάνει διαφορετικά ένα τμήμα· τα υπόλοιπα ακολουθούν τα «Στοιχεία».'}</span></header>
      <MultiSelect className="control-departments-select" label={en?'Departments':'Τμήματα εφαρμογής'} {...form.field('departments')} options={departments.map(d=>({value:d,label:d}))} selected={draft.departments} onChange={next=>set('departments',next)} disabled={departmentOnly||departmentsLoading||Boolean(departmentsError)} placeholder={departmentsLoading?(en?'Loading departments…':'Φόρτωση τμημάτων…'):departmentsError||(departments.length?(en?'Select departments':'Επιλέξτε τμήματα'):(en?'No active departments':'Δεν υπάρχουν ενεργά τμήματα'))} {...multiText} searchPlaceholder={en?'Search department…':'Αναζήτηση τμήματος…'} emptyLabel={en?'No department matches':'Κανένα τμήμα δεν ταιριάζει'} countLabel={n=>en?`${n} departments`:`${n} τμήματα`}/>
      {draft.departments.length>0&&<table className="data-table control-editor-department-table">
       <thead><tr><th>{en?'Department':'Τμήμα'}</th><th>{en?'Responsible person':'Υπεύθυνος'}</th><th>{en?'Schedule':'Πρόγραμμα'}</th><th>{mode==='numeric'?(en?'Limits / actions':'Όρια / ενέργειες'):(en?'Actions on deviation':'Ενέργειες σε απόκλιση')}</th>{!departmentOnly&&<th aria-label={en?'Actions':'Ενέργειες'}/>}</tr></thead>
@@ -248,7 +248,7 @@ export function ControlEditor({initial,onCancel,onSave,departmentOnly=false,fixe
     <section className="control-editor-card control-editor-wide">
      <header><strong><FileText size={14}/> {en?'Goal & instructions':'Στόχος & οδηγίες'}</strong><span>{en?'Shown to whoever records':'Εμφανίζονται σε όποιον καταχωρεί'}</span></header>
      <Field label={en?'Actions on deviation':'Ενέργειες σε απόκλιση'}><textarea rows={3} value={response.deviationActions||''} onChange={e=>setR('deviationActions',e.target.value)} placeholder={en?'Shown to the person recording when the result deviates, e.g. move vaccines to the backup fridge, inform the pharmacy.':'Εμφανίζεται σε όποιον καταχωρεί όταν το αποτέλεσμα αποκλίνει, π.χ. μεταφορά εμβολίων στο εφεδρικό ψυγείο, ενημέρωση φαρμακείου.'}/></Field>
-     <Field label={en?'Goal':'Στόχος'}><textarea rows={3} value={draft.goal||''} onChange={e=>set('goal',e.target.value)} placeholder={en?'What the control is for…':'Τι εξασφαλίζει ο έλεγχος…'}/></Field>
+     <Field label={en?'Goal':'Στόχος'}><textarea rows={3} value={draft.goal||''} onChange={e=>set('goal',e.target.value)} placeholder={en?'What the check is for…':'Τι εξασφαλίζει ο έλεγχος…'}/></Field>
      <Field label={en?'Acceptance criteria':'Κριτήρια αποδοχής'}><textarea rows={3} value={draft.acceptanceCriteria||''} onChange={e=>set('acceptanceCriteria',e.target.value)} placeholder={en?'When the result is acceptable…':'Πότε το αποτέλεσμα είναι αποδεκτό…'}/></Field>
      <Field label={en?'Instructions':'Οδηγίες'}><textarea rows={4} value={draft.description||''} onChange={e=>set('description',e.target.value)} placeholder={en?'Optional instructions…':'Προαιρετικές οδηγίες…'}/></Field>
      <Field label={en?'Guidance notes':'Σημειώσεις καθοδήγησης'}><textarea rows={3} value={draft.guideNotes||''} onChange={e=>set('guideNotes',e.target.value)} placeholder={en?'Optional notes for whoever records…':'Προαιρετικές σημειώσεις για όποιον καταχωρεί…'}/></Field>

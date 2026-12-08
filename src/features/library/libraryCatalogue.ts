@@ -12,7 +12,7 @@
 // Link groups, in the order the «Σύνδεσμοι» tab shows them.
 export const LINK_GROUPS = Object.freeze([
   { value: 'greek', el: 'Ελληνικοί φορείς', en: 'Greek bodies' },
-  { value: 'international', el: 'Διεθνείς οργανισμοί', en: 'International organisations' },
+  { value: 'international', el: 'Διεθνείς οργανισμοί', en: 'International organizations' },
   { value: 'nursing', el: 'Νοσηλευτικοί σύλλογοι & εκπαίδευση', en: 'Nursing associations & education' },
   { value: 'archive', el: 'Αρχείο', en: 'Archive' },
   { value: 'hospital', el: 'Του νοσοκομείου', en: "Hospital's own" },
@@ -60,7 +60,7 @@ const LINK_ROWS: LinkRow[] = [
   ['ECDC', 'European Centre for Disease Prevention and Control', 'https://www.ecdc.europa.eu', 'international', 'Ευρωπαϊκή επιτήρηση HAI και αντοχής, πρωτόκολλο PPS, εβδομαδιαίες εκθέσεις απειλών.', 'European HAI and resistance surveillance, the PPS protocol, weekly threat reports.', ['surveillance', 'pps', 'amr'], { proposed: true }],
   ['APIC', 'Association for Professionals in Infection Control and Epidemiology', 'https://apic.org', 'international', 'Επαγγελματική ένωση ελέγχου λοιμώξεων: εργαλεία, implementation guides, εκπαίδευση.', 'Professional association for infection prevention: tools, implementation guides, education.', ['education', 'ipc']],
   ['HIS', 'Healthcare Infection Society', 'https://www.his.org.uk', 'international', 'Βρετανική επιστημονική εταιρεία (πρώην Hospital Infection Society)· Journal of Hospital Infection.', 'UK scientific society (formerly the Hospital Infection Society); Journal of Hospital Infection.', ['guidelines', 'journal']],
-  ['AORN', 'Association of periOperative Registered Nurses', 'https://www.aorn.org', 'international', 'Περιεγχειρητική νοσηλευτική: πρότυπα για αποστείρωση, άσηπτη τεχνική, χειρουργείο.', 'Perioperative nursing: standards for sterilization, aseptic technique, the operating room.', ['surgery', 'sterilization']],
+  ['AORN', 'Association of periOperative Registered Nurses', 'https://www.aorn.org', 'international', 'Περιεγχειρητική νοσηλευτική: πρότυπα για αποστείρωση, άσηπτη τεχνική, χειρουργείο.', 'Perioperative nursing: standards for sterilization, aseptic technique, the operating theatre.', ['surgery', 'sterilization']],
   ['CHICA', 'Canadian Association for Infection Prevention and Control (IPAC Canada)', 'https://ipac-canada.org', 'international', 'Καναδική ένωση IPAC (σήμερα IPAC Canada): θέσεις, εργαλεία, εκπαίδευση.', 'Canadian IPAC association (now IPAC Canada): position statements, tools, education.', ['ipc']],
   ['NHSN', 'CDC NHSN · ορισμοί επιτήρησης', 'https://www.cdc.gov/nhsn', 'international', 'Ορισμοί CLABSI, CAUTI, VAE, SSI και πρωτόκολλα επιτήρησης, ενημέρωση κάθε Ιανουάριο.', 'CLABSI, CAUTI, VAE and SSI definitions and surveillance protocols, updated every January.', ['definitions', 'surveillance'], { proposed: true }],
   ['IDSA', 'Infectious Diseases Society of America', 'https://www.idsociety.org', 'international', 'Κατευθυντήριες οδηγίες θεραπείας λοιμώξεων και καθοδήγηση για ανθεκτικά Gram-αρνητικά.', 'Treatment guidelines for infections and guidance on resistant Gram-negative infections.', ['treatment'], { proposed: true }],
@@ -196,7 +196,7 @@ const GUIDELINE_ROWS: GuidelineRow[] = [
     descriptionEl: 'Οδηγίες για τον εσωτερικό κανονισμό πρόληψης λοιμώξεων που κάθε μονάδα υγείας υποχρεούται να συντάξει (ΥΑ Υ1.Γ.Π.114971/2014).',
     descriptionEn: 'Guidance for the internal infection prevention regulation every Greek healthcare unit must draft (Ministerial Decision Y1.G.P.114971/2014).',
     summaryEl: 'Εφαρμόζει την ΥΑ Υ1.Γ.Π.114971/2014, που υποχρεώνει κάθε μονάδα να έχει εσωτερικό κανονισμό πρόληψης λοιμώξεων.\nΕπιτήρηση λοιμώξεων στους χώρους παροχής υγείας.\nΕπιτήρηση νοσοκομειακών λοιμώξεων και κατανάλωσης αντιβιοτικών.\nΔείκτες ποιότητας οργάνωσης και υποδομών για την πρόληψη λοιμώξεων.\nΜέτρα πρόληψης και ελέγχου.',
-    summaryEn: 'Implements Ministerial Decision Y1.G.P.114971/2014 requiring every unit to have an internal infection prevention regulation.\nSurveillance of infections in healthcare settings.\nSurveillance of healthcare-associated infections and antibiotic consumption.\nQuality indicators for organisation and infrastructure.\nPrevention and control measures.',
+    summaryEn: 'Implements Ministerial Decision Y1.G.P.114971/2014 requiring every unit to have an internal infection prevention regulation.\nSurveillance of infections in healthcare settings.\nSurveillance of healthcare-associated infections and antibiotic consumption.\nQuality indicators for organization and infrastructure.\nPrevention and control measures.',
     sortOrder: 201,
   }],
   ['', 'Point prevalence survey of healthcare-associated infections and antimicrobial use in European acute care hospitals – protocol version 6.1', 'ECDC', 2022, 'https://www.ecdc.europa.eu/en/publications-data/point-prevalence-survey-healthcare-associated-infections-and-antimicrobial-use-vs-6-1', 'en', ['pps', 'surveillance', 'definitions'], {

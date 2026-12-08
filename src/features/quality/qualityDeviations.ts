@@ -90,7 +90,7 @@ export function capaPrefill(item: DeviationItem,language='el'){
  const title=en?item.titleEn||item.title:item.title
  const lines=[
   item.kind==='control'
-   ?(en?`Control deviation in ${item.department}: ${item.detail||'non-compliant'}.`:`Απόκλιση ελέγχου στο τμήμα ${item.department}: ${item.detail||'μη συμμόρφωση'}.`)
+   ?(en?`Check deviation in ${item.department}: ${item.detail||'non-compliant'}.`:`Απόκλιση ελέγχου στο τμήμα ${item.department}: ${item.detail||'μη συμμόρφωση'}.`)
    :item.kind==='training'
    ?(en?`Training evaluated as ${item.detail==='partial'?'partly effective':'not effective'}.`:`Η εκπαίδευση αξιολογήθηκε ως ${item.detail==='partial'?'μερικώς αποτελεσματική':'μη αποτελεσματική'}.`)
    :(en?`Bundle assessment in ${item.department}: ${item.detail} criteria not met.`:`Αξιολόγηση δέσμης μέτρων στο τμήμα ${item.department}: ${item.detail} κριτήρια δεν τηρήθηκαν.`),
@@ -128,5 +128,5 @@ export function findingSourceFor(record: QualityDraft & { id: string },language=
 // event's is its root cause analysis, due by the RCA deadline.
 export function capaSourceFor(recordType: string,record: QualityDraft & { id: string },language='el'){
  const en=language==='en',code=record.displayId||record.id
- return {source:recordType==='incidents'?'incident':'finding',sourceId:record.id,departmentId:record.departmentId,department:record.department,departmentEn:record.departmentEn,priority:record.sentinel?'critical':record.severity,dueDate:record.sentinel?record.rcaDueDate:undefined,title:record.sentinel?(en?`Root cause analysis: ${code}`:`Ανάλυση βασικής αιτίας: ${code}`):(en?'CAPA for ':'Διορθωτική ενέργεια για ')+code}
+ return {source:recordType==='incidents'?'incident':'finding',sourceId:record.id,departmentId:record.departmentId,department:record.department,departmentEn:record.departmentEn,priority:record.sentinel?'critical':record.severity,dueDate:record.sentinel?record.rcaDueDate:undefined,title:record.sentinel?(en?`Root cause analysis: ${code}`:`Ανάλυση βασικής αιτίας: ${code}`):(en?'Corrective action for ':'Διορθωτική ενέργεια για ')+code}
 }

@@ -9,7 +9,7 @@ import './clinicalScales.css'
 const bandText=(band: ClinicalScaleBand|null|undefined,en?: boolean)=>band?(en?band[2].en:band[2].el):''
 const bandBadgeTone=(band: ClinicalScaleBand|null)=>band?(({good:'active',low:'',warning:'warning',danger:'danger'} as Record<string, string>)[band[3]]??''):''
 export const scoreBandLabel=(scale: string,score: unknown,en?: boolean)=>{const band=scoreBand(scale,score);return band?{label:bandText(band,en).split(' · ').slice(1).join(' · ')||bandText(band,en),tone:bandBadgeTone(band)}:null}
-const refHeading=(scale: string,en?: boolean)=>scale==='gcs'||scale==='pediatric-gcs'?(en?'Normal':'Φυσιολογικό'):isChoiceScale(scale)?(en?'Lowest risk':'Χωρίς κίνδυνο'):(en?'Normal range':'Φυσιολογικά όρια')
+const refHeading=(scale: string,en?: boolean)=>scale==='gcs'||scale==='pediatric-gcs'?(en?'Normal':'Φυσιολογικό'):isChoiceScale(scale)?(en?'Lowest risk':'Χαμηλότερος κίνδυνος'):(en?'Normal range':'Φυσιολογικά όρια')
 const statusLabel=(status: string|null,en?: boolean)=>status==='high'?(en?'Above range':'Πάνω από τα όρια'):status==='low'?(en?'Below range':'Κάτω από τα όρια'):''
 
 function ScaleBands({scale,score,en}: {scale: string,score: unknown,en?: boolean}){const {bands}=scaleReference(scale);const current=scoreBand(scale,score);if(!bands.length)return null;return <ol className="cs-bands">{bands.map(band=><li key={band[0]} className={`cs-band tone-${band[3]}${band===current?' is-current':''}`}><span className="cs-band-dot"/><span>{bandText(band,en)}</span>{band===current&&<strong>{en?'Current':'Τρέχουσα'}</strong>}</li>)}</ol>}

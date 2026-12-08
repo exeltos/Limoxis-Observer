@@ -12,12 +12,12 @@ import type { Employee, EmployeeDepartment, SignedInProfile, SignedInUser } from
 export function UnlinkedProfileTab({ tab, platformOwner, language }: { tab: string, platformOwner: boolean, language: string }) {
   const en = language === 'en'
   const labels: Record<string, string> = {
-    occupational: en ? 'Occupational Health' : 'Ιατρός Εργασίας',
+    occupational: en ? 'Occupational health' : 'Ιατρός Εργασίας',
     vaccinations: en ? 'Vaccinations' : 'Εμβολιασμοί',
     surveillance: en ? 'Surveillance' : 'Επιτήρηση',
     training: en ? 'Training' : 'Εκπαίδευση',
     evaluations: en ? 'Evaluations' : 'Αξιολογήσεις',
-    certificates: en ? 'Certificates & documents' : 'Πιστοποιήσεις / Έγγραφα',
+    certificates: en ? 'Certificates & documents' : 'Πιστοποιήσεις / έγγραφα',
     details: en ? 'Employee record' : 'Καρτέλα εργαζομένου',
   }
   const title = labels[tab] || labels.details
@@ -85,7 +85,7 @@ export function SelfAccountSummary({ profile, user, role, membership, tenant, la
       </span>
       <div className="my-profile-grid my-profile-account-grid">
         <div className="my-profile-value">
-          <span className="my-profile-value-label">Username</span>
+          <span className="my-profile-value-label">{en ? 'Username' : 'Όνομα χρήστη'}</span>
           <strong>{username}</strong>
         </div>
         <div className="my-profile-value">

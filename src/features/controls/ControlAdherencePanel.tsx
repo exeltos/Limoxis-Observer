@@ -144,7 +144,7 @@ export function useControlAdherenceReport(rows: ControlRow[], tx: Record<string,
   function exportCsv() {
     if (failed) { notify(loadFailedText, 'danger'); return }
     downloadCsv(`${en ? 'control-programme-adherence' : 'tirisi-programmatos-elegxon'}-${period}.csv`,
-      [en ? 'Control' : 'Έλεγχος', en ? 'Department' : 'Τμήμα', en ? 'Frequency' : 'Συχνότητα', tx.expected, tx.performed, tx.onTime, tx.missed, tx.adherenceRate],
+      [en ? 'Check' : 'Έλεγχος', en ? 'Department' : 'Τμήμα', en ? 'Frequency' : 'Συχνότητα', tx.expected, tx.performed, tx.onTime, tx.missed, tx.adherenceRate],
       [...lines.map((line) => [title(line.item), line.department, frequencyLabel(line.frequency || line.item.frequency, language), line.expected, line.performed, line.onTime, line.missed, pct(line.rate)]),
         [tx.total, '', '', totals.expected, totals.performed, totals.onTime, totals.missed, pct(totals.rate)]])
   }
@@ -159,11 +159,11 @@ export function useControlAdherenceReport(rows: ControlRow[], tx: Record<string,
          ...group.lines.map((line) => [{ text: line.department, className: 'rd-sub-cell' }, '', ...numbers(line)])])
     const ok = printReport({
       language, orientation: 'landscape',
-      kind: en ? 'Controls' : 'Έλεγχοι',
+      kind: en ? 'Checks' : 'Έλεγχοι',
       code: tx[`p${period}`],
-      title: en ? 'Control programme adherence' : 'Τήρηση προγράμματος ελέγχων',
-      meta: [[tx.period, `${tx[`p${period}`]} (${formatDay(dayKey(from), language)} – ${formatDay(dayKey(to), language)})`], [tx.adherence, pct(totals.rate)], [tx.performed, `${doneOf(totals)} / ${totals.expected}${extraOf(totals) ? ` (${extraText(totals, en)})` : ''}`], [tx.onTime, pct(totals.onTimeRate)], [tx.missed, String(totals.missed)], [en ? 'Controls' : 'Έλεγχοι', String(lines.length)]],
-      sections: [{ title: en ? 'Adherence per control and department' : 'Τήρηση ανά έλεγχο και τμήμα', note: tx.adherenceNote, table: { columns: [en ? 'Control / department' : 'Έλεγχος / τμήμα', en ? 'Frequency' : 'Συχνότητα', tx.expected, tx.performed, tx.onTime, tx.missed, tx.adherenceRate], rows: tableRows, foot: [tx.total, '', ...numbers(totals)], empty: tx.noAdherence } }],
+      title: en ? 'Check programme adherence' : 'Τήρηση προγράμματος ελέγχων',
+      meta: [[tx.period, `${tx[`p${period}`]} (${formatDay(dayKey(from), language)} – ${formatDay(dayKey(to), language)})`], [tx.adherence, pct(totals.rate)], [tx.performed, `${doneOf(totals)} / ${totals.expected}${extraOf(totals) ? ` (${extraText(totals, en)})` : ''}`], [tx.onTime, pct(totals.onTimeRate)], [tx.missed, String(totals.missed)], [en ? 'Checks' : 'Έλεγχοι', String(lines.length)]],
+      sections: [{ title: en ? 'Adherence per check and department' : 'Τήρηση ανά έλεγχο και τμήμα', note: tx.adherenceNote, table: { columns: [en ? 'Check / department' : 'Έλεγχος / τμήμα', en ? 'Frequency' : 'Συχνότητα', tx.expected, tx.performed, tx.onTime, tx.missed, tx.adherenceRate], rows: tableRows, foot: [tx.total, '', ...numbers(totals)], empty: tx.noAdherence } }],
       signatures: [en ? 'Prepared by' : 'Συντάχθηκε', en ? 'Reviewed by' : 'Ελέγχθηκε'],
       filename: en ? 'control-programme-adherence' : 'tirisi-programmatos-elegxon',
     }, { pdf: pdf === true })
@@ -177,7 +177,7 @@ export function useControlAdherenceReport(rows: ControlRow[], tx: Record<string,
 export function UntilNote({ until, language }: { until: Date | string, language: string }) {
   const en = language === 'en'
   const day = formatDay(dayKey(new Date(until)), language)
-  return <span className="control-until-note" title={en ? 'The controls are still recorded elsewhere: the figures end on the last day with entries.' : 'Οι έλεγχοι καταγράφονται ακόμα αλλού: τα στοιχεία σταματούν στην τελευταία ημέρα με καταγραφές.'}>{en ? `Up to ${day}` : `Έως ${day}`}</span>
+  return <span className="control-until-note" title={en ? 'The checks are still recorded elsewhere: the figures end on the last day with entries.' : 'Οι έλεγχοι καταγράφονται ακόμα αλλού: τα στοιχεία σταματούν στην τελευταία ημέρα με καταγραφές.'}>{en ? `Up to ${day}` : `Έως ${day}`}</span>
 }
 
 // One look for a rate: a bar with the figure beside it.
@@ -290,7 +290,7 @@ export function ControlAdherencePanel({ report, tx, language, onOpen }: ControlA
   }
   return <div className="control-adherence" ref={reportRef}>
     <div className="control-adherence-toolbar">
-      {departments > 1 && <ChoiceChips className="control-adherence-mode" label="" options={[{ value: 'department', label: en ? 'Per department' : 'Ανά τμήμα' }, { value: 'control', label: en ? 'Per control' : 'Ανά έλεγχο' }, ...(stopped.length ? [{ value: 'stopped', label: `${en ? 'Stopped' : 'Σταμάτησαν'} (${stopped.length})` }] : [])]} selected={[mode === 'stopped' ? 'stopped' : byDepartment ? 'department' : 'control']} onToggle={(value) => { setMode(value); setPage(1) }} />}
+      {departments > 1 && <ChoiceChips className="control-adherence-mode" label="" options={[{ value: 'department', label: en ? 'Per department' : 'Ανά τμήμα' }, { value: 'control', label: en ? 'Per check' : 'Ανά έλεγχο' }, ...(stopped.length ? [{ value: 'stopped', label: `${en ? 'Stopped' : 'Σταμάτησαν'} (${stopped.length})` }] : [])]} selected={[mode === 'stopped' ? 'stopped' : byDepartment ? 'department' : 'control']} onToggle={(value) => { setMode(value); setPage(1) }} />}
       {departments <= 1 && stopped.length > 0 && <ChoiceChips className="control-adherence-mode" label="" options={[{ value: 'stopped', label: `${en ? 'Stopped' : 'Σταμάτησαν'} (${stopped.length})` }]} selected={mode === 'stopped' ? ['stopped'] : []} onToggle={(value) => { setMode(mode === value ? '' : value); setPage(1) }} />}
       {until && <UntilNote until={until} language={language} />}
       <span className="control-info-tip" tabIndex={0} title={tx.adherenceNote} aria-label={tx.adherenceNote} data-pdf-ignore=""><Info size={15} aria-hidden="true" /></span>
@@ -299,7 +299,7 @@ export function ControlAdherencePanel({ report, tx, language, onOpen }: ControlA
     <AdherenceTrend months={trend} language={language} />
     <RegistryTable sort={sort} onSort={onSort}
       className="control-adherence-table"
-      columns={[{ key: 'control', label: byDepartment ? (en ? 'Department / control' : 'Τμήμα / έλεγχος') : (en ? 'Control / department' : 'Έλεγχος / τμήμα'), sortable: true }, { key: 'performed', label: tx.performed, sortable: true }, { key: 'onTime', label: tx.onTime, sortable: true }, { key: 'missed', label: tx.missed, sortable: true }, { key: 'rate', label: tx.adherenceRate, sortable: true }, { key: 'reason', label: en ? 'Why' : 'Γιατί' }]}
+      columns={[{ key: 'control', label: byDepartment ? (en ? 'Department / check' : 'Τμήμα / έλεγχος') : (en ? 'Check / department' : 'Έλεγχος / τμήμα'), sortable: true }, { key: 'performed', label: tx.performed, sortable: true }, { key: 'onTime', label: tx.onTime, sortable: true }, { key: 'missed', label: tx.missed, sortable: true }, { key: 'rate', label: tx.adherenceRate, sortable: true }, { key: 'reason', label: en ? 'Why' : 'Γιατί' }]}
       rows={shown.flatMap(rowsOf)}
       rowKey={(entry) => entry.key}
       emptyTitle={failed ? loadFailedText : lines.length ? undefined : tx.noAdherence}
@@ -311,7 +311,7 @@ export function ControlAdherencePanel({ report, tx, language, onOpen }: ControlA
           </tr>
         : entry.kind === 'group'
         ? <tr className={`control-adherence-group${byDepartment ? ' is-department' : ''}`} onClick={byDepartment ? () => toggle(entry.group.key) : () => onOpen?.(entry.group.item)} aria-expanded={byDepartment ? open.has(entry.group.key) : undefined}>
-            <td><strong>{byDepartment && (open.has(entry.group.key) ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />)}{byDepartment ? entry.group.department : title(entry.group.item)}</strong><small>{byDepartment ? (en ? `${entry.group.lines.length} ${entry.group.lines.length === 1 ? 'control' : 'controls'}` : `${entry.group.lines.length} ${entry.group.lines.length === 1 ? 'έλεγχος' : 'έλεγχοι'}`) : `${linesFrequencyLabel(entry.group.lines, entry.group.item, language)} · ${en ? `${entry.group.lines.length} ${entry.group.lines.length === 1 ? 'department' : 'departments'}` : `${entry.group.lines.length} ${entry.group.lines.length === 1 ? 'τμήμα' : 'τμήματα'}`}`}</small></td>
+            <td><strong>{byDepartment && (open.has(entry.group.key) ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />)}{byDepartment ? entry.group.department : title(entry.group.item)}</strong><small>{byDepartment ? (en ? `${entry.group.lines.length} ${entry.group.lines.length === 1 ? 'check' : 'checks'}` : `${entry.group.lines.length} ${entry.group.lines.length === 1 ? 'έλεγχος' : 'έλεγχοι'}`) : `${linesFrequencyLabel(entry.group.lines, entry.group.item, language)} · ${en ? `${entry.group.lines.length} ${entry.group.lines.length === 1 ? 'department' : 'departments'}` : `${entry.group.lines.length} ${entry.group.lines.length === 1 ? 'τμήμα' : 'τμήματα'}`}`}</small></td>
             {numbers(entry.group.totals, entry.group.lines, byDepartment ? entry.group.department! : title(entry.group.item))}
           </tr>
         : <tr className="control-adherence-member" onClick={() => onOpen?.(entry.line.item)}>
@@ -349,9 +349,9 @@ export function stoppedControls(lines: StoppableLine[] = [], asOf: Date | string
 function StoppedTable({ rows, language, onOpen }: { rows: StoppedRow[], language: string, onOpen?: (item: GroupHead) => void }) {
   const en = language === 'en'
   return <RegistryTable className="control-adherence-table control-stopped-table"
-    columns={[{ key: 'department', label: en ? 'Department' : 'Τμήμα' }, { key: 'control', label: en ? 'Control' : 'Έλεγχος' }, { key: 'last', label: en ? 'Last entry' : 'Τελευταία καταχώριση' }, { key: 'days', label: en ? 'Days without entry' : 'Ημέρες χωρίς καταχώριση' }]}
+    columns={[{ key: 'department', label: en ? 'Department' : 'Τμήμα' }, { key: 'control', label: en ? 'Check' : 'Έλεγχος' }, { key: 'last', label: en ? 'Last entry' : 'Τελευταία καταχώριση' }, { key: 'days', label: en ? 'Days without entry' : 'Ημέρες χωρίς καταχώριση' }]}
     rows={rows} rowKey={(row) => row.key}
-    emptyTitle={en ? 'No control has stopped.' : 'Κανένας έλεγχος δεν έχει σταματήσει.'}
+    emptyTitle={en ? 'No check has stopped.' : 'Κανένας έλεγχος δεν έχει σταματήσει.'}
     renderRow={(row) => <tr className="registry-row-clickable" onClick={() => onOpen?.(row.item)}>
       <td><strong>{row.department}</strong></td>
       <td>{en ? row.item.titleEn || row.item.title : row.item.title}<small>{frequencyLabel(row.frequency, language)}</small></td>

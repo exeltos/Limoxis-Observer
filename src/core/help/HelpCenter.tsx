@@ -50,7 +50,7 @@ const uiText={
   aboutTagline:'Πλατφόρμα πρόληψης λοιμώξεων, επιτήρησης και διακυβέρνησης νοσοκομείων.',accessValue:'Ρόλος και εύρος',accessNote:'Δικαιώματα και αναθέσεις',languagesNote:'Ενιαίο περιβάλλον',governanceValue:'Ιχνηλασιμότητα',governanceNote:'Κάθε ενέργεια καταγράφεται'
  },
  en:{
-  center:'Help & Information Center',guide:'Limoxis Observer User Guide',
+  center:'Help & Information Centre',guide:'Limoxis Observer User Guide',
   searchGuide:'Search the user guide...',searchGlossary:'Search terminology...',
   roleGuide:'User guide tailored to your role',sectionsForRole:'SECTIONS AVAILABLE TO YOUR ROLE',
   start:'Getting started',glossary:'Glossary',about:'About / Version',version:'Version',
@@ -152,7 +152,7 @@ export function HelpCenter({open,onClose,onResetScreenGuides=null}: HelpCenterPr
    <header className="manual-topbar">
     <div className="manual-brand"><span>L</span><p><strong>LIMOXIS OBSERVER</strong><small>{tx.guide}</small></p></div>
     <label className="manual-search"><Search size={15}/><input ref={searchRef} value={query} onChange={e=>{setQuery(e.target.value);if(mode!=='glossary'&&mode!=='manual')setMode('manual')}} placeholder={mode==='glossary'?tx.searchGlossary:tx.searchGuide}/><kbd>Ctrl K</kbd></label>
-    <div className="manual-actions manual-actions-clean"><span>{tx.roleGuide}</span><button className="manual-close" aria-label={language==='en'?'Close Help Center':'Κλείσιμο Κέντρου Βοήθειας'} onClick={onClose}><X size={19}/></button></div>
+    <div className="manual-actions manual-actions-clean"><span>{tx.roleGuide}</span><button className="manual-close" aria-label={language==='en'?'Close Help Centre':'Κλείσιμο Κέντρου Βοήθειας'} onClick={onClose}><X size={19}/></button></div>
    </header>
 
    <div className="manual-body">

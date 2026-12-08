@@ -5,7 +5,7 @@ import { memberDepartmentIds, resolveMemberDepartment, setMemberDepartment } fro
 const cors={'Content-Type':'application/json','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type'}
 const reply=(body:any,status=200)=>new Response(JSON.stringify(body),{status,headers:cors})
 const DEFAULT_APP_URL='https://www.limoxis.com'
-const ROLE_LABELS:Record<string,string>={hospital_admin:'Διαχειριστής Νοσοκομείου',infection_control_lead:'Υπεύθυνος Λοιμώξεων',infection_control_member:'Μέλος Ομάδας Λοιμώξεων',department_manager:'Προϊστάμενος Τμήματος',department_user:'Χρήστης Τμήματος',laboratory:'Εργαστήριο',committee_secretariat:'Γραμματεία Επιτροπών',hr_office:'Γραφείο Προσωπικού (HR)',pharmacy:'Φαρμακείο',occupational_physician:'Ιατρός Εργασίας',doctor_reviewer:'Ιατρός Αξιολογητής',quality_manager:'Υπεύθυνος Ποιότητας',hospital_director:'Διοικητής / Γενικός Διευθυντής',division_director:'Διευθυντής Διεύθυνσης',link_nurse:'Νοσηλευτής Σύνδεσμος',staff_user:'Γενικός Χρήστης'}
+const ROLE_LABELS:Record<string,string>={hospital_admin:'Διαχειριστής Νοσοκομείου',infection_control_lead:'Υπεύθυνος Λοιμώξεων',infection_control_member:'Μέλος Ομάδας Λοιμώξεων',department_manager:'Προϊστάμενος Τμήματος',department_user:'Χρήστης Τμήματος',laboratory:'Εργαστήριο',committee_secretariat:'Γραμματεία Επιτροπών',hr_office:'Γραφείο Προσωπικού',pharmacy:'Φαρμακείο',occupational_physician:'Ιατρός Εργασίας',doctor_reviewer:'Ιατρός Αξιολογητής',quality_manager:'Υπεύθυνος Ποιότητας',hospital_director:'Διοικητής / Γενικός Διευθυντής',division_director:'Διευθυντής Διεύθυνσης',link_nurse:'Νοσηλευτής Σύνδεσμος',staff_user:'Γενικός Χρήστης'}
 serveWithCors(async(req)=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:cors});if(req.method!=='POST')return reply({error:'Method not allowed'},405)
  const url=Deno.env.get('SUPABASE_URL'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),anon=Deno.env.get('SUPABASE_ANON_KEY');if(!url||!service||!anon)return reply({error:'Function is not configured'},500)
@@ -26,7 +26,7 @@ serveWithCors(async(req)=>{
  const {count:otherMemberships,error:otherLookupError}=await admin.from('organization_members').select('id',{count:'exact',head:true}).eq('user_id',userId).neq('organization_id',organizationId)
  if(otherLookupError)return reply({error:'MEMBERSHIP_LOOKUP_FAILED'},500)
  const sharedAccount=(otherMemberships||0)>0
- if(!isOwner&&sharedAccount&&action==='update'&&['fullName','email','phone','jobTitle'].some(key=>b[key]!==undefined))return reply({error:'Ο λογαριασμός χρησιμοποιείται και σε άλλον οργανισμό· τα στοιχεία του αλλάζουν μόνο από τον ίδιο τον χρήστη ή τον Platform Owner.',code:'SHARED_ACCOUNT'},403)
+ if(!isOwner&&sharedAccount&&action==='update'&&['fullName','email','phone','jobTitle'].some(key=>b[key]!==undefined))return reply({error:'Ο λογαριασμός χρησιμοποιείται και σε άλλον οργανισμό· τα στοιχεία του αλλάζουν μόνο από τον ίδιο τον χρήστη ή τον Ιδιοκτήτη πλατφόρμας.',code:'SHARED_ACCOUNT'},403)
  const isSelf=userId===cu.user.id
  if(isSelf&&!isOwner){
   if(action==='update'&&(b.role||b.departmentId!==undefined))return reply({error:'Δεν μπορείτε να αλλάξετε τον δικό σας ρόλο ή τα δικαιώματα πρόσβασης.'},403)

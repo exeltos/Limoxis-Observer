@@ -39,7 +39,7 @@ export function ControlExpiryCatalogueDialog({items,departments,defaultDepartmen
   className="control-expiry-catalogue-dialog"
   eyebrow={en?'EXPIRY CHECK':'ΕΛΕΓΧΟΣ ΛΗΞΕΩΝ'}
   title={en?'List of medicines and supplies':'Λίστα φαρμάκων και υλικών'}
-  subtitle={en?'Every entry opens with these items ready; the expiry dates here show on the Expiry tab until an entry records new ones.':'Κάθε καταχώρηση ανοίγει με αυτά τα υλικά έτοιμα· οι λήξεις εδώ εμφανίζονται στις Λήξεις μέχρι να καταγραφούν νέες.'}
+  subtitle={en?'Every entry opens with these items ready; the expiry dates here show on the Expiry tab until an entry records new ones.':'Κάθε καταχώριση ανοίγει με αυτά τα υλικά έτοιμα· οι λήξεις εδώ εμφανίζονται στις Λήξεις μέχρι να καταγραφούν νέες.'}
   onClose={onClose}
   footer={<DialogActions onSave={()=>{onSave(filled);onClose()}} saveLabel={en?`Save list (${filled.length})`:`Αποθήκευση λίστας (${filled.length})`}/>}
  >

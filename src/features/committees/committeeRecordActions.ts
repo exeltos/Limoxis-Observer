@@ -324,7 +324,7 @@ export function committeeRecordActions(ctx: CommitteeRecordContext) {
             : 'Τα πρακτικά εγκρίθηκαν.'
           : en
             ? 'Changes requested.'
-            : 'Το αίτημα διορθώσεων καταχωρήθηκε.',
+            : 'Το αίτημα διορθώσεων καταχωρίστηκε.',
       close: false,
     })
   }
@@ -333,9 +333,9 @@ export function committeeRecordActions(ctx: CommitteeRecordContext) {
       const ok = await confirm({
         title: en ? 'Signature on paper' : 'Υπογραφή σε χαρτί',
         message: en
-          ? 'Record that this member signed the printed minutes. The e-mail link stops working.'
-          : 'Καταχωρήστε ότι το μέλος υπέγραψε τα έντυπα πρακτικά. Ο σύνδεσμος του email παύει να ισχύει.',
-        confirmLabel: en ? 'Record signature' : 'Καταχώρηση υπογραφής',
+          ? 'Record that this member signed the printed minutes. The email link stops working.'
+          : 'Καταχωρίστε ότι το μέλος υπέγραψε τα έντυπα πρακτικά. Ο σύνδεσμος του email παύει να ισχύει.',
+        confirmLabel: en ? 'Record signature' : 'Καταχώριση υπογραφής',
       })
       if (!ok) return
     }
@@ -345,11 +345,11 @@ export function committeeRecordActions(ctx: CommitteeRecordContext) {
       success:
         action === 'resend'
           ? en
-            ? 'The e-mail was sent again.'
+            ? 'The email was sent again.'
             : 'Το email στάλθηκε ξανά.'
           : en
             ? 'The signature on paper was recorded.'
-            : 'Η υπογραφή σε χαρτί καταχωρήθηκε.',
+            : 'Η υπογραφή σε χαρτί καταχωρίστηκε.',
       close: false,
     })
   }
@@ -402,7 +402,7 @@ export function committeeRecordActions(ctx: CommitteeRecordContext) {
           : 'Η απόφαση ενημερώθηκε.'
         : en
           ? 'Decision created.'
-          : 'Η απόφαση καταχωρήθηκε.',
+          : 'Η απόφαση καταχωρίστηκε.',
     })
     if (result && draft.ownerId && draft.ownerId !== (existing?.ownerId || null))
       await notifyDecisionOwner(draft)

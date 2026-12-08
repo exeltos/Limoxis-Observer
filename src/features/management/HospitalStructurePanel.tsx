@@ -71,12 +71,12 @@ export function HospitalStructurePanel() {
           <h2>{en ? 'Structural / staffing indicators' : 'Δομικοί / ποιοτικοί δείκτες'}</h2>
           <p>{en ? 'Beds and infection-control staffing (Ministerial Decision 388/2014). Every change is kept as a new dated entry.' : 'Κλίνες και στελέχωση ΕΝΛ (ΥΑ 388/2014). Κάθε αλλαγή κρατιέται ως νέα, χρονολογημένη εγγραφή.'}</p>
         </div>
-        <Button onClick={() => setEditor(true)}><Plus size={15} />{en ? 'New entry' : 'Νέα καταχώρηση'}</Button>
+        <Button onClick={() => setEditor(true)}><Plus size={15} />{en ? 'New entry' : 'Νέα καταχώριση'}</Button>
       </div>
       {loading && <TableSkeleton/>}
       {!loading && <RegistryTable
         wrapperClassName="table-wrap scroll-table"
-        columns={[{ key: 'date', label: en ? 'Effective date' : 'Ημερομηνία ισχύος' }, { key: 'beds', label: en ? 'Total beds' : 'Σύνολο κλινών' }, { key: 'icu', label: en ? 'ICU beds' : 'Κλίνες ΜΕΘ' }, { key: 'single', label: en ? 'Single rooms' : 'Μονόκλινα' }, { key: 'nurses', label: en ? 'IC nurses' : 'ΝΕΛ' }, { key: 'id', label: en ? 'ID physicians' : 'Λοιμωξιολόγοι' }, { key: 'micro', label: en ? 'Microbiologists' : 'Μικροβιολόγοι' }, ...(isPlatformOwner ? [{ key: 'actions', label: '' }] : [])]}
+        columns={[{ key: 'date', label: en ? 'Effective date' : 'Ημερομηνία ισχύος' }, { key: 'beds', label: en ? 'Total beds' : 'Σύνολο κλινών' }, { key: 'icu', label: en ? 'ICU beds' : 'Κλίνες ΜΕΘ' }, { key: 'single', label: en ? 'Single rooms' : 'Μονόκλινα' }, { key: 'nurses', label: en ? 'Infection control nurses' : 'ΝΕΛ' }, { key: 'id', label: en ? 'ID physicians' : 'Λοιμωξιολόγοι' }, { key: 'micro', label: en ? 'Microbiologists' : 'Μικροβιολόγοι' }, ...(isPlatformOwner ? [{ key: 'actions', label: '' }] : [])]}
         rows={rows}
         rowKey={row => row.id}
         renderRow={row => <>
@@ -102,9 +102,9 @@ export function ShareOf({ part, whole, en }: { part: unknown, whole: unknown, en
 export function BedsPerNurse({ beds, nurses, en }: { beds: unknown, nurses: unknown, en: boolean }) {
   const b = number(beds), n = number(nurses)
   if (!b || n == null) return null
-  if (n === 0) return <small className="structure-derived is-bad">{en ? 'no IPC nurse' : 'χωρίς ΝΕΛ'}</small>
+  if (n === 0) return <small className="structure-derived is-bad">{en ? 'no infection control nurse' : 'χωρίς ΝΕΛ'}</small>
   const per = Math.round(b / n)
-  return <small className={`structure-derived${per > WHO_BEDS_PER_IPC_NURSE ? ' is-bad' : ''}`} title={en ? 'WHO minimum: 1 IPC nurse per 250 beds' : 'Ελάχιστο ΠΟΥ: 1 ΝΕΛ ανά 250 κλίνες'}>{en ? `1 per ${per} beds` : `1 ανά ${per} κλίνες`}</small>
+  return <small className={`structure-derived${per > WHO_BEDS_PER_IPC_NURSE ? ' is-bad' : ''}`} title={en ? 'WHO minimum: 1 infection control nurse per 250 beds' : 'Ελάχιστο ΠΟΥ: 1 ΝΕΛ ανά 250 κλίνες'}>{en ? `1 per ${per} beds` : `1 ανά ${per} κλίνες`}</small>
 }
 
 function StructureDialog({ en, draft, setDraft, onClose, onSave }: { en: boolean, draft: StructureDraft, setDraft: Dispatch<SetStateAction<StructureDraft>>, onClose: () => void, onSave: () => void }) {
@@ -112,13 +112,13 @@ function StructureDialog({ en, draft, setDraft, onClose, onSave }: { en: boolean
     <label><span>{label}</span><input type="number" min="0" value={draft[key]} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))} /></label>
   )
   return (
-    <ObserverDialog width="standard" title={en ? 'New structural entry' : 'Νέα δομική καταχώρηση'} onClose={onClose} footer={<DialogActions onCancel={onClose} onSave={onSave} disabled={!draft.effectiveDate} />}>
+    <ObserverDialog width="standard" title={en ? 'New structural entry' : 'Νέα δομική καταχώριση'} onClose={onClose} footer={<DialogActions onCancel={onClose} onSave={onSave} disabled={!draft.effectiveDate} />}>
       <div className="entry-grid">
         <ManualDateField label={en ? 'Effective date' : 'Ημερομηνία ισχύος'} value={draft.effectiveDate} onChange={value => setDraft(d => ({ ...d, effectiveDate: value }))} />
         {field('totalBeds', en ? 'Total beds' : 'Σύνολο κλινών')}
         {field('icuBeds', en ? 'ICU beds' : 'Κλίνες ΜΕΘ')}
         {field('singleRooms', en ? 'Single rooms' : 'Μονόκλινα δωμάτια')}
-        {field('infectionControlNurses', en ? 'Infection control nurses' : 'Νοσηλευτές ΕΝΛ (ΝΕΛ)')}
+        {field('infectionControlNurses', en ? 'Infection control nurses' : 'Νοσηλευτές Επιτήρησης Λοιμώξεων (ΝΕΛ)')}
         {field('infectiousDiseasePhysicians', en ? 'Infectious disease physicians' : 'Λοιμωξιολόγοι')}
         {field('microbiologists', en ? 'Microbiologists' : 'Μικροβιολόγοι')}
         <label className="entry-span-2"><span>{en ? 'Notes' : 'Σημειώσεις'}</span><textarea rows={3} value={draft.notes} onChange={e => setDraft(d => ({ ...d, notes: e.target.value }))} /></label>

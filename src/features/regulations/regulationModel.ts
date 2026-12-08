@@ -22,7 +22,7 @@ export const REGULATION_CATEGORIES = [
 export const categoryLabel = (value: unknown, language?: string) => (REGULATION_CATEGORIES.find(item => item.value === value) || (REGULATION_CATEGORIES.at(-1) as (typeof REGULATION_CATEGORIES)[number])).label[language === 'en' ? 1 : 0]
 
 export const REGULATION_STATUSES = [
-  { value: 'draft', label: ['Σε σύνταξη', 'Being written'], tone: 'neutral' },
+  { value: 'draft', label: ['Πρόχειρο', 'Draft'], tone: 'neutral' },
   { value: 'approved', label: ['Σε ισχύ', 'In force'], tone: 'success' },
   { value: 'revision', label: ['Σε ισχύ · αναθεώρηση', 'In force · revising'], tone: 'info' },
   { value: 'archived', label: ['Αρχειοθετημένος', 'Archived'], tone: 'neutral' },

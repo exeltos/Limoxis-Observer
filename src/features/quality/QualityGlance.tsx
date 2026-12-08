@@ -57,7 +57,7 @@ export function glanceItems(recordType: string,record: QualityRecord,{language,t
     return [
       reaches&&record.incidentClass?{id:'harm',label:en?'Outcome for the patient':'Έκβαση για τον ασθενή',value:harmful?vocabularyLabel(IMPACTS,harm,language):vocabularyLabel(INCIDENT_CLASSES,record.incidentClass||'nearMiss',language),tone:harmful?(['severe','death'].includes(harm)?'danger':'warning'):undefined,note:harmful?(en?'Harm to the patient':'Βλάβη στον ασθενή'):undefined}
        :record.severity?{id:'severity',label:t('severity'),value:t(record.severity as string),tone:severityTone}:null,
-      age(en?'Since the event':'Από το συμβάν',record.date,{en,language,open}),
+      age(en?'Since the incident':'Από το συμβάν',record.date,{en,language,open}),
       followUps(en?'Corrective actions':'Διορθωτικές ενέργειες',linked,{en,open:open&&kind!=='suggestion',noneText:en?'None yet':'Καμία ακόμη'}),
       record.sentinel?deadline(en?'Root cause analysis':'Ανάλυση βασικής αιτίας',record.rcaDueDate,{en,language,done:!open,doneText:en?'Closed':'Έκλεισε'}):{id:'severity',label:t('severity'),value:t(record.severity as string),tone:severityTone},
     ].filter(Boolean).filter((item,index,list)=>list.findIndex(other=>other.id===item.id)===index) as RecordMetric[]

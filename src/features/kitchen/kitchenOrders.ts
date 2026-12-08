@@ -11,7 +11,7 @@ type Label = readonly [string, string]
 // closed by hand (closedAt) counts as received.
 export type OrderStage = 'draft' | 'sent' | 'partial' | 'received' | 'cancelled'
 export const ORDER_STAGES: Record<OrderStage, { label: Label, tone: 'neutral' | 'info' | 'warning' | 'success' | 'danger' }> = {
-  draft: { label: ['Σε σύνταξη', 'Draft'], tone: 'neutral' },
+  draft: { label: ['Πρόχειρη', 'Draft'], tone: 'neutral' },
   sent: { label: ['Στάλθηκε', 'Sent'], tone: 'info' },
   partial: { label: ['Μερική παραλαβή', 'Partly received'], tone: 'warning' },
   received: { label: ['Ολοκληρωμένη παραλαβή', 'Received'], tone: 'success' },

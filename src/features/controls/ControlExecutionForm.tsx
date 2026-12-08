@@ -89,14 +89,14 @@ function useControlExecution({organizationId,record,department,initialExecution,
  const setRow=(index:number,key:string,next:unknown)=>setRows(current=>current.map((r,i)=>i===index?{...r,[key]:next}:r))
  const addRow=()=>setRows(current=>[...current,emptyStructuredRow(response.template)])
  async function removeRow(index:number){
-  const ok=await confirm({title:en?'Remove row':'Αφαίρεση γραμμής',message:en?'The row will be removed from this entry. Continue?':'Η γραμμή θα αφαιρεθεί από την καταχώρηση. Θέλετε να συνεχίσετε;',confirmLabel:en?'Remove':'Αφαίρεση',danger:true})
+  const ok=await confirm({title:en?'Remove row':'Αφαίρεση γραμμής',message:en?'The row will be removed from this entry. Continue?':'Η γραμμή θα αφαιρεθεί από την καταχώριση. Θέλετε να συνεχίσετε;',confirmLabel:en?'Remove':'Αφαίρεση',danger:true})
   if(!ok)return
   setRows(current=>current.length===1?[emptyStructuredRow(response.template)]:current.filter((_,i)=>i!==index))
  }
  async function persistDraft(){
   if(draftSaving)return null
   setDraftSaving(true)
-  try{const draft=await saveControlDraft(organizationId,record,department,{value,notes,resultText,checkedPoints,rows,...(allOk?{allOk:true}:{})});setDraftSaved(true);onDraftSaved?.(draft);notify(en?'Draft saved.':'Η προσωρινή καταχώρηση αποθηκεύτηκε.','success');return draft}
+  try{const draft=await saveControlDraft(organizationId,record,department,{value,notes,resultText,checkedPoints,rows,...(allOk?{allOk:true}:{})});setDraftSaved(true);onDraftSaved?.(draft);notify(en?'Draft saved.':'Η προσωρινή καταχώριση αποθηκεύτηκε.','success');return draft}
   catch{notify(en?'The draft could not be saved.':'Δεν ήταν δυνατή η προσωρινή αποθήκευση.','error');return null}
   finally{setDraftSaving(false)}
  }
@@ -120,7 +120,7 @@ function LastEntry({state,record}:{state:ExecutionState,record:ControlRecord}){
  if(!last||mode==='list')return null
  const shown=mode==='choice'?answerLabel(last.value,language,state.answers):mode==='checklist'?(last.structuredData?.rows?checklistSummary(last.structuredData.rows,language):last.value):`${last.value}${mode==='numeric'&&response.unit?` ${response.unit}`:''}`
  const recent=mode==='numeric'?history.slice(0,5).map(h=>h.value).filter((v:unknown)=>String(v).trim()):[]
- return <div className="control-exec-last"><History size={15}/><span>{en?'Last entry':'Τελευταία καταχώρηση'}</span><strong>{shown||'—'}</strong>{last.hasFinding&&<SignalBadge tone="danger">{en?'Finding':'Εύρημα'}</SignalBadge>}<small>{formatDateTime(last.at,language)}{last.by?` · ${last.by}`:''}</small>{recent.length>1&&<small className="control-exec-trend">{en?'Recent':'Πρόσφατες'}: {recent.join(' · ')}{response.unit?` ${response.unit}`:''}</small>}{record.equipment&&<small>{record.equipment}</small>}</div>
+ return <div className="control-exec-last"><History size={15}/><span>{en?'Last entry':'Τελευταία καταχώριση'}</span><strong>{shown||'—'}</strong>{last.hasFinding&&<SignalBadge tone="danger">{en?'Finding':'Εύρημα'}</SignalBadge>}<small>{formatDateTime(last.at,language)}{last.by?` · ${last.by}`:''}</small>{recent.length>1&&<small className="control-exec-trend">{en?'Recent':'Πρόσφατες'}: {recent.join(' · ')}{response.unit?` ${response.unit}`:''}</small>}{record.equipment&&<small>{record.equipment}</small>}</div>
 }
 
 function ResultField({state}:{state:ExecutionState}){
@@ -131,12 +131,12 @@ function ResultField({state}:{state:ExecutionState}){
   return <div className="field control-exec-result"><SearchableSelect className="control-exec-choice" label={`${label} *`} value={value} onChange={next=>next&&setValue(next)} options={options.map(option=>({value:option.value,label:answerLabel(option.value,language,answers)}))}/>{isFindingAnswer(response,value,answers)&&<small className="control-exec-alert">{en?'This answer is a finding.':'Η απάντηση αυτή είναι εύρημα.'}</small>}</div>
  }
  if(mode==='numeric')return <div className="control-exec-result control-exec-numeric">
-  <Field label={`${label}${response.unit?` (${response.unit})`:''} *`}><input autoFocus inputMode="decimal" type="number" step="any" value={value} onChange={e=>setValue(e.target.value)} placeholder={en?'Enter value':'Καταχωρήστε τιμή'} className={outOfRange?'is-out-of-range':''}/></Field>
+  <Field label={`${label}${response.unit?` (${response.unit})`:''} *`}><input autoFocus inputMode="decimal" type="number" step="any" value={value} onChange={e=>setValue(e.target.value)} placeholder={en?'Enter value':'Καταχωρίστε τιμή'} className={outOfRange?'is-out-of-range':''}/></Field>
   {(response.min!==''&&response.min!=null||response.max!==''&&response.max!=null)&&<div className={`control-exec-range${outOfRange?' danger':''}`}><span>{en?'Acceptable range':'Αποδεκτά όρια'}</span><strong>{response.min??'—'} – {response.max??'—'} {response.unit||''}</strong>{outOfRange&&<SignalBadge tone="danger">{en?'Out of range':'Εκτός ορίων'}</SignalBadge>}</div>}
  </div>
  // Free text: what earlier entries recorded is one click away.
  const recent=[...new Set<string>(history.map(h=>String(h.value||'').trim()).filter(Boolean))].slice(0,8)
- return <SearchableSelect className="control-exec-result" label={`${label} *`} value={value} options={recent.map(v=>({value:v,label:v}))} recentValues={recent} recentLabel={en?'Recorded before':'Έχουν καταχωρηθεί'} onChange={setValue} allowCustom placeholder={en?'Enter result':'Καταχωρήστε αποτέλεσμα'} customLabel={text=>text} emptyLabel=""/>
+ return <SearchableSelect className="control-exec-result" label={`${label} *`} value={value} options={recent.map(v=>({value:v,label:v}))} recentValues={recent} recentLabel={en?'Recorded before':'Έχουν καταχωριστεί'} onChange={setValue} allowCustom placeholder={en?'Enter result':'Καταχωρίστε αποτέλεσμα'} customLabel={text=>text} emptyLabel=""/>
 }
 
 function ChecklistEntry({state}:{state:ExecutionState}){
@@ -156,7 +156,7 @@ function FindingsList({state}:{state:ExecutionState}){
    <td><input aria-label={en?'Action':'Ενέργεια'} value={r.action||''} onChange={e=>setRow(i,'action',e.target.value)} placeholder={en?'Action':'Ενέργεια'}/></td>
    <td className="control-exec-action-col"><IconButton size="sm" tone="danger" label={en?'Remove row':'Αφαίρεση γραμμής'} onClick={()=>removeRow(i)}><Trash2 size={14}/></IconButton></td>
   </>}/>
-  <small className="control-exec-hint">{en?'You can finish the control with no rows.':'Μπορείτε να ολοκληρώσετε τον έλεγχο χωρίς γραμμές.'}</small>
+  <small className="control-exec-hint">{en?'You can finish the check with no rows.':'Μπορείτε να ολοκληρώσετε τον έλεγχο χωρίς γραμμές.'}</small>
  </section>
 }
 
@@ -186,13 +186,13 @@ function ExecutionFields({state,record,department}:{state:ExecutionState,record:
  </>
 }
 
-// An extra entry («Έκτακτη καταχώρηση») once the period's required entries
+// An extra entry («Έκτακτη καταχώριση») once the period's required entries
 // are done: only with its reason, recorded as such and not counted.
 export function ControlExtraEntryDialog({language,progress,onClose,onConfirm}:{language:string,progress:PeriodProgress|null,onClose:()=>void,onConfirm:(reason:string)=>void}){
  const en=language==='en'
  const [reason,setReason]=useState('')
- return <ObserverDialog width="compact" className="control-extra-card" eyebrow={en?'Extra entry':'Έκτακτη καταχώρηση'} title={en?'Record an extra entry':'Καταχώρηση πέρα από τις απαιτούμενες'} subtitle={progressCompleteMessage(progress,language)} onClose={onClose} footer={<DialogActions onSave={()=>{if(reason.trim())onConfirm(reason.trim())}} disabled={!reason.trim()} saveLabel={en?'Continue':'Συνέχεια'}/>}>
-  <div className="governance-banner warning"><FileWarning size={17}/><span>{en?'An extra entry is kept with its reason and shown as extra. It does not count towards the required entries or the adherence.':'Η έκτακτη καταχώρηση φυλάσσεται με την αιτιολογία της και εμφανίζεται ως έκτακτη. Δεν μετρά στις απαιτούμενες καταχωρήσεις ούτε στην τήρηση.'}</span></div>
+ return <ObserverDialog width="compact" className="control-extra-card" eyebrow={en?'Extra entry':'Έκτακτη καταχώριση'} title={en?'Record an extra entry':'Καταχώριση πέρα από τις απαιτούμενες'} subtitle={progressCompleteMessage(progress,language)} onClose={onClose} footer={<DialogActions onSave={()=>{if(reason.trim())onConfirm(reason.trim())}} disabled={!reason.trim()} saveLabel={en?'Continue':'Συνέχεια'}/>}>
+  <div className="governance-banner warning"><FileWarning size={17}/><span>{en?'An extra entry is kept with its reason and shown as extra. It does not count towards the required entries or the adherence.':'Η έκτακτη καταχώριση φυλάσσεται με την αιτιολογία της και εμφανίζεται ως έκτακτη. Δεν μετρά στις απαιτούμενες καταχωρίσεις ούτε στην τήρηση.'}</span></div>
   <label className="field"><span>{en?'Reason *':'Αιτιολογία *'}</span><textarea autoFocus rows={3} value={reason} onChange={e=>setReason(e.target.value)} placeholder={en?'e.g. repeat measurement after a deviation':'π.χ. επαναληπτική μέτρηση μετά από απόκλιση'}/></label>
  </ObserverDialog>
 }
@@ -217,7 +217,7 @@ export function ControlExecutionEditor({organizationId,record,department,onSave,
  const responsible=personLabel(record.assignees?.[department],language)||ownerText(record,language)
  // The entry form's print goes to the page header when the page takes it (owner, 7/11/2026).
  const printRef=useRef(printDraft);printRef.current=printDraft
- const exportLabel=expiryControl?(en?'Change form':'Έντυπο αλλαγών'):(en?'Entry form':'Έντυπο καταχώρησης')
+ const exportLabel=expiryControl?(en?'Change form':'Έντυπο αλλαγών'):(en?'Entry form':'Έντυπο καταχώρισης')
  useEffect(()=>{
   if(!onExportChange)return undefined
   onExportChange(structured?[{id:'form',kind:'print',label:exportLabel,onClick:()=>printRef.current()}]:null)
@@ -225,12 +225,12 @@ export function ControlExecutionEditor({organizationId,record,department,onSave,
  },[onExportChange,structured,exportLabel])
  return <div className="control-execution-page-editor">
   {/* One line: the department and the frequency are already under the title. */}
-  <p className="control-exec-meta-line">{[[en?'Deadline':'Προθεσμία',deadlineText(assignment?.nextDueAt,language)],progress&&[en?'Done':'Πρόοδος',progressText(progress,language)],responsible&&[en?'Responsible':'Υπεύθυνος',responsible],[en?'Recorded by':'Καταχώρηση από',actor.name]].filter(Boolean).map(([label,value])=><span key={label}>{label}: <strong>{value||'—'}</strong></span>)}</p>
-  {progress?.complete&&!extraReason&&<div className="governance-banner control-period-complete" role="status"><CheckCircle2 size={17}/><span><strong>{progressCompleteMessage(progress,language)}</strong> {en?'A further entry is possible only as an extra entry, with its reason.':'Νέα καταχώρηση γίνεται μόνο ως έκτακτη, με αιτιολογία.'}</span><Button variant="secondary" onClick={()=>setAskExtra(true)}>{en?'Extra entry':'Έκτακτη καταχώρηση'}</Button></div>}
-  {extraReason&&<div className="governance-banner warning control-period-extra" role="status"><FileWarning size={17}/><span><strong>{en?'Extra entry':'Έκτακτη καταχώρηση'}</strong> · {extraReason}</span><Button variant="quiet" onClick={()=>setExtraReason('')}>{en?'Cancel':'Ακύρωση'}</Button></div>}
+  <p className="control-exec-meta-line">{[[en?'Deadline':'Προθεσμία',deadlineText(assignment?.nextDueAt,language)],progress&&[en?'Done':'Πρόοδος',progressText(progress,language)],responsible&&[en?'Responsible':'Υπεύθυνος',responsible],[en?'Recorded by':'Καταχώριση από',actor.name]].filter(Boolean).map(([label,value])=><span key={label}>{label}: <strong>{value||'—'}</strong></span>)}</p>
+  {progress?.complete&&!extraReason&&<div className="governance-banner control-period-complete" role="status"><CheckCircle2 size={17}/><span><strong>{progressCompleteMessage(progress,language)}</strong> {en?'A further entry is possible only as an extra entry, with its reason.':'Νέα καταχώριση γίνεται μόνο ως έκτακτη, με αιτιολογία.'}</span><Button variant="secondary" onClick={()=>setAskExtra(true)}>{en?'Extra entry':'Έκτακτη καταχώριση'}</Button></div>}
+  {extraReason&&<div className="governance-banner warning control-period-extra" role="status"><FileWarning size={17}/><span><strong>{en?'Extra entry':'Έκτακτη καταχώριση'}</strong> · {extraReason}</span><Button variant="quiet" onClick={()=>setExtraReason('')}>{en?'Cancel':'Ακύρωση'}</Button></div>}
   {askExtra&&<ControlExtraEntryDialog language={language} progress={progress} onClose={()=>setAskExtra(false)} onConfirm={reason=>{setExtraReason(reason);setAskExtra(false)}}/>}
   <div className="control-exec-main"><ExecutionFields state={state} record={record} department={department}/></div>
-  {hasFinding&&!expiryControl&&<div className="governance-banner warning control-finding-banner"><FileWarning size={17}/><span>{en?'This entry contains a finding or an out-of-range value. You can create a related incident report.':'Η καταχώρηση περιλαμβάνει εύρημα ή τιμή εκτός ορίων. Μπορείτε να δημιουργήσετε σχετική αναφορά.'}</span></div>}
+  {hasFinding&&!expiryControl&&<div className="governance-banner warning control-finding-banner"><FileWarning size={17}/><span>{en?'This entry contains a finding or an out-of-range value. You can create a related incident report.':'Η καταχώριση περιλαμβάνει εύρημα ή τιμή εκτός ορίων. Μπορείτε να δημιουργήσετε σχετική αναφορά.'}</span></div>}
   <div className="control-execution-page-tools">
    <div className="control-execution-page-secondary-actions">
     <Button variant="quiet" disabled={draftSaving} onClick={persistDraft}><Save size={15}/>{draftSaving?(en?' Saving…':' Αποθήκευση…'):(en?' Save draft':' Αποθήκευση προσωρινά')}</Button>
@@ -249,7 +249,7 @@ export function ControlExecutionModal({organizationId,record,department,onClose,
  const state=useControlExecution({organizationId,record,department,initialExecution})
  const {en,language,actor,structured,valid,payload,printDraft}=state
  const [confirmed,setConfirmed]=useState(false)
- return <ObserverDialog width={structured?'workspace':'wide'} className="control-execution-card" eyebrow={en?'Edit entry':'Επεξεργασία καταχώρησης'} title={en?(record.titleEn||record.title):record.title} subtitle={`${department} · ${frequencyLabel(assignmentFrequency(record,department),language)} · ${en?'original entry':'αρχική καταχώρηση'} ${formatDateTime(initialExecution?.at,language)}`} onClose={onClose} headerActions={structured?<ExportMenu items={[{id:'form',kind:'print',label:en?'Entry form':'Έντυπο καταχώρησης',onClick:printDraft}]}/>:null} footer={<>
+ return <ObserverDialog width={structured?'workspace':'wide'} className="control-execution-card" eyebrow={en?'Edit entry':'Επεξεργασία καταχώρισης'} title={en?(record.titleEn||record.title):record.title} subtitle={`${department} · ${frequencyLabel(assignmentFrequency(record,department),language)} · ${en?'original entry':'αρχική καταχώριση'} ${formatDateTime(initialExecution?.at,language)}`} onClose={onClose} headerActions={structured?<ExportMenu items={[{id:'form',kind:'print',label:en?'Entry form':'Έντυπο καταχώρισης',onClick:printDraft}]}/>:null} footer={<>
   <ChoiceChips className="control-exec-confirm" options={[{value:'confirmed',label:en?'I confirm the corrections are accurate':'Επιβεβαιώνω ότι οι διορθώσεις είναι σωστές'}]} selected={confirmed?['confirmed']:[]} onToggle={()=>setConfirmed(x=>!x)}/>
   <DialogActions onCancel={onClose} onSave={()=>{if(valid&&confirmed)onSave(payload())}} disabled={!confirmed||!valid} saveLabel={en?'Save changes':'Αποθήκευση αλλαγών'}/>
  </>}>

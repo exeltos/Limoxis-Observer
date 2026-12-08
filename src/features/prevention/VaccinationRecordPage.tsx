@@ -88,10 +88,10 @@ export function VaccinationRecordPage() {
   }
 
   const title = isNew || value?.mode === 'edit'
-    ? (isNew ? (en ? 'Vaccination entry' : 'Καταχώρηση εμβολιασμού') : (en ? 'Edit vaccination' : 'Επεξεργασία εμβολιασμού'))
+    ? (isNew ? (en ? 'Vaccination entry' : 'Καταχώριση εμβολιασμού') : (en ? 'Edit vaccination' : 'Επεξεργασία εμβολιασμού'))
     : (en ? 'Vaccination record' : 'Εγγραφή εμβολιασμού')
   const subtitle = isNew
-    ? (en ? 'Choose one employee or register the same vaccine for several selected employees.' : 'Επιλέξτε έναν εργαζόμενο ή καταχωρήστε το ίδιο εμβόλιο σε πολλούς επιλεγμένους εργαζομένους.')
+    ? (en ? 'Choose one employee or register the same vaccine for several selected employees.' : 'Επιλέξτε έναν εργαζόμενο ή καταχωρίστε το ίδιο εμβόλιο σε πολλούς επιλεγμένους εργαζομένους.')
     : (en ? 'Staff vaccination' : 'Εμβολιασμός προσωπικού')
   if (missing) return <Page fill><EmptyState title={en ? 'Vaccination not found' : 'Η εγγραφή δεν βρέθηκε'} description="" /></Page>
   if (!value) return <RouteLoading />

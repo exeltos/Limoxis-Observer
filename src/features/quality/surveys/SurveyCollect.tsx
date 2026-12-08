@@ -71,7 +71,7 @@ export function SurveyCollect({ survey, departments = [], language = 'el', canOp
   </ol>
   return <div className="survey-collect">
     {!open && <div className="survey-collect-closed">
-      <div><strong>{survey.status === 'draft' ? (en ? 'The survey is a draft: its QR codes do not work yet' : 'Το ερωτηματολόγιο είναι προσχέδιο: οι κωδικοί QR δεν λειτουργούν ακόμη') : (en ? 'The survey does not take answers now' : 'Το ερωτηματολόγιο δεν δέχεται απαντήσεις τώρα')}</strong>
+      <div><strong>{survey.status === 'draft' ? (en ? 'The survey is a draft: its QR codes do not work yet' : 'Το ερωτηματολόγιο είναι πρόχειρο: οι κωδικοί QR δεν λειτουργούν ακόμη') : (en ? 'The survey does not take answers now' : 'Το ερωτηματολόγιο δεν δέχεται απαντήσεις τώρα')}</strong>
         <span>{survey.status === 'draft' ? (en ? 'A phone that scans one sees “not available”. Open the survey and the same codes start working; you can print the posters now.' : 'Όποιος σκανάρει βλέπει «δεν είναι διαθέσιμη». Μόλις ανοίξετε το ερωτηματολόγιο, οι ίδιοι κωδικοί λειτουργούν· τις αφίσες μπορείτε να τις τυπώσετε από τώρα.') : (en ? 'It is closed or outside its dates.' : 'Έκλεισε ή είναι εκτός ημερομηνιών.')}</span></div>
       {canOpen && survey.status === 'draft' && covered.length > 0 && <Button onClick={onOpen}><Play size={15} />{en ? 'Open the questionnaire' : 'Άνοιγμα ερωτηματολογίου'}</Button>}
     </div>}
@@ -84,7 +84,7 @@ export function SurveyCollect({ survey, departments = [], language = 'el', canOp
         <div className="survey-collect-buttons">
           <Button variant="secondary" onClick={() => copy(surveyLink(survey, { departmentId: posterOf(single).id }))}><Copy size={15} />{en ? 'Copy the link' : 'Αντιγραφή συνδέσμου'}</Button>
           <Button variant="secondary" onClick={() => window.open(surveyLink(survey, { departmentId: posterOf(single).id }), '_blank', 'noopener')}><Smartphone size={15} />{en ? 'Try it' : 'Δοκιμή'}</Button>
-          <Button variant="secondary" onClick={() => window.open(surveyLink(survey, { departmentId: posterOf(single).id, kiosk: true }), '_blank', 'noopener')} title={en ? 'For a tablet at the ward: the form starts again after each answer.' : 'Για tablet στο τμήμα: η φόρμα ξαναρχίζει μετά από κάθε απάντηση.'}><Tablet size={15} />{en ? 'Tablet mode' : 'Λειτουργία tablet'}</Button>
+          <Button variant="secondary" onClick={() => window.open(surveyLink(survey, { departmentId: posterOf(single).id, kiosk: true }), '_blank', 'noopener')} title={en ? 'For a tablet in the department: the form starts again after each answer.' : 'Για tablet στο τμήμα: η φόρμα ξαναρχίζει μετά από κάθε απάντηση.'}><Tablet size={15} />{en ? 'Tablet mode' : 'Λειτουργία tablet'}</Button>
         </div>
       </div>
     </section>}

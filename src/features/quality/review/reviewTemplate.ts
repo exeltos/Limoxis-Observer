@@ -54,7 +54,7 @@ export function newReviewFrom(previous: Review | null | undefined, today = hospi
   const reviewDate = today
   return {
     code: '',
-    title: 'Ανασκόπηση Διοίκησης',
+    title: 'Ανασκόπηση διοίκησης',
     reviewDate,
     periodFrom: previous?.reviewDate ? addDays(previous.reviewDate, 1) : `${reviewDate.slice(0, 4)}-01-01`,
     periodTo: reviewDate,

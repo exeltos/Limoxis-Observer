@@ -118,7 +118,7 @@ export function countTone(value: unknown,{warning=1,danger=Infinity}: {warning?:
 
 export type ExecTargets = { [measure: string]: number }
 export const TARGETS: Readonly<ExecTargets>=Object.freeze({handHygiene:80,bundles:90,training:90,controlsCompleted:95})
-// The three rates are the platform's indicators («Δείκτες & Στόχοι»), with the same value on both screens; the
+// The three rates are the platform's indicators («Δείκτες & στόχοι»), with the same value on both screens; the
 // hospital sets their targets as objectives on them. The values above stand while it has none.
 // (The demo's definitions use other keys than the hospital's.)
 export const TARGET_INDICATORS: Readonly<Record<string, string[]>>=Object.freeze({handHygiene:['hh-compliance','who-hh'],bundles:['bundle-compliance','bundle-all-or-none'],training:['training-completion','training']})
@@ -134,9 +134,9 @@ export function targetsFromObjectives(objectives: { platformIndicatorKey?: strin
 // The overview's table: the measures by area, in this order.
 export const EXEC_AREAS: readonly [string, [string, string], string[]][]=Object.freeze([
  ['infections',['Λοιμώξεις & μικροβιολογία','Infections & microbiology'],['hai','haiRate','bacteremia','mdro','mdroRate']],
- ['prevention',['Πρόληψη & έλεγχοι','Prevention & controls'],['handHygiene','bundles','overdueControls']],
+ ['prevention',['Πρόληψη & έλεγχοι','Prevention & checks'],['handHygiene','bundles','overdueControls']],
  ['quality',['Ποιότητα','Quality'],['incidents','capaOverdue']],
- ['people',['Προσωπικό & εκπαίδευση','Workforce & training'],['training']],
+ ['people',['Προσωπικό & εκπαίδευση','Staff & training'],['training']],
  ['food',['Ασφάλεια τροφίμων','Food safety'],['certificates','temperature']],
  ['governance',['Διακυβέρνηση','Governance'],['decisions']],
 ])
@@ -173,7 +173,7 @@ function measures(snapshot: ExecSnapshot|null={},governance: ExecFigures|null=nu
   ...(s.hospitalBacteremia!=null?[{id:'bacteremia',modules:['surveillance'],parts:['domains'],label:['Νοσοκομειακές βακτηριαιμίες','Hospital-acquired bacteremias'],note:['θετική αιμοκαλλιέργεια που αποκτήθηκε στο νοσοκομείο','positive blood culture acquired in hospital'],value:num(s.hospitalBacteremia),hint:[`${s.total??0} επεισόδια επιτήρησης στην περίοδο`,`${s.total??0} surveillance episodes in the period`],tone:countTone(s.hospitalBacteremia,{warning:1,danger:10}),better:'down',tab:'surveillance'} as ExecKpi]:[]),
   {id:'handHygiene',modules:['prevention'],parts:['domains'],label:['Συμμόρφωση στην υγιεινή χεριών','Hand hygiene compliance'],value:hand,unit:'%',target:`≥ ${TARGET.handHygiene}%`,hint:[`στόχος ≥ ${TARGET.handHygiene}% · ${hh.observations??0} ευκαιρίες`,`target ≥ ${TARGET.handHygiene}% · ${hh.observations??0} opportunities`],tone:rateTone(hand,TARGET.handHygiene,TARGET.handHygiene-10),better:'up',tab:'prevention'},
   {id:'bundles',modules:['prevention'],parts:['domains'],label:['Τήρηση δεσμών μέτρων','Bundle compliance'],value:bundle,unit:'%',target:`≥ ${TARGET.bundles}%`,hint:[`στόχος ≥ ${TARGET.bundles}% · ${b.assessments??0} αξιολογήσεις`,`target ≥ ${TARGET.bundles}% · ${b.assessments??0} assessments`],tone:rateTone(bundle,TARGET.bundles,TARGET.bundles-10),better:'up',tab:'prevention'},
-  {id:'overdueControls',modules:['controls'],parts:['domains'],pointInTime:true,label:['Εκπρόθεσμοι έλεγχοι','Overdue controls'],target:'0',value:num(c.overdueAssignments),hint:done==null?[`${c.executions??0} εκτελέσεις`,`${c.executions??0} executions`]:[`${done}% ολοκληρωμένες · ${c.executions??0} εκτελέσεις`,`${done}% completed · ${c.executions??0} executions`],tone:countTone(c.overdueAssignments,{warning:1,danger:10}),better:'down',tab:'controls'},
+  {id:'overdueControls',modules:['controls'],parts:['domains'],pointInTime:true,label:['Εκπρόθεσμοι έλεγχοι','Overdue checks'],target:'0',value:num(c.overdueAssignments),hint:done==null?[`${c.executions??0} εκτελέσεις`,`${c.executions??0} executions`]:[`${done}% ολοκληρωμένες · ${c.executions??0} εκτελέσεις`,`${done}% completed · ${c.executions??0} executions`],tone:countTone(c.overdueAssignments,{warning:1,danger:10}),better:'down',tab:'controls'},
   {id:'incidents',modules:['quality'],parts:['domains'],pointInTime:q.openIncidentsNow!=null,label:['Ανοιχτά συμβάντα','Open incidents'],value:num(q.openIncidentsNow??q.openIncidents),hint:[`${severe(q)} σοβαρά / κρίσιμα · ${q.incidents??0} στην περίοδο`,`${severe(q)} severe / critical · ${q.incidents??0} in period`],tone:severe(q)?'danger':countTone(q.openIncidents),better:'down',tab:'quality'},
   {id:'capaOverdue',modules:['quality'],parts:['domains'],pointInTime:true,label:['Εκπρόθεσμες διορθωτικές ενέργειες','Overdue corrective actions'],target:'0',value:num(q.capaOverdue),hint:[`${q.capaOpen??0} ανοιχτές διορθωτικές ενέργειες`,`${q.capaOpen??0} open corrective actions`],tone:countTone(q.capaOverdue,{warning:1,danger:5}),better:'down',tab:'quality'},
   {id:'training',modules:['training'],parts:['people'],pointInTime:trainedNow!=null,label:['Ολοκλήρωση υποχρεωτικής εκπαίδευσης','Mandatory training completion'],value:trained,unit:'%',target:`≥ ${TARGET.training}%`,hint:trainedNow!=null?[`${t.overdueNow??0} εκπρόθεσμες · ${t.dueNow} με προθεσμία έως σήμερα`,`${t.overdueNow??0} overdue · ${t.dueNow} due by today`]:[`${t.overdue??0} εκπρόθεσμες · ${t.assignments??0} αναθέσεις`,`${t.overdue??0} overdue · ${t.assignments??0} assignments`],tone:rateTone(trained,TARGET.training,TARGET.training-10),better:'up',tab:'training'},

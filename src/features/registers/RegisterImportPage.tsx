@@ -172,7 +172,7 @@ export function RegisterImportPage() {
     <div className="register-form-page register-import">
       <StepList steps={steps} current={step} valid={valid} disabled={Boolean(progress)} onSelect={setStep} ariaLabel={en ? 'Steps' : 'Βήματα'} />
       <div className="lo-form-cards">
-        {step === 0 && <FormCard wide title={en ? 'File' : 'Αρχείο'} icon={FileSpreadsheet} hint={en ? 'The file is read in your browser. AMKA columns are never imported.' : 'Το αρχείο διαβάζεται στον browser σας. Στήλες ΑΜΚΑ δεν εισάγονται ποτέ.'}>
+        {step === 0 && <FormCard wide title={en ? 'File' : 'Αρχείο'} icon={FileSpreadsheet} hint={en ? 'The file is read in your browser. AMKA columns are never imported.' : 'Το αρχείο διαβάζεται στο πρόγραμμα περιήγησής σας. Στήλες ΑΜΚΑ δεν εισάγονται ποτέ.'}>
           <label className="register-file-drop"><input type="file" accept=".xlsx,.csv,.txt" onChange={pick} disabled={reading} /><Upload size={22} /><strong>{reading ? (en ? 'Reading…' : 'Ανάγνωση…') : (en ? 'Choose the export file' : 'Επιλέξτε το αρχείο εξαγωγής')}</strong><small>.xlsx · .csv</small></label>
         </FormCard>}
         {step === 1 && <FormCard wide title={en ? `Columns ${table.headers.length} · rows ${table.rows.length}` : `Στήλες ${table.headers.length} · γραμμές ${table.rows.length}`} hint={en ? 'Each column goes to a field of the register, or is left out.' : 'Κάθε στήλη πηγαίνει σε πεδίο του μητρώου ή μένει εκτός.'}>

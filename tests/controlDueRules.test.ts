@@ -116,7 +116,7 @@ describe('period progress and marks', () => {
     expect(periodProgress(daily4, [...history, { at: '2026-10-19T12:50:00Z' }], now).complete).toBe(true)
   })
   it('words the complete message', () => {
-    expect(progressCompleteMessage({ unit: 'day', done: 4, required: 4 })).toBe('Οι απαιτούμενες καταχωρήσεις για σήμερα (4/4) έχουν ολοκληρωθεί.')
+    expect(progressCompleteMessage({ unit: 'day', done: 4, required: 4 })).toBe('Οι απαιτούμενες καταχωρίσεις για σήμερα (4/4) έχουν ολοκληρωθεί.')
     expect(progressCompleteMessage({ unit: 'week', done: 1, required: 1 }, 'en')).toBe('The required entries for this week (1/1) are complete.')
   })
   it('marks only the first N entries of a day as counted', () => {

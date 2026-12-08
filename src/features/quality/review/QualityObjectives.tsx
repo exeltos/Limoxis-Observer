@@ -92,7 +92,7 @@ export function objectiveMeasureSource(objective: Pick<ObjectiveView, 'indicator
   const en = language === 'en'
   if (objective.indicator) return en ? (objective.register as Register).nameEn : (objective.register as Register).name
   if (objective.platformIndicator) return en ? 'Platform indicator' : 'Δείκτης πλατφόρμας'
-  return objective.months?.length ? (en ? `${objective.months.length} months entered` : `${objective.months.length} μήνες καταχωρημένοι`) : (en ? 'Entered by the owner' : 'Από τον υπεύθυνο')
+  return objective.months?.length ? (en ? `${objective.months.length} months entered` : `${objective.months.length} μήνες καταχωρισμένοι`) : (en ? 'Entered by the owner' : 'Από τον υπεύθυνο')
 }
 
 export function useReviews(organizationId: string | null | undefined) {

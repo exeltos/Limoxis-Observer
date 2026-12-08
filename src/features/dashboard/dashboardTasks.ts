@@ -32,10 +32,10 @@ export const pendingActionsOf = (metrics: Record<string, unknown> | null | undef
 type Task = [string, string, string, string]
 const TASKS: Record<string, Task[]> = {
   hospital_admin: [
-    ['overdueControls', 'Εκπρόθεσμοι έλεγχοι', 'Overdue controls', '/controls'],
+    ['overdueControls', 'Εκπρόθεσμοι έλεγχοι', 'Overdue checks', '/controls'],
     ['pendingSamples', 'Εκκρεμή δείγματα', 'Pending samples', '/laboratory'],
     ['openIncidents', 'Ανοιχτά συμβάντα', 'Open incidents', '/quality'],
-    ['overdueCapa', 'Εκπρόθεσμες διορθωτικές ενέργειες', 'Overdue CAPA', '/quality'],
+    ['overdueCapa', 'Εκπρόθεσμες διορθωτικές ενέργειες', 'Overdue corrective actions', '/quality'],
   ],
   infection_control_lead: [
     [
@@ -44,7 +44,7 @@ const TASKS: Record<string, Task[]> = {
       'Isolation reassessments',
       '/surveillance',
     ],
-    ['overdueControls', 'Εκπρόθεσμοι έλεγχοι', 'Overdue controls', '/controls'],
+    ['overdueControls', 'Εκπρόθεσμοι έλεγχοι', 'Overdue checks', '/controls'],
     [
       'criticalUncommunicated',
       'Κρίσιμα εργαστηριακά αποτελέσματα',
@@ -62,8 +62,8 @@ const TASKS: Record<string, Task[]> = {
     ],
   ],
   department_manager: [
-    ['controlsDueToday', 'Έλεγχοι για σήμερα', 'Controls due today', '/controls?due=today'],
-    ['overdueControls', 'Εκπρόθεσμοι έλεγχοι τμήματος', 'Overdue department controls', '/controls'],
+    ['controlsDueToday', 'Έλεγχοι για σήμερα', 'Checks due today', '/controls?due=today'],
+    ['overdueControls', 'Εκπρόθεσμοι έλεγχοι τμήματος', 'Overdue department checks', '/controls'],
     // No «Εκκρεμή δείγματα τμήματος»: the department does not work in the Laboratory (owner 01/12/2026).
     ['selfAssessmentsOpen', 'Αυτοαξιολογήσεις προς συμπλήρωση', 'Self-assessments to complete', '/my-department/self-assessment'],
   ],
@@ -72,7 +72,7 @@ const TASKS: Record<string, Task[]> = {
     ['vaccinationsDue', 'Εμβολιασμοί προς ανανέωση', 'Vaccinations due', '/occupational-health'],
   ],
   quality_manager: [
-    ['overdueCapa', 'Εκπρόθεσμες διορθωτικές ενέργειες', 'Overdue CAPA', '/quality'],
+    ['overdueCapa', 'Εκπρόθεσμες διορθωτικές ενέργειες', 'Overdue corrective actions', '/quality'],
     ['severeOpenIncidents', 'Σοβαρά ανοικτά συμβάντα', 'Severe open incidents', '/quality'],
   ],
   committee_secretariat: [
@@ -112,8 +112,8 @@ const TASKS: Record<string, Task[]> = {
 TASKS.infection_control_member = TASKS.infection_control_lead
 TASKS.department_user = TASKS.department_manager
 TASKS.link_nurse = [
-  ['controlsDueToday', 'Έλεγχοι για σήμερα', 'Controls due today', '/controls?due=today'],
-  ['overdueControls', 'Εκπρόθεσμοι έλεγχοι τμήματος', 'Overdue department controls', '/controls'],
+  ['controlsDueToday', 'Έλεγχοι για σήμερα', 'Checks due today', '/controls?due=today'],
+  ['overdueControls', 'Εκπρόθεσμοι έλεγχοι τμήματος', 'Overdue department checks', '/controls'],
   ['isolationReviewsDue', 'Επανεκτιμήσεις απομόνωσης', 'Isolation reassessments', '/surveillance'],
   ['selfAssessmentsOpen', 'Αυτοαξιολογήσεις προς συμπλήρωση', 'Self-assessments to complete', '/my-department/self-assessment'],
 ]

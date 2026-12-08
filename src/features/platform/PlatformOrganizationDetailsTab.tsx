@@ -45,10 +45,10 @@ export function PlatformOrganizationDetailsTab({ ctx }: { ctx: OrganizationDetai
                     </header>
                     <DetailList className="platform-org-details" sections={[{ key: 'details', items: [
                       { key: 'name', label: tx('Επωνυμία', 'Name'), value: record.name },
-                      { key: 'code', label: tx('Κωδικός / πρόθεμα', 'Code / Hospital Prefix'), value: record.code },
+                      { key: 'code', label: tx('Κωδικός / πρόθεμα', 'Code / hospital prefix'), value: record.code },
                       { key: 'type', label: tx('Τύπος', 'Type'), value: organizationTypeLabel(record.type, language) },
                       { key: 'region', label: tx('Περιφέρεια', 'Region'), value: record.region },
-                      { key: 'health', label: tx('Υγειονομική Περιφέρεια (ΥΠΕ)', 'Health Region'), value: record.health_region },
+                      { key: 'health', label: tx('Υγειονομική Περιφέρεια (ΥΠΕ)', 'Health region'), value: record.health_region },
                       { key: 'city', label: tx('Πόλη / χώρα', 'City / country'), value: [record.city, country].filter(Boolean).join(', ') },
                       { key: 'email', label: 'Email', value: record.contact_email },
                       { key: 'phone', label: tx('Τηλέφωνο', 'Phone'), value: record.contact_phone },
@@ -92,7 +92,7 @@ export function PlatformOrganizationDetailsTab({ ctx }: { ctx: OrganizationDetai
                       />
                     </label>
                     <label className="field">
-                      <span>{tx('Κωδικός / πρόθεμα', 'Code / Hospital Prefix')}</span>
+                      <span>{tx('Κωδικός / πρόθεμα', 'Code / hospital prefix')}</span>
                       <input value={draft.code} readOnly />
                     </label>
                     <label className="field">
@@ -127,7 +127,7 @@ export function PlatformOrganizationDetailsTab({ ctx }: { ctx: OrganizationDetai
                       </select>
                     </label>
                     <label className="field field-wide">
-                      <span>{tx('Υγειονομική Περιφέρεια (ΥΠΕ)', 'Health Region')}</span>
+                      <span>{tx('Υγειονομική Περιφέρεια (ΥΠΕ)', 'Health region')}</span>
                       <select
                         value={draft.healthRegion}
                         disabled={!editing}

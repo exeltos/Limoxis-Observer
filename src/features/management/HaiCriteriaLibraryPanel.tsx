@@ -49,7 +49,7 @@ export function HaiCriteriaLibraryPanel({global=false}: {global?: boolean}={}){
  }
 
  return <div className="bundle-library-panel hai-criteria-library-panel">
-  <div className="section-toolbar bundle-library-toolbar"><div><h2>{en?'HAI Surveillance Criteria':'Κριτήρια Επιτήρησης ΛΣΦΥ'}</h2><p>{en?'CDC/NHSN-based checklists (CLABSI/CAUTI/VAP/SSI) offered in the HAI classification dialog.':'Λίστες ελέγχου βάσει CDC/NHSN (CLABSI/CAUTI/VAP/SSI) που εμφανίζονται στον διάλογο ταξινόμησης ΛΣΦΥ.'}</p></div></div>
+  <div className="section-toolbar bundle-library-toolbar"><div><h2>{en?'HAI surveillance criteria':'Κριτήρια επιτήρησης ΛΣΦΥ'}</h2><p>{en?'CDC/NHSN-based checklists (CLABSI/CAUTI/VAP/SSI) offered in the HAI classification dialog.':'Λίστες ελέγχου βάσει CDC/NHSN (CLABSI/CAUTI/VAP/SSI) που εμφανίζονται στον διάλογο ταξινόμησης ΛΣΦΥ.'}</p></div></div>
   {loading&&<div className="inline-empty">{en?'Loading...':'Φόρτωση...'}</div>}
   <RegistryTable
     wrapperClassName="table-wrap scroll-table bundle-library-table-wrap"
@@ -78,7 +78,7 @@ function HaiCriteriaEditor({draft,onClose,onSave,language,ruleLabels}: {draft: H
  function addGroup(){setValue(x=>({...x,groups:[...x.groups,{id:`group_${Date.now()}`,rule:'any',items:[]}]}))}
  function removeGroup(gi: number){setValue(x=>({...x,groups:x.groups.filter((_,i)=>i!==gi)}))}
  function submit(){onSave(value)}
- return <ObserverDialog width="wide" className="hai-criteria-dialog" eyebrow={en?'HAI CRITERIA':'ΚΡΙΤΗΡΙΑ ΛΣΦΥ'} title={locked?(en?'Read-only criteria set':'Προβολή σετ κριτηρίων'):(en?'Edit criteria set':'Επεξεργασία σετ κριτηρίων')} subtitle={locked?(en?'Only platform administration can edit a system criteria set.':'Μόνο η διαχείριση της πλατφόρμας μπορεί να επεξεργαστεί ένα σετ κριτηρίων συστήματος.'):(en?'Changes apply immediately to every hospital using this criteria set.':'Οι αλλαγές ισχύουν αμέσως για κάθε νοσοκομείο που χρησιμοποιεί αυτό το σετ κριτηρίων.')} onClose={onClose} footer={<DialogActions cancelLabel={locked?(en?'Close':'Κλείσιμο'):undefined} onCancel={onClose} onSave={locked?undefined:submit}/>}>
+ return <ObserverDialog width="wide" className="hai-criteria-dialog" eyebrow={en?'HAI CRITERIA':'ΚΡΙΤΗΡΙΑ ΛΣΦΥ'} title={locked?(en?'Read-only criteria set':'Προβολή σετ κριτηρίων'):(en?'Edit criteria set':'Επεξεργασία σετ κριτηρίων')} subtitle={locked?(en?'Only platform management can edit a system criteria set.':'Μόνο η διαχείριση της πλατφόρμας μπορεί να επεξεργαστεί ένα σετ κριτηρίων συστήματος.'):(en?'Changes apply immediately to every hospital using this criteria set.':'Οι αλλαγές ισχύουν αμέσως για κάθε νοσοκομείο που χρησιμοποιεί αυτό το σετ κριτηρίων.')} onClose={onClose} footer={<DialogActions cancelLabel={locked?(en?'Close':'Κλείσιμο'):undefined} onCancel={onClose} onSave={locked?undefined:submit}/>}>
   <section className="record-section hai-editor-meta"><div className="record-section-header"><div><span className="eyebrow">{en?'IDENTITY':'ΣΤΟΙΧΕΙΑ'}</span><h3>{en?'Criteria set':'Σετ κριτηρίων'}</h3></div></div><div className="entry-grid hai-editor-meta-grid">
    <label><span>{en?'Label *':'Ετικέτα *'}</span><input disabled={locked} value={value.labelEl||''} onChange={e=>set('labelEl',e.target.value)}/></label>
    <label className="entry-span-2"><span>{en?'Source':'Πηγή'}</span><input disabled={locked} value={value.source||''} onChange={e=>set('source',e.target.value)}/></label>

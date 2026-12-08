@@ -4,7 +4,7 @@ export const ANTISEPTIC_METHODS = [
     label: 'Χορήγηση / διάθεση από Φαρμακείο',
     labelEn: 'Issue / supply from Pharmacy',
   },
-  { id: 'warehouse_issue', label: 'Διάθεση από Αποθήκη', labelEn: 'Issue from Warehouse' },
+  { id: 'warehouse_issue', label: 'Διάθεση από αποθήκη', labelEn: 'Issue from Warehouse' },
   { id: 'stock_difference', label: 'Διαφορά αποθέματος', labelEn: 'Stock difference' },
   {
     id: 'direct_measurement',

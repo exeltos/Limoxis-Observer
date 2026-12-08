@@ -38,8 +38,8 @@ export function ControlMissedDialog({ lines = [], title, language, onClose }: Co
   // All the controls of the window, or one of them.
   function print(list = shown) {
     const ok = printReport({
-      language, kind: en ? 'Controls' : 'Έλεγχοι',
-      title: `${en ? 'Missed controls' : 'Χαμένοι έλεγχοι'} · ${list.length === 1 && shown.length > 1 ? head(list[0]) : title}`,
+      language, kind: en ? 'Checks' : 'Έλεγχοι',
+      title: `${en ? 'Missed checks' : 'Χαμένοι έλεγχοι'} · ${list.length === 1 && shown.length > 1 ? head(list[0]) : title}`,
       meta: [[en ? 'Missed' : 'Χάθηκαν', String(list.reduce((sum, line) => sum + line.missed, 0))]],
       sections: list.map((line) => ({ title: `${head(line)} (${line.missed})`, table: { columns: [en ? 'Date' : 'Ημερομηνία', en ? 'Missed times' : 'Ώρες που χάθηκαν'], rows: (line.missedDays || []).map((miss: MissedDay) => { const text = missedText(miss, language); return [text.when, text.times] }), empty: en ? 'No dates for this frequency.' : 'Χωρίς ημερομηνίες για αυτή τη συχνότητα.' } })),
       signatures: [en ? 'Head of department' : 'Προϊστάμενος/η τμήματος', en ? 'Infection control' : 'Υπεύθυνος/η λοιμώξεων'],
@@ -47,12 +47,12 @@ export function ControlMissedDialog({ lines = [], title, language, onClose }: Co
     })
     if (!ok) notify(en ? 'Allow pop-ups to print.' : 'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.', 'error')
   }
-  return <ObserverDialog width="wide" className="control-missed-dialog" eyebrow={en ? 'Missed controls' : 'Χαμένοι έλεγχοι'} title={title} subtitle={en ? `${total} missed` : `${total} ${total === 1 ? 'χαμένος' : 'χαμένοι'}`} onClose={onClose} footer={<DialogActions><ExportMenu menuWidth={300} disabled={!shown.length} items={[{ id: 'missed', kind: 'print', label: en ? `All (${total})` : `Όλοι (${total})`, onClick: () => print() }, ...(shown.length > 1 ? [{ id: 'picked', kind: 'print', label: en ? `Ticked (${chosen.length})` : `Επιλεγμένοι (${chosen.length})`, disabled: !chosen.length, onClick: () => print(chosen) }] : [])]} /></DialogActions>}>
+  return <ObserverDialog width="wide" className="control-missed-dialog" eyebrow={en ? 'Missed checks' : 'Χαμένοι έλεγχοι'} title={title} subtitle={en ? `${total} missed` : `${total} ${total === 1 ? 'χαμένος' : 'χαμένοι'}`} onClose={onClose} footer={<DialogActions><ExportMenu menuWidth={300} disabled={!shown.length} items={[{ id: 'missed', kind: 'print', label: en ? `All (${total})` : `Όλοι (${total})`, onClick: () => print() }, ...(shown.length > 1 ? [{ id: 'picked', kind: 'print', label: en ? `Ticked (${chosen.length})` : `Επιλεγμένοι (${chosen.length})`, disabled: !chosen.length, onClick: () => print(chosen) }] : [])]} /></DialogActions>}>
     {shown.map((line) => <section key={`${line.item.id}|${line.department}`} className="control-missed-section">
       <header>{shown.length > 1 && <CheckboxField className="control-expiry-group-pick" label="" ariaLabel={en ? `Print «${head(line)}»` : `Εκτύπωση «${head(line)}»`} checked={picked.has(keyOf(line))} onChange={() => pick(keyOf(line))} />}<strong>{head(line)}</strong><small>{frequencyLabel(line.frequency || line.item.frequency, language)} · {en ? `${line.missed} missed` : `χάθηκαν ${line.missed}`}</small></header>
       {(line.missedDays || []).length
         ? <ul>{line.missedDays!.slice().reverse().map((miss: MissedDay) => { const text = missedText(miss, language); return <li key={miss.day}><span>{text.when}</span><strong>{text.times}</strong></li> })}</ul>
-        : <p>{en ? 'The dates are named for daily and weekly controls.' : 'Οι ημερομηνίες φαίνονται για τους ημερήσιους και εβδομαδιαίους ελέγχους.'}</p>}
+        : <p>{en ? 'The dates are named for daily and weekly checks.' : 'Οι ημερομηνίες φαίνονται για τους ημερήσιους και εβδομαδιαίους ελέγχους.'}</p>}
     </section>)}
   </ObserverDialog>
 }

@@ -83,7 +83,7 @@ export function DemoCreateWizard({language,defaultDurationDays=30,maxUsers=5,sav
     {step===steps.length-1&&<Button loading={saving} disabled={!stepValid.every(Boolean)} onClick={()=>onSubmit?.({...draft,label:draft.label.trim(),contactEmail:draft.contactEmail.trim().toLowerCase(),evaluators:[admin]})}><FlaskConical size={15}/>{tx('Δημιουργία Demo','Create Demo')}</Button>}
   </div>
 
-  return <ObserverDialog width="workspace" className="platform-demo-create-dialog demo-wizard" eyebrow="Platform Owner" title={tx('Νέο Demo','New Demo')} subtitle={tx('Απομονωμένος οργανισμός με πλήρη συνθετικά δεδομένα, για αξιολόγηση και εκμάθηση από τον υποψήφιο πελάτη.','An isolated organization with full synthetic data, for the prospect to evaluate and learn.')} onClose={()=>!saving&&onClose?.()} footer={footer}>
+  return <ObserverDialog width="workspace" className="platform-demo-create-dialog demo-wizard" eyebrow={tx('Ιδιοκτήτης πλατφόρμας','Platform Owner')} title={tx('Νέο Demo','New Demo')} subtitle={tx('Απομονωμένος οργανισμός με πλήρη συνθετικά δεδομένα, για αξιολόγηση και εκμάθηση από τον υποψήφιο πελάτη.','An isolated organization with full synthetic data, for the prospect to evaluate and learn.')} onClose={()=>!saving&&onClose?.()} footer={footer}>
     <StepList steps={steps} current={step} valid={stepValid} disabled={saving} onSelect={goTo} ariaLabel={tx('Βήματα','Steps')}/>
 
     {step===0&&<div className="platform-form-shell">
@@ -91,7 +91,7 @@ export function DemoCreateWizard({language,defaultDurationDays=30,maxUsers=5,sav
         <label className="field field-wide"><span>{tx('Επωνυμία οργανισμού','Organization name')} *</span><input autoFocus value={draft.label} onChange={e=>set('label',e.target.value)}/></label>
         <label className="field"><span>{tx('Τύπος','Type')}</span><select value={draft.type} onChange={e=>set('type',e.target.value)}><option value="hospital">{tx('Νοσοκομείο','Hospital')}</option><option value="clinic">{tx('Κλινική','Clinic')}</option><option value="dialysis_centre">{tx('Κέντρο αιμοκάθαρσης','Dialysis centre')}</option><option value="group">{tx('Όμιλος','Group')}</option><option value="other">{tx('Άλλο','Other')}</option></select></label>
         <label className="field"><span>{tx('Περιφέρεια','Region')}</span><select value={draft.region} onChange={e=>set('region',e.target.value)}><option value="">{tx('Επιλογή…','Select…')}</option>{GREEK_REGIONS.map(r=><option key={r}>{r}</option>)}</select></label>
-        <label className="field field-wide"><span>{tx('Υγειονομική Περιφέρεια (ΥΠΕ)','Health Region')}</span><select value={draft.healthRegion} onChange={e=>set('healthRegion',e.target.value)}><option value="">{tx('Επιλογή…','Select…')}</option>{HEALTH_REGIONS.map(r=><option key={r}>{r}</option>)}</select></label>
+        <label className="field field-wide"><span>{tx('Υγειονομική Περιφέρεια (ΥΠΕ)','Health region')}</span><select value={draft.healthRegion} onChange={e=>set('healthRegion',e.target.value)}><option value="">{tx('Επιλογή…','Select…')}</option>{HEALTH_REGIONS.map(r=><option key={r}>{r}</option>)}</select></label>
         <LocationAutocompleteField label={tx('Πόλη','City')} value={draft.city} onChange={v=>set('city',v)} options={CITY_OPTIONS}/>
         <LocationAutocompleteField label={tx('Χώρα','Country')} value={draft.country} onChange={v=>set('country',v)} options={COUNTRY_OPTIONS}/>
         <label className="field"><span>{isDialysisCentre(draft.type)?tx('Θέσεις αιμοκάθαρσης','Dialysis stations'):tx('Δυναμικότητα κλινών','Bed capacity')}</span><input type="number" min="0" value={draft.bedCapacity} onChange={e=>set('bedCapacity',e.target.value)}/></label>
@@ -159,7 +159,7 @@ function DemoEmailPreview({language,name,label,validFrom,validUntil}: {language:
     <div className="demo-email-preview-body">
       <p className="demo-email-preview-greeting">{name?`Καλησπέρα ${name},`:'Demo πρόσβαση'}</p>
       <p>Ενεργοποιήθηκε απομονωμένο Demo περιβάλλον για <strong>{label||'—'}</strong>.</p>
-      <div className="demo-email-preview-info"><div><strong>Username:</strong> {en?'assigned on creation':'δίνεται με τη δημιουργία'}</div><div><strong>Ισχύς:</strong> {fmtDay(validFrom,false)} έως {fmtDay(validUntil,false)}</div></div>
+      <div className="demo-email-preview-info"><div><strong>Όνομα χρήστη:</strong> {en?'assigned on creation':'δίνεται με τη δημιουργία'}</div><div><strong>Ισχύς:</strong> {fmtDay(validFrom,false)} έως {fmtDay(validUntil,false)}</div></div>
       <p>Τα δεδομένα του Demo είναι συνθετικά και δεν συνδέονται με πραγματικά δεδομένα νοσοκομείων.</p>
       <span className="demo-email-preview-button">Ενεργοποίηση Demo</span>
     </div>
@@ -174,7 +174,7 @@ function DemoCreatedDialog({language,result,onClose}: {language: string,result: 
   const copy=async (user: DemoCreatedEvaluator)=>{try{await navigator.clipboard?.writeText(`${user.username} / ${user.temporaryPassword}`);setCopied(user.username)}catch{setCopied('')}}
   return <ObserverDialog width="wide" className="demo-wizard-done" eyebrow={tx('Το Demo είναι έτοιμο','The Demo is ready')} title={result?.organization?.name||tx('Νέο Demo','New Demo')} subtitle={tx('Ο κωδικός εμφανίζεται μόνο τώρα. Δώστε τον στον πελάτη από κοντά.','The password is shown only now. Hand it to the customer in person.')} onClose={onClose} footer={<Button onClick={onClose}><Check size={15}/>{tx('Τέλος','Done')}</Button>}>
     <table className="demo-wizard-review-users">
-      <thead><tr><th>{tx('Χρήστης','User')}</th><th>Username</th><th>{tx('Πρόσβαση','Access')}</th></tr></thead>
+      <thead><tr><th>{tx('Χρήστης','User')}</th><th>{tx('Όνομα χρήστη','Username')}</th><th>{tx('Πρόσβαση','Access')}</th></tr></thead>
       <tbody>{users.map((user: DemoCreatedEvaluator)=><tr key={user.username||user.email}>
         <td><strong>{user.fullName}</strong><small>{roleLabel(user.role,language)}</small></td>
         <td>{user.username?<code>{user.username}</code>:<small>{user.email}</small>}</td>

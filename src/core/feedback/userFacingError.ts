@@ -52,13 +52,13 @@ function describeRejection(raw:string,error:ErrorLike|null,en:boolean){
   return en?'Too many emails were sent in a short time. Wait a few minutes and try again.':'Στάλθηκαν πολλά email σε λίγο χρόνο. Περιμένετε λίγα λεπτά και δοκιμάστε ξανά.'
  }
  if(lower.includes('authentication required')||lower.includes('auth_session_missing')||lower.includes('unauthorized')){
-  return en?'The action was rejected because no signed-in user was recognised. Sign out, sign in again and retry; if it persists, contact support.':'Η ενέργεια απορρίφθηκε επειδή δεν αναγνωρίστηκε συνδεδεμένος χρήστης. Αποσυνδεθείτε, συνδεθείτε ξανά και δοκιμάστε· αν επιμένει, επικοινωνήστε με την υποστήριξη.'
+  return en?'The action was rejected because no signed-in user was recognized. Sign out, sign in again and retry; if it persists, contact support.':'Η ενέργεια απορρίφθηκε επειδή δεν αναγνωρίστηκε συνδεδεμένος χρήστης. Αποσυνδεθείτε, συνδεθείτε ξανά και δοκιμάστε· αν επιμένει, επικοινωνήστε με την υποστήριξη.'
  }
  if(lower.includes('organization membership required')||lower.includes('forbidden')){
   return en?'Your account is not allowed to make this change in this organization.':'Ο λογαριασμός σας δεν έχει δικαίωμα για αυτή την αλλαγή σε αυτόν τον οργανισμό.'
  }
  if(lower.includes('committee_minutes_approver_account_required')){
-  return en?'Present voting members have no account. Choose an e-mail link or a paper signature for each of them.':'Υπάρχουν παρόντα μέλη με ψήφο χωρίς λογαριασμό. Επιλέξτε για καθένα σύνδεσμο με email ή υπογραφή σε χαρτί.'
+  return en?'Present voting members have no account. Choose an email link or a paper signature for each of them.':'Υπάρχουν παρόντα μέλη με ψήφο χωρίς λογαριασμό. Επιλέξτε για καθένα σύνδεσμο με email ή υπογραφή σε χαρτί.'
  }
  if(lower.includes('committee_approval_rejection_comment_required')){
   return en?'Write what must be corrected.':'Γράψτε τι πρέπει να διορθωθεί.'
@@ -170,7 +170,7 @@ export function userFacingError(error:unknown,{language='el',context='generic'}:
     return en?'The application is not ready to complete this action. Please contact the administrator.':'Η εφαρμογή δεν είναι έτοιμη να ολοκληρώσει αυτή την ενέργεια. Επικοινωνήστε με τον διαχειριστή.'
   }
   if(lower.includes('login_locked')){
-    return en?'Too many failed attempts. Sign-in is locked for 15 minutes; try again later or contact the Platform Owner.':'Πολλές αποτυχημένες προσπάθειες. Η σύνδεση κλειδώθηκε για 15 λεπτά· δοκιμάστε αργότερα ή επικοινωνήστε με τον Ιδιοκτήτη Πλατφόρμας.'
+    return en?'Too many failed attempts. Sign-in is locked for 15 minutes; try again later or contact the Platform Owner.':'Πολλές αποτυχημένες προσπάθειες. Η σύνδεση κλειδώθηκε για 15 λεπτά· δοκιμάστε αργότερα ή επικοινωνήστε με τον Ιδιοκτήτη πλατφόρμας.'
   }
   if(lower.includes('invalid login')||lower.includes('invalid credentials')||lower.includes('email not confirmed')){
     return en?'Sign in failed. Check your username and password. A temporary password stops working after 7 days: ask your administrator for a new one.':'Η σύνδεση απέτυχε. Ελέγξτε το όνομα χρήστη και τον κωδικό πρόσβασης. Ο προσωρινός κωδικός ισχύει 7 ημέρες: αν έχει περάσει διάστημα, ζητήστε νέο από τον διαχειριστή σας.'

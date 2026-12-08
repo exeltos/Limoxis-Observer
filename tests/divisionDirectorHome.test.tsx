@@ -69,7 +69,7 @@ describe('Division Director home', () => {
     const table = screen.getByRole('table')
     for (const header of ['Τμήμα', 'Αιτήματα', 'Γρίπη', 'Υγιεινή χεριών', /Πτώσεις \/ Κατακλίσεις/]) expect(within(table).getByText(header)).toBeTruthy()
     expect(within(table).getByText('Δημοσιευμένο')).toBeTruthy()
-    expect(within(table).getByText('Προσχέδιο · 3 νύχτες')).toBeTruthy()
+    expect(within(table).getByText('Πρόχειρο · 3 νύχτες')).toBeTruthy()
     expect(within(table).getByText('Λείπει')).toBeTruthy()
     expect(within(table).getByText('—')).toBeTruthy()
     // what needs attention: the missing roster first
@@ -138,7 +138,7 @@ describe('Division Director home', () => {
     render(<MemoryRouter><DivisionDepartmentView departmentId="Παθολογική" /></MemoryRouter>)
     expect(await screen.findByRole('heading', { name: 'Παθολογική' })).toBeTruthy()
     expect(screen.getByText('Νοσηλευτική Υπηρεσία · μόνο ανάγνωση')).toBeTruthy()
-    expect(screen.getByText('Προσχέδιο · 3 νύχτες')).toBeTruthy()
+    expect(screen.getByText('Πρόχειρο · 3 νύχτες')).toBeTruthy()
     cleanup()
     render(<MemoryRouter><DivisionDepartmentView departmentId="ΤΕΠ" /></MemoryRouter>)
     expect(await screen.findByText('Το τμήμα δεν ανήκει στη διεύθυνσή σας')).toBeTruthy()
@@ -152,7 +152,7 @@ describe('division model and sample data', () => {
       expect(categoryName(key, 'en')).not.toBe(key)
       expect(categoryName(key, 'el')).not.toMatch(/\(/)
     }
-    expect(rosterPill({ rosterNextMonth: 'draft', uncoveredNights: 1 } as DivisionDepartment, 'el')).toEqual(['Προσχέδιο · 1 νύχτα', 'warning'])
+    expect(rosterPill({ rosterNextMonth: 'draft', uncoveredNights: 1 } as DivisionDepartment, 'el')).toEqual(['Πρόχειρο · 1 νύχτα', 'warning'])
     expect(rosterPill({ rosterNextMonth: 'draft', uncoveredNights: 0 } as DivisionDepartment, 'en')).toEqual(['Draft', 'info'])
     expect(attentionItems(departments, '2026-12', 'el')[0].tone).toBe('danger')
     expect(service.nextMonthOf('2026-12-03')).toBe('2027-01')

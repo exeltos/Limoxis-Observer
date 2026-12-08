@@ -205,7 +205,7 @@ export function PreventionRecordPage() {
 
   if (!recordTypeAccess)
     return (
-      <Page title={en ? 'Prevention Center' : 'Κέντρο Πρόληψης'}>
+      <Page title={en ? 'Prevention Centre' : 'Κέντρο Πρόληψης'}>
         <div className="inline-empty">
           {en
             ? 'You do not have access to this Prevention area.'
@@ -215,7 +215,7 @@ export function PreventionRecordPage() {
     )
   if (creating && !canEditRecord)
     return (
-      <Page title={en ? 'Prevention Center' : 'Κέντρο Πρόληψης'}>
+      <Page title={en ? 'Prevention Centre' : 'Κέντρο Πρόληψης'}>
         <div className="inline-empty">
           {en
             ? 'You do not have permission to create this record.'
@@ -229,19 +229,19 @@ export function PreventionRecordPage() {
     canAccessRecord({ ...record, department: record.departmentEl || record.department })
   if (loading)
     return (
-      <Page title={en ? 'Prevention Center' : 'Κέντρο Πρόληψης'}>
+      <Page title={en ? 'Prevention Centre' : 'Κέντρο Πρόληψης'}>
         <div className="inline-empty">{en ? 'Loading record…' : 'Φόρτωση εγγραφής…'}</div>
       </Page>
     )
   if (!creating && !record)
     return (
-      <Page title={en ? 'Prevention Center' : 'Κέντρο Πρόληψης'}>
+      <Page title={en ? 'Prevention Centre' : 'Κέντρο Πρόληψης'}>
         <div className="inline-empty">{en ? 'Record not found.' : 'Δεν βρέθηκε η εγγραφή.'}</div>
       </Page>
     )
   if (!recordInScope)
     return (
-      <Page title={en ? 'Prevention Center' : 'Κέντρο Πρόληψης'}>
+      <Page title={en ? 'Prevention Centre' : 'Κέντρο Πρόληψης'}>
         <div className="inline-empty">
           {en
             ? 'You do not have access to this record.'
@@ -264,11 +264,11 @@ export function PreventionRecordPage() {
           : 'Νέα κατανάλωση αντισηπτικού'
         : recordType === 'bundles'
           ? en
-            ? 'New Bundle assessment'
+            ? 'New bundle assessment'
             : 'Νέα αξιολόγηση δέσμης μέτρων'
           : en
             ? 'New WHO hand hygiene observation'
-            : 'Νέα παρατήρηση Υγιεινής Χεριών WHO'
+            : 'Νέα παρατήρηση υγιεινής χεριών WHO'
     : editing
       ? recordType === 'waste'
         ? `${en ? 'Edit waste measurement' : 'Επεξεργασία μέτρησης αποβλήτων'} · ${wastePeriodLabel(record, fmtDate)}`
@@ -276,9 +276,9 @@ export function PreventionRecordPage() {
           ? `${en ? 'Edit antiseptic consumption' : 'Επεξεργασία κατανάλωσης αντισηπτικού'} · ${formatMonth(record?.period)}`
           : recordType === 'bundles'
             ? `${en ? 'Edit bundle assessment' : 'Επεξεργασία αξιολόγησης δέσμης μέτρων'} · ${fmtDate(record?.date || record?.period)}`
-            : `${en ? 'Edit WHO hand hygiene observation' : 'Επεξεργασία παρατήρησης Υγιεινής Χεριών WHO'} · ${fmtDate(record?.date)}`
+            : `${en ? 'Edit WHO hand hygiene observation' : 'Επεξεργασία παρατήρησης υγιεινής χεριών WHO'} · ${fmtDate(record?.date)}`
       : recordType === 'handHygiene'
-        ? `${en ? 'WHO hand hygiene observation' : 'Παρατήρηση Υγιεινής Χεριών WHO'} · ${fmtDate(record?.date)}`
+        ? `${en ? 'WHO hand hygiene observation' : 'Παρατήρηση υγιεινής χεριών WHO'} · ${fmtDate(record?.date)}`
         : recordType === 'waste'
           ? `${en ? 'Waste measurement' : 'Μέτρηση αποβλήτων'} · ${wastePeriodLabel(record, fmtDate)}`
           : recordType === 'antiseptics'
@@ -288,15 +288,15 @@ export function PreventionRecordPage() {
     recordType === 'handHygiene'
       ? en
         ? 'WHO 5 Moments · Prevention & Infection Control'
-        : '5 Στιγμές του ΠΟΥ · Πρόληψη & Έλεγχος Λοιμώξεων'
+        : '5 Στιγμές του ΠΟΥ · Πρόληψη & έλεγχος λοιμώξεων'
       : recordType === 'waste'
         ? en
           ? 'Waste management · Prevention & Infection Control'
-          : 'Διαχείριση αποβλήτων · Πρόληψη & Έλεγχος Λοιμώξεων'
+          : 'Διαχείριση αποβλήτων · Πρόληψη & έλεγχος λοιμώξεων'
         : recordType === 'antiseptics'
           ? en
             ? 'Monthly antiseptic consumption · Prevention & Infection Control'
-            : 'Κατανάλωση αντισηπτικών ανά μήνα ή έτος · Πρόληψη & Έλεγχος Λοιμώξεων'
+            : 'Κατανάλωση αντισηπτικών ανά μήνα ή έτος · Πρόληψη & έλεγχος λοιμώξεων'
           : recordType === 'bundles'
             ? en
               ? 'Prevention bundle assessment · all-or-none compliance'

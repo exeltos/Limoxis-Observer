@@ -66,7 +66,7 @@ export function DialysisToday({ state, en, rights, onMark, onEvent, onOpenPatien
     </FilterBar>
     {!rows.length ? <RegistryEmptyState icon={Droplets} language={en ? 'en' : 'el'} title={en ? 'No sessions on this day.' : 'Καμία συνεδρία αυτή την ημέρα.'} text={state.patients.length ? (en ? 'No patient of the programme dialyses on this day.' : 'Κανένας ασθενής του προγράμματος δεν κάνει αιμοκάθαρση αυτή την ημέρα.') : (en ? 'Add the first patient of the programme.' : 'Προσθέστε τον πρώτο ασθενή του προγράμματος.')}
         action={firstPatient && onAddPatient ? { label: en ? 'New patient' : 'Νέος ασθενής', icon: Plus, onClick: onAddPatient } : null}
-        secondaryAction={firstPatient && onImport ? { label: en ? 'From the unit' : 'Από το τμήμα', icon: ListPlus, onClick: onImport } : null} />
+        secondaryAction={firstPatient && onImport ? { label: en ? 'From the department' : 'Από το τμήμα', icon: ListPlus, onClick: onImport } : null} />
       : <div className="scroll-table" tabIndex={0} role="region" aria-label={en ? 'Sessions' : 'Συνεδρίες'}>
         <RegistryTable bare columns={[
           { key: 'shift', label: en ? 'Shift' : 'Βάρδια' }, { key: 'station', label: en ? 'Station' : 'Θέση' }, { key: 'patient', label: en ? 'Patient' : 'Ασθενής' },
@@ -228,7 +228,7 @@ export function DialysisIndicators({ state, en, rights, onCensus }: { state: Dia
   return <>
     <FilterBar compact end={<>{rights.canRecord && <Button variant="secondary" onClick={() => onCensus(lastCensus && span === '1' ? end : undefined)}><Plus size={15} />{lastCensus && span === '1' ? (en ? 'Correct census' : 'Διόρθωση μέτρησης') : (en ? 'Monthly census' : 'Μηνιαία μέτρηση')}</Button>}<ExportMenu {...reportExports(build)} disabled={!census.length} /></>}>
       <PeriodStepper label={periodLabel} onPrevious={() => setEnd(addMonths(end, -1))} onNext={() => setEnd(addMonths(end, 1))} nextDisabled={end >= thisMonth} />
-      <SegmentedControl ariaLabel={en ? 'Period' : 'Περίοδος'} value={span} onChange={setSpan} options={[{ value: '1', label: en ? 'Month' : 'Μήνας' }, { value: '3', label: en ? '3 months' : 'Τρίμηνο' }, { value: '12', label: en ? '12 months' : 'Έτος' }]} />
+      <SegmentedControl ariaLabel={en ? 'Period' : 'Περίοδος'} value={span} onChange={setSpan} options={[{ value: '1', label: en ? 'Month' : 'Μήνας' }, { value: '3', label: en ? '3 months' : '3 μήνες' }, { value: '12', label: en ? '12 months' : '12 μήνες' }]} />
     </FilterBar>
     {due && <div className="dialysis-notice" role="status"><AlertTriangle size={15} />{en ? `The census of ${monthName(thisMonth, en)} is due (first 2 working days of the month).` : `Εκκρεμεί η μηνιαία μέτρηση: ${capital(monthName(thisMonth, en))} (2 πρώτες εργάσιμες του μήνα).`}<Button onClick={() => onCensus()}>{en ? 'Census' : 'Μέτρηση'}</Button></div>}
     {!census.length ? <RegistryEmptyState icon={Droplets} language={en ? 'en' : 'el'} title={en ? 'No census for this period.' : 'Δεν υπάρχει μέτρηση για αυτή την περίοδο.'} text={en ? 'The rates need the monthly census of patients by access type.' : 'Οι δείκτες χρειάζονται τη μηνιαία μέτρηση ασθενών ανά τύπο προσπέλασης.'} />

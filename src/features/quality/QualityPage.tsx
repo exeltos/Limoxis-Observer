@@ -78,7 +78,7 @@ const TABS=[
  {value:'actions',icon:CheckSquare2,label:['Ενέργειες','Actions'],countTitle:['ανοιχτές ενέργειες','open actions']},
  {value:'audits',icon:ClipboardCheck,label:['Επιθεωρήσεις','Audits'],countTitle:['επιθεωρήσεις που δεν ολοκληρώθηκαν','audits not completed']},
  {value:'risks',icon:ShieldAlert,label:['Κίνδυνοι','Risks'],countTitle:['υψηλοί και πολύ υψηλοί κίνδυνοι μετά τα μέτρα','high and very high residual risks']},
- {value:'indicators',icon:Target,label:['Δείκτες & Στόχοι','Indicators & objectives']},
+ {value:'indicators',icon:Target,label:['Δείκτες & στόχοι','Indicators & objectives']},
  // Equipment is kept (its pages and data) but not shown here for now: the tab holds the suppliers.
  {value:'resources',icon:Truck,label:['Προμηθευτές','Suppliers'],countTitle:['προμηθευτές ή πιστοποιητικά που θέλουν προσοχή','suppliers or certificates needing attention']},
 ]
@@ -348,7 +348,7 @@ export function QualityPage({section=''}: { section?: string }={}){
  })[tab]
 
 
- return <Page fill className="registry-fill-page" title={measures?L('Δείκτες & Στόχοι','Indicators & objectives'):t('quality')} subtitle={measures?L('Οι δείκτες της πλατφόρμας και των μητρώων, οι στόχοι ποιότητας και τα ερωτηματολόγια ικανοποίησης.','The platform and register indicators, the quality objectives and the satisfaction questionnaires.'):L('Από την αναφορά και την απόκλιση ως τη διορθωτική ενέργεια, τους κινδύνους και τους πόρους.','From the report and deviation to corrective action, risks and resources.')}
+ return <Page fill className="registry-fill-page" title={measures?L('Δείκτες & στόχοι','Indicators & objectives'):t('quality')} subtitle={measures?L('Οι δείκτες της πλατφόρμας και των μητρώων, οι στόχοι ποιότητας και τα ερωτηματολόγια ικανοποίησης.','The platform and register indicators, the quality objectives and the satisfaction questionnaires.'):L('Από την αναφορά και την απόκλιση ως τη διορθωτική ενέργεια, τους κινδύνους και τους πόρους.','From the report and deviation to corrective action, risks and resources.')}
   actions={<div className="row-actions">
    {download}
     {/* Suppliers (owner, 19/11/2026): «Πρότυπα αξιολόγησης» is its own button beside Εξαγωγή; «Νέος προμηθευτής» only creates.
@@ -357,7 +357,7 @@ export function QualityPage({section=''}: { section?: string }={}){
    <CreateAction options={createOptions} label={tab==='resources'&&resourceView==='suppliers'?L('Νέος προμηθευτής','New supplier'):L('Δημιουργία','Create')}/>
   </div>}>
   {!measures&&<CanonicalTabs items={TABS.filter(item=>item.value!=='indicators'&&(!item.manage||canManage)&&(item.value!=='resources'||EQUIPMENT_SHOWN||suppliersOn)).map(item=>({value:item.value,icon:item.icon,label:item.label[en?1:0],count:tabCounts[item.value]||0,countTitle:item.countTitle?.[en?1:0]}))} value={tab} onChange={setTab} ariaLabel={t('quality')}/>}
-  {tab==='indicators'&&<CanonicalTabs items={INDICATOR_OPTIONS.map(option=>({value:option.value,icon:option.icon,label:option.label[en?1:0]}))} value={measureView} onChange={setMeasureView} ariaLabel={L('Δείκτες & Στόχοι','Indicators & objectives')}/>}
+  {tab==='indicators'&&<CanonicalTabs items={INDICATOR_OPTIONS.map(option=>({value:option.value,icon:option.icon,label:option.label[en?1:0]}))} value={measureView} onChange={setMeasureView} ariaLabel={L('Δείκτες & στόχοι','Indicators & objectives')}/>}
   {tab==='resources'&&suppliersOn&&RESOURCE_OPTIONS.length>1&&<CanonicalTabs items={RESOURCE_OPTIONS.map(option=>({value:option.value,icon:option.icon,label:option.label[en?1:0]}))} value={resourceView} onChange={setResourceView} ariaLabel={L('Πόροι','Resources')}/>}
   {tab==='audits'&&<CanonicalTabs className="lo-subtabs" items={AUDIT_VIEWS.map(item=>({value:item.id,icon:item.icon,label:item.label[en?1:0]}))} value={AUDIT_VIEWS.some(item=>item.id===auditView.filters.mode)?auditView.filters.mode:'programme'} onChange={value=>auditView.set('mode',value)} ariaLabel={L('Επιθεωρήσεις','Audits')}/>}
   <KpiFigures className={`quality-kpis${tab==='indicators'&&figures.length<4?' quality-kpis-quarter':''}`} label={t('quality')} figures={figures as KpiFigure[]}/>
@@ -413,7 +413,7 @@ export function QualityPage({section=''}: { section?: string }={}){
     {key:'all',always:true,value:all.length,label:L('ερωτηματολόγια','questionnaires'),active:!surveyFilters.quick&&surveyFilters.status==='all',onClick:()=>setSurveyFilters(current=>({...current,status:'all',quick:null}))},
     {key:'open',value:all.filter(item=>isSurveyOpen(item)).length,label:L('σε εξέλιξη','open'),active:surveyFilters.quick==='open',onClick:()=>quick('open')},
     {key:'closed',value:all.filter(item=>item.status==='closed').length,label:L('ολοκληρώθηκαν','closed'),active:surveyFilters.status==='closed',onClick:()=>setSurveyFilters(current=>({...current,quick:null,status:current.status==='closed'?'all':'closed'}))},
-    {key:'draft',value:all.filter(item=>item.status==='draft').length,label:L('προσχέδια','drafts'),active:surveyFilters.quick==='draft',onClick:()=>quick('draft')},
+    {key:'draft',value:all.filter(item=>item.status==='draft').length,label:L('πρόχειρα','drafts'),active:surveyFilters.quick==='draft',onClick:()=>quick('draft')},
    ]}/>})()} list={surveys} registry={registry} filters={surveyFilters} setFilters={setSurveyFilters} onOpen={survey=>{writeSessionValue(RETURN_KEY,'indicators:surveys');registry.openRecord(navigate,`/quality/surveys/${survey.id}`,survey.id)}}/>}
    {tab==='resources'&&resourceView==='equipment'&&<EquipmentList filterEnd={asTotals(tabFigures.equipment,L('Εξοπλισμός','Equipment'))} list={resources} registry={registry} filters={equipmentFilters} setFilters={setEquipmentFilters} onOpen={row=>{writeSessionValue(RETURN_KEY,'resources:equipment');registry.openRecord(navigate,`/quality/equipment/${row.id}`,row.id)}}/>}
    {tab==='resources'&&resourceView==='suppliers'&&suppliersOn&&<SuppliersList filterEnd={asTotals(tabFigures.suppliers,L('Προμηθευτές','Suppliers'))} list={resources} registry={registry} filters={supplierFilters} setFilters={setSupplierFilters} onOpen={row=>{writeSessionValue(RETURN_KEY,'resources:suppliers');registry.openRecord(navigate,`/quality/suppliers/${row.id}`,row.id)}}/>}

@@ -44,7 +44,7 @@ export function SupplierCertificatePage() {
   const toggle = <button type="button" className="supplier-portal-language" onClick={() => setLanguage(en ? 'el' : 'en')} aria-label={en ? 'Αλλαγή σε Ελληνικά' : 'Switch to English'}>{en ? 'ΕΛ' : 'EN'}</button>
 
   if (state.loading && !state.data) return <Frame><RouteLoading /></Frame>
-  if (state.error || !state.data) return <Frame band={<HospitalBand info={{}} en={en} toggle={toggle} />}><Status icon={ShieldCheck} title={en ? 'This link is not available' : 'Ο σύνδεσμος δεν είναι διαθέσιμος'} text={en ? 'The link may have been cut when it was copied, or a newer e-mail replaced it. Paste the whole link from the e-mail below, or contact the hospital’s quality office.' : 'Ο σύνδεσμος μπορεί να κόπηκε στην αντιγραφή ή να τον αντικατέστησε νεότερο email. Επικολλήστε παρακάτω ολόκληρο τον σύνδεσμο του email ή επικοινωνήστε με το Γραφείο Ποιότητας του νοσοκομείου.'} /><PasteLink en={en} /></Frame>
+  if (state.error || !state.data) return <Frame band={<HospitalBand info={{}} en={en} toggle={toggle} />}><Status icon={ShieldCheck} title={en ? 'This link is not available' : 'Ο σύνδεσμος δεν είναι διαθέσιμος'} text={en ? 'The link may have been cut when it was copied, or a newer email replaced it. Paste the whole link from the email below, or contact the hospital’s quality office.' : 'Ο σύνδεσμος μπορεί να κόπηκε στην αντιγραφή ή να τον αντικατέστησε νεότερο email. Επικολλήστε παρακάτω ολόκληρο τον σύνδεσμο του email ή επικοινωνήστε με το Γραφείο Ποιότητας του νοσοκομείου.'} /><PasteLink en={en} /></Frame>
   // The demo keeps its submissions on the page.
   const info: SupplierAccess & { items: SupplierAccessItem[] } = { ...state.data, items: (state.data.items || []).map(item => (done[item.id] ? { ...item, status: 'submitted', submittedAt: done[item.id] } : item)) }
   const band = <HospitalBand info={info} en={en} toggle={toggle} />
@@ -102,7 +102,7 @@ function PasteLink({ en }: { en: boolean }) {
   const [value, setValue] = useState('')
   const code = value.match(/SCR-[0-9a-f]{20,}/i)?.[0] || ''
   return <form className="public-flow-card supplier-certificate-paste" onSubmit={event => { event.preventDefault(); if (code) navigate(`/supplier-certificate/${code}`) }}>
-    <Field label={en ? 'Link or code from the e-mail' : 'Σύνδεσμος ή κωδικός από το email'}><input value={value} onChange={event => setValue(event.target.value)} autoComplete="off" /></Field>
+    <Field label={en ? 'Link or code from the email' : 'Σύνδεσμος ή κωδικός από το email'}><input value={value} onChange={event => setValue(event.target.value)} autoComplete="off" /></Field>
     <Button type="submit" disabled={!code}>{en ? 'Open' : 'Άνοιγμα'}</Button>
   </form>
 }

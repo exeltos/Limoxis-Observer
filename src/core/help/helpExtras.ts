@@ -27,12 +27,12 @@ export const helpExtras: Record<string, HelpExtra>={
   related:['/','/controls','/training']
  },
  '/executive':{
-  checks:{el:['Ελέγξτε την περίοδο και τη σύγκριση στον υπότιτλο.','Δείτε το «Δεν υπολογίζεται ακόμη» πριν βγάλετε συμπέρασμα.','Πριν από την αναφορά Δ.Σ. ελέγξτε ότι υπάρχουν οι κλινοημέρες της περιόδου.'],en:['Check the period and the comparison in the subtitle.','Read “Not calculated yet” before drawing a conclusion.','Before the report to the Board, check that the patient days of the period exist.']},
+  checks:{el:['Ελέγξτε την περίοδο και τη σύγκριση στον υπότιτλο.','Δείτε το «Δεν υπολογίζεται ακόμη» πριν βγάλετε συμπέρασμα.','Πριν από την αναφορά Δ.Σ. ελέγξτε ότι υπάρχουν οι κλινοημέρες της περιόδου.'],en:['Check the period and the comparison in the subtitle.','Read “Not calculated yet” before drawing a conclusion.','Before the report to the Board, check that the patient-days of the period exist.']},
   tip:{el:'Συγκρίνετε με την ίδια περίοδο πέρσι: οι λοιμώξεις έχουν εποχικότητα.',en:'Compare with the same period last year: infections are seasonal.'},
   related:['/indicators','/quality','/analysis']
  },
  '/analysis':{
-  checks:{el:['Ελέγξτε έτος, περίοδο και τμήμα.','Για σύγκριση διαλέξτε την ίδια περίοδο άλλου έτους.','Ελέγξτε ότι υπάρχουν κλινοημέρες για τους δείκτες ανά 1.000 κλινοημέρες.'],en:['Check the year, period and department.','To compare, choose the same period of another year.','Check that patient days exist for the rates per 1,000 patient-days.']},
+  checks:{el:['Ελέγξτε έτος, περίοδο και τμήμα.','Για σύγκριση διαλέξτε την ίδια περίοδο άλλου έτους.','Ελέγξτε ότι υπάρχουν κλινοημέρες για τους δείκτες ανά 1.000 κλινοημέρες.'],en:['Check the year, period and department.','To compare, choose the same period of another year.','Check that patient-days exist for the rates per 1,000 patient-days.']},
   tip:{el:'Ένας αριθμός χωρίς παρονομαστή παραπλανά: διαβάστε πάντα τον δείκτη μαζί με τη βάση του.',en:'A count without a denominator misleads: always read a rate together with its base.'},
   related:['/indicators','/surveillance','/laboratory']
  },
@@ -53,26 +53,26 @@ export const helpExtras: Record<string, HelpExtra>={
  },
  '/surveillance':{
   checks:{el:['Ελέγξτε τη χρονογραμμή πριν προσθέσετε νέα πληροφορία.','Επιβεβαιώστε αν υπάρχουν νέα εργαστηριακά αποτελέσματα.','Ελέγξτε αν απαιτείται επανεκτίμηση απομόνωσης ή αγωγής.'],en:['Review the timeline before adding new information.','Check for newly validated laboratory results.','Confirm whether isolation or therapy requires reassessment.']},
-  tip:{el:'Κρατήστε το επεισόδιο ενιαίο. Η επανακαταχώρηση των ίδιων δεδομένων σε διαφορετικά σημεία μειώνει την ιχνηλασιμότητα.',en:'Keep the episode as one continuous record. Re-entering the same information in multiple places reduces traceability.'},
+  tip:{el:'Κρατήστε το επεισόδιο ενιαίο. Η επανακαταχώριση των ίδιων δεδομένων σε διαφορετικά σημεία μειώνει την ιχνηλασιμότητα.',en:'Keep the episode as one continuous record. Re-entering the same information in multiple places reduces traceability.'},
   related:['/patients','/laboratory','/pharmacy']
  },
  '/laboratory':{
-  checks:{el:['Παραλάβετε το δείγμα πριν την καταχώρηση αποτελέσματος.','Οριστικοποιήστε AST όπου απαιτείται.','Για κρίσιμο αποτέλεσμα τεκμηριώστε επικοινωνία.'],en:['Receive the sample before recording a result.','Complete AST where required.','For a critical result, document the communication.']},
+  checks:{el:['Παραλάβετε το δείγμα πριν την καταχώριση αποτελέσματος.','Οριστικοποιήστε AST όπου απαιτείται.','Για κρίσιμο αποτέλεσμα τεκμηριώστε επικοινωνία.'],en:['Receive the sample before recording a result.','Complete AST where required.','For a critical result, document the communication.']},
   tip:{el:'Το Εργαστήριο είναι η πηγή αλήθειας για δείγματα, μικροβιολογία και AST. Μην αντιγράφετε αποτελέσματα χειροκίνητα στην Επιτήρηση.',en:'Laboratory is the source of truth for samples, microbiology and AST. Do not manually duplicate results in Surveillance.'},
   related:['/surveillance','/indicators']
  },
  '/prevention':{
   checks:{el:['Επιβεβαιώστε τμήμα και ημερομηνία καταγραφής.','Χρησιμοποιήστε την κατάλληλη βιβλιοθήκη/έκδοση δέσμης.','Ελέγξτε το αποτέλεσμα πριν την οριστική αποθήκευση.'],en:['Confirm department and record date.','Use the correct library/bundle version.','Review the calculated result before final save.']},
-  tip:{el:'Η απλή καταχώρηση είναι σημαντικότερη από μια βαριά διαδικασία. Συμπληρώστε μόνο ό,τι χρειάζεται για αξιόπιστο δείκτη και τεκμηρίωση.',en:'Simple recording is more valuable than a heavy workflow. Capture only what is needed for reliable indicators and evidence.'},
+  tip:{el:'Η απλή καταχώριση είναι σημαντικότερη από μια βαριά διαδικασία. Συμπληρώστε μόνο ό,τι χρειάζεται για αξιόπιστο δείκτη και τεκμηρίωση.',en:'Simple recording is more valuable than a heavy workflow. Capture only what is needed for reliable indicators and evidence.'},
   related:['/indicators','/controls','/training']
  },
  '/controls':{
-  checks:{el:['Ελέγξτε ότι ο έλεγχος αφορά το δικό σας εύρος.','Συμπληρώστε όλα τα υποχρεωτικά κριτήρια.','Προσθέστε τεκμηρίωση όπου ζητείται πριν την ολοκλήρωση.'],en:['Confirm that the control belongs to your scope.','Complete all mandatory criteria.','Attach required evidence before completing the control.']},
+  checks:{el:['Ελέγξτε ότι ο έλεγχος αφορά το δικό σας εύρος.','Συμπληρώστε όλα τα υποχρεωτικά κριτήρια.','Προσθέστε τεκμηρίωση όπου ζητείται πριν την ολοκλήρωση.'],en:['Confirm that the check belongs to your scope.','Complete all mandatory criteria.','Attach required evidence before completing the check.']},
   tip:{el:'Η ολοκλήρωση ενός τμήματος δεν πρέπει να κλείνει τις εκκρεμότητες άλλων τμημάτων.',en:'Completion by one department must not close outstanding work for other departments.'},
   related:['/quality','/my-department']
  },
  '/quality':{
-  checks:{el:['Ελέγξτε υπεύθυνο, προθεσμία και κατάσταση κάθε διορθωτικής ενέργειας.','Συνδέστε εύρημα και διορθωτική ενέργεια όπου υπάρχει σχέση.','Τεκμηριώστε την αποτελεσματικότητα πριν το τελικό κλείσιμο.'],en:['Review owner, due date and status for every CAPA.','Link findings to corrective actions where relevant.','Document effectiveness before final closure.']},
+  checks:{el:['Ελέγξτε υπεύθυνο, προθεσμία και κατάσταση κάθε διορθωτικής ενέργειας.','Συνδέστε εύρημα και διορθωτική ενέργεια όπου υπάρχει σχέση.','Τεκμηριώστε την αποτελεσματικότητα πριν το τελικό κλείσιμο.'],en:['Review owner, due date and status for every corrective action.','Link findings to corrective actions where relevant.','Document effectiveness before final closure.']},
   tip:{el:'Σε ελεγχόμενες εγγραφές προτιμάται διόρθωση/αρχειοθέτηση/ακύρωση αντί για φυσική διαγραφή ιστορικού.',en:'For governed records, prefer correction, archiving or voiding rather than physically deleting history.'},
   related:['/controls','/indicators','/documents']
  },
@@ -112,8 +112,8 @@ export const helpExtras: Record<string, HelpExtra>={
   related:['/documents','/training','/surveillance']
  },
  '/employees':{
-  checks:{el:['Ελέγξτε ότι τμήμα και ιδιότητα προέρχονται από τις κεντρικές βιβλιοθήκες.','Μην καταχωρείτε ιατρικές σημειώσεις σε διοικητικά πεδία.'],en:['Ensure department and position come from central libraries.','Do not store medical notes in administrative fields.']},
-  tip:{el:'Η πρόσβαση HR και η κλινική πρόσβαση Ιατρού Εργασίας πρέπει να παραμένουν διακριτές.',en:'HR access and Occupational Health clinical access should remain clearly separated.'},
+  checks:{el:['Ελέγξτε ότι τμήμα και ιδιότητα προέρχονται από τις κεντρικές βιβλιοθήκες.','Μην καταχωρίζετε ιατρικές σημειώσεις σε διοικητικά πεδία.'],en:['Ensure department and position come from central libraries.','Do not store medical notes in administrative fields.']},
+  tip:{el:'Η πρόσβαση του Γραφείου Προσωπικού και η κλινική πρόσβαση Ιατρού Εργασίας πρέπει να παραμένουν διακριτές.',en:'HR Office access and occupational health clinical access should remain clearly separated.'},
   related:['/occupational-health','/training','/my-profile']
  },
  '/kitchen':{
@@ -127,12 +127,12 @@ export const helpExtras: Record<string, HelpExtra>={
   related:['/laboratory','/surveillance','/indicators']
  },
  '/interviews':{
-  checks:{el:['Πάρτε τη συναίνεση του υποψηφίου πριν καταχωρίσετε την αίτηση.','Βαθμολογήστε κάθε κριτήριο αμέσως μετά τη συνέντευξη.','Γράψτε αιτιολογία σε κάθε απόρριψη.','Μην καταχωρείτε στοιχεία υγείας στην αίτηση.','Για αίτηση από tablet δημιουργήστε νέο σύνδεσμο για κάθε υποψήφιο και πάρτε πίσω το tablet όταν καθαρίσει η οθόνη.'],en:['Get the candidate\'s consent before entering the application.','Score every criterion right after the interview.','Write a reason for every rejection.','Do not enter health details in the application.','For a tablet application create a new link for each candidate and take the tablet back once the screen has cleared.']},
+  checks:{el:['Πάρτε τη συναίνεση του υποψηφίου πριν καταχωρίσετε την αίτηση.','Βαθμολογήστε κάθε κριτήριο αμέσως μετά τη συνέντευξη.','Γράψτε αιτιολογία σε κάθε απόρριψη.','Μην καταχωρίζετε στοιχεία υγείας στην αίτηση.','Για αίτηση από tablet δημιουργήστε νέο σύνδεσμο για κάθε υποψήφιο και πάρτε πίσω το tablet όταν καθαρίσει η οθόνη.'],en:['Get the candidate\'s consent before entering the application.','Score every criterion right after the interview.','Write a reason for every rejection.','Do not enter health details in the application.','For a tablet application create a new link for each candidate and take the tablet back once the screen has cleared.']},
   tip:{el:'Οι αιτήσεις είναι προσωπικά δεδομένα: κρατήστε μόνο όσα χρειάζεται η επιλογή και διαγράψτε όσες δεν χρειάζονται πια.',en:'Applications are personal data: keep only what the selection needs and delete those no longer needed.'},
   related:['/employees','/training']
  },
  '/pharmacy':{
-  checks:{el:['Ελέγξτε ένδειξη και απαιτούμενη έγκριση.','Επιβεβαιώστε ότι η αγωγή συνδέεται με το σωστό επεισόδιο.','Αποφύγετε διπλή καταχώρηση θεραπείας.'],en:['Review indication and required approval.','Confirm therapy is linked to the correct episode.','Avoid duplicate therapy recording.']},
+  checks:{el:['Ελέγξτε ένδειξη και απαιτούμενη έγκριση.','Επιβεβαιώστε ότι η αγωγή συνδέεται με το σωστό επεισόδιο.','Αποφύγετε διπλή καταχώριση θεραπείας.'],en:['Review indication and required approval.','Confirm therapy is linked to the correct episode.','Avoid duplicate therapy recording.']},
   tip:{el:'Η ορθολογική χρήση αντιμικροβιακών σημαίνει ελεγχόμενη χρήση με τεκμηρίωση, όχι απλώς καταγραφή κατανάλωσης.',en:'Stewardship means controlled, documented use—not only consumption recording.'},
   related:['/surveillance','/indicators']
  },

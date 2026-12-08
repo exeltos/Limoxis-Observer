@@ -96,8 +96,8 @@ export function QualityRecordDocument({ recordType, record, linked = [], actions
       [L('Αφορά σε', 'Concerns'), vocabularyLabel(AFFECTS, record.affects, language) || '—'],
     ]
     const eventFacts = [
-      [L('Ημερομηνία συμβάντος', 'Date of the event'), day(record.date)],
-      [L('Ώρα συμβάντος', 'Time of the event'), record.eventTime || '—'],
+      [L('Ημερομηνία συμβάντος', 'Date of the incident'), day(record.date)],
+      [L('Ώρα συμβάντος', 'Time of the incident'), record.eventTime || '—'],
       [L('Τμήμα που συνέβη', 'Department'), (en ? record.departmentEn || record.department : record.department) || '—'],
       [L('Κατηγορία συμβάντος', 'Category'), group ? `${en ? group.en : group.el} · ${odipyLabel(odipyItem(record.category)?.key as string, language, false)}` : incidentCategoryLabel(record.category, libraries.incidentCategories || [], language) || '—'],
       ...(reachesPatient ? incidentDetailFacts(record, language) : []),
@@ -115,19 +115,19 @@ export function QualityRecordDocument({ recordType, record, linked = [], actions
       <h1>{text(record.title, record.titleEn)}</h1>
       {voided && <p className="quality-document-voided">{L('Ακυρώθηκε', 'Voided')} {formatDateTime(record.voidedAt, language)}{record.voidReason ? ` · ${L('Λόγος', 'Reason')}: ${record.voidReason}` : ''}</p>}
       {factList(reportFacts as [string, ReactNode][])}
-      <h3>{L('Πληροφορίες που αφορούν το συμβάν', 'About the event')}</h3>
+      <h3>{L('Πληροφορίες που αφορούν το συμβάν', 'About the incident')}</h3>
       {factList(eventFacts as [string, ReactNode][])}
-      {block(L('Περιγραφή συμβάντος', 'Description of the event'), text(record.description, record.descriptionEn))}
+      {block(L('Περιγραφή συμβάντος', 'Description of the incident'), text(record.description, record.descriptionEn))}
       {block(L('Ονοματεπώνυμο και ιδιότητες εμπλεκομένων', 'People involved'), people)}
       {/* The actions written after the incident, each with its author (owner 02/12/2026); before any, the reporter's immediate actions. */}
-      {block(L('Δράσεις μετά το συμβάν', 'Actions after the event'), actions.length ? actions.map(row => `${row.body} — ${[row.authorName, roleLabel(row.authorRole, language), row.authorDepartment, formatDateTime(row.createdAt, language)].filter(Boolean).join(' · ')}`).join('\n') : text(record.immediateActions, record.immediateActionsEn), L('Συμπληρώνεται από τον Προϊστάμενο ή Τομεάρχη', 'Completed by the head of the department or sector'))}
+      {block(L('Δράσεις μετά το συμβάν', 'Actions after the incident'), actions.length ? actions.map(row => `${row.body} — ${[row.authorName, roleLabel(row.authorRole, language), row.authorDepartment, formatDateTime(row.createdAt, language)].filter(Boolean).join(' · ')}`).join('\n') : text(record.immediateActions, record.immediateActionsEn), L('Συμπληρώνεται από τον Προϊστάμενο ή Τομεάρχη', 'Completed by the head of the department or sector'))}
       {block(L('Ανασκόπηση από το Γραφείο Ποιότητας', 'Review by the Quality Office'), review)}
       {linked.length > 0 && <>
         <h3>{L('Διορθωτικές ενέργειες', 'Corrective actions')}</h3>
         <table><thead><tr><th>{L('Κωδικός', 'Code')}</th><th>{L('Τίτλος', 'Title')}</th><th>{L('Κατάσταση', 'Status')}</th></tr></thead>
           <tbody>{linked.map(item => <tr key={item.id}><td>{qualityCode(item, language)}</td><td>{text(item.title, item.titleEn)}</td><td>{t(item.status)}</td></tr>)}</tbody></table>
       </>}
-      <p className="quality-document-hint">{L('Η συμπλήρωση της αναφοράς δεν αποτελεί αποδοχή ευθύνης οποιουδήποτε είδους για οποιοδήποτε άτομο. Οποιοδήποτε υλικό ή εξοπλισμός που ενεπλάκη στο συμβάν πρέπει να κρατηθεί για εξέταση.', 'Completing this report is not an acceptance of liability of any kind by anyone. Any material or equipment involved in the event must be kept for examination.')}</p>
+      <p className="quality-document-hint">{L('Η συμπλήρωση της αναφοράς δεν αποτελεί αποδοχή ευθύνης οποιουδήποτε είδους για οποιοδήποτε άτομο. Οποιοδήποτε υλικό ή εξοπλισμός που ενεπλάκη στο συμβάν πρέπει να κρατηθεί για εξέταση.', 'Completing this report is not an acceptance of liability of any kind by anyone. Any material or equipment involved in the incident must be kept for examination.')}</p>
     </div>
   }
 

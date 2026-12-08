@@ -6,15 +6,15 @@ const text = {
   el: {
     title: 'Πρώτα βήματα', subtitle: 'Η κάρτα κρύβεται μόλις γίνουν όλα.', show: 'Εμφάνιση των βημάτων', hide: 'Απόκρυψη των βημάτων', close: 'Κλείσιμο της κάρτας',
     departments: 'Δημιουργήστε τα τμήματα', departmentsHint: 'Κέντρο Διαχείρισης › Λίστες & ρυθμίσεις › Τμήματα',
-    users: 'Προσθέστε χρήστες και ρόλους', usersHint: 'Κέντρο Διαχείρισης › Χρήστες & Ρόλοι',
+    users: 'Προσθέστε χρήστες και ρόλους', usersHint: 'Κέντρο Διαχείρισης › Χρήστες & ρόλοι',
     patientDays: 'Καταχωρίστε κλινοημέρες', patientDaysHint: 'Ο παρονομαστής των δεικτών · Κέντρο Διαχείρισης › Κλινοημέρες',
     done: 'Ολοκληρώθηκε', open: 'Άνοιγμα', progress: (n: number, total: number) => `${n} από ${total}`, guide: 'Όλα τα βήματα: Βοήθεια › Οδηγός έναρξης',
   },
   en: {
     title: 'First steps', subtitle: 'The card disappears once all are done.', show: 'Show the steps', hide: 'Hide the steps', close: 'Close the card',
-    departments: 'Create the departments', departmentsHint: 'Management Center › Lists & settings › Departments',
-    users: 'Add users and roles', usersHint: 'Management Center › Users & Roles',
-    patientDays: 'Enter patient-days', patientDaysHint: 'The indicators’ denominator · Management Center › Patient-days',
+    departments: 'Create the departments', departmentsHint: 'Management Centre › Lists & settings › Departments',
+    users: 'Add users and roles', usersHint: 'Management Centre › Users & Roles',
+    patientDays: 'Enter patient-days', patientDaysHint: 'The indicators’ denominator · Management Centre › Patient-days',
     done: 'Done', open: 'Open', progress: (n: number, total: number) => `${n} of ${total}`, guide: 'All the steps: Help › Getting started',
   },
 }

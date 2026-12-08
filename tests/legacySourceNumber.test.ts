@@ -43,7 +43,7 @@ describe('printed finding document',()=>{
     for(const language of ['el','en']){
       const html=renderToStaticMarkup(createElement(QualityRecordDocument,{recordType:'findings',record,linked:[],language,t} as never))
       expect(html).not.toContain('33331142')
-      expect(html).toContain(language==='en'?'Manual entry':'Χειροκίνητη καταχώρηση')
+      expect(html).toContain(language==='en'?'Manual entry':'Χειροκίνητη καταχώριση')
       expect(JSON.stringify(glanceItems('findings',record,{language,t,linked:[]}))).not.toContain('33331142')
       expect(renderToStaticMarkup(createElement(QualityGlance,{recordType:'findings',record,language,t,linked:[]}))).not.toContain('33331142')
     }

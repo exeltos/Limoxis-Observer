@@ -82,7 +82,7 @@ describe('integration: owner decisions', () => {
     expect(dashboard).not.toMatch(/'\/(patients|committees|indicators)'\]/)
   })
 
-  it('moves the indicator definitions of the Management Center to «Δείκτες & Στόχοι»', () => {
+  it('moves the indicator definitions of the Management Center to «Δείκτες & στόχοι»', () => {
     const management = read('src/features/management/ManagementPage.jsx')
     expect(management).not.toContain("id:'indicatorDefinitions'")
     expect(management).not.toContain("{id:'indicators',label:t('sidebarNav.indicatorDefinitions')")

@@ -44,7 +44,7 @@ async function openRecord(path) {
 }
 const openSurveillance = async () => {
   await openRecord('/surveillance/SUR-260041')
-  await screen.findByRole('tab', { name: /Επιτήρηση & Δείγματα/ })
+  await screen.findByRole('tab', { name: /Επιτήρηση & δείγματα/ })
 }
 const openPatient = async (id = 'PT-260190') => {
   await openRecord(`/patients/${id}`)
@@ -58,7 +58,7 @@ const patientMenu = () => {
 }
 const openTab = async name => fireEvent.click(await screen.findByRole('tab', { name: new RegExp(name) }))
 const openEpisode = async (title = 'Λοίμωξη αιματικής ροής') => {
-  await openTab('Επιτήρηση & Δείγματα')
+  await openTab('Επιτήρηση & δείγματα')
   fireEvent.click((await screen.findAllByText(title))[0])
   await screen.findByRole('button', { name: /Ενέργειες επιτήρησης/ })
 }
@@ -212,7 +212,7 @@ describe('admissions', () => {
 
   it('opens one canonical tab structure for an admission, with the forms tab holding the clinical scales', async () => {
     await openAdmission()
-    expect(screen.getAllByRole('tab').map(tab => tab.textContent.trim())).toEqual(['Σύνοψη', 'Επιτήρηση & Δείγματα', 'Φόρμες & ερωτηματολόγια', 'Έγγραφα', 'Ιστορικό'])
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent.trim())).toEqual(['Σύνοψη', 'Επιτήρηση & δείγματα', 'Φόρμες & ερωτηματολόγια', 'Έγγραφα', 'Ιστορικό'])
     await openTab('Φόρμες & ερωτηματολόγια')
     expect(within(body()).getByRole('heading', { name: 'Κλίμακες' })).toBeInTheDocument()
     // The full history table opens from «Όλες οι αξιολογήσεις» (the panel keeps its table, dialogs and sepsis prompt).
@@ -228,14 +228,14 @@ describe('admissions', () => {
 
   it('shows each patient only their own surveillance episodes', async () => {
     await openAdmission()
-    await openTab('Επιτήρηση & Δείγματα')
+    await openTab('Επιτήρηση & δείγματα')
     expect(within(body()).getByText(/LAB-260829-013/)).toBeInTheDocument()
     expect(within(body()).queryByText(/LAB-260771|LAB-260827-001/)).not.toBeInTheDocument()
   })
 
   it('starts a new surveillance with the progressive flow, tied to the admission', async () => {
     await openAdmission()
-    await openTab('Επιτήρηση & Δείγματα')
+    await openTab('Επιτήρηση & δείγματα')
     fireEvent.click(screen.getByRole('button', { name: /Έναρξη νέας επιτήρησης/ }))
     const flow = await screen.findByRole('dialog', { name: 'Επιτήρηση ασθενούς' })
     expect(flow).toHaveClass('observer-dialog')
@@ -247,7 +247,7 @@ describe('admissions', () => {
 describe('surveillance tree and samples', () => {
   it('labels each episode with its HAI type and nests a new follow-up sample under its parent', async () => {
     await openSurveillance()
-    await openTab('Επιτήρηση & Δείγματα')
+    await openTab('Επιτήρηση & δείγματα')
     expect(within(body()).getByText('Λοίμωξη αιματικής ροής')).toBeInTheDocument()
     const parent = within(body()).getByText(/LAB-260771/).closest<HTMLElement>('.sv-sample-node')
     fireEvent.click(within(parent).getByRole('button', { name: /Επανέλεγχος/ }))
@@ -275,7 +275,7 @@ describe('surveillance tree and samples', () => {
     const unlinked = { ...structuredClone(laboratorySamples.find(sample => sample.id === 'LAB-260124-002')), surveillanceCase: null, ast: [], critical: false, resistance: null, organism: null }
     laboratorySamples.unshift({ ...unlinked, id: 'LAB-NEG-1', result: 'negative' }, { ...unlinked, id: 'LAB-POS-1', result: 'positive', organism: 'Escherichia coli' })
     await openPatient('PT-260082')
-    await openTab('Επιτήρηση & Δείγματα')
+    await openTab('Επιτήρηση & δείγματα')
     const negative = within(body()).getByText(/LAB-NEG-1/).closest<HTMLElement>('.sv-sample')
     expect(negative.querySelector('.sample-negative-note')).toHaveAttribute('title', 'Ένα αρνητικό αποτέλεσμα δεν μπορεί να ξεκινήσει επιτήρηση.')
     expect(within(negative).queryByRole('button', { name: /Έναρξη επιτήρησης/ })).not.toBeInTheDocument()
@@ -327,7 +327,7 @@ describe('surveillance episode journey', () => {
     window.removeEventListener(DEMO_STEP_EVENT, listener)
     expect(steps).toContain('clabsi_classification/hai')
     expect(document.querySelector('[data-demo-step="clabsi_classification:hai"]')).toHaveTextContent(/ΛΣΦΥ \/ Αντοχή/)
-    expect(within(panel).getByText('Παράγεται από επικυρωμένα μικροβιολογικά/AST δεδομένα.')).toBeInTheDocument()
+    expect(within(panel).getByText('Παράγεται από επικυρωμένα μικροβιολογικά δεδομένα και αντιβιογράμματα.')).toBeInTheDocument()
     expect(within(panel).queryAllByRole('button')).toHaveLength(0)
     expect(sheetWindow()).toBeTruthy()
   })
@@ -344,8 +344,8 @@ describe('surveillance episode journey', () => {
 
   it('offers the neonatal/infant CLABSI definition for an infant', async () => {
     await openRecord('/surveillance/SUR-260045')
-    await screen.findByRole('tab', { name: /Επιτήρηση & Δείγματα/ })
-    await openTab('Επιτήρηση & Δείγματα')
+    await screen.findByRole('tab', { name: /Επιτήρηση & δείγματα/ })
+    await openTab('Επιτήρηση & δείγματα')
     fireEvent.click(document.querySelector('.sv-episode-head'))
     await screen.findByRole('button', { name: /Ενέργειες επιτήρησης/ })
     await sheetMenu(/Επεξεργασία φύλλου/)

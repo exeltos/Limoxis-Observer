@@ -23,7 +23,7 @@ const copy = {
     points: ['Χωρίς εγκατάσταση', 'Πρόσβαση ανά ρόλο', 'Πλήρης ιχνηλασιμότητα'],
     previewLabel: 'Παράδειγμα από την εφαρμογή',
     previewTitle: 'Πίνακας ελέγχου · σήμερα',
-    kpis: [['Λοιμώξεις ‰ ημέρες νοσηλείας', '1,8', '−12%'], ['Υγιεινή χεριών', '92%', '+4%'], ['Έλεγχοι σήμερα', '7 / 9', '']],
+    kpis: [['Λοιμώξεις ‰ κλινοημέρες', '1,8', '−12%'], ['Υγιεινή χεριών', '92%', '+4%'], ['Έλεγχοι σήμερα', '7 / 9', '']],
     rows: [
       ['Νέο θετικό δείγμα · Παθολογική', 'Προς έλεγχο', 'warn'],
       ['Παρατήρηση υγιεινής χεριών · ΜΕΘ', 'Ολοκληρώθηκε', 'ok'],
@@ -63,7 +63,7 @@ const copy = {
   en: {
     nav: { features: 'Features', how: 'How it works', contact: 'Contact' },
     sections: 'Sections',
-    tagline: 'Hospital Operations Platform',
+    tagline: 'Hospital operations platform',
     signIn: 'Sign in',
     eyebrow: 'Unified hospital platform',
     headline: 'Secure surveillance and daily operations,',

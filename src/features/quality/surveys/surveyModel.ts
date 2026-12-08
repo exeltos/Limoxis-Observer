@@ -19,7 +19,7 @@ export const SURVEY_AUDIENCES = [
 ]
 
 export const SURVEY_STATUSES = [
-  { value: 'draft', label: ['Προσχέδιο', 'Draft'], tone: 'info' },
+  { value: 'draft', label: ['Πρόχειρο', 'Draft'], tone: 'info' },
   { value: 'open', label: ['Σε εξέλιξη', 'Open'], tone: 'success' },
   { value: 'closed', label: ['Ολοκληρώθηκε', 'Closed'], tone: 'neutral' },
 ]
@@ -35,7 +35,7 @@ export const QUESTION_TYPES = [
 
 export const RESPONSE_CHANNELS = [
   { value: 'link', label: ['Σύνδεσμος / QR', 'Link / QR'] },
-  { value: 'tablet', label: ['Tablet στο τμήμα', 'Tablet at the ward'] },
+  { value: 'tablet', label: ['Tablet στο τμήμα', 'Tablet in the department'] },
   { value: 'paper', label: ['Έντυπο', 'Paper form'] },
 ]
 
@@ -51,7 +51,7 @@ export const textOf = (item: Texted | null | undefined, language: string): strin
 export const SCALES = [
   { value: 'quality', label: ['Πολύ κακή → Πολύ καλή', 'Very poor → Very good'], steps: [['Πολύ κακή', 'Very poor'], ['Κακή', 'Poor'], ['Μέτρια', 'Fair'], ['Καλή', 'Good'], ['Πολύ καλή', 'Very good']] },
   { value: 'rating', label: ['Μη ικανοποιητική → Άριστη', 'Unsatisfactory → Excellent'], steps: [['Μη ικανοποιητική', 'Unsatisfactory'], ['Μέτρια', 'Fair'], ['Ικανοποιητική', 'Satisfactory'], ['Πολύ καλή', 'Very good'], ['Άριστη', 'Excellent']] },
-  { value: 'agree', label: ['Διαφωνώ απόλυτα → Συμφωνώ απόλυτα', 'Strongly disagree → Strongly agree'], steps: [['Διαφωνώ απόλυτα', 'Strongly disagree'], ['Διαφωνώ', 'Disagree'], ['Ούτε συμφωνώ ούτε διαφωνώ', 'Neither'], ['Συμφωνώ', 'Agree'], ['Συμφωνώ απόλυτα', 'Strongly agree']] },
+  { value: 'agree', label: ['Διαφωνώ απόλυτα → Συμφωνώ απόλυτα', 'Strongly disagree → Strongly agree'], steps: [['Διαφωνώ απόλυτα', 'Strongly disagree'], ['Διαφωνώ', 'Disagree'], ['Ούτε συμφωνώ ούτε διαφωνώ', 'Neither agree nor disagree'], ['Συμφωνώ', 'Agree'], ['Συμφωνώ απόλυτα', 'Strongly agree']] },
   { value: 'speed', label: ['Αργή → Άμεση', 'Slow → Immediate'], steps: [['Αργή', 'Slow'], ['Μέτρια', 'Fair'], ['Ικανοποιητική', 'Satisfactory'], ['Αρκετά καλή', 'Quite good'], ['Άμεση', 'Immediate']] },
 ]
 export const scaleOf = (question: SurveyQuestion | null | undefined) => (SCALES.find(item => item.value === question?.scale) || SCALES[0]).steps

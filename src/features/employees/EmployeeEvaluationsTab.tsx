@@ -118,7 +118,7 @@ export function EmployeeEvaluationsTab({
       draft: en ? 'Draft' : 'Πρόχειρη',
       submitted: en ? 'Submitted' : 'Υποβλήθηκε',
       employee_acknowledged: en ? 'Employee acknowledged' : 'Έλαβε γνώση',
-      hr_approved: en ? 'HR approved' : 'Εγκρίθηκε από HR',
+      hr_approved: en ? 'HR approved' : 'Εγκρίθηκε από το Γραφείο Προσωπικού',
       finalized: en ? 'Finalized' : 'Οριστικοποιημένη',
       passed: en ? 'Passed' : 'Επιτυχής',
       failed: en ? 'Retraining required' : 'Απαιτείται επανεκπαίδευση',
@@ -520,7 +520,7 @@ export function EmployeeEvaluationsTab({
             )}
             {nextStep === 'hrApprove' && (
               <Button onClick={() => action('hrApprove')} disabled={saving}>
-                {en ? 'HR approval' : 'Έγκριση HR'}
+                {en ? 'HR approval' : 'Έγκριση Γραφείου Προσωπικού'}
               </Button>
             )}
             {nextStep === 'finalize' && (
@@ -583,7 +583,7 @@ export function EmployeeEvaluationsTab({
                 <small>
                   {en
                     ? 'My disagreement will be recorded for HR and the administrator.'
-                    : 'Η διαφωνία μου θα καταγραφεί για το HR και τον διαχειριστή.'}
+                    : 'Η διαφωνία μου θα καταγραφεί για το Γραφείο Προσωπικού και τον διαχειριστή.'}
                 </small>
               </span>
             </label>

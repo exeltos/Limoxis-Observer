@@ -50,7 +50,7 @@ export function BulkAccountsConfirmDialog({ organization, language, items, rowsB
         title={tx(`${count} λογαριασμοί από το μητρώο εργαζομένων`, `${count} accounts from the employee roster`)}
         subtitle={tx(
           'Κάθε λογαριασμός συνδέεται με την καρτέλα του εργαζομένου. Ο καθένας λαμβάνει δικό του email με όνομα χρήστη και σύνδεσμο «Ορισμός κωδικού».',
-          'Each account is linked to the employee record. Everyone receives their own e-mail with a username and a «Set password» link.',
+          'Each account is linked to the employee record. Everyone receives their own email with a username and a «Set password» link.',
         )}
         width="wide"
         onClose={() => !running && onBack()}
@@ -121,13 +121,13 @@ export function BulkAccountsConfirmDialog({ organization, language, items, rowsB
                   <div>
                     <strong>
                       {preview.existing.length === 1
-                        ? tx('1 email υπάρχει ήδη σε άλλο νοσοκομείο', '1 e-mail already exists in another hospital')
-                        : tx(`${preview.existing.length} email υπάρχουν ήδη σε άλλο νοσοκομείο`, `${preview.existing.length} e-mails already exist in another hospital`)}
+                        ? tx('1 email υπάρχει ήδη σε άλλο νοσοκομείο', '1 email already exists in another hospital')
+                        : tx(`${preview.existing.length} email υπάρχουν ήδη σε άλλο νοσοκομείο`, `${preview.existing.length} emails already exist in another hospital`)}
                     </strong>
                     <br />
                     {tx(
                       'Δεν φτιάχνεται δεύτερος λογαριασμός: ο ίδιος λογαριασμός αποκτά τον ρόλο και εδώ και λαμβάνει email ενημέρωσης χωρίς νέο κωδικό. Επιβεβαιώστε κάθε άτομο:',
-                      'No second account is made: the same account gets the role here too and an e-mail notice, without a new password. Confirm each person:',
+                      'No second account is made: the same account gets the role here too and an email notice, without a new password. Confirm each person:',
                     )}
                     {preview.existing.map(row => (
                       <CheckboxField
@@ -162,7 +162,7 @@ export function BulkAccountsConfirmDialog({ organization, language, items, rowsB
                 <ShieldCheck size={16} />
                 <div>
                   {tx(
-                    'Μόνο ο Διαχειριστής του νοσοκομείου και ο Ιδιοκτήτης Πλατφόρμας δημιουργούν λογαριασμούς μαζικά. Ο έλεγχος γίνεται και στον server· η ενέργεια καταγράφεται στο Ιστορικό.',
+                    'Μόνο ο Διαχειριστής του νοσοκομείου και ο Ιδιοκτήτης πλατφόρμας δημιουργούν λογαριασμούς μαζικά. Ο έλεγχος γίνεται και στον διακομιστή· η ενέργεια καταγράφεται στο Ιστορικό.',
                     'Only the hospital administrator and the Platform Owner create accounts in bulk. The server checks it too; the action is recorded in the history.',
                   )}
                 </div>
@@ -170,7 +170,7 @@ export function BulkAccountsConfirmDialog({ organization, language, items, rowsB
             </div>
             <div className="bulk-accounts-dialog-column">
               <div className="bulk-accounts-mail-heading">
-                <span className="eyebrow">{tx('Προεπισκόπηση email', 'E-mail preview')}</span>
+                <span className="eyebrow">{tx('Προεπισκόπηση email', 'Email preview')}</span>
                 {email && <span className="bulk-accounts-muted">{tx(`για: ${email.name}`, `to: ${email.name}`)}</span>}
               </div>
               {email ? (
@@ -216,7 +216,7 @@ export function BulkAccountsConfirmDialog({ organization, language, items, rowsB
               {email && (
                 <Button variant="secondary" className="bulk-accounts-mail-open" onClick={() => setFullEmail(true)}>
                   <Eye size={16} />
-                  {tx('Ολόκληρο το email', 'Full e-mail')}
+                  {tx('Ολόκληρο το email', 'Full email')}
                 </Button>
               )}
             </div>
@@ -224,7 +224,7 @@ export function BulkAccountsConfirmDialog({ organization, language, items, rowsB
         )}
       </ObserverDialog>
       {fullEmail && email && (
-        <ObserverDialog eyebrow={tx('Προεπισκόπηση email', 'E-mail preview')} title={email.subject} width="wide" onClose={() => setFullEmail(false)}>
+        <ObserverDialog eyebrow={tx('Προεπισκόπηση email', 'Email preview')} title={email.subject} width="wide" onClose={() => setFullEmail(false)}>
           <iframe className="bulk-accounts-email-frame" title={email.subject} sandbox="" srcDoc={email.html} />
         </ObserverDialog>
       )}

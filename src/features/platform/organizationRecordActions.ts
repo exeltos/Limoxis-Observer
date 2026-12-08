@@ -101,11 +101,11 @@ export function organizationActions(ctx: OrganizationActionsContext) {
         : tx('Επαναφορά κωδικού Διαχειριστή Νοσοκομείου', 'Reset Hospital Admin password'),
       message: invited
         ? tx(
-            `Η πρόσκληση θα σταλεί ξανά στο ${admin.email || 'καταχωρημένο email'}.`,
+            `Η πρόσκληση θα σταλεί ξανά στο ${admin.email || 'καταχωρισμένο email'}.`,
             `The invitation will be sent again to ${admin.email || 'the registered email'}.`,
           )
         : tx(
-            `Θα σταλεί email επαναφοράς κωδικού στο ${admin.email || 'καταχωρημένο email'}.`,
+            `Θα σταλεί email επαναφοράς κωδικού στο ${admin.email || 'καταχωρισμένο email'}.`,
             `A password reset email will be sent to ${admin.email || 'the registered email'}.`,
           ),
       confirmLabel: invited ? tx('Επαναποστολή', 'Resend') : tx('Αποστολή email', 'Send email'),

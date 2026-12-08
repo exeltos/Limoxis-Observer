@@ -61,7 +61,7 @@ export function PlatformOrganizationUsersTab({ ctx }: { ctx: OrganizationUsersCo
                           name: `${record.code || 'organization'}-${tx('xristes', 'users')}`,
                           headers: [
                             tx('Ονοματεπώνυμο', 'Name'),
-                            'Username',
+                            tx('Όνομα χρήστη', 'Username'),
                             'Email',
                             tx('Θέση', 'Job title'),
                             tx('Τμήμα', 'Department'),
@@ -97,7 +97,7 @@ export function PlatformOrganizationUsersTab({ ctx }: { ctx: OrganizationUsersCo
                     { id: 'active', label: tx('Ενεργοί με προσωρινό κωδικό', 'Active, with a temporary password'), icon: UserCheck, onClick: () => setActiveUsersMode('single') },
                     {
                       id: 'invite',
-                      label: tx('Πρόσκληση με email', 'Invitation by e-mail'),
+                      label: tx('Πρόσκληση με email', 'Invitation by email'),
                       icon: Mail,
                       onClick: () => {
                         setCreateUserDraft({ fullName: '', email: '', role: 'department_user' })
@@ -116,7 +116,7 @@ export function PlatformOrganizationUsersTab({ ctx }: { ctx: OrganizationUsersCo
               {usersView === 'roster' ? (
                 <span className="bulk-accounts-owner-only">
                   <ShieldCheck size={13} aria-hidden="true" />
-                  {tx('Μόνο Ιδιοκτήτης Πλατφόρμας', 'Platform Owner only')}
+                  {tx('Μόνο Ιδιοκτήτης πλατφόρμας', 'Platform Owner only')}
                 </span>
               ) : accountActions}
             </div>

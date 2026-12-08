@@ -88,7 +88,7 @@ export function CultureProgrammePage() {
     {data && <p className="culture-programme-figures"><span><b>{counts.done}</b> {en ? 'done' : 'έγιναν'}</span><span className={counts.missed ? 'is-bad' : ''}><b>{counts.missed}</b> {en ? 'missed' : 'χάθηκαν'}</span><span className={counts.due ? 'is-warn' : ''}><b>{counts.due}</b> {en ? 'due this month' : 'οφείλονται αυτόν τον μήνα'}</span><span><b>{data.items.length}</b> {en ? 'cultures in the programme' : 'καλλιέργειες στο πρόγραμμα'}</span></p>}
     {error && <div className="inline-empty">{en ? 'The programme could not be read.' : 'Το πρόγραμμα δεν διαβάστηκε.'}</div>}
     {!data && !error && <TableSkeleton rows={8} />}
-    {data && !data.items.length && <div className="inline-empty">{en ? 'No environmental culture in the controls programme.' : 'Δεν υπάρχει περιβαλλοντική καλλιέργεια στο πρόγραμμα ελέγχων.'}</div>}
+    {data && !data.items.length && <div className="inline-empty">{en ? 'No environmental culture in the checks programme.' : 'Δεν υπάρχει περιβαλλοντική καλλιέργεια στο πρόγραμμα ελέγχων.'}</div>}
     {data && data.items.length > 0 && (view === 'year'
       ? <YearTable lines={lines} extra={extra} year={year} en={en} onOpen={setOpen} />
       : <MonthCalendar lines={lines} extra={extra} year={year} month={month} en={en} onOpen={setOpen} />)}

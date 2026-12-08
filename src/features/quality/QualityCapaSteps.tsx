@@ -75,7 +75,7 @@ export function QualityCapaSteps({record,setRecord,canManage,finalized,organizat
      <td className="quality-step-menu-col">{editable&&<div className="row-actions"><IconButton size="sm" tone="edit" label={t2(en,'Edit','Επεξεργασία')} onClick={()=>setDialog({...step})}><Pencil size={14}/></IconButton><IconButton size="sm" tone="danger" label={t2(en,'Remove step','Αφαίρεση βήματος')} disabled={saving} onClick={()=>remove(step)}><Trash2 size={14}/></IconButton></div>}</td>
     </tr>}/>}
   {!total&&<div className="inline-empty">{t2(en,'No steps yet.','Δεν υπάρχουν ακόμη βήματα.')}</div>}
-  {finalized&&<div className="inline-empty">{t2(en,'The CAPA is closed; reopen it with a correction to change its steps.','Η διορθωτική ενέργεια έχει κλείσει· για αλλαγές στα βήματα ανοίξτε την ξανά με διόρθωση.')}</div>}
+  {finalized&&<div className="inline-empty">{t2(en,'The corrective action is closed; reopen it with a correction to change its steps.','Η διορθωτική ενέργεια έχει κλείσει· για αλλαγές στα βήματα ανοίξτε την ξανά με διόρθωση.')}</div>}
   {dialog&&<ObserverDialog title={steps.some((item: CapaSubAction)=>item.id===dialog.id)?t2(en,'Step','Βήμα'):t2(en,'New step','Νέο βήμα')} onClose={()=>setDialog(null)} footer={<DialogActions onCancel={()=>setDialog(null)} onSave={save} disabled={saving||!dialog.title?.trim()} saveLabel={t2(en,'Save','Αποθήκευση')}/>}>
    <Field label={`${t2(en,'Step','Βήμα')} *`}><input autoFocus value={dialog.title} onChange={e=>setDialog(d=>({...d,title:e.target.value}))} placeholder={t2(en,'e.g. Retrain night shift on fridge checks','π.χ. Επανεκπαίδευση νυχτερινής βάρδιας στον έλεγχο ψυγείου')}/></Field>
    <FormGrid columns={2}>

@@ -56,7 +56,7 @@ describe('incident event details', () => {
     const kept = keptDetails({ eventType: 'obstetric', fall: { location: 'x' } as never, obstetric: { subcategory: 'haematoma' } })
     expect(kept.fall).toBeNull()
     expect(kept.obstetric).toEqual({ subcategory: 'haematoma' })
-    expect(incidentDetailFacts(kept, 'en')).toEqual([['Event type', 'Obstetric event'], ['Obstetric subcategory', 'Haematoma']])
+    expect(incidentDetailFacts(kept, 'en')).toEqual([['Incident type', 'Obstetric incident'], ['Obstetric subcategory', 'Haematoma']])
     const facts = incidentDetailFacts({ eventType: 'injury_fall_exposure', fall: { injuredPersonType: 'employee', injuredEmployeeId: 'e1', examinedByDoctor: false } as never }, 'el', [{ id: 'e1', firstName: 'Άννα', lastName: 'Μάρκου' }])
     expect(facts).toContainEqual(['Ποιος τραυματίστηκε', 'Εργαζόμενος · Μάρκου Άννα'])
     expect(facts).toContainEqual(['Εξετάστηκε από ιατρό', 'Όχι'])

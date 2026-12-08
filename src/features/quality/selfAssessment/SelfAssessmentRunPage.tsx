@@ -25,7 +25,7 @@ import '../audits/audits.css'
 import './selfAssessment.css'
 
 const L = (en: boolean, el: string, english: string) => (en ? english : el)
-const RESULT_SHORT: Record<string, string[]> = { yes: ['Ναι', 'Yes'], partial: ['Μερική', 'Partial'], no: ['Όχι', 'No'], na: ['Δ.Ε.', 'N/A'] }
+const RESULT_SHORT: Record<string, string[]> = { yes: ['Ναι', 'Yes'], partial: ['Μερική', 'Partial'], no: ['Όχι', 'No'], na: ['Δ/Ε', 'N/A'] }
 
 // The department answers its self-assessment (Quality may too, before it closes). The progress
 // bar counts the answered questions; «Submit» needs every one answered. Once submitted, the

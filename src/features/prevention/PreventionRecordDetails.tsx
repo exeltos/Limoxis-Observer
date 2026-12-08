@@ -321,7 +321,7 @@ export function BundleDetails({ record, language, canEdit, onFollowUp }: { recor
                       : value === 'na'
                         ? en
                           ? 'N/A'
-                          : 'Μ/Ε'
+                          : 'Δ/Ε'
                         : '—'}
                 </span>
                 {value === 'no' && record.answerNotes?.[id] && (

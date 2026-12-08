@@ -12,7 +12,7 @@ const option = (value: string, el: string, en: string) => ({ value, label: [el, 
 export const EVENT_TYPES = [
   option('death', 'Θάνατος', 'Death'),
   option('injury_fall_exposure', 'Τραυματισμός / πτώση / έκθεση', 'Injury / fall / exposure'),
-  option('obstetric', 'Μαιευτικό συμβάν', 'Obstetric event'),
+  option('obstetric', 'Μαιευτικό συμβάν', 'Obstetric incident'),
   option('blue_code', 'Μπλε κωδικός (ανακοπή)', 'Blue code (cardiac arrest)'),
   option('return_to_theatre', 'Επιστροφή στο χειρουργείο', 'Return to theatre'),
   option('readmission', 'Επανεισαγωγή', 'Readmission'),
@@ -176,7 +176,7 @@ export const employeeName = (employee: PersonName | undefined, language = 'el') 
 export function incidentDetailFacts(record: QualityDraft = {}, language = 'el', employees: PersonName[] = []) {
   const en = language === 'en'
   const L = (el: string, english: string) => (en ? english : el)
-  const facts = [[L('Είδος συμβάντος', 'Event type'), detailLabel(EVENT_TYPES, record.eventType, language)]]
+  const facts = [[L('Είδος συμβάντος', 'Incident type'), detailLabel(EVENT_TYPES, record.eventType, language)]]
   const blocks = detailBlocks(record)
   if (blocks.includes('fall')) {
     const fall = detailBlock(record, 'fall')

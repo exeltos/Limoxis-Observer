@@ -22,7 +22,7 @@ export function platformOwnerEmployee(profile: SignedInProfile | null | undefine
     firstNameEn: firstName,
     lastNameEn: lastName,
     email: profile?.contactEmail || profile?.email || user?.email || '',
-    profession: 'Platform Owner',
+    profession: 'Ιδιοκτήτης πλατφόρμας',
     professionEn: 'Platform Owner',
     department: 'Πλατφόρμα',
     departmentEn: 'Platform',

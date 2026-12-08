@@ -27,7 +27,7 @@ export const ODIPY_GROUPS = [
     item('abuse', 'Κακοποίηση ευάλωτου ασθενούς', 'Abuse of a vulnerable patient'),
     item('safety-other', 'Άλλο (ασφάλεια ασθενούς)', 'Other (patient safety)'),
   ] },
-  { key: 'equipment', el: 'Εξοπλισμός / Υλικά', en: 'Equipment / supplies', items: [
+  { key: 'equipment', el: 'Εξοπλισμός / υλικά', en: 'Equipment / supplies', items: [
     item('mishandling', 'Κακός χειρισμός', 'Mishandling'),
     item('unavailable', 'Μη διαθέσιμο υλικό', 'Supplies not available'),
     item('out-of-order', 'Εκτός λειτουργίας εξοπλισμός', 'Equipment out of order'),
@@ -60,14 +60,14 @@ export const ODIPY_GROUPS = [
     item('records-lost', 'Απώλεια αρχείων', 'Lost records'),
     item('file-unavailable', 'Μη διαθέσιμος ατομικός φάκελος ασθενή', 'Patient file not available'),
     item('procedure', 'Μη τήρηση διαδικασίας', 'Procedure not followed'),
-    item('illegible', 'Μη αναγνωρίσιμες καταχωρήσεις', 'Illegible entries'),
+    item('illegible', 'Μη αναγνωρίσιμες καταχωρίσεις', 'Illegible entries'),
     item('admin', 'Διοικητικά θέματα', 'Administrative issues'),
     item('process-other', 'Άλλο (διαδικασίες)', 'Other (procedures)'),
   ] },
-  { key: 'outcome', el: 'Κλινικά συμβάντα έκβασης', en: 'Clinical outcome events', outsideForm: true, items: [
+  { key: 'outcome', el: 'Κλινικά συμβάντα έκβασης', en: 'Clinical outcome incidents', outsideForm: true, items: [
     item('death', 'Θάνατος', 'Death'),
     item('blue-code', 'Μπλε κωδικός (ανακοπή)', 'Code blue (cardiac arrest)'),
-    item('obstetric', 'Μαιευτικό συμβάν', 'Obstetric event'),
+    item('obstetric', 'Μαιευτικό συμβάν', 'Obstetric incident'),
     item('readmission', 'Επανεισαγωγή', 'Readmission'),
     item('haemorrhage', 'Αιμορραγία', 'Haemorrhage'),
     item('outcome-other', 'Άλλο (κλινική έκβαση)', 'Other (clinical outcome)'),

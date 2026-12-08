@@ -77,7 +77,7 @@ import { IncidentActionsSection } from './IncidentActionsSection'
 
 const iconMap: Record<string, IconType>={incidents:AlertTriangle,findings:ShieldCheck,capas:CheckSquare2,audits:ClipboardCheck}
 
-const RECORD_KIND: Record<string, string[]>={incidents:['Συμβάν','Incident'],findings:['Εύρημα','Finding'],capas:['Διορθωτική ενέργεια','CAPA'],audits:['Επιθεώρηση','Audit']}
+const RECORD_KIND: Record<string, string[]>={incidents:['Συμβάν','Incident'],findings:['Εύρημα','Finding'],capas:['Διορθωτική ενέργεια','Corrective action'],audits:['Επιθεώρηση','Audit']}
 
 export function QualityRecordPage(){
   const {recordType,recordId}=useParams() as {recordType: string,recordId: string}
@@ -201,7 +201,7 @@ function IncidentReadDetails({record,categories,language,t}: { record: QualityRe
   const text=(value: string | undefined,valueEn?: string)=>language==='en'?(valueEn||value):value
   const facts=['clinical','nonClinical'].includes(kind)&&record.eventType?incidentDetailFacts(record,language,employeeRows||[]):[]
   return <DetailList className="quality-incident-details" sections={[
-    {title:en?'Event':'Συμβάν',items:[
+    {title:en?'Incident':'Συμβάν',items:[
       {label:t('department'),value:en?record.departmentEn||record.department:record.department},
       {label:en?'Kind':'Είδος',value:vocabularyLabel(REPORT_KINDS,kind,language)},
       {label:en?'Category':'Κατηγορία συμβάντος',value:incidentCategoryLabel(record.category||'clinical',categories,language)},
@@ -214,7 +214,7 @@ function IncidentReadDetails({record,categories,language,t}: { record: QualityRe
       record.rootCause?{label:en?'Causes':'Αίτια',value:record.rootCause,wide:true}:null,
       record.notes?{label:en?'Notes':'Σημειώσεις',value:record.notes,wide:true}:null,
     ]},
-    facts.length?{title:en?'Event details':'Στοιχεία συμβάντος',items:facts.map(([label,value])=>({label,value}))}:null,
+    facts.length?{title:en?'Incident details':'Στοιχεία συμβάντος',items:facts.map(([label,value])=>({label,value}))}:null,
     {title:en?'Report and ownership':'Αναφορά και ιδιοκτησία',items:[
       {label:t('qualityRecords.reportedBy'),value:reporterText(record,en)},
       {label:en?'Responsible person(s)':'Υπεύθυνος / Υπεύθυνοι',value:recordOwners(record).map((name: string)=>roleTitleText(name,language)).join(', ')},
@@ -353,7 +353,7 @@ function QualityDetails({extra=null,autoEdit=false,view='details',recordType,rec
   async function save(){
     const openSteps=openStepsBlockingCapa(recordType,draft,record)
     if(openSteps>0){
-      notify(en?`${openSteps} step(s) are still open. Complete them in the Steps tab before moving the CAPA to verification or closing it.`:`Υπάρχουν ${openSteps} ανοιχτά βήματα. Ολοκληρώστε τα στην καρτέλα «Βήματα» πριν η διορθωτική ενέργεια περάσει σε επαλήθευση ή κλείσει.`,'error')
+      notify(en?`${openSteps} step(s) are still open. Complete them in the Steps tab before moving the corrective action to verification or closing it.`:`Υπάρχουν ${openSteps} ανοιχτά βήματα. Ολοκληρώστε τα στην καρτέλα «Βήματα» πριν η διορθωτική ενέργεια περάσει σε επαλήθευση ή κλείσει.`,'error')
       return
     }
     if(recordType==='findings'&&draft.correctiveActionNeeded===false&&!String(draft.noActionReason||'').trim()){
@@ -481,7 +481,7 @@ function QualityDetails({extra=null,autoEdit=false,view='details',recordType,rec
     </div>}
     {auditPlanEdit&&<AuditPlanFields flat draft={draft} setDraft={setDraft} templates={auditTemplates} competence={auditCompetence} language={language} titleField={false}/>}
     {!assessment&&recordType==='incidents'&&['clinical','nonClinical'].includes(reportKindOf(draft))&&editing&&(editing||draft.eventType)&&<div className="quality-event-section">
-      <div className="quality-subsection-heading"><div><strong>{en?'Event details':'Στοιχεία συμβάντος'}</strong></div></div>
+      <div className="quality-subsection-heading"><div><strong>{en?'Incident details':'Στοιχεία συμβάντος'}</strong></div></div>
       {editing?<div className="quality-event-type"><IncidentEventTypeField value={draft.eventType} onChange={v=>set('eventType',v)} language={language}/></div>:null}
       {editing?<IncidentEventFields record={draft} onChange={setDraft} language={language}/>:<IncidentEventSummary record={draft} language={language}/>}
     </div>}

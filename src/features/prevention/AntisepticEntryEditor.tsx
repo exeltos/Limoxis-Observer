@@ -321,7 +321,7 @@ export function AntisepticEntryEditor({
               <small>
                 {en
                   ? 'Link the value to its source and responsible recorder.'
-                  : 'Σύνδεση της τιμής με την πηγή και τον υπεύθυνο καταχώρησης.'}
+                  : 'Σύνδεση της τιμής με την πηγή και τον υπεύθυνο καταχώρισης.'}
               </small>
             </div>
             <div className="entry-grid antiseptic-trace-grid">
@@ -407,7 +407,7 @@ export function AntisepticEntryEditor({
                   >
                     {usingLibraryDays
                       ? en
-                        ? '✓ From Library'
+                        ? '✓ From library'
                         : '✓ Από Βιβλιοθήκη'
                       : (en ? 'Use ' : 'Χρήση ') + suggestedPatientDays}
                   </button>

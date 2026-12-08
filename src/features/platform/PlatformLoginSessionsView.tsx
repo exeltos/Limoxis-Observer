@@ -28,7 +28,7 @@ const fmt=athensDateTime
 const short=athensDateTime
 const hhmm=(value: unknown)=>athensTime(value)
 
-// Ιστορικό & Υγεία › Συνδέσεις (Ιδιοκτήτης Πλατφόρμας, 9/11/2026): ποιος συνδέθηκε, από ποια IP και συσκευή,
+// Ιστορικό & υγεία › Συνδέσεις (Ιδιοκτήτης πλατφόρμας, 9/11/2026): ποιος συνδέθηκε, από ποια IP και συσκευή,
 // πότε και για πόση ώρα· οι αποτυχημένες προσπάθειες και τα κλειδώματα. Ο Ιδιοκτήτης τερματίζει μια σύνδεση
 // ή όλες τις συνδέσεις ενός χρήστη και ξεκλειδώνει πριν λήξει το κλείδωμα.
 export function PlatformLoginSessionsView({language='el',tabs=null}: {language?: string,tabs?: ReactNode}){
@@ -77,7 +77,7 @@ export function PlatformLoginSessionsView({language='el',tabs=null}: {language?:
     if(status==='online'&&!row.online)return false
     if(status==='active'&&!row.active)return false
     if(status==='ended'&&row.active)return false
-    return matches([row.fullName,row.username,row.email,row.isPlatformOwner?tx('Ιδιοκτήτης Πλατφόρμας','Platform Owner'):row.organizations,row.ip,row.lastIp,deviceLabel(row.userAgent,en),short(row.startedAt),short(row.endedAt||row.lastSeenAt),sessionStatus(row,en).label])
+    return matches([row.fullName,row.username,row.email,row.isPlatformOwner?tx('Ιδιοκτήτης πλατφόρμας','Platform Owner'):row.organizations,row.ip,row.lastIp,deviceLabel(row.userAgent,en),short(row.startedAt),short(row.endedAt||row.lastSeenAt),sessionStatus(row,en).label])
   }),[sessions,status,query,en]) // eslint-disable-line react-hooks/exhaustive-deps
   const filteredAttempts=useMemo(()=>attempts.filter(row=>{
     if(result==='failed'&&row.success)return false
@@ -96,11 +96,11 @@ export function PlatformLoginSessionsView({language='el',tabs=null}: {language?:
   }
 
   const exportItems=[
-    {id:'sessions',label:tx('Excel: συνδέσεις','Excel: sessions'),disabled:!filteredSessions.length,onClick:()=>exportRegistry({name:tx('syndeseis','sign-ins'),headers:[tx('Χρήστης','User'),tx('Όνομα χρήστη','Username'),tx('Οργανισμός','Organization'),'IP',tx('Τελευταία IP','Last IP'),tx('Συσκευή','Device'),tx('Έναρξη','Start'),tx('Τελευταία δραστηριότητα','Last activity'),tx('Λήξη','End'),tx('Διάρκεια','Duration'),tx('Κατάσταση','Status')],rows:filteredSessions.map(row=>[row.fullName,row.username,row.isPlatformOwner?tx('Ιδιοκτήτης Πλατφόρμας','Platform Owner'):row.organizations,row.ip,row.lastIp,deviceLabel(row.userAgent,en),fmt(row.startedAt),fmt(row.lastSeenAt),fmt(row.endedAt),durationText(row,now,en),sessionStatus(row,en).label])})},
-    {id:'attempts',label:tx('Excel: προσπάθειες σύνδεσης','Excel: sign-in attempts'),disabled:!filteredAttempts.length,onClick:()=>exportRegistry({name:tx('prospatheies-syndesis','sign-in-attempts'),headers:[tx('Ημερομηνία / ώρα','Date / time'),tx('Όνομα χρήστη / email','Username / e-mail'),'IP',tx('Συσκευή','Device'),tx('Αποτέλεσμα','Result')],rows:filteredAttempts.map(row=>[fmt(row.createdAt),row.identifier,row.ip,deviceLabel(row.userAgent,en),resultLabel(row)])})},
+    {id:'sessions',label:tx('Excel: συνδέσεις','Excel: sessions'),disabled:!filteredSessions.length,onClick:()=>exportRegistry({name:tx('syndeseis','sign-ins'),headers:[tx('Χρήστης','User'),tx('Όνομα χρήστη','Username'),tx('Οργανισμός','Organization'),'IP',tx('Τελευταία IP','Last IP'),tx('Συσκευή','Device'),tx('Έναρξη','Start'),tx('Τελευταία δραστηριότητα','Last activity'),tx('Λήξη','End'),tx('Διάρκεια','Duration'),tx('Κατάσταση','Status')],rows:filteredSessions.map(row=>[row.fullName,row.username,row.isPlatformOwner?tx('Ιδιοκτήτης πλατφόρμας','Platform Owner'):row.organizations,row.ip,row.lastIp,deviceLabel(row.userAgent,en),fmt(row.startedAt),fmt(row.lastSeenAt),fmt(row.endedAt),durationText(row,now,en),sessionStatus(row,en).label])})},
+    {id:'attempts',label:tx('Excel: προσπάθειες σύνδεσης','Excel: sign-in attempts'),disabled:!filteredAttempts.length,onClick:()=>exportRegistry({name:tx('prospatheies-syndesis','sign-in-attempts'),headers:[tx('Ημερομηνία / ώρα','Date / time'),tx('Όνομα χρήστη / email','Username / email'),'IP',tx('Συσκευή','Device'),tx('Αποτέλεσμα','Result')],rows:filteredAttempts.map(row=>[fmt(row.createdAt),row.identifier,row.ip,deviceLabel(row.userAgent,en),resultLabel(row)])})},
   ]
 
-  return <Page title={tx('Ιστορικό & Υγεία','History & Health')} actions={<div className="row-actions"><ExportMenu items={exportItems}/><IconButton label={tx('Ανανέωση','Refresh')} onClick={load} disabled={loading}><RefreshCw size={16}/></IconButton></div>}>
+  return <Page title={tx('Ιστορικό & υγεία','History & health')} actions={<div className="row-actions"><ExportMenu items={exportItems}/><IconButton label={tx('Ανανέωση','Refresh')} onClick={load} disabled={loading}><RefreshCw size={16}/></IconButton></div>}>
     {tabs}
     {activeLocks.length>0&&<div className="login-locks" role="status">
       <ShieldAlert size={18} aria-hidden="true"/>
@@ -131,7 +131,7 @@ export function PlatformLoginSessionsView({language='el',tabs=null}: {language?:
         <div className="table-wrap scroll-table diagnostics-table-wrap">{mode==='sessions'
           ?<table className="data-table sticky-table diagnostics-table login-sessions-table"><thead><tr><th>{tx('Χρήστης','User')}</th><th>IP</th><th>{tx('Συσκευή','Device')}</th><th>{tx('Έναρξη','Start')}</th><th>{tx('Τελευταία δραστηριότητα','Last activity')}</th><th>{tx('Διάρκεια','Duration')}</th><th>{tx('Κατάσταση','Status')}</th><th><span className="lo-visually-hidden">{tx('Ενέργειες','Actions')}</span></th></tr></thead>
             <tbody>{(paged as LoginSession[]).map(row=>{const state=sessionStatus(row,en);return <tr key={row.sessionId}>
-              <td><strong>{row.isPlatformOwner?(row.fullName||row.username||'—'):userLink({userId:row.userId},row.fullName||row.username||'—')}</strong><small>{row.isPlatformOwner?tx('Ιδιοκτήτης Πλατφόρμας','Platform Owner'):(row.organizations||row.username||'—')}</small></td>
+              <td><strong>{row.isPlatformOwner?(row.fullName||row.username||'—'):userLink({userId:row.userId},row.fullName||row.username||'—')}</strong><small>{row.isPlatformOwner?tx('Ιδιοκτήτης πλατφόρμας','Platform Owner'):(row.organizations||row.username||'—')}</small></td>
               <td><span className="login-ip">{row.ip||'—'}</span>{row.lastIp&&row.lastIp!==row.ip&&<small>{tx('τώρα','now')} {row.lastIp}</small>}</td>
               <td>{deviceLabel(row.userAgent,en)}</td>
               <td className="login-when">{short(row.startedAt)}</td>
@@ -140,7 +140,7 @@ export function PlatformLoginSessionsView({language='el',tabs=null}: {language?:
               <td><span className={`login-status is-${state.tone}`}>{state.label}</span></td>
               <td className="login-actions">{row.active&&<OverflowMenu label={tx('Ενέργειες σύνδεσης','Session actions')} items={sessionMenuItems(row)}/>}</td>
             </tr>})}</tbody></table>
-          :<table className="data-table sticky-table diagnostics-table"><thead><tr><th>{tx('Ημερομηνία / ώρα','Date / time')}</th><th>{tx('Όνομα χρήστη / email','Username / e-mail')}</th><th>IP</th><th>{tx('Συσκευή','Device')}</th><th>{tx('Αποτέλεσμα','Result')}</th></tr></thead>
+          :<table className="data-table sticky-table diagnostics-table"><thead><tr><th>{tx('Ημερομηνία / ώρα','Date / time')}</th><th>{tx('Όνομα χρήστη / email','Username / email')}</th><th>IP</th><th>{tx('Συσκευή','Device')}</th><th>{tx('Αποτέλεσμα','Result')}</th></tr></thead>
             <tbody>{(paged as LoginAttempt[]).map(row=><tr key={row.id}><td className="login-when"><strong>{short(row.createdAt)}</strong></td><td>{userLink({identifier:row.identifier},row.identifier)}</td><td><span className="login-ip">{row.ip||'—'}</span></td><td>{deviceLabel(row.userAgent,en)}</td><td><span className={`login-status is-${row.success?'good':row.reason==='locked'?'danger':'warning'}`}>{resultLabel(row)}</span></td></tr>)}</tbody></table>}
         </div>
         <RegistryPagination language={language} page={safePage} totalPages={totalPages} totalItems={list.length} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize}/>

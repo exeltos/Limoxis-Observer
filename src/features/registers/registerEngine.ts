@@ -33,7 +33,7 @@ export const COMPUTED_KINDS = [
   { value: 'days', label: ['Ημέρες μεταξύ δύο ημερομηνιών', 'Days between two dates'] },
   { value: 'ageYears', label: ['Ηλικία (έτη)', 'Age (years)'] },
   { value: 'ageDays', label: ['Ηλικία (ημέρες)', 'Age (days)'] },
-  { value: 'apacheII', label: ['Θνητότητα APACHE II (από score και μετεγχειρητικό)', 'APACHE II mortality (from score and post-operative)'] },
+  { value: 'apacheII', label: ['Θνητότητα APACHE II (από βαθμολογία και μετεγχειρητικό)', 'APACHE II mortality (from score and post-operative)'] },
 ]
 
 // Predicted mortality (%) by APACHE II score band (0–4, 5–9 … 35+), for

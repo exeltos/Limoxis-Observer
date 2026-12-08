@@ -245,7 +245,7 @@ function SourcesList({ sources, language, onChanged }: { sources: ItemsState<Leg
   }
   return <>
     <div className="leg-sources-head">
-      <p className="leg-note">{en ? 'Checked every 2 hours. A new item is kept when it contains one of the keywords (without accents, any case). If a source fails twice in a row, the morning e-mail says so.' : 'Ελέγχονται κάθε 2 ώρες. Ένα νέο εύρημα κρατιέται όταν περιέχει μία από τις λέξεις-κλειδιά (χωρίς τόνους, πεζά ή κεφαλαία). Αν μια πηγή αποτύχει δύο φορές στη σειρά, το πρωινό email το αναφέρει.'}</p>
+      <p className="leg-note">{en ? 'Checked every 2 hours. A new item is kept when it contains one of the keywords (without accents, any case). If a source fails twice in a row, the morning email says so.' : 'Ελέγχονται κάθε 2 ώρες. Ένα νέο εύρημα κρατιέται όταν περιέχει μία από τις λέξεις-κλειδιά (χωρίς τόνους, πεζά ή κεφαλαία). Αν μια πηγή αποτύχει δύο φορές στη σειρά, το πρωινό email το αναφέρει.'}</p>
       <div className="row-actions"><Button variant="secondary" disabled={busy} onClick={checkNow}><RefreshCw size={15} />{en ? 'Check now' : 'Έλεγχος τώρα'}</Button><Button onClick={() => setEditing({ name: '', url: '', kind: 'rss', keywordsText: '', active: true })}><Plus size={15} />{en ? 'Source' : 'Πηγή'}</Button></div>
     </div>
     <div className="scroll-table">

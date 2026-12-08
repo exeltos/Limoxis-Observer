@@ -18,11 +18,11 @@ export function ExternalApproversDialog({approvers,busy,en,onClose,onSubmit}: {a
       {choices.map(c=>{const bad=c.method==='email'&&!EMAIL_PATTERN.test(c.email.trim());return <div className="external-approver-row" key={c.memberId}>
         <strong className="external-approver-name">{c.name}</strong>
         <div className="external-approver-methods" role="radiogroup" aria-label={c.name}>
-          <label className={`external-approver-method${c.method==='email'?' selected':''}`}><input type="radio" name={`m-${c.memberId}`} checked={c.method==='email'} onChange={()=>set(c.memberId,{method:'email'})}/><Mail size={15}/><span>{en?'E-mail link':'Σύνδεσμος με email'}</span></label>
+          <label className={`external-approver-method${c.method==='email'?' selected':''}`}><input type="radio" name={`m-${c.memberId}`} checked={c.method==='email'} onChange={()=>set(c.memberId,{method:'email'})}/><Mail size={15}/><span>{en?'Email link':'Σύνδεσμος με email'}</span></label>
           <label className={`external-approver-method${c.method==='paper'?' selected':''}`}><input type="radio" name={`m-${c.memberId}`} checked={c.method==='paper'} onChange={()=>set(c.memberId,{method:'paper'})}/><FileSignature size={15}/><span>{en?'Signed on paper':'Υπέγραψε σε χαρτί'}</span></label>
         </div>
         {c.method==='email'
-          ?<label className="field external-approver-email"><span>Email</span><input className={`input${bad&&c.email?' invalid':''}`} type="email" value={c.email} placeholder="name@hospital.gr" onChange={e=>set(c.memberId,{email:e.target.value})}/>{bad&&<small>{c.email?(en?'Check the e-mail address.':'Ελέγξτε τη διεύθυνση email.'):(en?'Add the member’s e-mail or choose paper.':'Συμπληρώστε το email του μέλους ή επιλέξτε χαρτί.')}</small>}</label>
+          ?<label className="field external-approver-email"><span>Email</span><input className={`input${bad&&c.email?' invalid':''}`} type="email" value={c.email} placeholder="name@hospital.gr" onChange={e=>set(c.memberId,{email:e.target.value})}/>{bad&&<small>{c.email?(en?'Check the email address.':'Ελέγξτε τη διεύθυνση email.'):(en?'Add the member’s email or choose paper.':'Συμπληρώστε το email του μέλους ή επιλέξτε χαρτί.')}</small>}</label>
           :<p className="external-approver-note">{en?'Recorded now as approved, with your name, in the committee history.':'Καταγράφεται τώρα ως έγκριση, με το όνομά σας, στο ιστορικό της επιτροπής.'}</p>}
       </div>})}
     </div>

@@ -22,7 +22,7 @@ describe('management indicator definitions',()=>{
   expect(service).toContain('removeIndicatorDefinition')
  })
  it('routes indicator management through its dedicated capability',()=>{
-  // The hospital's indicator definitions live in «Δείκτες & Στόχοι»: managing them does not open the Management Center.
+  // The hospital's indicator definitions live in «Δείκτες & στόχοι»: managing them does not open the Management Center.
   expect(MANAGEMENT_CAPABILITIES).not.toContain(CAPABILITIES.MANAGE_INDICATORS)
   expect(MANAGEMENT_CAPABILITIES).toContain(CAPABILITIES.MANAGE_ANNOUNCEMENTS)
   expect(can(ROLES.QUALITY_MANAGER,CAPABILITIES.MANAGE_INDICATORS)).toBe(true)

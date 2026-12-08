@@ -288,7 +288,7 @@ export function EmployeeSurveillanceRecordDialog({
       title: en ? 'Delete laboratory request' : 'Διαγραφή αιτήματος εργαστηρίου',
       message: en
         ? 'Delete this request permanently? This is only allowed before Laboratory receives it or records a result.'
-        : 'Να διαγραφεί οριστικά το αίτημα; Επιτρέπεται μόνο πριν το παραλάβει το Εργαστήριο ή καταχωρηθεί αποτέλεσμα.',
+        : 'Να διαγραφεί οριστικά το αίτημα; Επιτρέπεται μόνο πριν το παραλάβει το Εργαστήριο ή καταχωριστεί αποτέλεσμα.',
       confirmLabel: en ? 'Delete' : 'Διαγραφή',
       danger: true,
     })

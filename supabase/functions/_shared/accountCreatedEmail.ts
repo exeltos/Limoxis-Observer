@@ -114,7 +114,7 @@ export function accountReadyEmail({organizationName='',organizationEmail='',orga
   ]
   const help=contact({hospital,email:String(organizationEmail||'').trim(),phone:String(organizationPhone||'').trim()})
   const security='Κανείς από το νοσοκομείο ή το Limoxis δεν θα σας ζητήσει ποτέ τον κωδικό σας με email ή τηλέφωνο. Αν δεν περιμένατε αυτό το email, ενημερώστε το νοσοκομείο.'
-  const english=[`An account has been created for you in Limoxis Observer at ${hospital}. Your username is ${username}. Your administrator will give you your temporary password (it is never sent by e-mail); at your first sign-in you choose your own password.`]
+  const english=[`An account has been created for you in Limoxis Observer at ${hospital}. Your username is ${username}. Your administrator will give you your temporary password (it is never sent by email); at your first sign-in you choose your own password.`]
   const body=[
     p(`<strong>${esc(greeting)}</strong>`),p(esc(intro)),
     detailsTable([['Όνομα χρήστη',`<strong style="font-family:Consolas,Menlo,monospace;font-size:15px">${esc(username)}</strong>`],...(role?[['Ρόλος',esc(role)] as [string,string]]:[]),['Νοσοκομείο',esc(hospital)]]),
@@ -144,7 +144,7 @@ export function accountBatchSummaryEmail({organizationName='',recipientName='',c
     `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:6px 0 4px;border:1px solid #e3e9f0;border-radius:10px;background:#f8fafb"><tr><td style="padding:9px 14px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#606e80;border-bottom:1px solid #e3e9f0">Εργαζόμενος · ρόλος</td><td align="right" style="padding:9px 14px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#606e80;border-bottom:1px solid #e3e9f0">Username</td></tr>${rowsHtml}</table>`,
     button('Χρήστες του νοσοκομείου',actionUrl),
   ].join('')
-  const english=[`Limoxis Observer accounts were created for ${ok.length} employees of ${hospital} from the staff roster${failed?` (${failed} failed)`:''}. Each received a personal e-mail with a username and a set-password link. The action is recorded in the hospital's history.`]
+  const english=[`Limoxis Observer accounts were created for ${ok.length} employees of ${hospital} from the staff roster${failed?` (${failed} failed)`:''}. Each received a personal email with a username and a set-password link. The action is recorded in the hospital's history.`]
   const html=layout({subject,preheader,hospital,title,body,english})
   const text=plain([hospital,'μέσω Limoxis Observer','',title,'',greeting,intro,'',...people.map(person=>`- ${person.name||'—'} · ${[person.roleLabel,person.departmentName].filter(Boolean).join(' · ')||'—'} · ${person.username||'—'} · ${OUTCOME[person.outcome||'']||person.outcome||''}`),'',`Χρήστες του νοσοκομείου: ${actionUrl}`,'','Με εκτίμηση,',hospital,'','English',...english])
   return {subject,html,text}

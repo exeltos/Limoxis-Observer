@@ -107,7 +107,7 @@ export function RostersPage() {
     restHours: tx('Κάτω από 11 ώρες ανάπαυση ανάμεσα σε δύο βάρδιες', 'Under 11 hours of rest between two shifts'),
     thirdNight: tx('Τρίτη συνεχόμενη νύχτα (κατ’ εξαίρεση)', 'A third night in a row (by exception)'),
     longStretch: tx('Δεύτερο εξαήμερο στην περίοδο', 'A second stretch of six in the period'),
-    leaveRest: tx('Βάρδια στα 2 ρεπό πριν ή μετά από άδεια', 'A shift within the two days around a leave'),
+    leaveRest: tx('Βάρδια στα 2 ρεπό πριν ή μετά από άδεια', 'A shift within the two days off before or after a leave'),
     morningToNight: tx('Πρωί ή ενδιάμεση και την επομένη νύχτα', 'Morning or intermediate followed by a night'),
     weeklyRest: tx('Εβδομάδα με λιγότερα ρεπό από τα απαιτούμενα', 'A week with fewer days off than required'),
     weekendOff: tx('Χωρίς ρεπό Σαββατοκύριακου', 'No weekend off'),

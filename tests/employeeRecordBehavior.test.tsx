@@ -69,10 +69,10 @@ describe('employee record tabs', () => {
 
   it('lists visits, vaccinations and exposure incidents together under the occupational health tab, with a «Kind» filter', async () => {
     await openEmployee()
-    openTab('Ιατρός Εργασίας')
+    openTab('Ιατρική της Εργασίας')
     // One list (no tabs inside the tab): the columns of every kind and a filter for the kind.
     expect(await within(body()).findByText('Περιγραφή')).toBeInTheDocument()
-    expect(within(body()).queryByRole('tablist', { name: 'Ιατρός Εργασίας' })).not.toBeInTheDocument()
+    expect(within(body()).queryByRole('tablist', { name: 'Ιατρική της Εργασίας' })).not.toBeInTheDocument()
     fireEvent.click(within(body()).getByRole('button', { name: /Φίλτρα/ }))
     const kind = screen.getByLabelText('Είδος')
     expect([...kind.querySelectorAll('option')].map(option => option.textContent)).toEqual(['Όλα', 'Επισκέψεις', 'Εμβολιασμοί', 'Περιστατικά έκθεσης'])
@@ -83,7 +83,7 @@ describe('employee record tabs', () => {
 
   it('hides occupational health from a role without occupational access', async () => {
     await openEmployee({ previewRole: 'hr_office' })
-    await waitFor(() => expect(tabNames()).not.toContain('Ιατρός Εργασίας'))
+    await waitFor(() => expect(tabNames()).not.toContain('Ιατρική της Εργασίας'))
     expect(tabNames()).toContain('Στοιχεία')
   })
 
@@ -149,7 +149,7 @@ describe('documents and history', () => {
   it('keeps documents and certifications in the shared documents workspace', async () => {
     await openEmployee()
     openTab('Έγγραφα')
-    expect(within(body()).getByRole('heading', { name: 'Έγγραφα & Πιστοποιήσεις' })).toBeInTheDocument()
+    expect(within(body()).getByRole('heading', { name: 'Έγγραφα & πιστοποιήσεις' })).toBeInTheDocument()
     expect(within(body()).getByText(/BLS — BLS-2025-001.pdf/)).toBeInTheDocument()
     expect(within(body()).getByRole('button', { name: /Προσθήκη εγγράφου/ })).toBeInTheDocument()
   })
@@ -170,7 +170,7 @@ describe('my profile', () => {
     await openEmployee({ path: '/my-profile', selfMode: true })
     await waitFor(() => expect(screen.getByText('Η προσωπική σας καρτέλα είναι μόνο για προβολή')).toBeInTheDocument())
     expect(screen.getAllByText(/Παπαδοπούλου/).length).toBeGreaterThan(0)
-    expect(tabNames()).toContain('Ιατρός Εργασίας')
+    expect(tabNames()).toContain('Ιατρική της Εργασίας')
     openTab('Επιτήρηση')
     expect(within(body()).queryByRole('button', { name: /Νέος έλεγχος/ })).not.toBeInTheDocument()
   })

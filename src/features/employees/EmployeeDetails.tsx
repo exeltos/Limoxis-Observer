@@ -184,7 +184,7 @@ export function Details({
         {(hrOptions.hrDepartments.length > 0 || record.hrDepartment) && (
           <InlineSelect
             editing={editing}
-            label={language === 'en' ? 'HR department' : 'Τμήμα HR'}
+            label={language === 'en' ? 'HR department' : 'Τμήμα (Γραφείο Προσωπικού)'}
             value={record.hrDepartment}
             display={record.hrDepartment}
             options={hrOptions.hrDepartments.map(name => [name, name])}

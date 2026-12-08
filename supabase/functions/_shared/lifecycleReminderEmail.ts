@@ -10,7 +10,7 @@ export function lifecycleReminderEmail({kind='demo_expiry',audience='owner',days
   if(kind==='demo_expiry'&&audience==='evaluator'){
     title=en?`Your Demo ends ${when}`:`Το Demo σας λήγει ${when}`
     intro=en?`Access to the Limoxis Observer Demo “${name}” is valid until ${day}. After that date you will no longer be able to sign in to it.`:`Η πρόσβαση στο Demo του Limoxis Observer «${name}» ισχύει έως τις ${day}. Μετά από αυτή την ημερομηνία δεν θα μπορείτε να συνδεθείτε σε αυτό.`
-    next=en?'If you would like more time or want to use Limoxis Observer in your hospital, press “I want the application” in the Demo bar, or reply to this e-mail.':'Αν χρειάζεστε περισσότερο χρόνο ή θέλετε να χρησιμοποιήσετε το Limoxis Observer στο νοσοκομείο σας, πατήστε «Θέλω την εφαρμογή» στη μπάρα του Demo ή απαντήστε σε αυτό το email.'
+    next=en?'If you would like more time or want to use Limoxis Observer in your hospital, press “I want the application” in the Demo bar, or reply to this email.':'Αν χρειάζεστε περισσότερο χρόνο ή θέλετε να χρησιμοποιήσετε το Limoxis Observer στο νοσοκομείο σας, πατήστε «Θέλω την εφαρμογή» στη μπάρα του Demo ή απαντήστε σε αυτό το email.'
     button=en?'Open the Demo':'Άνοιγμα του Demo'
   }else if(kind==='demo_expiry'){
     title=en?`Demo “${name}” ends ${when}`:`Το Demo «${name}» λήγει ${when}`
