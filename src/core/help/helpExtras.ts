@@ -2,7 +2,7 @@ import type { HelpExtra } from './helpTypes'
 
 export const helpExtras: Record<string, HelpExtra>={
  '/':{
-  checks:{el:['Ελέγξτε αν οι επείγουσες εκκρεμότητες έχουν ανοίξει.','Επιβεβαιώστε ότι οι ειδοποιήσεις που διαβάσατε έχουν μειωθεί από το badge.'],en:['Confirm that urgent pending items have been opened.','Check that notifications you read are removed from the unread badge.']},
+  checks:{el:['Ελέγξτε αν οι επείγουσες εκκρεμότητες έχουν ανοίξει.','Επιβεβαιώστε ότι οι ειδοποιήσεις που διαβάσατε δεν μετρούν πια στις αδιάβαστες.'],en:['Confirm that urgent pending items have been opened.','Check that notifications you read are removed from the unread badge.']},
   tip:{el:'Χρησιμοποιήστε την Αρχική ως σημείο εκκίνησης, όχι ως δεύτερο μητρώο. Η πραγματική εργασία ολοκληρώνεται στις αντίστοιχες ενότητες.',en:'Use Home as a starting point, not as a second registry. Complete the actual work in the underlying modules.'},
   related:['/surveillance','/controls','/training']
  },
@@ -10,6 +10,36 @@ export const helpExtras: Record<string, HelpExtra>={
   checks:{el:['Ελέγξτε ότι εργάζεστε στο σωστό τμήμα/εύρος.','Μην ολοκληρώνετε εργασία που έχει ανατεθεί σε άλλο εύρος.'],en:['Confirm that you are working in the correct department/scope.','Do not complete work assigned to another scope.']},
   tip:{el:'Η τμηματική εικόνα πρέπει να απαντά «τι χρειάζεται να κάνουμε τώρα;» χωρίς να εκθέτει πληροφορίες άλλων τμημάτων.',en:'The department view should answer “what do we need to do now?” without exposing information from other departments.'},
   related:['/controls','/training','/documents']
+ },
+ '/registers':{
+  checks:{el:['Καταχωρίστε στο σωστό μητρώο του τμήματος.','Γράψτε 0 όταν δεν έγινε καμία πράξη· το κενό σημαίνει «δεν καταγράφηκε».','Πριν από την εισαγωγή από αρχείο, θυμηθείτε ότι οι υπάρχουσες καταχωρίσεις αντικαθίστανται.','Στα μητρώα θεραπείας συμπληρώστε τη «Λήξη θεραπείας» μόλις τελειώσει η θεραπεία.'],en:['Record in the right register of the department.','Write 0 when nothing was done; an empty box means “not recorded”.','Before importing from a file, remember that the existing entries are replaced.','In treatment registers fill in the “Treatment end” as soon as the treatment ends.']},
+  tip:{el:'Ένα μητρώο που ενημερώνεται κάθε ημέρα δίνει δείκτες που μπορεί να εμπιστευτεί και το τμήμα και η Ποιότητα.',en:'A register updated every day gives indicators that both the department and Quality can trust.'},
+  related:['/my-department','/quality','/indicators']
+ },
+ '/rosters':{
+  checks:{el:['Ορίστε άτομα ανά βάρδια και κανόνες πριν από την αυτόματη δημιουργία.','Καταχωρίστε τις άδειες και τα «Όχι βάρδια (υποχρεωτικό)» πρώτα.','Μη δημοσιεύετε με υποχρεωτικές συγκρούσεις χωρίς λόγο.','Απαντήστε στα αιτήματα που περιμένουν.'],en:['Set people per shift and the rules before making it automatically.','Enter leave and “Not this shift (mandatory)” first.','Do not publish with binding conflicts without a reason.','Answer the requests that are waiting.']},
+  tip:{el:'Ό,τι γράφετε με το χέρι μένει: η αυτόματη δημιουργία γεμίζει μόνο τα κενά, άρα μπορείτε να την ξανατρέξετε.',en:'What you enter by hand stays: automatic generation fills only the empty cells, so you can run it again.'},
+  related:['/my-department','/employees','/calendar']
+ },
+ '/calendar':{
+  checks:{el:['Ξεκινήστε από τα «Εκπρόθεσμα».','Ελέγξτε τις επόμενες 7 ημέρες.','Ανοίξτε την εγγραφή για να ολοκληρώσετε την εργασία στην ενότητά της.'],en:['Start from “Overdue”.','Check the next 7 days.','Open the record to complete the task in its module.']},
+  tip:{el:'Το Ημερολόγιο δείχνει τι πρέπει να γίνει· η εργασία ολοκληρώνεται πάντα στην ενότητα της εγγραφής.',en:'The Calendar shows what has to be done; the work is always completed in the record’s module.'},
+  related:['/','/controls','/training']
+ },
+ '/executive':{
+  checks:{el:['Ελέγξτε την περίοδο και τη σύγκριση στον υπότιτλο.','Δείτε το «Δεν υπολογίζεται ακόμη» πριν βγάλετε συμπέρασμα.','Πριν από την αναφορά Δ.Σ. ελέγξτε ότι υπάρχουν οι κλινοημέρες της περιόδου.'],en:['Check the period and the comparison in the subtitle.','Read “Not calculated yet” before drawing a conclusion.','Before the report to the Board, check that the patient days of the period exist.']},
+  tip:{el:'Συγκρίνετε με την ίδια περίοδο πέρσι: οι λοιμώξεις έχουν εποχικότητα.',en:'Compare with the same period last year: infections are seasonal.'},
+  related:['/indicators','/quality','/analysis']
+ },
+ '/analysis':{
+  checks:{el:['Ελέγξτε έτος, περίοδο και τμήμα.','Για σύγκριση διαλέξτε την ίδια περίοδο άλλου έτους.','Ελέγξτε ότι υπάρχουν κλινοημέρες για τους δείκτες ανά 1.000 κλινοημέρες.'],en:['Check the year, period and department.','To compare, choose the same period of another year.','Check that patient days exist for the rates per 1,000 patient-days.']},
+  tip:{el:'Ένας αριθμός χωρίς παρονομαστή παραπλανά: διαβάστε πάντα τον δείκτη μαζί με τη βάση του.',en:'A count without a denominator misleads: always read a rate together with its base.'},
+  related:['/indicators','/surveillance','/laboratory']
+ },
+ '/division':{
+  checks:{el:['Ελέγξτε ποια τμήματα δεν έχουν δημοσιεύσει βάρδιες για τον επόμενο μήνα.','Δείτε τα αιτήματα που περιμένουν πάνω από 3 ημέρες.','Ελέγξτε τα τμήματα κάτω από τον στόχο εκπαίδευσης.'],en:['Check which departments have not published next month’s roster.','See the requests waiting over 3 days.','Check the departments below the training target.']},
+  tip:{el:'Ξεκινήστε από τα «Χρειάζονται προσοχή» της Αρχικής· ο πίνακας είναι για τη σύγκριση των τμημάτων.',en:'Start from “Need attention” on Home; the table is for comparing the departments.'},
+  related:['/','/rosters','/registers']
  },
  '/my-profile':{
   checks:{el:['Ελέγξτε τα διοικητικά στοιχεία που εμφανίζονται.','Για λάθος τμήμα ή ιδιότητα ζητήστε διόρθωση από εξουσιοδοτημένο χρήστη.'],en:['Review the administrative details displayed in your record.','For an incorrect department or position, request a correction from an authorized user.']},
@@ -22,7 +52,7 @@ export const helpExtras: Record<string, HelpExtra>={
   related:['/surveillance','/laboratory']
  },
  '/surveillance':{
-  checks:{el:['Ελέγξτε το timeline πριν προσθέσετε νέα πληροφορία.','Επιβεβαιώστε αν υπάρχουν νέα εργαστηριακά αποτελέσματα.','Ελέγξτε αν απαιτείται επανεκτίμηση απομόνωσης ή αγωγής.'],en:['Review the timeline before adding new information.','Check for newly validated laboratory results.','Confirm whether isolation or therapy requires reassessment.']},
+  checks:{el:['Ελέγξτε τη χρονογραμμή πριν προσθέσετε νέα πληροφορία.','Επιβεβαιώστε αν υπάρχουν νέα εργαστηριακά αποτελέσματα.','Ελέγξτε αν απαιτείται επανεκτίμηση απομόνωσης ή αγωγής.'],en:['Review the timeline before adding new information.','Check for newly validated laboratory results.','Confirm whether isolation or therapy requires reassessment.']},
   tip:{el:'Κρατήστε το επεισόδιο ενιαίο. Η επανακαταχώρηση των ίδιων δεδομένων σε διαφορετικά σημεία μειώνει την ιχνηλασιμότητα.',en:'Keep the episode as one continuous record. Re-entering the same information in multiple places reduces traceability.'},
   related:['/patients','/laboratory','/pharmacy']
  },
@@ -57,7 +87,7 @@ export const helpExtras: Record<string, HelpExtra>={
   related:['/my-department','/training','/registers']
  },
  '/indicators':{
-  checks:{el:['Ελέγξτε περίοδο, εύρος και παρονομαστή.','Επιβεβαιώστε την πηγή του αριθμητή και του παρονομαστή.','Χρησιμοποιήστε drill-down πριν ερμηνεύσετε ασυνήθιστη τιμή.'],en:['Check period, scope and denominator.','Verify the numerator and denominator data sources.','Use drill-down before interpreting an unusual value.']},
+  checks:{el:['Ελέγξτε περίοδο, εύρος και παρονομαστή.','Επιβεβαιώστε την πηγή του αριθμητή και του παρονομαστή.','Χρησιμοποιήστε την ανάλυση σε βάθος πριν ερμηνεύσετε ασυνήθιστη τιμή.'],en:['Check period, scope and denominator.','Verify the numerator and denominator data sources.','Use drill-down before interpreting an unusual value.']},
   tip:{el:'Ένας δείκτης πρέπει να είναι αναπαραγώγιμος: η ίδια πηγή και μέθοδος να δίνουν το ίδιο αποτέλεσμα.',en:'An indicator should be reproducible: the same source and method should produce the same result.'},
   related:['/prevention','/quality','/laboratory']
  },
@@ -92,7 +122,7 @@ export const helpExtras: Record<string, HelpExtra>={
   related:['/quality','/controls','/documents']
  },
  '/dialysis':{
-  checks:{el:['Σημειώστε κάθε συνεδρία την ίδια ημέρα.','Γράψτε νέα προσπέλαση μόλις αλλάξει· η προηγούμενη κλείνει μόνη της.','Ελέγξτε κάθε «Προτεινόμενο» συμβάν μέσα στην εβδομάδα.','Κάντε την απογραφή τις 2 πρώτες εργάσιμες του μήνα.'],en:['Mark each session the same day.','Record a new access as soon as it changes; the previous one closes by itself.','Review every “Suggested” event within the week.','Take the census in the first 2 working days of the month.']},
+  checks:{el:['Σημειώστε κάθε συνεδρία την ίδια ημέρα.','Γράψτε νέα προσπέλαση μόλις αλλάξει· η προηγούμενη κλείνει μόνη της.','Ελέγξτε κάθε συμβάν «Προς έλεγχο» μέσα στην εβδομάδα.','Κάντε τη μηνιαία μέτρηση τις 2 πρώτες εργάσιμες του μήνα.'],en:['Mark each session the same day.','Record a new access as soon as it changes; the previous one closes by itself.','Review every “To review” event within the week.','Take the monthly census in the first 2 working days of the month.']},
   tip:{el:'Ο καθετήρας έχει πολύ περισσότερες λοιμώξεις από τη φίστουλα: όσο μικρότερο το ποσοστό με καθετήρα, τόσο λιγότερες λοιμώξεις.',en:'Catheters have far more infections than fistulas: the lower the catheter share, the fewer the infections.'},
   related:['/laboratory','/surveillance','/indicators']
  },
@@ -107,7 +137,7 @@ export const helpExtras: Record<string, HelpExtra>={
   related:['/surveillance','/indicators']
  },
  '/occupational-health':{
-  checks:{el:['Επιβεβαιώστε την ταυτότητα εργαζομένου.','Ελέγξτε δόση, lot και ημερομηνίες εμβολιασμού.','Προγραμματίστε follow-up όπου απαιτείται.'],en:['Confirm employee identity.','Review vaccine dose, lot and dates.','Schedule follow-up where required.']},
+  checks:{el:['Επιβεβαιώστε την ταυτότητα εργαζομένου.','Ελέγξτε δόση, παρτίδα και ημερομηνίες εμβολιασμού.','Προγραμματίστε επανέλεγχο όπου απαιτείται.'],en:['Confirm employee identity.','Review vaccine dose, lot and dates.','Schedule follow-up where required.']},
   tip:{el:'Οι ιατρικές επισκέψεις είναι ευαίσθητες εγγραφές και δεν πρέπει να εμφανίζονται σε διοικητικούς ρόλους.',en:'Clinical visits are sensitive records and should not be exposed to administrative roles.'},
   related:['/employees','/my-profile']
  },

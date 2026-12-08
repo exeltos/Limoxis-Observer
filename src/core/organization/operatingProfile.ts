@@ -55,7 +55,7 @@ export const ADDON_LABELS: Readonly<Record<string, ChoiceLabel>> = Object.freeze
 export const MODULES: Readonly<Record<string, ModuleDefinition>> = Object.freeze({
   patients: { el: 'Ασθενείς', en: 'Patients', from: 'basic', analysis: false },
   laboratory: { el: 'Εργαστήριο & μικροβιολογία/AMR', en: 'Laboratory & microbiology/AMR', from: 'surveillance', analysis: true },
-  national: { el: 'Αναφορές ΕΟΔΥ & EARS-Net', en: 'Δηλώσεις ΕΟΔΥ & EARS-Net', from: 'surveillance', analysis: true },
+  national: { el: 'Αναφορές ΕΟΔΥ & EARS-Net', en: 'EODY notifications & EARS-Net', from: 'surveillance', analysis: true },
   surveillance: { el: 'Επιτήρηση λοιμώξεων (ΛΣΦΥ, απομόνωση, αγωγή, έκβαση)', en: 'Infection surveillance (HAI, isolation, therapy, outcome)', from: 'surveillance', analysis: true },
   indicators: { el: 'Δείκτες', en: 'Indicators', from: 'surveillance', analysis: false },
   prevention: { el: 'Πρόληψη & υγιεινή χεριών', en: 'Prevention & hand hygiene', from: 'full', analysis: true },

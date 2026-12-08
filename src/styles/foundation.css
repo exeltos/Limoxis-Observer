@@ -1752,26 +1752,6 @@ select.announcement-control,.announcement-field select{
 }
 .manual-related button:last-child{border-bottom:0!important}
 .manual-related button:hover{background:var(--surface-neutral-969-3)!important}
-.manual-special-search{
-  width:min(480px,100%)!important;
-  height:36px!important;
-  display:flex!important;
-  align-items:center!important;
-  gap:7px!important;
-  margin:12px 0!important;
-  padding:0 10px!important;
-  border:1px solid var(--border-brand-869-4)!important;
-  border-radius:8px!important;
-  background:var(--lo-color-surface)!important;
-}
-.manual-special-search input{
-  flex:1!important;
-  min-width:0!important;
-  border:0!important;
-  outline:0!important;
-  background:transparent!important;
-  font-size:10px!important;
-}
 
 
 /* v0.26.88 — canonical registry workspace
