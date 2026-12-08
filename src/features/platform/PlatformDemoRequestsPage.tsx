@@ -1,6 +1,7 @@
 import './platformScreens.css'
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, FlaskConical } from 'lucide-react'
+import { Button } from '../../design-system/Button'
 import { Page } from '../../design-system/Page'
 import { FilterBar } from '../../design-system/FilterBar'
 import { RegistryTotals } from '../../design-system/RegistryTotals'
@@ -10,12 +11,17 @@ import { DetailList } from '../../design-system/DetailList'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { formatDateTime } from '../../core/i18n/formatDay'
+import { createPlatformDemoAccess } from '../../core/tenant/tenantService'
+import { DEMO_FACILITY_LABELS } from '../auth/demoRequestService'
+import { DemoCreateWizard, emptyDemoWizardDraft } from './DemoCreateWizard'
+import type { DemoCreationResult, DemoWizardDraft } from './platformDemoTypes'
 import { DEMO_REQUEST_STATUSES, listDemoRequests, updateDemoRequestStatus, type DemoRequest, type DemoRequestStatus } from './demoRequestsService'
 import './platformDashboard.css'
 import './demoRequests.css'
 
 // Κονσόλα › Αιτήματα παρουσίασης: ό,τι έστειλαν οι επισκέπτες με «Ζητήστε παρουσίαση» στη δημόσια Σελίδα
-// παρουσίασης. Η γραμμή ανοίγει το αίτημα· εκεί αλλάζει η κατάσταση (Νέο → Έγινε επικοινωνία → Κλειστό).
+// παρουσίασης. Η γραμμή ανοίγει το αίτημα· εκεί αλλάζει η κατάσταση (Νέο → Έγινε επικοινωνία → Κλειστό) και το
+// «Δημιουργία Demo» ανοίγει τον οδηγό «Νέο Demo» με τα στοιχεία του αιτήματος (επωνυμία, τύπος μονάδας, επαφή).
 const STATUS_LABEL: Record<DemoRequestStatus, [string, string]> = { new: ['Νέο', 'New'], contacted: ['Έγινε επικοινωνία', 'Contacted'], closed: ['Κλειστό', 'Closed'] }
 const STATUS_BADGE: Record<DemoRequestStatus, string> = { new: 'warning', contacted: 'info', closed: '' }
 
@@ -32,6 +38,25 @@ export function PlatformDemoRequestsPage() {
   const [open, setOpen] = useState<DemoRequest | null>(null)
   const [status, setStatus] = useState<DemoRequestStatus>('new')
   const [saving, setSaving] = useState(false)
+  const [demoFrom, setDemoFrom] = useState<DemoRequest | null>(null)
+  const [demoSaving, setDemoSaving] = useState(false)
+  const [demoResult, setDemoResult] = useState<DemoCreationResult | null>(null)
+  const facilityLabel = (row: DemoRequest) => (DEMO_FACILITY_LABELS[row.facilityType] || DEMO_FACILITY_LABELS.hospital)[en ? 'en' : 'el']
+  const draftFrom = (row: DemoRequest): DemoWizardDraft => ({ ...emptyDemoWizardDraft(), label: row.organizationName, type: row.facilityType || 'hospital', contactName: row.fullName, contactEmail: row.email, contactPhone: row.phone })
+  async function createDemo(payload: DemoWizardDraft & { evaluators: unknown[] }) {
+    if (!demoFrom) return
+    setDemoSaving(true)
+    try {
+      const created = await createPlatformDemoAccess(payload as unknown as Parameters<typeof createPlatformDemoAccess>[0]) as DemoCreationResult
+      notify(tx('Το Demo δημιουργήθηκε.', 'The Demo was created.'), 'success', { operation: 'platform_demo_create' })
+      // Το αίτημα περνά σε «Έγινε επικοινωνία».
+      if (demoFrom.status === 'new') {
+        try { const updated = await updateDemoRequestStatus(demoFrom.id, 'contacted'); setRows(current => (current || []).map(row => row.id === updated.id ? updated : row)) } catch { /* η κατάσταση αλλάζει και με το χέρι */ }
+      }
+      if ((created?.evaluators || []).some(e => e.temporaryPassword)) setDemoResult(created)
+      else setDemoFrom(null)
+    } catch (error) { notifyError(error, 'save', { operation: 'platform_demo_create' }) } finally { setDemoSaving(false) }
+  }
   useEffect(() => { let live = true; listDemoRequests().then(value => { if (live) setRows(value) }).catch(() => { if (live) { setRows([]); setLoadError(true) } }); return () => { live = false } }, [])
   const counts = useMemo(() => Object.fromEntries(DEMO_REQUEST_STATUSES.map(key => [key, (rows || []).filter(row => row.status === key).length])) as Record<DemoRequestStatus, number>, [rows])
   const visible = useMemo(() => {
@@ -62,7 +87,7 @@ export function PlatformDemoRequestsPage() {
             <tbody>{visible.map(row => <tr key={row.id} tabIndex={0} className="platform-owner-clickable-row" onClick={() => openRequest(row)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openRequest(row) } }}>
               <td>{formatDateTime(row.createdAt, language)}</td>
               <td><strong>{row.fullName}</strong><small>{row.roleTitle}</small></td>
-              <td>{row.organizationName}</td>
+              <td>{row.organizationName}<small>{facilityLabel(row)}</small></td>
               <td><a href={`mailto:${row.email}`} onClick={event => event.stopPropagation()}>{row.email}</a></td>
               <td>{row.phone || '—'}</td>
               <td className="platform-demo-request-message">{row.message || '—'}</td>
@@ -75,13 +100,16 @@ export function PlatformDemoRequestsPage() {
     {open && <ObserverDialog width="standard" title={open.fullName} subtitle={open.organizationName} onClose={() => setOpen(null)} footer={<DialogActions onSave={save} disabled={saving}/>}>
       <DetailList sections={[{ items: [
         { label: tx('Ημερομηνία', 'Date'), value: formatDateTime(open.createdAt, language) },
+        { label: tx('Τύπος μονάδας', 'Type of unit'), value: facilityLabel(open) },
         { label: tx('Ιδιότητα', 'Position'), value: open.roleTitle },
         { label: 'Email', value: <a href={`mailto:${open.email}`}>{open.email}</a> },
         { label: tx('Τηλέφωνο', 'Phone'), value: open.phone },
         { label: tx('Γλώσσα', 'Language'), value: open.language === 'en' ? tx('Αγγλικά', 'English') : tx('Ελληνικά', 'Greek') },
         { label: tx('Μήνυμα', 'Message'), value: open.message, wide: true },
       ] }]}/>
+      <div className="platform-demo-request-create"><Button variant="secondary" onClick={() => { setDemoResult(null); setDemoFrom(open); setOpen(null) }}><FlaskConical size={15}/>{tx('Δημιουργία Demo', 'Create Demo')}</Button></div>
       <SearchableSelect label={tx('Κατάσταση', 'Status')} value={status} options={DEMO_REQUEST_STATUSES.map(value => ({ value, label: statusLabel(value) }))} onChange={value => { if (value) setStatus(value as DemoRequestStatus) }}/>
     </ObserverDialog>}
+    {demoFrom && <DemoCreateWizard language={language} saving={demoSaving} result={demoResult} initialDraft={draftFrom(demoFrom)} onSubmit={createDemo} onClose={() => { setDemoFrom(null); setDemoResult(null) }}/>}
   </Page>
 }

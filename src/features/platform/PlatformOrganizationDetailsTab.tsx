@@ -52,7 +52,7 @@ export function PlatformOrganizationDetailsTab({ ctx }: { ctx: OrganizationDetai
                       { key: 'city', label: tx('Πόλη / χώρα', 'City / country'), value: [record.city, country].filter(Boolean).join(', ') },
                       { key: 'email', label: 'Email', value: record.contact_email },
                       { key: 'phone', label: tx('Τηλέφωνο', 'Phone'), value: record.contact_phone },
-                      { key: 'beds', label: tx('Δυναμικότητα κλινών', 'Bed capacity'), value: record.bed_capacity ?? '' },
+                      { key: 'beds', label: record.type === 'dialysis_centre' ? tx('Θέσεις αιμοκάθαρσης', 'Dialysis stations') : tx('Δυναμικότητα κλινών', 'Bed capacity'), value: record.bed_capacity ?? '' },
                       { key: 'admin', label: tx('Διαχειριστής Νοσοκομείου', 'Hospital Admin'), value: adminValue, wide: true },
                     ] }]} />
                   </section>
@@ -104,6 +104,7 @@ export function PlatformOrganizationDetailsTab({ ctx }: { ctx: OrganizationDetai
                       >
                         <option value="hospital">{tx('Νοσοκομείο', 'Hospital')}</option>
                         <option value="clinic">{tx('Κλινική', 'Clinic')}</option>
+                        <option value="dialysis_centre">{tx('Κέντρο αιμοκάθαρσης', 'Dialysis centre')}</option>
                         <option value="group">{tx('Όμιλος', 'Group')}</option>
                         <option value="other">{tx('Άλλο', 'Other')}</option>
                       </select>
@@ -153,7 +154,7 @@ export function PlatformOrganizationDetailsTab({ ctx }: { ctx: OrganizationDetai
                       disabled={!editing}
                     />
                     <label className="field">
-                      <span>{tx('Δυναμικότητα κλινών', 'Bed capacity')}</span>
+                      <span>{draft.type === 'dialysis_centre' ? tx('Θέσεις αιμοκάθαρσης', 'Dialysis stations') : tx('Δυναμικότητα κλινών', 'Bed capacity')}</span>
                       <input
                         type="number"
                         min="0"

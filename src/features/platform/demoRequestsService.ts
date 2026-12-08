@@ -2,6 +2,7 @@ import { supabase as configuredClient, type Cloud } from '../../core/supabase/cl
 import { hasSupabaseConfig } from '../../core/config/env'
 import { isOwnerPreview } from '../../core/preview/ownerPreview'
 import type { Tables } from '../../core/supabase/database.types'
+import { DEMO_FACILITY_TYPES, type DemoFacilityType } from '../auth/demoRequestService'
 
 // Τα αιτήματα «Ζητήστε παρουσίαση» της δημόσιας Σελίδας παρουσίασης. Τα διαβάζει και τα αλλάζει μόνο ο Ιδιοκτήτης
 // Πλατφόρμας (RLS: current_user_is_platform_owner()).
@@ -14,6 +15,7 @@ export interface DemoRequest {
   createdAt: string
   fullName: string
   organizationName: string
+  facilityType: DemoFacilityType
   roleTitle: string
   email: string
   phone: string
@@ -22,8 +24,8 @@ export interface DemoRequest {
   status: DemoRequestStatus
   handledAt: string | null
 }
-type DemoRequestRow = Pick<Tables<'demo_requests'>, 'id' | 'created_at' | 'full_name' | 'organization_name' | 'role_title' | 'email' | 'phone' | 'message' | 'language' | 'status' | 'handled_at'>
-const COLUMNS = 'id,created_at,full_name,organization_name,role_title,email,phone,message,language,status,handled_at'
+type DemoRequestRow = Pick<Tables<'demo_requests'>, 'id' | 'created_at' | 'full_name' | 'organization_name' | 'facility_type' | 'role_title' | 'email' | 'phone' | 'message' | 'language' | 'status' | 'handled_at'>
+const COLUMNS = 'id,created_at,full_name,organization_name,facility_type,role_title,email,phone,message,language,status,handled_at'
 
 export function mapDemoRequest(row: DemoRequestRow): DemoRequest {
   return {
@@ -31,6 +33,7 @@ export function mapDemoRequest(row: DemoRequestRow): DemoRequest {
     createdAt: row.created_at,
     fullName: row.full_name,
     organizationName: row.organization_name,
+    facilityType: (DEMO_FACILITY_TYPES as string[]).includes(row.facility_type) ? row.facility_type as DemoFacilityType : 'hospital',
     roleTitle: row.role_title,
     email: row.email,
     phone: row.phone || '',
@@ -42,7 +45,7 @@ export function mapDemoRequest(row: DemoRequestRow): DemoRequest {
 }
 
 // Η προεπισκόπηση της κονσόλας (βοήθεια) δείχνει ένα ενδεικτικό αίτημα, χωρίς βάση.
-const PREVIEW: DemoRequest[] = [{ id: 'preview-1', createdAt: '2026-11-12T09:30:00Z', fullName: 'Μαρία Παπαδοπούλου', organizationName: 'Γενικό Νοσοκομείο Παράδειγμα', roleTitle: 'Υπεύθυνη Ελέγχου Λοιμώξεων', email: 'maria@example.org', phone: '210 000 0000', message: 'Θα θέλαμε παρουσίαση για την Επιτήρηση και την Ποιότητα.', language: 'el', status: 'new', handledAt: null }]
+const PREVIEW: DemoRequest[] = [{ id: 'preview-1', createdAt: '2026-11-12T09:30:00Z', fullName: 'Μαρία Παπαδοπούλου', organizationName: 'Γενικό Νοσοκομείο Παράδειγμα', facilityType: 'hospital', roleTitle: 'Υπεύθυνη Ελέγχου Λοιμώξεων', email: 'maria@example.org', phone: '210 000 0000', message: 'Θα θέλαμε παρουσίαση για την Επιτήρηση και την Ποιότητα.', language: 'el', status: 'new', handledAt: null }]
 
 export async function listDemoRequests(): Promise<DemoRequest[]> {
   if (isOwnerPreview()) return PREVIEW

@@ -3,20 +3,21 @@ import { AlertCircle, CheckCircle2 } from 'lucide-react'
 import { ObserverDialog } from '../../design-system/ObserverDialog'
 import { Field } from '../../design-system/Field'
 import { CheckboxField } from '../../design-system/CheckboxField'
+import { ChoiceField } from '../../design-system/ChoiceField'
 import { Button } from '../../design-system/Button'
 import { FieldMessage, FormSubmit, useFormValidation } from '../../design-system/FormValidation'
-import { DEMO_REQUEST_LIMITS, DemoRequestError, isValidDemoEmail, submitDemoRequest, type DemoRequestFailure, type DemoRequestInput } from './demoRequestService'
+import { DEMO_FACILITY_LABELS, DEMO_FACILITY_TYPES, DEMO_REQUEST_LIMITS, DemoRequestError, isValidDemoEmail, submitDemoRequest, type DemoFacilityType, type DemoRequestFailure, type DemoRequestInput } from './demoRequestService'
 
 // Η φόρμα «Ζητήστε παρουσίαση» της Σελίδας παρουσίασης. Υποχρεωτικά: ονοματεπώνυμο, νοσοκομείο/οργανισμός,
 // ιδιότητα, email και αποδοχή της Πολιτικής απορρήτου. Το κρυφό πεδίο «website» είναι παγίδα για αυτόματους αποστολείς.
 type Draft = Omit<DemoRequestInput, 'language'>
-const EMPTY: Draft = { fullName: '', organization: '', role: '', email: '', phone: '', message: '', privacyAccepted: false, website: '' }
+const EMPTY: Draft = { fullName: '', organization: '', facilityType: 'hospital', role: '', email: '', phone: '', message: '', privacyAccepted: false, website: '' }
 
 const copy = {
   el: {
     title: 'Ζητήστε παρουσίαση',
     subtitle: 'Συμπληρώστε τα στοιχεία σας και θα επικοινωνήσουμε μαζί σας για να κανονίσουμε μια παρουσίαση.',
-    fullName: 'Ονοματεπώνυμο', organization: 'Νοσοκομείο / Οργανισμός', role: 'Ιδιότητα', roleHint: 'Π.χ. Υπεύθυνος Ελέγχου Λοιμώξεων, Διευθυντής Ποιότητας.',
+    fullName: 'Ονοματεπώνυμο', organization: 'Νοσοκομείο / Οργανισμός', facilityType: 'Τύπος μονάδας', role: 'Ιδιότητα', roleHint: 'Π.χ. Υπεύθυνος Ελέγχου Λοιμώξεων, Διευθυντής Ποιότητας.',
     email: 'Email', phone: 'Τηλέφωνο', message: 'Μήνυμα', optional: 'Προαιρετικό',
     privacyBefore: 'Αποδέχομαι την ', privacyLink: 'Πολιτική απορρήτου', privacyAfter: ' και τη χρήση των στοιχείων μου για επικοινωνία.',
     privacyMissing: 'Χρειάζεται η αποδοχή της Πολιτικής απορρήτου.', privacyRule: 'Πολιτική απορρήτου',
@@ -33,7 +34,7 @@ const copy = {
   en: {
     title: 'Request a demo',
     subtitle: 'Fill in your details and we will contact you to arrange a demo.',
-    fullName: 'Full name', organization: 'Hospital / Organization', role: 'Position', roleHint: 'E.g. Infection Control Lead, Quality Director.',
+    fullName: 'Full name', organization: 'Hospital / Organization', facilityType: 'Type of unit', role: 'Position', roleHint: 'E.g. Infection Control Lead, Quality Director.',
     email: 'Email', phone: 'Phone', message: 'Message', optional: 'Optional',
     privacyBefore: 'I accept the ', privacyLink: 'Privacy policy', privacyAfter: ' and the use of my details to contact me.',
     privacyMissing: 'Accepting the Privacy policy is required.', privacyRule: 'Privacy policy',
@@ -92,6 +93,7 @@ export function DemoRequestDialog({ language, contactEmail, onClose }: { languag
       {failure && <div className="landing-request-error" role="alert"><AlertCircle size={17} aria-hidden="true"/><span>{t.errors[failure]}{(failure === 'unavailable' || failure === 'failed') && <a href={mailHref}>{contactEmail}</a>}</span></div>}
       <Field label={t.fullName} {...form.field('fullName')}><input autoFocus autoComplete="name" maxLength={DEMO_REQUEST_LIMITS.fullName} value={draft.fullName} onChange={e => set('fullName', e.target.value)}/></Field>
       <Field label={t.organization} {...form.field('organization')}><input autoComplete="organization" maxLength={DEMO_REQUEST_LIMITS.organization} value={draft.organization} onChange={e => set('organization', e.target.value)}/></Field>
+      <ChoiceField label={t.facilityType} value={draft.facilityType} options={DEMO_FACILITY_TYPES.map(value => ({ value, label: DEMO_FACILITY_LABELS[value][language] }))} onChange={value => set('facilityType', (DEMO_FACILITY_TYPES as string[]).includes(String(value)) ? value as DemoFacilityType : 'hospital')}/>
       <Field label={t.role} hint={t.roleHint} {...form.field('role')}><input autoComplete="organization-title" maxLength={DEMO_REQUEST_LIMITS.role} value={draft.role} onChange={e => set('role', e.target.value)}/></Field>
       <Field label={t.email} {...form.field('email')}><input type="email" autoComplete="email" maxLength={DEMO_REQUEST_LIMITS.email} value={draft.email} onChange={e => set('email', e.target.value)}/></Field>
       <Field label={<>{t.phone} <small>· {t.optional}</small></>}><input type="tel" autoComplete="tel" maxLength={DEMO_REQUEST_LIMITS.phone} value={draft.phone} onChange={e => set('phone', e.target.value)}/></Field>

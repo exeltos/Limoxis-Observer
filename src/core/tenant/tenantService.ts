@@ -10,6 +10,7 @@ type OrganizationStatus = Database['public']['Enums']['organization_status']
 export const DEFAULT_COUNTRY = 'Ελλάδα'
 export const countryOrDefault = (value: unknown): string => String(value || '').trim() || DEFAULT_COUNTRY
 import { kitchenDepartmentCapabilities } from '../permissions/kitchenDepartment'
+import { dialysisDepartmentCapabilities } from '../permissions/dialysisDepartment'
 import { isOwnerPreview,previewDeletionImpact,previewDemoSeedResult,previewDemos,previewMemberships,previewOrganizationMembers,previewPlatformMembers,previewPlatformUsers } from '../preview/ownerPreview'
 
 export async function listMemberships(userId: string | null | undefined): Promise<Membership[]> {
@@ -20,7 +21,7 @@ export async function listMemberships(userId: string | null | undefined): Promis
       id, role, status, custom_role_id, screen_guides,
       custom_role:custom_roles(id, name, capabilities:custom_role_capabilities(capability)),
       organization:organizations(id, name, code, type, status, is_demo, operating_profile, enabled_addons, enabled_modules, idle_lock_minutes, branding, screen_guides_enabled, lira_launcher_enabled),
-      scopes:organization_member_scopes(department_id, department:departments(name, is_kitchen, is_active)),
+      scopes:organization_member_scopes(department_id, department:departments(name, is_kitchen, is_dialysis, is_active)),
       add_ons:organization_member_capabilities(capability),
       assignments:work_assignments(id, assignment_type, source_type, source_id, status, due_at, department_id)
     `)
@@ -36,8 +37,8 @@ export async function listMemberships(userId: string | null | undefined): Promis
     // Every department of the scopes by name: the calendar matches its items by the department's name.
     departmentNames: (membership.scopes ?? []).map((item) => item.department?.name).filter((name): name is string => Boolean(name)),
     capabilities: (membership.add_ons ?? []).map((item) => item.capability).filter(Boolean),
-    // The kitchen's capabilities of the staff of a kitchen department (departments.is_kitchen), as the database grants them.
-    customCapabilities: [...new Set([...(membership.custom_role?.capabilities ?? []).map((item) => item.capability).filter(Boolean), ...kitchenDepartmentCapabilities(membership.role, membership.scopes)])],
+    // The kitchen's (departments.is_kitchen) and the dialysis unit's (departments.is_dialysis) capabilities of their staff, as the database grants them.
+    customCapabilities: [...new Set([...(membership.custom_role?.capabilities ?? []).map((item) => item.capability).filter(Boolean), ...kitchenDepartmentCapabilities(membership.role, membership.scopes), ...dialysisDepartmentCapabilities(membership.role, membership.scopes)])],
     assignments: (membership.assignments ?? []).filter((item) => item.status !== 'completed' && item.status !== 'cancelled'),
     }))
 }
@@ -390,12 +391,13 @@ export async function createPlatformDemoAccess(payload: { contactEmail?: string 
   return invokeAuthenticatedFunction('create-demo-access', { ...payload, country: countryOrDefault(payload.country) })
 }
 
-// Platform Owner only (RLS): which modules the organization uses.
+// Platform Owner only (RLS): which modules the organization uses. Demos too (owner, 08/12/2026): a Demo can be a
+// dialysis centre or a hospital with its dialysis unit unlocked, and «Reset data» then follows its package.
 export async function setOrganizationOperatingProfile(organizationId: string | null | undefined, { profile, addons, modules }: { profile: string; addons: string[]; modules: string[] | null }) {
   if (!supabase || !organizationId) throw new Error('SUPABASE_NOT_CONFIGURED')
   const { data, error } = await supabase.from('organizations')
     .update({ operating_profile: profile, enabled_addons: addons, enabled_modules: modules, updated_at: new Date().toISOString() })
-    .eq('id', organizationId).eq('is_demo', false)
+    .eq('id', organizationId)
     .select('id, operating_profile, enabled_addons, enabled_modules').single()
   if (error) throw error
   return data

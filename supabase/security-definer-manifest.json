@@ -1,6 +1,26 @@
 {
   "$comment": "SECURITY DEFINER functions in public that anon or authenticated may execute. Checked by tools/check-security-definer.mjs (npm run audit:security-definer). rls-helper: returns only what the caller may do; rpc: must check the caller itself; public-token: callable before sign-in, guarded by a random access token or exposing no organisation data.",
   "functions": {
+    "dialysis_unit_candidates": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Dialysis module, Add from the unit: lists patients with an admission row in a dialysis department (departments.is_dialysis) in the last 90 days, or still open, who are not yet in dialysis_patients (code, name, first/last date, count). Returns nothing unless the caller records dialysis in that organisation (private.current_user_dialysis_orgs('record')) or is the Platform Owner, and nothing while the module is locked."
+    },
+    "dialysis_inpatients": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Dialysis module: returns only which active dialysis patients of the organisation have an open admission (department name and admission date) for the Inpatient mark. Returns nothing unless the caller views dialysis in that organisation (private.current_user_dialysis_orgs('view')) or is the Platform Owner, and nothing while the module is locked."
+    },
+    "dialysis_patient_identities": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Dialysis module: returns only code, name and date of birth of the organisation's dialysis programme patients, so the unit still identifies a patient admitted to another ward. Returns nothing unless the caller views dialysis in that organisation (private.current_user_dialysis_orgs('view')) or is the Platform Owner, and nothing while the module is locked."
+    },
+    "dialysis_register_patient": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Dialysis module: registers a dialysis patient (patients row without an admission, code ΑΙΜ-0001…, first vascular access). Checks auth.uid(), the dialysis module of the organisation (MODULE_LOCKED) and record_dialysis through private.current_user_dialysis_orgs('record') or the Platform Owner."
+    },
     "complete_password_change": {
       "category": "rpc",
       "authenticated": true,

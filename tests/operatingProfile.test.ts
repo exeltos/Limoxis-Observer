@@ -11,9 +11,10 @@ const org = (operating_profile, enabled_addons) => ({ id: 'o1', operating_profil
 const navKeys = () => navigationFor({ role: ROLES.HOSPITAL_ADMIN, hasAssignments: true }).map(item => item.key)
 
 describe('operating profile', () => {
-  it('keeps everything on for existing organizations and outside an organization', () => {
-    expect(normalizeProfile({ id: 'o1' } as ProfileSource)).toEqual({ profile: 'full', addons: ['occupational_health', 'pharmacy', 'prevalence_survey', 'lira'], modules: Object.keys(MODULES) })
-    expect(disabledCapabilitiesFor({ id: 'o1' } as ProfileSource).size).toBe(0)
+  // Dialysis is its own package (owner, 07/12/2026): a hospital unlocks it separately, so the full package leaves it off.
+  it('keeps everything on for existing organizations (dialysis apart) and outside an organization', () => {
+    expect(normalizeProfile({ id: 'o1' } as ProfileSource)).toEqual({ profile: 'full', addons: ['occupational_health', 'pharmacy', 'prevalence_survey', 'lira'], modules: Object.keys(MODULES).filter(key => key !== 'dialysis') })
+    expect([...disabledCapabilitiesFor({ id: 'o1' } as ProfileSource)].sort()).toEqual([CAPABILITIES.MANAGE_DIALYSIS, CAPABILITIES.RECORD_DIALYSIS, CAPABILITIES.VIEW_DIALYSIS])
     expect(disabledCapabilitiesFor(null).size).toBe(0)
   })
 
@@ -54,7 +55,9 @@ describe('operating profile', () => {
     expect(profileModules('basic')).toEqual(['patients'])
     expect(profileModules('surveillance')).toEqual(expect.arrayContaining(['laboratory', 'national', 'surveillance', 'indicators']))
     expect(profileModules('surveillance')).not.toContain('controls')
-    expect(profileModules('full')).toEqual(Object.keys(MODULES))
+    expect(profileModules('full')).toEqual(Object.keys(MODULES).filter(key => key !== 'dialysis'))
+    expect(profileModules('dialysis')).toEqual(['patients', 'laboratory', 'prevention', 'controls', 'quality', 'training', 'governance', 'analysis', 'dialysis'].filter(key => key in MODULES).sort((a, b) => Object.keys(MODULES).indexOf(a) - Object.keys(MODULES).indexOf(b)))
+    expect(profileModules('dialysis')).not.toContain('kitchen')
   })
 
   it('gives every add-on its own analysis tab behind its module', async () => {

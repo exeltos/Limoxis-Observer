@@ -5,7 +5,7 @@ import type { DemoCreatedEvaluator, DemoEvaluatorInput, DemoRecordDraft } from '
 
 type OrganizationType = Database['public']['Enums']['organization_type']
 
-const demoSelect = 'id,label,contact_name,contact_email,valid_from,valid_until,status,organization_id,demo_user_id,organization:organizations(id,name,code,type,status,region,health_region,city,country,contact_email,contact_phone,bed_capacity,is_demo)'
+const demoSelect = 'id,label,contact_name,contact_email,valid_from,valid_until,status,organization_id,demo_user_id,organization:organizations(id,name,code,type,status,region,health_region,city,country,contact_email,contact_phone,bed_capacity,is_demo,operating_profile,enabled_addons,enabled_modules)'
 
 export async function loadPlatformDemoRecord(demoId: string) {
   if (!supabase || !demoId) throw new Error('SUPABASE_NOT_CONFIGURED')

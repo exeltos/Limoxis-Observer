@@ -238,6 +238,7 @@ export function organizationTypeLabel(type: string | null | undefined, language 
   const labels: Record<string, { el: string, en: string }> = {
     hospital: { el: 'Νοσοκομείο', en: 'Hospital' },
     clinic: { el: 'Κλινική', en: 'Clinic' },
+    dialysis_centre: { el: 'Κέντρο αιμοκάθαρσης', en: 'Dialysis centre' },
     group: { el: 'Όμιλος', en: 'Group' },
     other: { el: 'Άλλο', en: 'Other' },
   }

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRe
 import { flushSync } from 'react-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ROLES, configureProfileAccess, isPreviewableRole } from '../permissions/roles'
-import { disabledCapabilitiesFor, moduleEnabled as organizationModuleEnabled, normalizeProfile } from '../organization/operatingProfile'
+import { MODULES, disabledCapabilitiesFor, moduleEnabled as organizationModuleEnabled, normalizeProfile } from '../organization/operatingProfile'
 import { uxPolicyFor, recordWithinRoleScope, canSeeSensitiveEmployeeHealth } from '../permissions/roleUxPolicy'
 import { SCOPES } from '../permissions/accessModel'
 import { getPlatformOwnerDemoMembership, listMemberships, listPlatformOwnerOrganizations, openPlatformOwnerDemo } from './tenantService'
@@ -14,7 +14,8 @@ import { SAMPLE_DEFAULT_DEPARTMENT, SAMPLE_DEFAULT_DIVISION, SAMPLE_DIVISION_DEP
 import type { Membership, RolePreview, Tenant, TenantContextValue } from './tenantTypes'
 
 export const TenantContext = createContext<TenantContextValue | null>(null)
-const DEMO_TENANT: Readonly<Tenant> = Object.freeze({ id: 'demo-hospital', name: 'Demo Hospital', code: 'DEMO', type: 'hospital', mode: 'demo' })
+// The sample hospital shows every module, the dialysis unit too (it is locked in the full package of a real hospital).
+const DEMO_TENANT: Readonly<Tenant> = Object.freeze({ id: 'demo-hospital', name: 'Demo Hospital', code: 'DEMO', type: 'hospital', mode: 'demo', enabled_modules: Object.keys(MODULES) })
 const DEMO_MEMBERSHIP: Readonly<Membership> = Object.freeze({ id: 'demo-membership', role: ROLES.DEMO, status: 'active', organization: DEMO_TENANT, departmentIds: [], capabilities: [], customCapabilities: [], assignments: [] })
 const HYDRATION_TIMEOUT_MS=12000
 // The organization, Platform Owner demo mode and role preview chosen in this tab

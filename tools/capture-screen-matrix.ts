@@ -50,6 +50,7 @@ export const MATRIX_SCREENS = [
   { id: 'documents', route: '/documents' },
   { id: 'regulations', route: '/regulations' },
   { id: 'kitchen', route: '/kitchen', tabs: true },
+  { id: 'dialysis', route: '/dialysis', tabs: true },
   { id: 'pharmacy', route: '/pharmacy' },
   { id: 'occupational-health', route: '/occupational-health' },
   { id: 'calendar', route: '/calendar' },

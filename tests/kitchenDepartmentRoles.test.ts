@@ -29,7 +29,7 @@ describe('kitchen department staff', () => {
     expect(sql).toContain('add column if not exists is_kitchen boolean not null default false')
     expect(sql).toMatch(/om\.role = 'department_manager' or \(om\.role = 'department_user' and p_level in \('view','record'\)\)/)
     expect(sql).toContain("not (p_org = any (private.current_user_kitchen_orgs('manage')))")
-    expect(readSource('src/core/tenant/tenantService.ts')).toContain('department:departments(name, is_kitchen, is_active)')
+    expect(readSource('src/core/tenant/tenantService.ts')).toContain('department:departments(name, is_kitchen, is_dialysis, is_active)')
     expect(readSource('supabase/migrations/20261231642100_kitchen_signoff_owner.sql')).toContain("not (public.current_user_is_platform_owner() or p_org = any (private.current_user_kitchen_orgs('manage')))")
   })
 })

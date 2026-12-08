@@ -91,6 +91,11 @@ export const helpExtras: Record<string, HelpExtra>={
   tip:{el:'Το HACCP στηρίζεται στις καταγραφές: μια μέτρηση που δεν γράφτηκε δεν έγινε. Γράψτε την την ώρα που γίνεται, όχι στο τέλος της ημέρας.',en:'HACCP rests on records: a measurement that was not written down was not made. Record it when it happens, not at the end of the day.'},
   related:['/quality','/controls','/documents']
  },
+ '/dialysis':{
+  checks:{el:['Σημειώστε κάθε συνεδρία την ίδια ημέρα.','Γράψτε νέα προσπέλαση μόλις αλλάξει· η προηγούμενη κλείνει μόνη της.','Ελέγξτε κάθε «Προτεινόμενο» συμβάν μέσα στην εβδομάδα.','Κάντε την απογραφή τις 2 πρώτες εργάσιμες του μήνα.'],en:['Mark each session the same day.','Record a new access as soon as it changes; the previous one closes by itself.','Review every “Suggested” event within the week.','Take the census in the first 2 working days of the month.']},
+  tip:{el:'Ο καθετήρας έχει πολύ περισσότερες λοιμώξεις από τη φίστουλα: όσο μικρότερο το ποσοστό με καθετήρα, τόσο λιγότερες λοιμώξεις.',en:'Catheters have far more infections than fistulas: the lower the catheter share, the fewer the infections.'},
+  related:['/laboratory','/surveillance','/indicators']
+ },
  '/interviews':{
   checks:{el:['Πάρτε τη συναίνεση του υποψηφίου πριν καταχωρίσετε την αίτηση.','Βαθμολογήστε κάθε κριτήριο αμέσως μετά τη συνέντευξη.','Γράψτε αιτιολογία σε κάθε απόρριψη.','Μην καταχωρείτε στοιχεία υγείας στην αίτηση.','Για αίτηση από tablet δημιουργήστε νέο σύνδεσμο για κάθε υποψήφιο και πάρτε πίσω το tablet όταν καθαρίσει η οθόνη.'],en:['Get the candidate\'s consent before entering the application.','Score every criterion right after the interview.','Write a reason for every rejection.','Do not enter health details in the application.','For a tablet application create a new link for each candidate and take the tablet back once the screen has cleared.']},
   tip:{el:'Οι αιτήσεις είναι προσωπικά δεδομένα: κρατήστε μόνο όσα χρειάζεται η επιλογή και διαγράψτε όσες δεν χρειάζονται πια.',en:'Applications are personal data: keep only what the selection needs and delete those no longer needed.'},

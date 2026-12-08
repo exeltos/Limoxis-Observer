@@ -1,3 +1,5 @@
+import './notificationShell.css'
+import './notificationCenter.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, ChevronRight } from 'lucide-react'

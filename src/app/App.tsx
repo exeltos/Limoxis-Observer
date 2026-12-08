@@ -97,6 +97,7 @@ const EmployeeRecordPage = lazyNamed(() => import('../features/employees/Employe
 const KitchenPage = lazyNamed(() => import('../features/kitchen/KitchenPage'), 'KitchenPage')
 const KitchenReceiptRecordPage = lazyNamed(() => import('../features/kitchen/KitchenReceiptRecordPage'), 'KitchenReceiptRecordPage')
 const KitchenDayRecordPage = lazyNamed(() => import('../features/kitchen/KitchenDayRecordPage'), 'KitchenDayRecordPage')
+const DialysisPage = lazyNamed(() => import('../features/dialysis/DialysisPage'), 'DialysisPage')
 const DispensingRecordPage = lazyNamed(() => import('../features/pharmacy/DispensingRecordPage'), 'DispensingRecordPage')
 const PharmacyPage = lazyNamed(() => import('../features/pharmacy/PharmacyPage'), 'PharmacyPage')
 const OccupationalHealthPage = lazyNamed(() => import('../features/occupational-health/OccupationalHealthPage'), 'OccupationalHealthPage')
@@ -153,6 +154,7 @@ registerRoutePreload('/documents', DocumentsSectionPage, DocumentsPage, Document
 registerRoutePreload('/regulations', RegulationsPage, RegulationPage)
 registerRoutePreload('/legislation', LegislationPage, LegislationRecordPage)
 registerRoutePreload('/kitchen', KitchenPage, KitchenReceiptRecordPage, KitchenDayRecordPage, LegislationRecordPage)
+registerRoutePreload('/dialysis', DialysisPage)
 registerRoutePreload('/pharmacy', PharmacyPage, DispensingRecordPage)
 registerRoutePreload('/occupational-health', OccupationalHealthPage)
 registerRoutePreload('/calendar', CalendarPage)
@@ -160,6 +162,7 @@ registerRoutePreload('/library', LibraryPage)
 registerRoutePreload('/management', ManagementPage)
 registerRoutePreload('/platform', PlatformCenterPage)
 const KITCHEN_CAPABILITIES = [CAPABILITIES.VIEW_KITCHEN, CAPABILITIES.RECORD_KITCHEN, CAPABILITIES.MANAGE_KITCHEN]
+const DIALYSIS_CAPABILITIES = [CAPABILITIES.VIEW_DIALYSIS, CAPABILITIES.RECORD_DIALYSIS, CAPABILITIES.MANAGE_DIALYSIS]
 const gate = (capability: string, element: ReactNode) => <RequireCapability capability={capability}>{element}</RequireCapability>
 const gateAny = (capabilities: readonly string[], element: ReactNode) => <RequireAnyCapability capabilities={capabilities}>{element}</RequireAnyCapability>
 // The Director's home is the Executive dashboard (overview + analysis), not the generic overview.
@@ -181,7 +184,7 @@ export function App(){return <><GlobalTextareaExpander/><PlatformMaintenanceBann
   <Route path="calendar" element={<CalendarPage/>}/><Route path="library" element={<LibraryPage/>}/><Route path="legislation" element={<SectionRedirect sectionId="documents" tab="legislation"/>}/><Route path="legislation/library/:textId" element={gate(CAPABILITIES.VIEW_QUALITY,<LegislationEditorPage/>)}/><Route path="legislation/:textId" element={gate(CAPABILITIES.VIEW_QUALITY,<LegislationRecordPage/>)}/><Route path="regulations" element={<SectionRedirect sectionId="documents" tab="regulations"/>}/><Route path="regulations/templates/:templateKey" element={gateAny([CAPABILITIES.VIEW_DOCUMENTS,CAPABILITIES.VIEW_QUALITY],<RegulationTemplatePage/>)}/><Route path="regulations/:regulationId" element={gateAny([CAPABILITIES.VIEW_DOCUMENTS,CAPABILITIES.VIEW_QUALITY],<RegulationPage/>)}/><Route path="documents" element={gateAny(sectionCapabilities('documents'),<DocumentsSectionPage/>)}/><Route path="documents/new" element={gate(CAPABILITIES.MANAGE_DOCUMENTS,<DocumentCreatePage/>)}/><Route path="documents/acknowledgements" element={<SectionRedirect sectionId="documents" tab="acknowledgements"/>}/><Route path="documents/:documentId" element={gate(CAPABILITIES.VIEW_DOCUMENTS,<DocumentRecordPage/>)}/>
   <Route path="patients" element={<SectionRedirect sectionId="surveillance" tab="registry"/>}/><Route path="patients/new" element={gate(CAPABILITIES.CREATE_PATIENT,<PatientCreatePage/>)}/><Route path="patients/:patientId" element={gate(CAPABILITIES.VIEW_PATIENTS,<PatientClinicalRecordRoute patientMode/>)}/>
   <Route path="employees" element={gate(CAPABILITIES.VIEW_STAFF,<EmployeesPage/>)}/><Route path="employees/new" element={gate(CAPABILITIES.MANAGE_STAFF_ADMIN,<EmployeeCreatePage/>)}/><Route path="employees/:employeeId" element={gate(CAPABILITIES.VIEW_STAFF,<EmployeeRecordPage/>)}/><Route path="interviews" element={gate(CAPABILITIES.VIEW_INTERVIEWS,<InterviewsPage/>)}/><Route path="interviews/:candidateId" element={gate(CAPABILITIES.VIEW_INTERVIEWS,<InterviewRecordPage/>)}/>
-  <Route path="kitchen" element={gateAny(KITCHEN_CAPABILITIES,<KitchenPage/>)}/><Route path="kitchen/receipts/:receiptId" element={gateAny(KITCHEN_CAPABILITIES,<KitchenReceiptRecordPage/>)}/><Route path="kitchen/days/:productionId" element={gateAny(KITCHEN_CAPABILITIES,<KitchenDayRecordPage/>)}/><Route path="kitchen/legislation/:textId" element={gateAny(KITCHEN_CAPABILITIES,<LegislationRecordPage kitchen/>)}/>
+  <Route path="kitchen" element={gateAny(KITCHEN_CAPABILITIES,<KitchenPage/>)}/><Route path="dialysis" element={gateAny(DIALYSIS_CAPABILITIES,<DialysisPage/>)}/><Route path="kitchen/receipts/:receiptId" element={gateAny(KITCHEN_CAPABILITIES,<KitchenReceiptRecordPage/>)}/><Route path="kitchen/days/:productionId" element={gateAny(KITCHEN_CAPABILITIES,<KitchenDayRecordPage/>)}/><Route path="kitchen/legislation/:textId" element={gateAny(KITCHEN_CAPABILITIES,<LegislationRecordPage kitchen/>)}/>
   <Route path="pharmacy" element={gate(CAPABILITIES.VIEW_PHARMACY,<PharmacyPage/>)}/><Route path="pharmacy/dispensing/:recordId" element={gate(CAPABILITIES.VIEW_PHARMACY,<DispensingRecordPage/>)}/><Route path="occupational-health" element={gate(CAPABILITIES.VIEW_OCCUPATIONAL_HEALTH,<OccupationalHealthPage/>)}/><Route path="occupational-health/visits/:visitId" element={gate(CAPABILITIES.VIEW_OCCUPATIONAL_HEALTH,<OccupationalVisitPage/>)}/><Route path="management" element={gateAny(MANAGEMENT_CAPABILITIES,<ManagementPage/>)}/><Route path="recycle-bin" element={<RecycleBinPage/>}/><Route path="*" element={<Navigate to="/" replace/>}/>
  </Route></Route>
  </Routes></>}

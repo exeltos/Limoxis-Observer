@@ -179,7 +179,7 @@
 .indicator-data-tabs{margin:0 0 4px}
 .management-role-does{font-size:12.5px;color:var(--lo-color-muted)}
 /* Library entries (owner, 8/11/2026): the «⋯» at the far right, the lock beside the name, the source in normal text. */
-.library-entries-table td:last-child,.library-entries-table th:last-child{width:1%;white-space:nowrap;text-align:right}
+.library-entries-table td:last-child:not(:first-child),.library-entries-table th:last-child:not(:first-child){width:1%;white-space:nowrap;text-align:right}
 .library-entries-table td>strong{display:inline-flex;align-items:center;gap:6px}
 .library-entries-table td>strong .library-lock{flex:none;margin-left:0}
 .library-entries-table .library-source{font-size:12.5px;color:var(--lo-color-text)}
