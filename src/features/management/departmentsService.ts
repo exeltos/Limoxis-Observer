@@ -2,7 +2,7 @@ import { supabase } from '../../core/supabase/client'
 
 export async function loadDepartments(organizationId: string|null|undefined){
   if(!organizationId || !supabase) return []
-  const {data,error}=await supabase.from('departments').select('id,name,code,is_active,department_type,patient_days_separate,patient_days_tracked').eq('organization_id',organizationId).order('name')
+  const {data,error}=await supabase.from('departments').select('id,name,code,is_active,is_kitchen,is_dialysis,department_type,patient_days_separate,patient_days_tracked').eq('organization_id',organizationId).order('name')
   if(error) throw error
   return data??[]
 }
