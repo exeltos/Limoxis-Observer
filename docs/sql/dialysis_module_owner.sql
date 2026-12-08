@@ -20,3 +20,6 @@ drop function if exists public.submit_demo_request(text, text, text, text, text,
 
 -- Ένδειξη «Νοσηλεύεται» (20261231649300): μόνο συνδεδεμένοι χρήστες.
 revoke all on function public.dialysis_inpatients(uuid) from public, anon;
+
+-- «Προσθήκη από το τμήμα» (20261231649500): μόνο συνδεδεμένοι χρήστες.
+revoke all on function public.dialysis_unit_candidates(uuid) from public, anon;

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ObserverDialog, DialogActions } from '../../design-system/ObserverDialog'
 import { FormGrid } from '../../design-system/FormCard'
 import { Field } from '../../design-system/Field'
@@ -14,7 +14,8 @@ import {
   accessOn, censusCounts, censusTotal, firstWorkingDays, fullName, monthOf,
   type DialysisAccessType, type DialysisBsiSource, type DialysisCensusCounts, type DialysisEvent, type DialysisEventKind, type DialysisPatient, type DialysisSchedule, type DialysisState,
 } from './dialysisModel'
-import { addDialysisAccess, addDialysisEvent, registerDialysisPatient, reviewDialysisEvent, saveDialysisCensus, updateDialysisPatient, type DialysisPatientDraft } from './dialysisService'
+import { addDialysisAccess, addDialysisEvent, enrollDialysisCandidates, loadDialysisUnitCandidates, registerDialysisPatient, reviewDialysisEvent, saveDialysisCensus, updateDialysisPatient, type DialysisPatientDraft, type DialysisUnitCandidate } from './dialysisService'
+import { fmtDay } from './DialysisViews'
 
 type Label = { el: string, en: string }
 const choices = <K extends string>(labels: Readonly<Record<K, Label>>, en: boolean) => (Object.keys(labels) as K[]).map(value => ({ value, label: en ? labels[value].en : labels[value].el }))
@@ -195,5 +196,45 @@ export function DialysisCensusDialog({ organizationId, en, onClose, onSaved, sta
       {ACCESS_TYPES.map(type => <Field key={type} label={en ? ACCESS_LABELS[type].en : ACCESS_LABELS[type].el}><input type="number" min={0} value={counts[type]} onChange={e => setCounts(current => ({ ...current, [type]: Math.max(0, Number(e.target.value) || 0) }))} /></Field>)}
     </FormGrid>
     <p className="dialysis-dialog-note">{en ? `Total: ${censusTotal(counts)} patients. Filled in from the current accesses; correct it if needed.` : `Σύνολο: ${censusTotal(counts)} ασθενείς. Συμπληρώθηκε από τις τρέχουσες προσπελάσεις· διορθώστε αν χρειάζεται.`}</p>
+  </ObserverDialog>
+}
+
+// «Προσθήκη από το τμήμα»: οι ασθενείς με καταγραφή στη μονάδα τους τελευταίους 3 μήνες που δεν είναι στο πρόγραμμα.
+// Μπαίνουν με την καρτέλα που έχουν ήδη· ημέρες και βάρδια για όλους μαζί (αλλάζουν μετά στον καθένα).
+export function DialysisUnitImportDialog({ organizationId, en, onClose, onSaved, departments }: DialogBase & { departments: Array<{ id: string, name: string }> }) {
+  const { notify, notifyError } = useFeedback()
+  const [rows, setRows] = useState<DialysisUnitCandidate[] | null>(null)
+  const [picked, setPicked] = useState<string[]>([])
+  const [plan, setPlan] = useState<{ schedule: DialysisSchedule, shift: number }>({ schedule: 'mwf', shift: 1 })
+  const [departmentId, setDepartmentId] = useState(departments[0]?.id || '')
+  const [saving, setSaving] = useState(false)
+  useEffect(() => { loadDialysisUnitCandidates(organizationId).then(list => { setRows(list); setPicked(list.map(row => row.patientId)) }).catch(error => { setRows([]); notifyError(error, 'load', { operation: 'dialysis_unit_candidates' }) }) }, [organizationId, notifyError])
+  const toggle = (id: string) => setPicked(list => list.includes(id) ? list.filter(item => item !== id) : [...list, id])
+  const all = Boolean(rows?.length) && picked.length === rows?.length
+  async function save() {
+    if (!rows || !picked.length) return
+    setSaving(true)
+    try {
+      const { added, failed } = await enrollDialysisCandidates(organizationId, departmentId || null, rows.filter(row => picked.includes(row.patientId)), plan)
+      notify(failed ? (en ? `${added} added, ${failed} could not be added.` : `Προστέθηκαν ${added}· ${failed} δεν προστέθηκαν.`) : (en ? `${added} patients added to the programme.` : `Προστέθηκαν ${added} ασθενείς στο πρόγραμμα.`), failed ? 'warning' : 'success')
+      onSaved()
+    } catch (error) { notifyError(error, 'save', { operation: 'dialysis_unit_import' }) }
+    finally { setSaving(false) }
+  }
+  return <ObserverDialog width="wide" title={en ? 'Add from the unit' : 'Προσθήκη από το τμήμα'} subtitle={en ? 'Patients recorded in the dialysis unit in the last 3 months who are not in the programme yet. They keep their existing record.' : 'Ασθενείς με καταγραφή στη μονάδα τους τελευταίους 3 μήνες που δεν είναι ακόμα στο πρόγραμμα. Κρατούν την καρτέλα που έχουν.'} onClose={onClose}
+    footer={<DialogActions onSave={save} saveLabel={en ? `Add ${picked.length}` : `Προσθήκη ${picked.length}`} disabled={!picked.length || saving} />}>
+    {!rows ? <p className="dialysis-dialog-note">{en ? 'Loading…' : 'Φόρτωση…'}</p> : !rows.length ? <p className="dialysis-dialog-note">{en ? 'No patients of the unit are waiting to be added.' : 'Δεν υπάρχουν ασθενείς της μονάδας που περιμένουν να προστεθούν.'}</p> : <>
+      <FormGrid>
+        <ChoiceField label={en ? 'Days' : 'Ημέρες'} value={plan.schedule} options={choices(SCHEDULE_LABELS, en).filter(option => option.value !== 'other')} onChange={value => setPlan(current => ({ ...current, schedule: value as DialysisSchedule }))} />
+        <ChoiceField label={en ? 'Shift' : 'Βάρδια'} value={String(plan.shift)} options={SHIFTS.map(n => ({ value: String(n), label: `${en ? 'Shift' : 'Βάρδια'} ${n}` }))} onChange={value => setPlan(current => ({ ...current, shift: Number(value) || 1 }))} />
+        {departments.length > 1 && <ChoiceField label={en ? 'Unit' : 'Μονάδα'} value={departmentId} options={departments.map(row => ({ value: row.id, label: row.name }))} onChange={value => setDepartmentId(String(value))} />}
+      </FormGrid>
+      <p className="dialysis-dialog-note">{en ? 'Days and shift apply to everyone; change them later per patient. Add the vascular access from each patient’s card.' : 'Ημέρες και βάρδια ισχύουν για όλους· αλλάζουν μετά στον καθένα. Την αγγειακή προσπέλαση τη βάζετε από την καρτέλα του κάθε ασθενή.'}</p>
+      <div className="dialysis-import-list">
+        <CheckboxField label={en ? `All (${rows.length})` : `Όλοι (${rows.length})`} checked={all} onChange={value => setPicked(value ? rows.map(row => row.patientId) : [])} />
+        {rows.map(row => <CheckboxField key={row.patientId} checked={picked.includes(row.patientId)} onChange={() => toggle(row.patientId)}
+          label={`${row.lastName} ${row.firstName} · ${row.code}`} hint={`${en ? 'Last record' : 'Τελευταία καταγραφή'} ${fmtDay(row.lastSeen)} · ${row.visits} ${en ? (row.visits === 1 ? 'record' : 'records') : (row.visits === 1 ? 'καταγραφή' : 'καταγραφές')}${row.openNow ? (en ? ' · open' : ' · ανοιχτή') : ''}`} />)}
+      </div>
+    </>}
   </ObserverDialog>
 }

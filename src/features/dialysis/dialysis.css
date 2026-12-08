@@ -21,3 +21,5 @@
 .dialysis-rates td:not(:first-child),.dialysis-rates th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
 .dialysis-total-row td{border-top:2px solid var(--lo-color-border);font-weight:700}
 @media(max-width:900px){.dialysis-card-grid{grid-template-columns:1fr}}
+.dialysis-import-list{display:grid;gap:6px;max-height:42vh;overflow:auto;margin-top:10px;padding:8px 10px;border:1px solid var(--lo-color-border);border-radius:10px}
+.dialysis-notice .button+.button,.dialysis-notice button+button{margin-left:0}

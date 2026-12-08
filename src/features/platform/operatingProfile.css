@@ -48,3 +48,5 @@
 .operating-profile .operating-profile-summary .operating-profile-change.off{color:var(--text-warning-302-2)}
 .operating-profile .operating-profile-summary .operating-profile-change.warn{display:flex;align-items:center;gap:5px;color:var(--text-warning-302-2);font-weight:700}
 @media (max-width:1100px){.operating-profile-options{grid-template-columns:1fr;row-gap:12px}.operating-profile-option{grid-row:auto;grid-template-rows:none}}
+.operating-profile .operating-profile-dialysis-unit{display:grid;gap:6px;max-width:520px;margin-top:12px}
+.operating-profile .operating-profile-dialysis-unit small{color:var(--lo-color-muted);line-height:1.4}

@@ -5,6 +5,7 @@ import { dialysisDepartmentCapabilities } from '../src/core/permissions/dialysis
 import { CAPABILITIES } from '../src/core/permissions/capabilityCatalogue'
 import { ROLES } from '../src/core/permissions/systemRoleMatrix'
 import { inpatientLabel } from '../src/features/dialysis/DialysisViews'
+import { suggestedDialysisUnit } from '../src/features/dialysis/dialysisService'
 import { readSource } from './helpers/readSource'
 
 const event = (id: string, eventDate: string, extra: Partial<DialysisEvent> = {}): DialysisEvent => ({ id, dialysisPatientId: 'p1', eventDate, kind: 'positive_blood_culture', accessType: 'tunneled_cvc', bsiSource: 'access', accessSigns: [], status: 'confirmed', ...extra })
@@ -81,4 +82,26 @@ describe('dialysis (NHSN Dialysis Event)', () => {
     // Επισκέψεις της ίδιας της μονάδας γραμμένες ως νοσηλείες (π.χ. από το εργαστηριακό σύστημα) δεν είναι νοσηλεία.
     expect(readSource('supabase/migrations/20261231649400_dialysis_inpatient_other_ward.sql')).toContain('and not coalesce(ward.is_dialysis, false)')
   })
+
+  it('suggests the hospital department that is the dialysis unit and lets the owner skip it', () => {
+    const rows = [{ id: 'a', name: 'Παθολογική', isDialysis: false }, { id: 'b', name: 'Μονάδα Τεχνητού Νεφρού', isDialysis: false }]
+    expect(suggestedDialysisUnit(rows)?.id).toBe('b')
+    expect(suggestedDialysisUnit([...rows, { id: 'c', name: 'ΜΑΘ', isDialysis: true }])?.id).toBe('c')
+    expect(suggestedDialysisUnit([{ id: 'a', name: 'Παθολογική', isDialysis: false }])).toBeNull()
+    const choice = readSource('src/features/dialysis/DialysisUnitChoice.tsx')
+    expect(choice).toContain('Αργότερα (δεν το ξέρω ακόμα)')
+    expect(readSource('src/features/platform/OperatingProfileSection.tsx')).toContain("unit!==LATER")
+    expect(readSource('src/features/dialysis/DialysisPage.tsx')).toContain("departments?.length === 0 && !unitLater")
+  })
+
+  it('adds the unit patients of the last 3 months with their existing record', () => {
+    const sql = readSource('supabase/migrations/20261231649500_dialysis_unit_candidates.sql')
+    expect(sql).toContain('d.is_dialysis')
+    expect(sql).toContain("- 90")
+    expect(sql).toContain("current_user_dialysis_orgs('record')")
+    expect(sql).toContain('not exists (select 1 from public.dialysis_patients dp')
+    const service = readSource('src/features/dialysis/dialysisService.ts')
+    expect(service).toContain('p_patient_id: candidate.patientId')
+  })
 })
+

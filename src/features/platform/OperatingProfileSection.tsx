@@ -6,6 +6,8 @@ import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { ADDONS,ADDON_LABELS,CORE_MODULES,MODULES,OPERATING_PROFILES,OPTIONAL_MODULES,PROFILE_LABELS,missingDependencies,normalizeProfile,profileFor,profileModules,type ProfileSource } from '../../core/organization/operatingProfile'
 import { setOrganizationOperatingProfile } from '../../core/tenant/tenantService'
 import './operatingProfile.css'
+import { loadDialysisUnitChoices,setDialysisUnit,suggestedDialysisUnit,type DialysisUnitChoice as UnitRow } from '../dialysis/dialysisService'
+import { DialysisUnitChoice,LATER } from '../dialysis/DialysisUnitChoice'
 
 // What the owner saved (setOrganizationOperatingProfile): the id and the profile, addons and modules.
 export type OperatingProfileSaved = Awaited<ReturnType<typeof setOrganizationOperatingProfile>>
@@ -25,8 +27,13 @@ export function OperatingProfileSection({organization,language='el',onSaved}: {o
   const [base,setBase]=useState(()=>basePackage(current.modules)),[modules,setModules]=useState(current.modules),[addons,setAddons]=useState(current.addons),[saving,setSaving]=useState(false),[locked,setLocked]=useState(true)
   const currentKey=`${current.modules.join(',')}|${current.addons.join(',')}`
   useEffect(()=>{setBase(basePackage(current.modules));setModules(current.modules);setAddons(current.addons)},[currentKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Αιμοκάθαρση σε νοσοκομείο: ποιο τμήμα είναι η μονάδα (προαιρετικό, «Αργότερα»).
+  const [unitRows,setUnitRows]=useState<UnitRow[]|null>(null),[unit,setUnit]=useState(LATER)
+  const dialysisOn=!locked&&modules.includes('dialysis')
+  useEffect(()=>{if(!dialysisOn||unitRows)return;loadDialysisUnitChoices(organization.id).then(rows=>{setUnitRows(rows);setUnit(suggestedDialysisUnit(rows)?.id||LATER)}).catch(()=>setUnitRows([]))},[dialysisOn,unitRows,organization.id])
+  const askUnit=dialysisOn&&Boolean(unitRows)&&!unitRows?.some(row=>row.isDialysis)
   const sameSet=(a: string[],b: string[])=>[...a].sort().join(',')===[...b].sort().join(',')
-  const changed=!sameSet(modules,current.modules)||!sameSet(addons,current.addons)
+  const changed=!sameSet(modules,current.modules)||!sameSet(addons,current.addons)||(askUnit&&unit!==LATER)
   const profile=profileFor(modules)
   const label=(item: {el: string,en: string})=>en?item.en:item.el
   const before=[...current.modules,...current.addons],after=[...modules,...addons]
@@ -42,7 +49,8 @@ export function OperatingProfileSection({organization,language='el',onSaved}: {o
     if(!changed||saving)return
     if(switchedOff.length&&!await confirm({title:tx('Απενεργοποίηση ενοτήτων','Switch modules off'),message:tx('Οι ενότητες που κλείνουν και τα δεδομένα τους θα κρυφτούν από όλους τους χρήστες του οργανισμού. Δεν διαγράφεται τίποτα· αν ενεργοποιηθούν ξανά, επανέρχονται όπως ήταν.','The modules being switched off, and their data, will be hidden from every user of the organization. Nothing is deleted; switching them on again brings them back as they were.'),confirmLabel:tx('Αποθήκευση','Save')}))return
     setSaving(true)
-    try{const saved=await setOrganizationOperatingProfile(organization.id,{profile,addons:ADDONS.filter(item=>addons.includes(item)),modules:Object.keys(MODULES).filter(item=>modules.includes(item))});onSaved?.(saved);setLocked(true);notify(tx('Το προφίλ λειτουργίας αποθηκεύτηκε.','Operating profile saved.'),'success')}
+    try{if(askUnit&&unit!==LATER){await setDialysisUnit(organization.id,unit,en);setUnitRows(null)}
+      const saved=await setOrganizationOperatingProfile(organization.id,{profile,addons:ADDONS.filter(item=>addons.includes(item)),modules:Object.keys(MODULES).filter(item=>modules.includes(item))});onSaved?.(saved);setLocked(true);notify(tx('Το προφίλ λειτουργίας αποθηκεύτηκε.','Operating profile saved.'),'success')}
     catch(error){notifyError(error,'save',{operation:'platform_organization_operating_profile'})}
     finally{setSaving(false)}
   }
@@ -75,6 +83,7 @@ export function OperatingProfileSection({organization,language='el',onSaved}: {o
       <header><div><strong><span className="operating-profile-step">2</span>{tx('Σύνοψη αλλαγών','Summary of changes')}</strong>
         <span>{!changed?tx('Καμία αλλαγή σε σχέση με το αποθηκευμένο προφίλ.','No change from the saved profile.'):<>{switchedOn.length>0&&<span className="operating-profile-change on">{tx('Ενεργοποιούνται: ','Switched on: ')}{switchedOn.map(names).join(', ')}</span>}{switchedOff.length>0&&<span className="operating-profile-change off">{tx('Κρύβονται: ','Hidden: ')}{switchedOff.map(names).join(', ')}</span>}</>}{missing.map(([id,list])=><span key={id} className="operating-profile-change warn"><TriangleAlert size={11} aria-hidden="true"/>{tx('Προσοχή: ','Warning: ')}{names(id)}{tx(' χρειάζεται και ',' also needs ')}{list.map(names).join(', ')}{tx(' (κλειδωμένο).',' (locked).')}</span>)}</span></div>
         <div className="platform-form-section-actions"><Button disabled={!changed||saving} loading={saving} onClick={save}><Save size={15}/>{tx('Αποθήκευση','Save')}</Button></div></header>
+      {askUnit&&unitRows&&<div className="operating-profile-dialysis-unit"><DialysisUnitChoice rows={unitRows} value={unit} onChange={setUnit} en={en}/><small>{tx('Εκεί γράφονται οι ασθενείς αιμοκάθαρσης και από εκεί παίρνουν πρόσβαση ο Προϊστάμενος και οι χρήστες του. Αν δεν το ξέρετε, αφήστε «Αργότερα»· η οθόνη Αιμοκάθαρση θα το ζητήσει ξανά.','Dialysis patients are recorded there, and its Head and users get access from it. If you do not know, leave “Later”; the Dialysis screen will ask again.')}</small></div>}
     </section>}
   </div>
 }

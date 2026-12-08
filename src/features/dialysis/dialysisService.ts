@@ -89,6 +89,57 @@ export async function loadDialysisDepartments(organizationId: string | null | un
   return rows || []
 }
 
+// --- Προσθήκη από το τμήμα ----------------------------------------------------------------------------
+// Ασθενείς με καταγραφή στη μονάδα τους τελευταίους 3 μήνες που δεν είναι ακόμα στο πρόγραμμα
+// (public.dialysis_unit_candidates). Μπαίνουν με την υπάρχουσα καρτέλα τους, χωρίς νέο κωδικό.
+export interface DialysisUnitCandidate { patientId: string, code: string, firstName: string, lastName: string, firstSeen: string, lastSeen: string, visits: number, openNow: boolean }
+export async function loadDialysisUnitCandidates(organizationId: string | null | undefined): Promise<DialysisUnitCandidate[]> {
+  if (isLocal() || !organizationId) return []
+  const rows = must(await client().rpc('dialysis_unit_candidates', { p_organization_id: organizationId }))
+  return (rows || []).map(row => ({ patientId: row.patient_id, code: row.patient_code, firstName: row.first_name || '', lastName: row.last_name || '', firstSeen: row.first_seen, lastSeen: row.last_seen, visits: Number(row.visits) || 0, openNow: Boolean(row.open_now) }))
+}
+// Γράφει τους επιλεγμένους στο πρόγραμμα, έναν-έναν· η προσπέλαση συμπληρώνεται μετά στην καρτέλα του καθενός.
+export async function enrollDialysisCandidates(organizationId: string | null | undefined, departmentId: string | null, candidates: DialysisUnitCandidate[], plan: { schedule: DialysisSchedule, shift: number }): Promise<{ added: number, failed: number }> {
+  let added = 0, failed = 0
+  for (const candidate of candidates) {
+    const { error } = await client().rpc('dialysis_register_patient', {
+      p_organization_id: organizationId as string, p_department_id: departmentId as string, p_patient_id: candidate.patientId,
+      p_first_name: '', p_last_name: '', p_father_name: '', p_date_of_birth: null as unknown as string, p_sex: '', p_record_number: '',
+      p_started_on: candidate.firstSeen, p_schedule: plan.schedule, p_schedule_days: SCHEDULE_DAYS[plan.schedule], p_shift: plan.shift,
+      p_station: '', p_machine: '', p_dedicated_machine: false, p_hbsag_positive: false,
+      p_access_type: null as unknown as string, p_access_site: '', p_access_placed_on: null as unknown as string,
+    })
+    if (error) failed += 1; else added += 1
+  }
+  return { added, failed }
+}
+
+// --- Ποιο τμήμα είναι η μονάδα αιμοκάθαρσης ---------------------------------------------------------
+// Όταν ανοίγει η ενότητα σε ένα νοσοκομείο, ορίζεται ποιο τμήμα είναι η μονάδα (departments.is_dialysis): εκεί
+// γράφονται οι ασθενείς και από εκεί παίρνουν δικαίωμα ο Προϊστάμενος και οι χρήστες του. Μπορεί να γίνει και αργότερα.
+export const NEW_DIALYSIS_UNIT = 'new'
+export type DialysisUnitChoice = { id: string, name: string, isDialysis: boolean }
+const UNIT_NAME = /νεφρ|αιμοκ|μτν|τεχνητ|dialys|nephro|renal/i
+// Το τμήμα που μοιάζει με μονάδα αιμοκάθαρσης από το όνομα (π.χ. «Μονάδα Τεχνητού Νεφρού»).
+export const suggestedDialysisUnit = (rows: DialysisUnitChoice[]) => rows.find(row => row.isDialysis) || rows.find(row => UNIT_NAME.test(row.name)) || null
+
+export async function loadDialysisUnitChoices(organizationId: string | null | undefined): Promise<DialysisUnitChoice[]> {
+  if (isLocal() || !organizationId) return []
+  const rows = must(await client().from('departments').select('id, name, is_dialysis, is_kitchen').eq('organization_id', organizationId).eq('is_active', true).order('name'))
+  return (rows || []).filter(row => !row.is_kitchen).map(row => ({ id: row.id, name: row.name, isDialysis: Boolean(row.is_dialysis) }))
+}
+
+// Ορίζει το τμήμα ως μονάδα αιμοκάθαρσης· με NEW_DIALYSIS_UNIT φτιάχνει νέο τμήμα «Μονάδα αιμοκάθαρσης».
+export async function setDialysisUnit(organizationId: string | null | undefined, departmentId: string, en = false): Promise<void> {
+  if (isLocal() || !organizationId || !departmentId) return
+  const db = client()
+  if (departmentId === NEW_DIALYSIS_UNIT) {
+    must(await db.from('departments').insert({ organization_id: organizationId, name: en ? 'Dialysis unit' : 'Μονάδα αιμοκάθαρσης', is_active: true, is_dialysis: true, is_kitchen: false }).select('id').single())
+    return
+  }
+  must(await db.from('departments').update({ is_dialysis: true, is_kitchen: false }).eq('organization_id', organizationId).eq('id', departmentId).select('id').single())
+}
+
 // --- Νέος ασθενής -------------------------------------------------------------------------
 export interface DialysisPatientDraft {
   firstName: string
