@@ -6,8 +6,6 @@
 /* Platform Overview (owner, 9/11/2026): one strip of totals, the hospitals with their activity,
    and on the right what needs action and the quick actions. Colours from the design tokens only. */
 .platform-overview{gap:16px}
-.platform-overview-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.platform-overview-actions .button{height:var(--lo-control-height)}
 
 /* Totals: one card split into cells, each opening its registry */
 .platform-overview-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:1px;flex:0 0 auto;overflow:hidden;border:1px solid var(--lo-color-border);border-radius:12px;background:var(--lo-color-border);box-shadow:var(--lo-shadow-soft)}

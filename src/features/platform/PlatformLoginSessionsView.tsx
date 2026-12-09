@@ -1,15 +1,14 @@
 import './platformScreens.css'
 import { useCallback,useEffect,useMemo,useState,type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AlertTriangle,LockKeyhole,RefreshCw,ShieldAlert } from 'lucide-react'
+import { AlertTriangle,LockKeyhole,ShieldAlert } from 'lucide-react'
 import { Page } from '../../design-system/Page'
-import { IconButton } from '../../design-system/IconButton'
 import { Button } from '../../design-system/Button'
 import { FilterBar,FilterSelect } from '../../design-system/FilterBar'
 import { RegistryTotals } from '../../design-system/RegistryTotals'
 import { RegistryPagination } from '../../design-system/RegistryPagination'
 import { OverflowMenu } from '../../design-system/OverflowMenu'
-import { ModeSwitch } from '../../design-system/ModeSwitch'
+import { SegmentedControl } from '../../design-system/SegmentedControl'
 import { ExportMenu } from '../../design-system/ExportMenu'
 import { exportRegistry } from '../../core/export/registryExports'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
@@ -28,7 +27,7 @@ const fmt=athensDateTime
 const short=athensDateTime
 const hhmm=(value: unknown)=>athensTime(value)
 
-// Ιστορικό & υγεία › Συνδέσεις (Ιδιοκτήτης πλατφόρμας, 9/11/2026): ποιος συνδέθηκε, από ποια IP και συσκευή,
+// Δραστηριότητα › Συνδέσεις (Ιδιοκτήτης πλατφόρμας, 9/11/2026): ποιος συνδέθηκε, από ποια IP και συσκευή,
 // πότε και για πόση ώρα· οι αποτυχημένες προσπάθειες και τα κλειδώματα. Ο Ιδιοκτήτης τερματίζει μια σύνδεση
 // ή όλες τις συνδέσεις ενός χρήστη και ξεκλειδώνει πριν λήξει το κλείδωμα.
 export function PlatformLoginSessionsView({language='el',tabs=null}: {language?: string,tabs?: ReactNode}){
@@ -100,7 +99,7 @@ export function PlatformLoginSessionsView({language='el',tabs=null}: {language?:
     {id:'attempts',label:tx('Excel: προσπάθειες σύνδεσης','Excel: sign-in attempts'),disabled:!filteredAttempts.length,onClick:()=>exportRegistry({name:tx('prospatheies-syndesis','sign-in-attempts'),headers:[tx('Ημερομηνία / ώρα','Date / time'),tx('Όνομα χρήστη / email','Username / email'),'IP',tx('Συσκευή','Device'),tx('Αποτέλεσμα','Result')],rows:filteredAttempts.map(row=>[fmt(row.createdAt),row.identifier,row.ip,deviceLabel(row.userAgent,en),resultLabel(row)])})},
   ]
 
-  return <Page title={tx('Ιστορικό & υγεία','History & health')} actions={<div className="row-actions"><ExportMenu items={exportItems}/><IconButton label={tx('Ανανέωση','Refresh')} onClick={load} disabled={loading}><RefreshCw size={16}/></IconButton></div>}>
+  return <Page title={tx('Δραστηριότητα','Activity')} actions={<div className="row-actions"><ExportMenu items={exportItems}/></div>}>
     {tabs}
     {activeLocks.length>0&&<div className="login-locks" role="status">
       <ShieldAlert size={18} aria-hidden="true"/>
@@ -114,7 +113,7 @@ export function PlatformLoginSessionsView({language='el',tabs=null}: {language?:
     </div>}
     <div className="platform-registry-shell workspace-column">
       <FilterBar query={query} onQueryChange={setQuery} placeholder={tx('Αναζήτηση…','Search…')} activeAdvancedCount={mode==='sessions'?(status!=='all'?1:0):(result!=='all'?1:0)} onClear={()=>{setQuery('');setStatus('all');setResult('all')}}
-        end={<div className="login-sessions-end"><ModeSwitch ariaLabel={tx('Προβολή','View')} value={mode} onChange={setMode} options={[{value:'sessions',label:tx('Συνδέσεις','Sessions')},{value:'attempts',label:tx('Προσπάθειες','Attempts')}]}/><RegistryTotals label={tx('Σύνολα συνδέσεων','Sign-in totals')} items={mode==='sessions'?[
+        end={<div className="login-sessions-end"><SegmentedControl ariaLabel={tx('Προβολή','View')} value={mode} onChange={setMode} options={[{value:'sessions',label:tx('Ενεργές','Active')},{value:'attempts',label:tx('Αποτυχημένες προσπάθειες','Failed attempts')}]}/><RegistryTotals label={tx('Σύνολα συνδέσεων','Sign-in totals')} items={mode==='sessions'?[
           {key:'online',value:online,always:true,label:tx('συνδεδεμένοι τώρα','online now'),tone:online?'good':undefined,active:status==='online',onClick:()=>setStatus(status==='online'?'all':'online')},
           {key:'active',value:active,label:tx('ενεργές συνδέσεις','active sessions'),active:status==='active',onClick:()=>setStatus(status==='active'?'all':'active')},
           {key:'all',value:sessions.length,always:true,label:tx('συνδέσεις 30 ημερών','sessions, 30 days')},

@@ -102,9 +102,9 @@ export function HelpCenter({open,onClose,onResetScreenGuides=null}: HelpCenterPr
  const hits=searching?visible.flatMap(x=>x.manual.chapters.map((c,i)=>({to:x.to,section:x.manual.title,index:i,title:c[0],text:c[1]})).filter(c=>`${c.title} ${c.text}`.toLowerCase().includes(normalizedQuery))).slice(0,40):[]
  const snippet=(text: string)=>{const at=text.toLowerCase().indexOf(normalizedQuery);if(at<0)return text.slice(0,160);const from=Math.max(0,at-60);return `${from?'…':''}${text.slice(from,at+100)}${at+100<text.length?'…':''}`}
  const hashKey=hash.replace(/^#/,'').split('?')[0]
- // The owner's «Legislation & sources» spans the legislation, the Library's guides and the external sources (#management?group=sources); LIRA & AI is #management?group=lira.
+ // The owner's «Legislation & sources» spans the legislation, the Library's guides, the external and clinical sources (#management?group=sources|clinical) and the LIRA sources (#management?group=lira).
  const managementGroup=hashKey==='management'?new URLSearchParams(hash.split('?')[1]||'').get('group'):null
- const platformKey=pathname.startsWith('/platform/legislation')||pathname.startsWith('/platform/library')||managementGroup==='sources'?'/platform/legislation':managementGroup==='lira'?'/platform#management?group=lira':`${pathname}#${hashKey}`
+ const platformKey=pathname.startsWith('/platform/legislation')||pathname.startsWith('/platform/library')||['sources','clinical','lira'].includes(managementGroup as string)?'/platform/legislation':`${pathname}#${hashKey}`
  const currentSection=platformMode?(book[platformKey]?platformKey:(book[pathname]?pathname:'/platform')):(visible.find(x=>pathname===x.to||(x.to!=='/'&&pathname.startsWith(`${x.to}/`)))?.to??'/')
  const extras=platformMode?null:(helpExtras[selected]||helpExtras['/'])
  const checks=extras?.checks?.[language==='en'?'en':'el']||[]

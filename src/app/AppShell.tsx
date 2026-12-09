@@ -8,7 +8,7 @@ import { UnsavedChangesGuard } from './UnsavedChangesGuard'
 import { watchTableCells } from './phoneTableCards'
 import { watchWheelChaining } from './wheelChaining'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowLeft, LoaderCircle, BarChart3, Bell, Bot, Building2, ChevronDown, Database, Eye, FlaskConical, Inbox, LayoutDashboard, Layers3, Megaphone, Menu, Pin, PinOff, Scale, Settings, ShieldCheck, Users, X } from 'lucide-react'
+import { ArrowLeft, LoaderCircle, BarChart3, Bell, Building2, ChevronDown, Database, Eye, FlaskConical, Inbox, LayoutDashboard, Megaphone, Menu, Pin, PinOff, Scale, Settings, ShieldCheck, Users, X } from 'lucide-react'
 import { SidebarRecycleBin } from '../features/recycle-bin/SidebarRecycleBin'
 import { navigationFor } from './navigation'
 import { useSidebarRail } from './useSidebarRail'
@@ -87,9 +87,9 @@ export function AppShell(){
   useEffect(()=>{const open=()=>setNotificationOpen(true);window.addEventListener('limoxis:open-notifications',open);return()=>window.removeEventListener('limoxis:open-notifications',open)},[])
   useEffect(()=>{if(!navOpen)return;const onKey=(event: KeyboardEvent)=>{if(event.key==='Escape')setNavOpen(false)};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)},[navOpen])
   const platformHashKey=location.hash.replace(/^#/,'').split('?')[0]
-  // The Platform Owner's menu (owner, 9/11/2026): the work areas, then «Monitoring» (reports, history & health)
-  // and «Settings» (announcements, lists, platform settings, legislation & sources, LIRA & AI), each under its heading; every settings
-  // screen opens in this same shell, with the menu. The platform's own settings: Platform settings (21/11/2026).
+  // The Platform Owner's menu (owner, 9/11/2026; 09/12/2026: 11 entries): the work areas, then «Monitoring» (reports, activity)
+  // and «Settings» (announcements, lists, legislation & sources with its «LIRA sources» tab, settings last), each under its heading; every settings
+  // screen opens in this same shell, with the menu. The platform's own settings: Settings (21/11/2026).
   // The new demo requests (public presentation page): a count beside «Requests», refreshed on every navigation
   // and when a status changes.
   const [newDemoRequests,setNewDemoRequests]=useState(0)
@@ -99,24 +99,22 @@ export function AppShell(){
     {key:'platformNav.organizations',label:'platformNav.menuOrganizations',path:'/platform',hash:'organizations',icon:Building2},
     {key:'platformNav.demos',label:'platformNav.menuDemos',path:'/platform',hash:'demo',icon:FlaskConical},
     {key:'platformNav.demoRequests',label:'platformNav.menuDemoRequests',path:'/platform/demo-requests',hash:'',icon:Inbox,count:newDemoRequests},
-    {key:'platformNav.users',label:'platformNav.menuPlatformUsers',path:'/platform',hash:'users',icon:Users},
+    {key:'platformNav.users',label:'platformNav.menuUsers',path:'/platform',hash:'users',icon:Users},
     {key:'platformNav.analysis',label:'platformNav.menuReports',path:'/platform',hash:'reports',icon:BarChart3,group:'monitoring'},
     {key:'platformNav.audit',label:'platformNav.menuAudit',path:'/platform/audit',hash:'',icon:ShieldCheck,group:'monitoring'},
     {key:'platformNav.announcements',label:'platformNav.menuAnnouncements',path:'/platform/announcements',hash:'',icon:Megaphone,group:'settings'},
     {key:'platformNav.libraries',label:'platformNav.menuLists',path:'/platform',hash:'management?group=libraries',icon:Database,group:'settings'},
-    {key:'platformNav.settings',label:'platformNav.settings',path:'/platform/settings',hash:'',icon:Settings,group:'settings'},
     {key:'platformNav.legislation',label:'platformNav.menuLegislationSources',path:'/platform/legislation',hash:'',icon:Scale,group:'settings'},
-    {key:'platformNav.lira',label:'platformNav.menuLira',path:'/platform',hash:'management?group=lira',icon:Bot,group:'settings'},
+    {key:'platformNav.settings',label:'platformNav.menuSettings',path:'/platform/settings',hash:'',icon:Settings,group:'settings'},
   ]
   const platformNavGroups=[['',null],['monitoring','platformNav.groupMonitoring'],['settings','platformNav.groupSettings']] as [string, string|null][]
-  // #management?group=… : the Lists, LIRA & AI, or the external sources of «Legislation & sources».
+  // #management?group=… : the Lists, or the external sources and LIRA sources of «Legislation & sources».
   const platformManagementGroup=platformHashKey==='management'?new URLSearchParams(location.hash.split('?')[1]||'').get('group'):null
   // Exactly one entry is marked: a record (an organization, a Demo) belongs to its registry's entry.
   const platformActive=(item: PlatformNavItem)=>{
     const under=(prefix: string)=>location.pathname===prefix||location.pathname.startsWith(`${prefix}/`)
     const management=location.pathname==='/platform'&&platformHashKey==='management'
-    if(item.key==='platformNav.legislation')return under('/platform/legislation')||under('/platform/library')||(management&&['sources','clinical'].includes(platformManagementGroup as string))
-    if(item.key==='platformNav.lira')return management&&platformManagementGroup==='lira'
+    if(item.key==='platformNav.legislation')return under('/platform/legislation')||under('/platform/library')||(management&&['sources','clinical','lira'].includes(platformManagementGroup as string))
     if(item.key==='platformNav.libraries')return management&&!['sources','clinical','lira'].includes(platformManagementGroup as string)
     // A user record opened from another screen (the users list, the sign-ins, the Overview, an organization tab) keeps that screen's entry highlighted.
     const userBack=platformHashKey==='organizations'&&new URLSearchParams(location.hash.split('?')[1]||'').get('user')?(location.state?.userReturnTo||(location.state?.fromUsers?'/platform#users':'')):''
@@ -196,7 +194,7 @@ navigate('/');await reloadMemberships()}catch(error){notifyError(error,'save',{o
       {platformMode&&platformNavGroups.map(([group,heading])=>{const items=platformNavigation.filter(item=>(item.group||'')===group).map(item=><PlatformNavEntry key={item.key} item={item}/>);return group?<div key={group} className="platform-nav-group" role="group" aria-labelledby={`platform-nav-${group}`}><div id={`platform-nav-${group}`} className="platform-nav-heading">{t(heading as string)}</div>{items}</div>:items})}
       {!platformMode&&<SidebarNavigation role={role} items={visibleNavigation} t={t} userKey={profile?.id||user?.id}/>}
     </nav>{!platformMode&&canReportIncident&&<SidebarIncidentReport label={t('sidebarNav.reportIncident')} onOpen={()=>setNavOpen(false)}/>}{!platformMode&&<SidebarRecycleBin organizationId={tenant?.id||null} role={role} actorName={profile?.fullName||profile?.email||null} label={t('recycleBin')} onOpen={()=>setNavOpen(false)}/>}<div className="sidebar-footer"><div className="sidebar-meta">{roleLabel(role,language)}</div><div className="app-version-stamp">v{APP_VERSION}</div></div></aside>{navOpen&&<div className="sidebar-backdrop" aria-hidden="true" onClick={()=>setNavOpen(false)}/>}
-    <main className="main-column"><header className={`topbar${isPlatformOwner&&tenant&&!platformMode?' topbar-owner-in-hospital':''}`}><div className="topbar-spacer topbar-whereami">{platformMode&&isPlatformOwner&&<div className="topbar-organization-context topbar-level-platform" title={t('topbarLevelPlatformHint')}><Layers3 size={17}/><div className="topbar-organization-copy"><strong>{t('topbarLevelPlatform')}</strong><span>{t('topbarLevelPlatformHint')}</span></div></div>}{platformMode&&<button type="button" className="topbar-demo-badge" onClick={()=>void openOwnDemo()} title={t('enterDemo')}><FlaskConical size={14}/><span>{t('enterDemo')}</span></button>}{!platformMode&&currentOrganization&&<div className={`topbar-organization-context${isPlatformOwner?' topbar-level-hospital':''}`}>{branding.logo?<img className="topbar-organization-logo" src={branding.logo} alt=""/>:<Building2 size={17}/>}<div className="topbar-organization-copy"><strong>{isPlatformOwner?`${t('topbarLevelHospital')}: ${currentOrganization.name}`:currentOrganization.name}</strong><span>{[currentOrganization.code,currentOrganization.city].filter(Boolean).join(' · ')||roleLabel(role,language)}</span></div>{showOrganizationSwitch&&<label className="topbar-organization-switch" title={t('changeOrganizationTitle')}><select value={selectedMembership?.id||''} onChange={e=>e.target.value&&setTenantByMembership(e.target.value)} aria-label={t('organization')}>{productionMemberships.map(item=><option key={item.id} value={item.id}>{item.organization?.name}</option>)}</select><ChevronDown size={13}/></label>}</div>}{isDemo&&<button type="button" className="topbar-demo-badge" onClick={handleExitDemo} title={t('exitDemo')}><FlaskConical size={13}/><span>{t('demo')}</span><X size={12}/></button>}
+    <main className="main-column"><header className={`topbar${isPlatformOwner&&tenant&&!platformMode?' topbar-owner-in-hospital':''}`}><div className="topbar-spacer topbar-whereami">{platformMode&&<button type="button" className="topbar-demo-badge" onClick={()=>void openOwnDemo()} title={t('enterDemo')}><FlaskConical size={14}/><span>{t('enterDemo')}</span></button>}{!platformMode&&currentOrganization&&<div className={`topbar-organization-context${isPlatformOwner?' topbar-level-hospital':''}`}>{branding.logo?<img className="topbar-organization-logo" src={branding.logo} alt=""/>:<Building2 size={17}/>}<div className="topbar-organization-copy"><strong>{isPlatformOwner?`${t('topbarLevelHospital')}: ${currentOrganization.name}`:currentOrganization.name}</strong><span>{[currentOrganization.code,currentOrganization.city].filter(Boolean).join(' · ')||roleLabel(role,language)}</span></div>{showOrganizationSwitch&&<label className="topbar-organization-switch" title={t('changeOrganizationTitle')}><select value={selectedMembership?.id||''} onChange={e=>e.target.value&&setTenantByMembership(e.target.value)} aria-label={t('organization')}>{productionMemberships.map(item=><option key={item.id} value={item.id}>{item.organization?.name}</option>)}</select><ChevronDown size={13}/></label>}</div>}{isDemo&&<button type="button" className="topbar-demo-badge" onClick={handleExitDemo} title={t('exitDemo')}><FlaskConical size={13}/><span>{t('demo')}</span><X size={12}/></button>}
       {/* The Platform Owner in a hospital or a Demo: the way back, always in the same place. */}
       {isPlatformOwner&&tenant&&!platformMode&&<button type="button" className="preview-trigger topbar-platform-return" title={t('backToPlatform')} onClick={()=>{returnToPlatform();navigate({pathname:'/platform',search:'',hash:''})}}><ArrowLeft size={15}/><span>{t('backToPlatform')}</span></button>}</div><div className="topbar-actions">
       {/* A clean bar: where I am (left), the notifications and one user menu (preview, help, language, sign out). */}

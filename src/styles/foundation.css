@@ -391,8 +391,7 @@
 .topbar-user-menu-separator{height:1px;margin:4px 2px;background:var(--lo-color-border)}
 .topbar-user-menu-list .topbar-user-menu-logout{color:var(--text-danger)}
 .role-preview-control:empty{display:none}
-/* The Platform Owner's level: platform or one hospital (a Demo too). */
-.topbar-level-platform{box-shadow:inset 3px 0 0 var(--shadow-brand-531)}
+/* The Platform Owner inside one hospital (a Demo too). */
 .topbar-level-hospital{box-shadow:inset 3px 0 0 var(--shadow-brand-318)}
 /* On a narrower screen the user's name folds into the avatar, so the bar stays on one line. */
 @media(max-width:1100px){.user-chip-button>div:not(.avatar){display:none}}

@@ -28,7 +28,8 @@ export function LibraryAdminPage() {
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<{ item: LibraryEntry | null, kind?: string, source?: LibrarySource | null } | null>(null)
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(25)
+  // Pages of 15, as on every owner list (owner, 09/12/2026).
+  const [pageSize, setPageSize] = useState(15)
 
   const reload = useCallback(() => {
     Promise.all([loadLibrary(null, { all: true, platformOnly: true }), loadSources().catch(() => [])])

@@ -1,4 +1,4 @@
-// The audit trail in words (Ιστορικό & υγεία › Ενέργειες & πρόσβαση, the user record's Δραστηριότητα): never a table
+// The audit trail in words (Δραστηριότητα › Ενέργειες & πρόσβαση, the user record's Δραστηριότητα): never a table
 // name or a UUID in the list. The technical identifier goes into the tooltip and the Excel export only.
 import { athensTime } from './platformOverviewShared'
 import type { AuditEvent,AuditGroup,AuditNames } from './platformTypes'

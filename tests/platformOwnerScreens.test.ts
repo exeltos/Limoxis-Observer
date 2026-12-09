@@ -57,10 +57,26 @@ describe('platform owner screens', () => {
     const shell = read('src/app/AppShell.jsx')
     expect(shell).not.toContain('platform-focus')
     expect(shell).toContain("path:'/platform/legislation',hash:'',icon:Scale,group:'settings'")
-    expect(shell).toContain("hash:'management?group=lira',icon:Bot,group:'settings'")
+    // LIRA is a tab of «Legislation & sources» («LIRA sources»), not a menu entry (owner, 09/12/2026).
+    expect(shell).not.toContain("hash:'management?group=lira'")
+    expect(read('src/features/platform/PlatformLegalTabs.jsx')).toContain("lira: '/platform#management?group=lira'")
     expect(fs.existsSync('src/features/platform/PlatformLibrariesTabs.jsx')).toBe(false)
     expect(read('src/features/platform/PlatformGlobalManagement.jsx')).toContain("hash:`management?group=${GROUP_OF_TAB[")
     expect(read('src/features/platform/platformAnnouncementsService.js')).toContain('if (isOwnerPreview()) return previewPlatformAnnouncements()')
+  })
+
+  it('the owner menu has 11 entries, Settings last, LIRA a tab of Legislation & sources (owner, 09/12/2026)', () => {
+    const shell = read('src/app/AppShell.jsx')
+    const block = shell.slice(shell.indexOf('const platformNavigation'), shell.indexOf('const platformNavGroups'))
+    const keys = [...block.matchAll(/key:'platformNav\.(\w+)'/g)].map(match => match[1])
+    expect(keys).toEqual(['overview', 'organizations', 'demos', 'demoRequests', 'users', 'analysis', 'audit', 'announcements', 'libraries', 'legislation', 'settings'])
+    expect(block).toContain("label:'platformNav.menuUsers'")
+    expect(read('src/core/i18n/stringsEl.ts')).toContain("menuAudit:'Δραστηριότητα'")
+    expect(read('src/core/i18n/stringsEn.ts')).toContain("menuAudit:'Activity'")
+    // No «Platform — every hospital» chip in the top bar; «Enter Demo» stays.
+    expect(shell).not.toContain('topbarLevelPlatformHint')
+    expect(shell).toContain('className="topbar-demo-badge"')
+    expect(read('src/features/platform/PlatformLegalTabs.jsx')).toContain("{ id: 'lira', label: en ? 'LIRA sources' : 'Πηγές LIRA', icon: Bot }")
   })
 
   it('organization type is translated in the registry', () => {
