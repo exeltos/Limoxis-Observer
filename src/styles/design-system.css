@@ -837,7 +837,8 @@
 .lab-registry-shell>.registry-pagination,
 .controls-surface .registry-pagination,
 .production-surveillance-workspace>.registry-pagination,
-.record-tab-panel>.registry-pagination{
+.record-tab-panel>.registry-pagination,
+.occupational-content>.registry-pagination{
   flex:0 0 44px!important;
   min-height:44px!important;
   height:44px!important;

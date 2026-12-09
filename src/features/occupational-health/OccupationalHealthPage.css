@@ -13,3 +13,4 @@
 .occupational-visit-shell .entity-record-body>.record-tab-panel{flex:1 1 auto;min-height:0}
 .occupational-visit-shell .record-tab-panel-body{flex:1 1 auto;overflow:auto}
 .occupational-visit-shell .record-tab-panel-body>.record-view-stack{padding:14px 20px 20px}
+.occupational-workspace .occupational-content.single:has(>.registry-pagination){grid-template-rows:minmax(0,1fr) auto;gap:0}
