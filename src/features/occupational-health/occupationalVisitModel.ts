@@ -9,6 +9,8 @@ export const FITNESS: Choice[] = [['fit', 'Κατάλληλος', 'Fit'], ['fit_
 const pick = (list: Choice[], value: string | null | undefined, language: string) => { const row = list.find(([key]) => key === value); return row ? row[language === 'en' ? 2 : 1] : (value || '—') }
 export const visitTypeLabel = (value: string | null | undefined, language = 'el') => pick(VISIT_TYPES, value, language)
 export const visitStatusLabel = (value: string | null | undefined, language = 'el') => pick(VISIT_STATUSES, value, language)
+// One badge tone per visit status, for the register and the visit's record alike.
+export const visitStatusTone = (value: string | null | undefined) => value === 'completed' ? 'success' : value === 'scheduled' ? 'info' : value === 'cancelled' ? 'danger' : 'neutral'
 export const fitnessLabel = (value: string | null | undefined, language = 'el') => pick(FITNESS, value, language)
 export const visitSavedMessage = (language: string) => (language === 'en' ? 'Visit saved.' : 'Η επίσκεψη αποθηκεύτηκε.')
 

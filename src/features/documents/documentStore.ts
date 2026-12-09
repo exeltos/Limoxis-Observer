@@ -31,12 +31,12 @@ const seed: DocumentRecord[]=[
     id:'DOC-004',title:'Οδηγία Φροντίδας Κεντρικού Φλεβικού Καθετήρα',type:'instruction',department:'ΜΕΘ',
     audience:'department',status:'approved',version:'1.0',owner:'Τμήμα Πρόληψης & Ελέγχου Λοιμώξεων',
     effectiveDate:'2026-09-15',reviewDate:'2027-09-15',description:'Δέσμη μέτρων εισαγωγής και συντήρησης για πρόληψη CLABSI.',
-    attachments:[],approvedAt:'2026-09-05T13:45:00.000Z',approvedBy:'Διαχειριστής Demo',
-    createdAt:'2026-08-25T09:00:00.000Z',createdBy:'Διαχειριστής Demo',updatedAt:'2026-09-05T13:45:00.000Z',updatedBy:'Διαχειριστής Demo',
+    attachments:[],approvedAt:'2026-08-28T13:45:00.000Z',approvedBy:'Διαχειριστής Demo',
+    createdAt:'2026-08-25T09:00:00.000Z',createdBy:'Διαχειριστής Demo',updatedAt:'2026-08-28T13:45:00.000Z',updatedBy:'Διαχειριστής Demo',
     history:[
       {at:'2026-08-25T09:00:00.000Z',actor:'Διαχειριστής Demo',action:'Δημιουργία εγγράφου',reason:'Αρχική έκδοση'},
-      {at:'2026-08-29T10:00:00.000Z',actor:'Διαχειριστής Demo',action:'status:draft->review',reason:'DOC-004 · 1.0'},
-      {at:'2026-09-05T13:45:00.000Z',actor:'Διαχειριστής Demo',action:'status:review->approved',reason:'DOC-004 · 1.0'}
+      {at:'2026-08-26T10:00:00.000Z',actor:'Διαχειριστής Demo',action:'status:draft->review',reason:'DOC-004 · 1.0'},
+      {at:'2026-08-28T13:45:00.000Z',actor:'Διαχειριστής Demo',action:'status:review->approved',reason:'DOC-004 · 1.0'}
     ]
   },
   {

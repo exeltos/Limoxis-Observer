@@ -1,6 +1,6 @@
 import { emptyInPreview } from '../../core/preview/emptyPreview'
 import { surveillanceDemoData } from './surveillanceDemoData'
-import { shiftDemoDatesInPlace } from '../../core/data/demoClock'
+import { demoOffsetDays, shiftDemoDate, shiftDemoDatesInPlace } from '../../core/data/demoClock'
 import { addDays } from '../../core/data/demoSeed'
 import {
   SAMPLE_SITES,
@@ -212,8 +212,12 @@ for (const item of historyCases) {
 // One demo source for surveillance: list-only fixtures (older completed cases)
 // become full records too, so every row in the Surveillance Center opens a
 // record and every record appears in the list.
-for (const row of surveillanceDemoData) {
-  if (clinicalCases[row.id]) continue
+// The list rows already follow today; their dates go back to the authored day
+// here, so the one shift of clinicalCases below does not move them twice.
+const authoredDay = (value: string) => String(shiftDemoDate(value, -demoOffsetDays()))
+for (const listRow of surveillanceDemoData) {
+  if (clinicalCases[listRow.id]) continue
+  const row = { ...listRow, startedAt: authoredDay(listRow.startedAt), reviewDue: authoredDay(listRow.reviewDue) }
   clinicalCases[row.id] = {
     id: row.id,
     patientId: row.patientId,

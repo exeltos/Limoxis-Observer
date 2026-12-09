@@ -59,6 +59,18 @@ export function hospitalDay(value: unknown): IsoDay {
   return hospitalDate(date)
 }
 
+// Ημέρες ημερολογίου από το `from` ως το `to` (προεπιλογή: σήμερα), στο ρολόι του
+// νοσοκομείου, ανεξάρτητα από την ώρα: ίδια ημέρα = 0. null αν λείπει ή δεν ισχύει
+// κάποια ημερομηνία. Η ηλικία και η διάρκεια νοσηλείας μετρούν με αυτήν.
+export function hospitalDaysBetween(from: unknown, to: unknown = hospitalToday()): number | null {
+  const utc = (value: unknown) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(hospitalDay(value))
+    return match ? Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : NaN
+  }
+  const days = (utc(to) - utc(from)) / 86400000
+  return Number.isFinite(days) ? days : null
+}
+
 // Η στιγμή (ms) μιας ημερομηνίας 'YYYY-MM-DD' και ώρας 'HH:MM' όπως τις γράφει το
 // νοσοκομείο (ρολόι Αθήνας, με τη θερινή ώρα)· null αν κάποια λείπει ή δεν ισχύει.
 export function hospitalInstant(date: unknown, time: unknown): number | null {

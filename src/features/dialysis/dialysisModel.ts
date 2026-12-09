@@ -162,6 +162,12 @@ export const scheduleLabel = (patient: Pick<DialysisPatient, 'schedule' | 'sched
   ? (patient.scheduleDays.length ? patient.scheduleDays.map(day => pick(WEEKDAY_LABELS[day - 1], en).slice(0, 3)).join(', ') : pick(SCHEDULE_LABELS.other, en))
   : pick(SCHEDULE_LABELS[patient.schedule], en)
 export const initials = (patient: Pick<DialysisPatient, 'firstName' | 'lastName'>) => [patient.firstName, patient.lastName].map(part => String(part || '').trim().charAt(0)).filter(Boolean).map(letter => `${letter.toUpperCase()}.`).join(' ')
+// A name that is no name: a part missing, a placeholder word («Ασθενής», «Patient») or a code (digits, the patient's code).
+// Then the patient is shown by the code, not by initials that would be the same for everyone («Α. Α.»).
+const PLACEHOLDER_NAME = /^(ασθενής|ασθενης|ασθ\.?|patient|άγνωστος|αγνωστος|unknown|n\/?a|—|-)$/i
+export const hasRealName = (patient: Pick<DialysisPatient, 'firstName' | 'lastName'> & { code?: string | null }) => [patient.firstName, patient.lastName]
+  .map(part => String(part || '').trim()).every(part => part && !PLACEHOLDER_NAME.test(part) && !/\d/.test(part) && part !== String(patient.code || '').trim())
+export const shortLabel = (patient: Pick<DialysisPatient, 'firstName' | 'lastName'> & { code?: string | null }) => hasRealName(patient) || !String(patient.code || '').trim() ? initials(patient) : String(patient.code).trim()
 export const fullName = (patient: Pick<DialysisPatient, 'firstName' | 'lastName'>) => [patient.lastName, patient.firstName].filter(Boolean).join(' ')
 
 // ISO ημέρα της εβδομάδας (Δευτέρα 1 … Κυριακή 7) μιας ημερομηνίας 'YYYY-MM-DD', χωρίς ζώνη ώρας.

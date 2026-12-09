@@ -4,6 +4,7 @@ import { HistoryTimeline } from '../../design-system/HistoryTimeline'
 import { RegistryTable } from '../../design-system/RegistryTable'
 import { StatusBadge } from '../../design-system/StatusBadge'
 import { sampleTone } from './patientRecordScope'
+import { antimicrobialName } from './therapyEntries'
 import {
   Activity,
   AlertTriangle,
@@ -331,7 +332,7 @@ export function CompletedReport({
             <ul className="final-report-list">
               {therapy.map((x: AntimicrobialTherapy) => (
                 <li key={x.id}>
-                  <strong>{x.antimicrobial}</strong>
+                  <strong>{antimicrobialName(x.antimicrobial, language)}</strong>
                   {[x.dose, x.route].filter(Boolean).length > 0 && <span>{[x.dose, x.route].filter(Boolean).join(' · ')}</span>}
                   <small>
                     {fmtDate(x.startedAt)}

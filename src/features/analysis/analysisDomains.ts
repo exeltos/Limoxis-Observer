@@ -214,16 +214,19 @@ export function collectDemoDomainMetrics(range: DateRange = {}, en = false, clus
 }
 
 // The demo stores of audits, suppliers, kitchen, surveys and risks, as this browser keeps them.
-export function collectDemoQualityFood(range: DateRange = {}, today = hospitalToday()) {
+// With a department (the demo's id is its name), as the database snapshot: the audits and patient answers of that
+// department; the kitchen, suppliers and risks belong to the hospital and are not counted for a department.
+export function collectDemoQualityFood(range: DateRange = {}, today = hospitalToday(), department: string | null = null) {
   const surveyState = loadSurveysLocal()
+  const own = (row: { department?: unknown, departmentId?: unknown, departmentEn?: unknown }) => !department || [row.departmentId, row.department, row.departmentEn].some(value => value && value === department)
   return buildQualityFoodMetrics({
-    audits: loadQualityLocal('audits'),
-    findings: loadQualityLocal('findings'),
-    suppliers: loadResourcesLocal().suppliers || [],
-    kitchen: withStatuses(loadKitchenLocal()),
+    audits: loadQualityLocal('audits').filter(own),
+    findings: loadQualityLocal('findings').filter(own),
+    suppliers: department ? [] : loadResourcesLocal().suppliers || [],
+    kitchen: department ? {} : withStatuses(loadKitchenLocal()),
     surveys: surveyState.surveys || [],
-    responses: surveyState.responses || [],
-    assessments: loadRiskAssessmentsLocal(),
+    responses: (surveyState.responses || []).filter(own),
+    assessments: department ? [] : loadRiskAssessmentsLocal(),
   }, range, today)
 }
 

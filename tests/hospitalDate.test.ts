@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { hospitalDate, hospitalMonth } from '../src/core/dates/hospitalDate'
+import { hospitalDate, hospitalDaysBetween, hospitalMonth } from '../src/core/dates/hospitalDate'
 import { readSource } from './helpers/readSource'
 
 const files = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? files(path.join(dir, entry.name)) : /\.(js|jsx|ts|tsx)$/.test(entry.name) ? [path.join(dir, entry.name)] : [])
@@ -38,5 +38,19 @@ describe('One set of Athens clock helpers (src/core/dates/hospitalDate.ts)', () 
       expect(readSource(file)).not.toContain('HOSPITAL_TIME_ZONE')
       expect(readSource(file)).toContain('core/dates/hospitalDate')
     }
+  })
+})
+
+describe('hospitalDaysBetween counts calendar days on the Athens clock', () => {
+  it('ignores the time of day and reads a timestamp with a zone in Athens', () => {
+    expect(hospitalDaysBetween('2026-11-30', '2026-12-09')).toBe(9)
+    expect(hospitalDaysBetween('2026-12-09', '2026-12-09')).toBe(0)
+    expect(hospitalDaysBetween('2026-11-29T22:30:00Z', '2026-12-09T21:30:00Z')).toBe(9)
+    expect(hospitalDaysBetween('2026-12-10', '2026-12-09')).toBe(-1)
+  })
+
+  it('is null when a date is missing or invalid', () => {
+    expect(hospitalDaysBetween('', '2026-12-09')).toBeNull()
+    expect(hospitalDaysBetween('not a date', '2026-12-09')).toBeNull()
   })
 })

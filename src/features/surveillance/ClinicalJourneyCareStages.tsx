@@ -10,6 +10,7 @@ import { StagePanel } from './ClinicalRecordViews'
 import { TherapyReviewCard } from './protocols/TherapyReviewCard'
 import { reviewWindow, showsReviewCard } from './protocols/therapyReview'
 import { createTherapyReview } from './protocols/protocolService'
+import { antimicrobialName } from './therapyEntries'
 import type { AuditActor } from '../../core/audit/actor'
 import type { AntimicrobialTherapy, ClinicalDevice } from './clinicalTypes'
 import type { ClinicalEntry, ClinicalPermissions, ClinicalRecordRepository, DeviceBundles, EpisodeProtocols, JourneyCase, ProtocolOptions, SheetDetailProps, SheetEdit } from './clinicalScreenTypes'
@@ -283,7 +284,7 @@ export function JourneyCareStages({ j }: { j: JourneyCareStagesScope }) {
                 renderRow={x => (
                   <>
                     <td>
-                      <strong>{x.antimicrobial}</strong>
+                      <strong>{antimicrobialName(x.antimicrobial, language)}</strong>
                     </td>
                     <td>
                       {x.dose || '—'} · {x.route || '—'}

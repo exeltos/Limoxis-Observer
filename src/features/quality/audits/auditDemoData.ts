@@ -1,9 +1,10 @@
 import { SYSTEM_TEMPLATES } from './seed/index.js'
 import { questionsForAudit } from './auditModel'
+import { DEMO_AUTHORED_ON } from '../../../core/data/demoClock'
 import type { AuditAnswer, AuditMeeting, AuditTeamMember, AuditTemplate } from './auditTypes'
 
 // What a demo audit is written with (audit() below).
-interface DemoAudit { key: string, department?: string, title: string, titleEn: string, type?: string, planned: string, completed?: string | null, status: string, scope?: string[], team?: AuditTeamMember[], risk?: string, monthOnly?: boolean, overrides?: Record<string, Partial<AuditAnswer>>, unanswered?: number, opening?: AuditMeeting | null, closing?: AuditMeeting | null, conclusion?: string, representative?: string, followUpOf?: string }
+interface DemoAudit { key: string, department?: string, title: string, titleEn: string, type?: string, planned: string, completed?: string | null, status: string, scope?: string[], team?: AuditTeamMember[], risk?: string, monthOnly?: boolean, overrides?: Record<string, Partial<AuditAnswer>>, unanswered?: number, opening?: AuditMeeting | null, closing?: AuditMeeting | null, created?: string, conclusion?: string, representative?: string, followUpOf?: string }
 
 // The demo's audit programme for the year: audits on the six standards across
 // the wards, done, under way and planned, with their teams, meetings, answers,
@@ -30,7 +31,12 @@ function answered(rows: ReturnType<typeof questionsForAudit>, overrides: Record<
   })
 }
 
-function audit(code: string, { key, department = '', title, titleEn, type = 'internal', planned, completed = null, status, scope = [], team = [], risk = 'medium', monthOnly = false, overrides = {}, unanswered = 0, opening = null, closing = null, conclusion = '', representative = '', followUpOf = '' }: DemoAudit) {
+// A planned audit was entered when the year's programme was approved, not on
+// the day it will take place: the Demo has no records made in the future.
+const PROGRAMME_APPROVED_ON = '2026-01-12'
+const recordCreatedOn = (planned: string) => planned <= DEMO_AUTHORED_ON ? planned : PROGRAMME_APPROVED_ON
+
+function audit(code: string, { key, department = '', title, titleEn, type = 'internal', planned, completed = null, status, scope = [], team = [], risk = 'medium', monthOnly = false, overrides = {}, unanswered = 0, opening = null, closing = null, created = '', conclusion = '', representative = '', followUpOf = '' }: DemoAudit) {
   const questionnaire = template(key) as AuditTemplate
   const rows = status === 'planned' ? [] : answered(questionsForAudit(questionnaire, { department, scope }), overrides, { unanswered })
   const leadMember = team.find((item: AuditTeamMember) => item.role === 'lead')
@@ -38,7 +44,7 @@ function audit(code: string, { key, department = '', title, titleEn, type = 'int
     id: code, title, titleEn, department, departmentEn: DEPT_EN[department] ?? department, departmentId: '', auditType: type,
     plannedDate: planned, completedDate: completed, status, leadAuditor: leadMember?.name || '', leadAuditorId: null,
     scope: questionnaire.scope, scopeEn: questionnaire.scope, findingIds: [] as string[], attachments: [],
-    history: [{ at: `${planned}T09:00:00+03:00`, action: 'recordCreated', actor: 'Υπεύθυνος Ποιότητας' }, ...(completed ? [{ at: `${completed}T15:00:00+03:00`, action: 'auditCompleted', actor: leadMember?.name || '' }] : [])],
+    history: [{ at: `${created || recordCreatedOn(planned)}T09:00:00+03:00`, action: 'recordCreated', actor: 'Υπεύθυνος Ποιότητας' }, ...(completed ? [{ at: `${completed}T15:00:00+03:00`, action: 'auditCompleted', actor: leadMember?.name || '' }] : [])],
     checklist: rows, checklistSource: `template:${questionnaire.id}`,
     templateId: questionnaire.id, templateTitle: questionnaire.title, templateVersion: questionnaire.version, standard: questionnaire.standard,
     clausesScope: scope, plannedMonthOnly: monthOnly, riskLevel: risk, frequencyMonths: ({ high: 6, medium: 12, low: 24 } as Record<string, number>)[risk],
@@ -81,23 +87,23 @@ export const programmeAudits = [
     team: [lead], risk: 'low', representative: 'Υπεύθυνη Γραφείου Διεθνών Ασθενών',
     opening: { date: '2026-07-08', attendees: 'Υπεύθυνη Γραφείου Διεθνών Ασθενών, Σταθάτου Δήμητρα' }, closing: { date: '2026-07-08', attendees: 'Υπεύθυνη Γραφείου Διεθνών Ασθενών, Ιατρικός Διευθυντής' },
     overrides: { 'T2.3': nc('partial', 'minor', 'Το σημείωμα εξόδου δίνεται μόνο στα ελληνικά και αγγλικά', 'Δείγμα 5 φακέλων διεθνών ασθενών', 'FND-2607-105') }, conclusion: 'Η υπηρεσία λειτουργεί οργανωμένα· η μετάφραση των εγγράφων εξόδου θέλει επέκταση.' }),
-  audit('AUD-2609-104', { key: 'jci', department: 'ΜΕΘ', title: 'Επιθεώρηση JCI — ΜΕΘ (IPSG, COP, MMU, PCI)', titleEn: 'JCI audit — ICU (IPSG, COP, MMU, PCI)', planned: '2026-09-24', completed: '2026-09-24', status: 'completed',
+  audit('AUD-2609-104', { key: 'jci', department: 'ΜΕΘ', title: 'Επιθεώρηση JCI — ΜΕΘ (IPSG, COP, MMU, PCI)', titleEn: 'JCI audit — ICU (IPSG, COP, MMU, PCI)', planned: '2026-08-12', completed: '2026-08-12', status: 'completed',
     scope: ['IPSG', 'COP', 'MMU', 'PCI'], team: [lead, member('tm-4', 'EMP-002', 'Δημητρίου Νικόλαος', 'Παθολογική'), external('tm-5', 'Σταυρίδης Λάμπρος', 'JCI consultant', 'expert')], risk: 'high', representative: 'Παπαδοπούλου Μαρία',
-    opening: { date: '2026-09-24', attendees: 'Διευθυντής ΜΕΘ, Παπαδοπούλου Μαρία, Φαρμακοποιός, Σταθάτου Δήμητρα, Δημητρίου Νικόλαος, Σταυρίδης Λάμπρος' }, closing: { date: '2026-09-25', attendees: 'Διευθυντής ΜΕΘ, Παπαδοπούλου Μαρία, Ιατρικός Διευθυντής' },
+    opening: { date: '2026-08-12', attendees: 'Διευθυντής ΜΕΘ, Παπαδοπούλου Μαρία, Φαρμακοποιός, Σταθάτου Δήμητρα, Δημητρίου Νικόλαος, Σταυρίδης Λάμπρος' }, closing: { date: '2026-08-13', attendees: 'Διευθυντής ΜΕΘ, Παπαδοπούλου Μαρία, Ιατρικός Διευθυντής' },
     overrides: {
       'IPSG.3#2': nc('no', 'major', 'Πυκνό KCl σε ανοιχτό ερμάριο του θαλάμου 2, χωρίς σήμανση υψηλού κινδύνου', 'Ερμάριο φαρμάκων θαλάμου 2, φωτογραφία', 'FND-2609-106'),
-      'IPSG.2': nc('partial', 'minor', 'Δύο τηλεφωνικές οδηγίες χωρίς τεκμηρίωση read-back', 'Φύλλα οδηγιών 21–23/09', 'FND-2609-107'),
+      'IPSG.2': nc('partial', 'minor', 'Δύο τηλεφωνικές οδηγίες χωρίς τεκμηρίωση read-back', 'Φύλλα οδηγιών του προηγούμενου τριημέρου', 'FND-2609-107'),
       'PCI.8': nc('partial', 'observation', 'Ελλιπής σήμανση απομόνωσης επαφής σε έναν θάλαμο', 'Θάλαμος 5', 'FND-2609-108'),
       'MMU.6': nc('yes', 'opportunity', 'Προτείνεται σάρωση barcode κατά τη χορήγηση', 'Παρατήρηση χορήγησης', 'FND-2609-109'),
     }, conclusion: 'Ένα μείζον εύρημα στη φύλαξη πυκνών ηλεκτρολυτών· απαιτείται άμεση διορθωτική ενέργεια και επαναληπτική επιθεώρηση.' }),
-  audit('AUD-2610-105', { key: 'iso9001', department: 'ΤΕΠ', title: 'Εσωτερική επιθεώρηση ISO 9001 — ΤΕΠ', titleEn: 'ISO 9001 internal audit — ED', planned: '2026-10-15', status: 'inProgress',
+  audit('AUD-2610-105', { key: 'iso9001', department: 'ΤΕΠ', title: 'Εσωτερική επιθεώρηση ISO 9001 — ΤΕΠ', titleEn: 'ISO 9001 internal audit — ED', planned: '2026-08-27', status: 'inProgress',
     team: [lead, member('tm-6', 'EMP-006', 'Οικονόμου Σοφία', 'Καρδιολογική')], risk: 'high', unanswered: 30, representative: 'Μάρκου Ανδρέας',
-    opening: { date: '2026-10-15', attendees: 'Διευθυντής ΤΕΠ, Μάρκου Ανδρέας, Σταθάτου Δήμητρα, Οικονόμου Σοφία' },
+    opening: { date: '2026-08-27', attendees: 'Διευθυντής ΤΕΠ, Μάρκου Ανδρέας, Σταθάτου Δήμητρα, Οικονόμου Σοφία' },
     overrides: { '7.1.5': nc('partial', '', 'Ο απινιδωτής του θαλάμου ανάνηψης έχει ληγμένη ετικέτα ελέγχου', 'Θάλαμος ανάνηψης') } }),
   audit('AUD-2611-106', { key: 'iso15189', department: 'Εργαστήριο', title: 'Επιθεώρηση ISO 15189 — Εργαστήριο', titleEn: 'ISO 15189 audit — Laboratory', planned: '2026-11-05', status: 'planned', team: [lead, external('tm-7', 'Ανδρεάδου Κατερίνα', 'Βιοπαθολόγος, εξωτερική επιθεωρήτρια')], risk: 'medium' }),
   audit('AUD-2611-107', { key: 'jci', department: 'Καρδιολογική', title: 'Επιθεώρηση JCI — Καρδιολογική', titleEn: 'JCI audit — Cardiology', planned: '2026-11-01', status: 'planned', monthOnly: true, scope: ['IPSG', 'ACC', 'PFE'], team: [lead], risk: 'high' }),
   audit('AUD-2611-108', { key: 'haccp', department: '', title: 'Επιθεώρηση HACCP — Κουζίνα', titleEn: 'HACCP audit — Kitchen', planned: '2026-11-20', status: 'planned', team: [lead, external('tm-8', 'Τζαννέτου Ειρήνη', 'Τεχνολόγος τροφίμων')], risk: 'high' }),
-  audit('AUD-2612-109', { key: 'iso15224', department: 'ΜΕΘ', title: 'Επαναληπτική επιθεώρηση ISO 15224 — ΜΕΘ', titleEn: 'ISO 15224 follow-up audit — ICU', planned: '2026-12-10', status: 'planned', team: [lead, member('tm-9', 'EMP-001', 'Παπαδοπούλου Μαρία', 'ΜΕΘ')], risk: 'high', followUpOf: 'AUD-2609-104' }),
+  audit('AUD-2612-109', { key: 'iso15224', department: 'ΜΕΘ', title: 'Επαναληπτική επιθεώρηση ISO 15224 — ΜΕΘ', titleEn: 'ISO 15224 follow-up audit — ICU', planned: '2026-12-10', status: 'planned', team: [lead, member('tm-9', 'EMP-001', 'Παπαδοπούλου Μαρία', 'ΜΕΘ')], risk: 'high', followUpOf: 'AUD-2609-104', created: '2026-08-13' }),
   audit('AUD-2612-110', { key: 'iso9001', department: '', title: 'Επιθεώρηση πιστοποίησης ISO 9001 (επιτήρηση)', titleEn: 'ISO 9001 certification audit (surveillance)', type: 'certification', planned: '2026-12-01', status: 'planned', monthOnly: true, team: [external('tm-10', 'Φορέας πιστοποίησης — επικεφαλής επιθεωρητής', 'Φορέας πιστοποίησης', 'lead')], risk: 'medium' }),
 ]
 
@@ -140,8 +146,8 @@ export const programmeFindings = [
 export const programmeCapas = [
   { id: 'CAPA-2609-101', title: 'Απομάκρυνση πυκνών ηλεκτρολυτών από τα ερμάρια της ΜΕΘ', titleEn: 'Remove concentrated electrolytes from ICU cabinets', sourceType: 'finding', source: 'finding', sourceId: 'FND-2609-106', department: 'ΜΕΘ', departmentEn: 'ICU', departmentId: '', owner: 'Παπαδοπούλου Μαρία', owners: ['Παπαδοπούλου Μαρία', 'Φαρμακείο'], ownerId: null, status: 'inProgress', priority: 'high', severity: 'high', actionType: 'corrective',
     dueDate: '2026-10-24', effectivenessDue: '2026-11-24', effectivenessStatus: 'pending', description: 'Τα πυκνά διαλύματα KCl φυλάσσονται μόνο στο φαρμακείο και σε κλειδωμένο ερμάριο της ΜΕΘ με σήμανση υψηλού κινδύνου· διπλός έλεγχος στη χορήγηση.', descriptionEn: 'Concentrated KCl kept only in the pharmacy and a locked, labelled ICU cabinet; double check at administration.',
-    subActions: [{ id: 'sa-2609-101-1', title: 'Απομάκρυνση KCl από τα ερμάρια θαλάμων', owner: 'Παπαδοπούλου Μαρία', dueDate: '2026-09-26', done: true, doneAt: '2026-09-25T18:00:00+03:00', doneBy: 'Παπαδοπούλου Μαρία' }, { id: 'sa-2609-101-2', title: 'Κλειδωμένο ερμάριο με σήμανση υψηλού κινδύνου', owner: 'Φαρμακείο', dueDate: '2026-10-10', done: true, doneAt: '2026-10-08T12:00:00+03:00', doneBy: 'Φαρμακείο' }, { id: 'sa-2609-101-3', title: 'Εκπαίδευση βαρδιών στον διπλό έλεγχο', owner: 'Παπαδοπούλου Μαρία', dueDate: '2026-10-24', done: false, doneAt: null, doneBy: '' }],
-    rootCauseAnalysis: null, progress: [], attachments: [], history: [{ at: '2026-09-25T16:00:00+03:00', action: 'capaAssigned', actor: 'Σταθάτου Δήμητρα' }] },
+    subActions: [{ id: 'sa-2609-101-1', title: 'Απομάκρυνση KCl από τα ερμάρια θαλάμων', owner: 'Παπαδοπούλου Μαρία', dueDate: '2026-08-14', done: true, doneAt: '2026-08-13T18:00:00+03:00', doneBy: 'Παπαδοπούλου Μαρία' }, { id: 'sa-2609-101-2', title: 'Κλειδωμένο ερμάριο με σήμανση υψηλού κινδύνου', owner: 'Φαρμακείο', dueDate: '2026-08-28', done: true, doneAt: '2026-08-26T12:00:00+03:00', doneBy: 'Φαρμακείο' }, { id: 'sa-2609-101-3', title: 'Εκπαίδευση βαρδιών στον διπλό έλεγχο', owner: 'Παπαδοπούλου Μαρία', dueDate: '2026-10-24', done: false, doneAt: null, doneBy: '' }],
+    rootCauseAnalysis: null, progress: [], attachments: [], history: [{ at: '2026-08-13T16:00:00+03:00', action: 'capaAssigned', actor: 'Σταθάτου Δήμητρα' }] },
 ]
 
 // The answers that became findings point at them (the demo keeps codes).

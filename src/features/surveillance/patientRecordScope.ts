@@ -1,6 +1,6 @@
 // Which surveillance episodes and laboratory samples belong to a patient, to
 // one admission of that patient, or to one surveillance episode.
-import { hospitalDay } from '../../core/dates/hospitalDate'
+import { hospitalDate, hospitalDay, hospitalDaysBetween } from '../../core/dates/hospitalDate'
 import type { AdmissionStay, ClinicalCaseLike, ClinicalPatient, EpisodeSample } from './clinicalTypes'
 
 const sameId = (a: unknown, b: unknown) => String(a) === String(b)
@@ -262,14 +262,29 @@ export function samplesForEpisode<S extends EpisodeSample>(episode: ClinicalCase
   return [...base, ...extra]
 }
 
-// Days in hospital, counting the admission day as day 1; until today while
-// still admitted. Null when the dates are missing or out of order.
+// Days in hospital, counting the admission day as day 1 (the hospital day of
+// NHSN: an infection from day 3 on is hospital-acquired); until today while
+// still admitted. Null when the dates are missing or out of order. Counted in
+// calendar days of the hospital's clock, like the age below.
 export function stayDays(from: string, to: string, today = new Date()) {
   if (!from) return null
-  const start = new Date(`${day(from)}T12:00:00`)
-  const end = to ? new Date(`${day(to)}T12:00:00`) : today
-  const days = Math.round((end.getTime() - start.getTime()) / 86400000)
-  return Number.isFinite(days) && days >= 0 ? days + 1 : null
+  const days = hospitalDaysBetween(from, to || hospitalDate(today))
+  return days != null && days >= 0 ? days + 1 : null
+}
+
+// A patient's age in completed days (the day of birth is day 0), in calendar
+// days of the hospital's clock; null without a valid birth date.
+export function ageInDays(dateOfBirth: string | null | undefined, today = new Date()) {
+  if (!dateOfBirth) return null
+  const days = hospitalDaysBetween(dateOfBirth, hospitalDate(today))
+  return days == null ? null : Math.max(0, days)
+}
+
+// The sex of a patient under one year reads «Θήλυ» / «Άρρεν», not «Γυναίκα» / «Άνδρας».
+export function patientSexKey(sex: string | null | undefined, ageDays: number | null) {
+  if (!sex) return ''
+  if (ageDays != null && ageDays <= 365 && (sex === 'female' || sex === 'male')) return `copy.clinicalRecordCopy.infant${sex === 'female' ? 'Female' : 'Male'}`
+  return sex
 }
 
 // A follow-up sample is coded `<parent>-R<n>`; returns the parent's code, or ''.
@@ -283,4 +298,10 @@ export function sampleTone(sample: EpisodeSample) {
   if (result === 'positive') return 'positive'
   if (result === 'negative') return 'negative'
   return 'pending'
+}
+
+// A sample without an organism and without a final result (a draft or pending
+// result) is not a finding yet: it reads «Σε αναμονή αποτελέσματος».
+export function sampleAwaitsResult(sample: EpisodeSample | null | undefined) {
+  return Boolean(sample) && !sample?.organism && sampleTone(sample as EpisodeSample) === 'pending'
 }

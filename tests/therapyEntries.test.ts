@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { advancedAntibioticNames, newTherapyRow, therapiesToSave } from '../src/features/surveillance/therapyEntries'
+import { advancedAntibioticNames, antimicrobialName, newTherapyRow, therapiesToSave } from '../src/features/surveillance/therapyEntries'
 
 const advanced = advancedAntibioticNames([['Μεροπενέμη', 'Meropenem', { id: 'ABX-MEM' }], ['Κολιστίνη', 'Colistin']])
 
@@ -20,5 +20,19 @@ describe('therapy dialog entries', () => {
   it('skips rows without an antibiotic and keeps the rest of each row', () => {
     const saved = therapiesToSave([{ antimicrobial: '', dose: '1g' }, { antimicrobial: 'Amoxicillin', dose: '1g', route: 'PO' }], advanced)
     expect(saved).toEqual([{ antimicrobial: 'Amoxicillin', dose: '1g', route: 'PO', isAdvancedAntibiotic: false, stewardshipLinked: false }])
+  })
+})
+
+describe('antimicrobialName', () => {
+  it('shows a stored antibiotic in the reader\'s language, as Pharmacy names it', () => {
+    expect(antimicrobialName('Vancomycin', 'el')).toBe('Βανκομυκίνη')
+    expect(antimicrobialName('Βανκομυκίνη', 'en')).toBe('Vancomycin')
+    expect(antimicrobialName('vancomycin', 'en')).toBe('Vancomycin')
+    expect(antimicrobialName('Ceftazidime/avibactam', 'el')).toBe('Κεφταζιδίμη/Αβιμπακτάμη')
+  })
+
+  it('keeps a name the library does not know as written', () => {
+    expect(antimicrobialName('Fosfomycin IV (local)', 'el')).toBe('Fosfomycin IV (local)')
+    expect(antimicrobialName(null, 'el')).toBe('')
   })
 })

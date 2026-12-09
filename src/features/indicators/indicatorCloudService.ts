@@ -37,7 +37,7 @@ function queueSnapshot<T>(task: ()=>PromiseLike<T>,{background=false,signal}: {b
 }
 
 export async function collectCloudIndicatorMetrics(organizationId: string|null|undefined,{from,to,departmentId=null,background=false,signal}: IndicatorMetricsOptions={}): Promise<IndicatorMetrics>{
- if(isDemoDataEnvironment())return collectIndicatorMetrics({from,to})
+ if(isDemoDataEnvironment())return collectIndicatorMetrics({from,to,departmentId})
  assertCloud(organizationId)
  const {data,error}=await queueSnapshot(()=>cloudClient().rpc('get_indicator_metric_snapshot',{p_organization_id:organizationId,p_from:from as string,p_to:to as string,p_department_id:(departmentId||null) as string}),{background,signal})
  if(error)throw error

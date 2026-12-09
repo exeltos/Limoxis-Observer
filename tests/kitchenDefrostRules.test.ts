@@ -1,7 +1,8 @@
 // Κουζίνα › Αποψύξεις, κανόνες HACCP (owner, 29/11/2026): over 72 hours in progress, use within 24 hours of the end,
 // a defrosted batch is not frozen and defrosted again.
 import { describe, expect, it } from 'vitest'
-import { availableBatches, batchProblem, defrostUseBy, defrostWatch, overview, stockRows } from '../src/features/kitchen/kitchenModel'
+import { availableBatches, batchDefrosts, batchProblem, defrostUseBy, defrostWatch, overview, stockRows } from '../src/features/kitchen/kitchenModel'
+import { kitchenDemoState } from '../src/features/kitchen/kitchenDemoData'
 import { readSource } from './helpers/readSource'
 
 const receipt = { id: 'r1', code: 'PAR-0001', receivedOn: '2026-11-20', accepted: true, items: [{ id: 'i1', productId: 'p1', productName: 'Στήθος κοτόπουλο', quantity: '10', unit: 'kg', storage: 'frozen', accepted: true, expiryOn: '2027-03-01' }] }
@@ -50,5 +51,35 @@ describe('defrosting rules', () => {
     const sql = readSource('supabase/migrations/20261231645100_kitchen_defrost_no_refreeze.sql')
     expect(sql).toMatch(/raise exception 'KITCHEN_ALREADY_DEFROSTED'/)
     expect(sql).toMatch(/coalesce\(new\.source, 'app'\) = 'app'/)
+  })
+})
+
+// «Σήμερα» and «Αποθήκη» read one use-by per batch (batchDefrosts → defrostUseBy): the latest defrosting that ended.
+describe('one use-by for a defrosted batch', () => {
+  it('a batch defrosted in parts (FileMaker) takes its use-by from the part defrosted last', () => {
+    const state = { receipts: [receipt], defrosting: [
+      { id: 'd1', receiptItemId: 'i1', startedAt: '2026-12-04T18:00:00.000Z', endedAt: '2026-12-05T06:30:00.000Z' },
+      { id: 'd2', receiptItemId: 'i1', startedAt: '2026-12-06T18:15:00.000Z', endedAt: '2026-12-07T06:00:00.000Z' },
+      { id: 'd3', receiptItemId: 'i1', startedAt: '2026-12-07T18:00:00.000Z', endedAt: '' },
+    ] }
+    expect(batchDefrosts(state.defrosting).get('i1')?.id).toBe('d2')
+    const [row] = stockRows(state, '2026-12-07')
+    expect(row.useBy).toBe(defrostUseBy('2026-12-07T06:00:00.000Z'))
+    expect(row.useExpired).toBe(false)
+    // The earlier part is superseded: no «use time passed» alert for it.
+    expect(defrostWatch(state, at('2026-12-07T10:00:00.000Z')).map(item => [item.row.id, item.kind])).toEqual([['d2', 'use']])
+  })
+
+  it('the demo kitchen defrosts each batch once, and the batch defrosted today is not expired', () => {
+    const state = kitchenDemoState()
+    const ids = state.defrosting.map(row => row.receiptItemId).filter(Boolean)
+    expect(new Set(ids).size).toBe(ids.length)
+    const stock = stockRows(state)
+    for (const row of state.defrosting.filter(item => item.endedAt && item.receiptItemId && !String(item.id).startsWith('kf-h'))) {
+      const batch = stock.find(item => item.receiptItemId === row.receiptItemId)
+      expect(batch?.useBy).toBe(defrostUseBy(String(row.endedAt)))
+    }
+    const today = state.defrosting.find(row => row.id === 'kf-3')
+    expect(stock.find(item => item.receiptItemId === today?.receiptItemId)?.useExpired).toBe(false)
   })
 })

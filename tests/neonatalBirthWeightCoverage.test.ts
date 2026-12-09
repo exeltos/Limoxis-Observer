@@ -23,6 +23,7 @@ describe('neonates missing a birth weight are surfaced, not silently dropped', (
     expect(Number.isInteger(metrics.neonatal_central_line_cases_missing_birth_weight)).toBe(true)
     expect(metrics.neonatal_central_line_cases_missing_birth_weight).toBe(countNeonatalCentralLineCasesMissingBirthWeight())
     const engine = readSource('src/features/indicators/indicatorEngine.js')
-    expect(engine).toContain('neonatal_central_line_cases_missing_birth_weight:countNeonatalCentralLineCasesMissingBirthWeight()')
+    // The count of the period's cases (all of them without a period).
+    expect(engine).toContain('neonatal_central_line_cases_missing_birth_weight:countNeonatalCentralLineCasesMissingBirthWeight(')
   })
 })
