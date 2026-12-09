@@ -25,6 +25,8 @@ import { OPEN_STATUSES as OPEN_CANDIDATE_STATUSES } from '../interviews/intervie
 import { hospitalDate } from '../../core/dates/hospitalDate'
 import type { CommunicatedSample } from '../surveillance/surveillanceListTypes'
 import { handHygieneRows } from '../prevention/preventionDemoData'
+import { loadHandHygieneLocal } from '../prevention/preventionStore'
+import { handHygieneCompliance } from '../prevention/whoHandHygieneStats'
 import { sampleDepartmentFigures } from '../division/divisionService'
 import { needsSurveillanceReview } from '../laboratory/sampleReviewModel'
 import { isContaminationNote } from '../surveillance/skinFloraOrganisms'
@@ -166,14 +168,13 @@ export function collectDemoDepartmentHome({ department, now = new Date(), window
     .map(row => ({ row, day: hospitalDate(row.collectedAt as string), mdr: isMdrClass(row.resistance) }))
   const inPeriod = positives.filter(({ day }) => within(day, period))
   const inCompare = positives.filter(({ day }) => within(day, compare))
-  const sessions = handHygieneRows
-    .filter(row => !department || row.departmentEl === department)
-    .map(row => ({ day: row.date, observations: Number(row.observations) || 0, compliant: Number(row.compliant) || 0 }))
+  const departmentSessions = loadHandHygieneLocal().filter(row => row.lifecycleStatus !== 'voided' && (!department || row.departmentEl === department))
+  const sessions = departmentSessions
+    .map(row => ({ day: row.date as string, observations: Number(row.observations) || 0, compliant: Number(row.compliant) || 0 }))
+  // The one calculation of Prevention, Indicators and the Executive view (handHygieneCompliance), up to today.
   const handHygiene = (range: { from: string, to: string }) => {
-    const rows = sessions.filter(row => within(row.day, range))
-    const observations = rows.reduce((sum, row) => sum + row.observations, 0)
-    const compliant = rows.reduce((sum, row) => sum + row.compliant, 0)
-    return { handHygienePct: observations ? Math.round(compliant / observations * 1000) / 10 : null, handHygieneObservations: observations }
+    const { compliance, opportunities } = handHygieneCompliance(departmentSessions, { from: range.from, to: range.to < today ? range.to : today })
+    return { handHygienePct: compliance, handHygieneObservations: opportunities }
   }
   // «Καθυστερημένες καταχωρίσεις»: entries done outside their window (controlAdherence, as control_adherence_counts),
   // without paused assignments and cultures; the overdue ones are overdueControls (now).

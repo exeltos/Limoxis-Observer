@@ -1,6 +1,8 @@
 import { surveillanceDemoData } from '../surveillance/surveillanceDemoData'
 import { laboratorySamples } from '../laboratory/laboratoryDemoData'
-import { handHygieneRows,bundleRows,antisepticRows } from '../prevention/preventionDemoData'
+import { bundleRows,antisepticRows } from '../prevention/preventionDemoData'
+import { loadHandHygieneLocal } from '../prevention/preventionStore'
+import { handHygieneCompliance,type HandHygienePeriod } from '../prevention/whoHandHygieneStats'
 import { antibioticDispensingRows,dddReferenceLibrary } from '../pharmacy/pharmacyDemoData'
 import { awareCategoryFor } from '../pharmacy/whoAwareClassification'
 import { qualityIncidents } from '../quality/qualityDemoData'
@@ -49,11 +51,13 @@ const AMR_REFERENCE_ANTIBIOTIC: Record<string, string>={
 // γρίπη/influenza/flu variants too for older or English-language records.
 const FLU_VACCINE_PATTERNS=['γρίπ','influenza','flu']
 
-export function collectIndicatorMetrics(){
+export function collectIndicatorMetrics({from=null,to=null}: HandHygienePeriod={}){
  const active=surveillanceDemoData.filter(x=>x.status==='active')
  const resistant=active.filter(x=>x.resistance)
- const hhOpp=handHygieneRows.reduce((s,x)=>s+Number(x.observations||0),0)
- const hhOk=handHygieneRows.reduce((s,x)=>s+Number(x.compliant||0),0)
+ // Hand hygiene: the period's sessions, by the one calculation of Home, Prevention and the Executive view.
+ const hh=handHygieneCompliance(loadHandHygieneLocal(),{from,to})
+ const hhOpp=hh.opportunities
+ const hhOk=hh.compliant
  const abhrEligible=antisepticRows.filter(x=>x.indicatorEligible)
  const training=loadTrainingState(); const assignments=training.assignments||[]
  const employees=loadEmployees(); const activeStaff=employees.filter(x=>x.employmentStatus==='active')

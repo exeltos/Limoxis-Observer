@@ -63,8 +63,8 @@ export interface HandHygieneRow {
 export interface BundleRow { lifecycleStatus?: string, date?: string, score?: number | string | null, bundle?: string, departmentEn?: string, departmentEl?: string }
 export interface WasteRow { lifecycleStatus?: string, periodEnd?: string, date?: string, weight?: number | string, patientDays?: number | string, departmentEn?: string, departmentEl?: string }
 export interface ControlExecutionRow { cancelled_at?: string | null, performed_at?: string, status?: string, has_finding?: boolean, department_id?: string, control_id?: string, control_definition_id?: string }
-export interface ControlAssignmentRow { status?: string, next_due_at?: string | null }
-export interface ControlDefinitionRow { id?: string, titleEn?: string, title_en?: string, title?: string }
+export interface ControlAssignmentRow { status?: string, next_due_at?: string | null, control_id?: string }
+export interface ControlDefinitionRow { id?: string, titleEn?: string, title_en?: string, title?: string, status?: string, category?: string | null }
 export interface IncidentRow {
   lifecycleStatus?: string
   date?: string

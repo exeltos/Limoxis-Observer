@@ -160,8 +160,11 @@ function push(list: CalendarEvent[],event: CalendarEvent,range: Range | null){
 
 // Daily controls are listed once, at their next due time; weekly and longer
 // ones are projected across the range so the month shows every occurrence.
-function controlEvents(controls: CalendarControl[],range: Range | null,today: string,list: CalendarEvent[],en: boolean){
+// Overdue as «Έλεγχοι» reads it (assignmentStatus): once the due time has passed, not from the next day; one item per
+// control and department, never one per missed day; an inactive control is not due anywhere.
+function controlEvents(controls: CalendarControl[],range: Range | null,today: string,list: CalendarEvent[],en: boolean,now: Date=new Date()){
  for(const control of controls){
+  if(control.status==='inactive')continue
   for(const [department,assignment] of Object.entries(control.assignments||{})){
    if(!assignment?.nextDueAt||assignment.status==='paused')continue
    const frequency=assignment.frequency||control.frequency||{}
@@ -172,7 +175,7 @@ function controlEvents(controls: CalendarControl[],range: Range | null,today: st
    const plannedDetail=kind==='cultures'?CULTURE_DETAIL[en?'en':'el'].planned:''
    let due=new Date(assignment.nextDueAt)
    const first=toDay(due)
-   push(list,{...base,id:`ctrl:${assignment.dbId||control.id}:${first}`,date:first,time:toTime(assignment.nextDueAt),state:stateOf(first,today),detail:plannedDetail||(daily?(en?'Daily':'Καθημερινός'):'')},range)
+   push(list,{...base,id:`ctrl:${assignment.dbId||control.id}:${first}`,date:first,time:toTime(assignment.nextDueAt),state:due.getTime()<now.getTime()?'overdue':stateOf(first,today),detail:plannedDetail||(daily?(en?'Daily':'Καθημερινός'):'')},range)
    if(daily||!range)continue
    for(let i=0;i<60;i+=1){
     due=new Date(calculateNextDue(frequency,due))
@@ -281,11 +284,13 @@ function supplierEvents(suppliers: CalendarSupplier[],range: Range | null,today:
  }
 }
 
-export function buildCalendarEvents({controls=[],capas=[],audits=[],training=null,documentFamilies=[],committees=[],meetingGroups=[],protocolSuggestions=[],suppliers=[],kitchen=[]}: CalendarSources={},{from,to,today=dayKey(new Date()),language='el',ownerId}: { from?: string, to?: string, today?: string, language?: string, ownerId?: string | null }={}): CalendarEvent[]{
+export function buildCalendarEvents({controls=[],capas=[],audits=[],training=null,documentFamilies=[],committees=[],meetingGroups=[],protocolSuggestions=[],suppliers=[],kitchen=[]}: CalendarSources={},{from,to,today=dayKey(new Date()),language='el',ownerId,now}: { from?: string, to?: string, today?: string, language?: string, ownerId?: string | null, now?: Date }={}): CalendarEvent[]{
  const en=language==='en'
+ // «Now» belongs to «today»: a calendar built for another day (a test, a past view) reads overdue at that day's start.
+ const at=now||(today===dayKey(new Date())?new Date():new Date(`${today}T00:00:00`))
  const range=from&&to?{from,to}:null
  const list: CalendarEvent[]=[]
- controlEvents(controls,range,today,list,en)
+ controlEvents(controls,range,today,list,en,at)
  capaEvents(capas,range,today,list,en)
  auditEvents(audits,range,today,list,en)
  trainingEvents(training,range,today,list,en)

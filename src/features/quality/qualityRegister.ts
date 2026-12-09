@@ -93,6 +93,12 @@ export function registerCounts(rows: RegisterRow[]) {
   }
 }
 
+// The incidents the Quality Center counts as open («Συμβάντα σε διερεύνηση»): classified by Quality (a new report still
+// in «Νέες αναφορές» is not one yet), neither closed nor voided. The hospital overview counts the same.
+export function openIncidentRows(incidents: QualityRecord[] = [], capas: QualityDraft[] = []) {
+  return registerRows(incidents, [], capas).filter((row: RegisterRow) => row.kind !== 'report' && !['closed', 'voided'].includes(row.stage as string))
+}
+
 // Reports no one has classified for `days` days or more (the reminder in the bell).
 export function staleReports(incidents: QualityRecord[] = [], { today, days = 7 }: { today?: string, days?: number } = {}) {
   const day = (value: unknown) => Date.parse(`${String(value).slice(0, 10)}T12:00:00Z`)

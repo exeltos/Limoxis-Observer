@@ -130,6 +130,8 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
  const upcomingList=pendingEvents(events,{today,scope:'upcoming'})
  const activeScope=scope||(overdue.length||!upcomingList.length?'overdue':'upcoming')
  const scopeEvents=activeScope==='overdue'?overdue:upcomingList
+ // The counts are the rows the list shows: a certificate of many people or a control in many departments is one item.
+ const overdueCount=groupCalendarEvents(overdue).length,upcomingCount=groupCalendarEvents(upcomingList).length
  const groups=useMemo(()=>searchCalendarGroups(groupCalendarEvents(scopeEvents),query,language),[scopeEvents,query,language])
  const totalPages=Math.max(1,Math.ceil(groups.length/pageSize)),safePage=Math.min(page,totalPages)
  const pageGroups=groups.slice((safePage-1)*pageSize,safePage*pageSize)
@@ -177,7 +179,7 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
  const subtitle=departmentView?(en?'Checks, cultures, trainings, department meetings and expiries, by date.':'Έλεγχοι, καλλιέργειες, εκπαιδεύσεις, συναντήσεις και λήξεις του τμήματος, ανά ημερομηνία.'):(en?'Everything that has to be done, from every module, by date.':'Όλα όσα πρέπει να γίνουν, από όλες τις ενότητες, ανά ημερομηνία.')
  const lateColumn=activeScope==='overdue'?(en?'Overdue by':'Καθυστέρηση'):(en?'Due':'Προθεσμία')
  return <Page fill className="calendar-page" title={title} subtitle={subtitle} actions={<ExportMenu disabled={!monthEvents.length&&!overdue.length} {...registryMenu(monthExport,{language,kind:en?'Calendar':'Ημερολόγιο',title:`${en?'Calendar':'Ημερολόγιο'} ${monthKey}`,onBlocked:()=>notify(en?'Allow pop-ups to print.':'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.','error')})}/>}>
-  <CanonicalTabs value={view} onChange={setView} ariaLabel={en?'Calendar view':'Προβολή ημερολογίου'} items={[{value:'month',label:en?'Month':'Μήνας',icon:CalendarDays},{value:'list',label:`${en?'To do':'Εκκρεμότητες'}${overdue.length?` · ${overdueLabel(overdue.length,en)}`:''}`,icon:ListChecks}]}/>
+  <CanonicalTabs value={view} onChange={setView} ariaLabel={en?'Calendar view':'Προβολή ημερολογίου'} items={[{value:'month',label:en?'Month':'Μήνας',icon:CalendarDays},{value:'list',label:`${en?'To do':'Εκκρεμότητες'}${overdueCount?` · ${overdueLabel(overdueCount,en)}`:''}`,icon:ListChecks}]}/>
   {view==='month'?<div className="calendar-month-view">
    <div className="calendar-toolbar">
     <div className="calendar-month-head"><IconButton label={en?'Previous month':'Προηγούμενος μήνας'} onClick={()=>moveMonth(-1)}><ChevronLeft size={18}/></IconButton><h3>{monthTitle}</h3><IconButton label={en?'Next month':'Επόμενος μήνας'} onClick={()=>moveMonth(1)}><ChevronRight size={18}/></IconButton></div>
@@ -225,7 +227,7 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
    </div>
   </div>:<section className="surface registry-workspace workspace-column workspace-fill calendar-pending">
    <FilterBar query={query} onQueryChange={value=>{setQuery(value);setPage(1)}} placeholder={en?'Search…':'Αναζήτηση…'} end={<>
-    <SegmentedControl className="calendar-scope" ariaLabel={en?'Which items':'Ποιες εκκρεμότητες'} value={activeScope} onChange={value=>{setScope(value as 'overdue'|'upcoming');setPage(1)}} options={[{value:'overdue',label:`${en?'Overdue':'Εκπρόθεσμα'} (${overdue.length})`},{value:'upcoming',label:`${en?'Next 30 days':'Επόμενες 30 ημέρες'} (${upcomingList.length})`}]}/>
+    <SegmentedControl className="calendar-scope" ariaLabel={en?'Which items':'Ποιες εκκρεμότητες'} value={activeScope} onChange={value=>{setScope(value as 'overdue'|'upcoming');setPage(1)}} options={[{value:'overdue',label:`${en?'Overdue':'Εκπρόθεσμα'} (${overdueCount})`},{value:'upcoming',label:`${en?'Next 30 days':'Επόμενες 30 ημέρες'} (${upcomingCount})`}]}/>
     {chips}
     {departmentSelect}
    </>}/>

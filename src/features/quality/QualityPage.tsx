@@ -216,7 +216,7 @@ export function QualityPage({section=''}: { section?: string }={}){
  const toAssessReports=register.counts.stages.toAssess||0,toAssessIncidents=incidents.counts.stages.toAssess||0
  const seriousCount=register.counts.sentinel+incidents.counts.sentinel
  const centerFigures=[
-  {key:'open',icon:Clock3,value:toAssessReports+toAssessIncidents,label:L('Αναφορές προς αξιολόγηση','Reports to assess'),tone:'warning',go:()=>toAssessReports||!toAssessIncidents?goReports('toAssess'):goIncidents('toAssess')},
+  {key:'open',icon:Clock3,value:toAssessReports+toAssessIncidents,label:L('Προς αξιολόγηση (αναφορές και συμβάντα)','To assess (reports and incidents)'),tone:'warning',go:()=>toAssessReports||!toAssessIncidents?goReports('toAssess'):goIncidents('toAssess')},
   {key:'sentinel',icon:AlertOctagon,value:seriousCount,label:L('Ανοιχτά σοβαρά ανεπιθύμητα συμβάντα','Open serious adverse events'),status:seriousCount?'danger':'good',target:L('στόχος: 0','target: 0'),go:()=>incidents.counts.sentinel||!register.counts.sentinel?goIncidents('sentinel'):goReports('sentinel')},
   {key:'overdue',icon:AlertTriangle,value:overdueActions,label:L('Εκπρόθεσμες ενέργειες','Overdue actions'),status:overdueActions?'danger':'good',target:L('στόχος: 0','target: 0'),go:()=>goActions('overdue')},
   {key:'objectives',icon:TrendingDown,value:missedObjectives,loading:objectives.loading,label:L('Στόχοι που δεν επιτυγχάνονται','Objectives not met'),tone:'danger',go:goObjectives},

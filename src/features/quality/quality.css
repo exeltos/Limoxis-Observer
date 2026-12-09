@@ -308,7 +308,7 @@ td.quality-register-actions{width:48px;text-align:right}
 .quality-programme-count{display:inline-flex;align-items:center;gap:4px}
 .quality-programme-count>i{width:9px;height:9px;border-radius:999px;border:1.5px solid var(--lo-status-success-fg)}
 .quality-programme-count>i.is-on{background:var(--lo-status-success-fg)}
-.quality-programme-count>strong{margin-left:4px;font-size:12.5px}
+.quality-programme-count>strong{margin-left:4px;font-size:12.5px;white-space:nowrap}
 .quality-programme-dot.is-empty{background:var(--surface-neutral-961-4);border:1px solid transparent}
 .quality-programme-dot.is-now{box-shadow:0 0 0 2px var(--lo-color-primary-soft)}
 .quality-programme-plan{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:1px dashed var(--lo-color-primary);border-radius:7px;background:none;font:inherit;font-size:12px;color:var(--lo-color-primary);cursor:pointer}

@@ -3,6 +3,7 @@
 // fixtures, so every section shows rates and breakdowns instead of raw counts.
 import { clinicalCases } from '../surveillance/clinicalDemoData'
 import { loadHandHygieneLocal, loadWasteLocal, loadBundlesLocal } from '../prevention/preventionStore'
+import { handHygieneCompliance } from '../prevention/whoHandHygieneStats'
 import { loadQualityLocal } from '../quality/qualityStore'
 import { loadControlExecutionsLocal, loadControlAssignmentsLocal, loadControlDefinitionsLocal } from '../controls/controlStore'
 import { loadTrainingState } from '../training/trainingData'
@@ -16,6 +17,8 @@ import { liraDemoInvestigations } from '../lira/liraDemoInvestigations'
 import { buildQualityFoodMetrics, qualityFoodSection } from './analysisQualityFood'
 import { odipyGroupOf } from '../quality/odipyCategories'
 import { categoryKind, incidentCategoryLabel } from '../quality/qualityVocabulary'
+import { openIncidentRows } from '../quality/qualityRegister'
+import { controlTypeCode } from '../controls/controlVocabulary'
 import { loadKitchenLocal } from '../kitchen/kitchenService'
 import { withStatuses } from '../kitchen/kitchenModel'
 import { loadResourcesLocal } from '../quality/resources/resourceService'
@@ -63,6 +66,7 @@ export function collectDemoDomainMetrics(range: DateRange = {}, en = false, clus
   const therapies: TherapyRow[] = cases.flatMap(item => item.therapy || [])
   const hh = (loadHandHygieneLocal() as HandHygieneRow[]).filter(row => row.lifecycleStatus !== 'voided' && inRange(row.date, range))
   const hhItems: WhoObservationRow[] = hh.flatMap(row => row.whoObservations || [])
+  const hhTotals = handHygieneCompliance(hh)
   const weight = (item: WhoObservationRow) => Math.max(1, Number(item.professionalsCount) || 1)
   const bundles = (loadBundlesLocal() as BundleRow[]).filter(row => row.lifecycleStatus !== 'voided' && inRange(row.date, range))
   const scored = bundles.filter(row => row.score != null)
@@ -71,6 +75,10 @@ export function collectDemoDomainMetrics(range: DateRange = {}, en = false, clus
   const assignments = loadControlAssignmentsLocal() as ControlAssignmentRow[]
   const incidents = (loadQualityLocal('incidents') as IncidentRow[]).filter(row => row.lifecycleStatus !== 'voided' && inRange(row.date, range))
   const capas = (loadQualityLocal('capas') as IncidentRow[]).filter(row => row.lifecycleStatus !== 'voided')
+  const openNow = openIncidentRows(loadQualityLocal('incidents') as never, capas as never)
+  // Overdue checks as the «Έλεγχοι» screen reads them: a due time passed, the assignment not paused, the control in use, no culture sampling.
+  const liveControls = new Map((loadControlDefinitionsLocal() as ControlDefinitionRow[]).filter(row => !['archived', 'inactive'].includes(String(row.status || '')) && controlTypeCode(row.category) !== 'CTRL-ENV').map(row => [row.id, row]))
+  const overdueControlAssignments = assignments.filter(row => !['completed', 'cancelled', 'paused'].includes(String(row.status || '')) && liveControls.has(row.control_id || '') && row.next_due_at && row.next_due_at < new Date().toISOString())
   const avg = (rows: BundleRow[]) => rows.length ? Math.round(rows.reduce((sum, row) => sum + Number(row.score || 0), 0) / rows.length * 10) / 10 : null
   const byBundle = [...new Set(bundles.map(row => row.bundle))].map(key => { const rows = bundles.filter(row => row.bundle === key); return [key, rows.length, avg(rows.filter(row => row.score != null))] })
   const byBundleDepartment = [...new Set(bundles.map(row => (en ? row.departmentEn : row.departmentEl)))].map(key => { const rows = bundles.filter(row => (en ? row.departmentEn : row.departmentEl) === key); return [key, rows.length, avg(rows.filter(row => row.score != null))] })
@@ -97,9 +105,10 @@ export function collectDemoDomainMetrics(range: DateRange = {}, en = false, clus
       deviceAssociated: hai.map(item => [dept(item), deviceAssociation(item)]).filter(([, kind]: MetricRow) => kind).map(([key, kind]: MetricRow) => [key, kind, 1]),
     },
     handHygiene: {
-      sessions: hh.length,
-      observations: hh.reduce((sum, row) => sum + (Number(row.observations) || 0), 0),
-      compliant: hh.reduce((sum, row) => sum + (Number(row.compliant) || 0), 0),
+      // The one calculation of Home, Prevention and Indicators (handHygieneCompliance).
+      sessions: hhTotals.sessions,
+      observations: hhTotals.opportunities,
+      compliant: hhTotals.compliant,
       byDepartment: sums(hh, row => (en ? row.departmentEn : row.departmentEl), [row => row.observations, row => row.compliant]),
       byCategory: sums(hhItems, item => item.professionalCategory || '—', [weight, item => (['HR', 'HW'].includes(item.action||'') ? weight(item) : 0)]),
       monthly: sums(hh, row => month(row.date), [row => row.observations, row => row.compliant]).sort((a, b) => a[0].localeCompare(b[0])),
@@ -115,7 +124,9 @@ export function collectDemoDomainMetrics(range: DateRange = {}, en = false, clus
       executions: executions.length,
       completed: executions.filter(row => row.status === 'completed').length,
       withFinding: executions.filter(row => row.has_finding).length,
-      overdueAssignments: assignments.filter(row => (row.status || 'active') === 'active' && row.next_due_at && row.next_due_at < new Date().toISOString()).length,
+      overdueAssignments: overdueControlAssignments.length,
+      // As «Έλεγχοι» counts its overdue: once per control, whatever the departments late with it.
+      overdueControls: new Set(overdueControlAssignments.map(row => row.control_id)).size,
       byDepartment: sums(executions, row => row.department_id || '—', [() => 1, row => (row.has_finding ? 1 : 0)]),
       monthly: tally(executions, row => month(row.performed_at)).sort((a, b) => a[0].localeCompare(b[0])),
       findingsByControl: (() => { const titles = new Map((loadControlDefinitionsLocal() as ControlDefinitionRow[]).map(row => [row.id, (en ? row.titleEn || row.title_en : null) || row.title])); return executions.filter(row => row.has_finding).map(row => [titles.get(row.control_id || row.control_definition_id) || '—', row.department_id || '—', 1]) })(),
@@ -123,7 +134,9 @@ export function collectDemoDomainMetrics(range: DateRange = {}, en = false, clus
     quality: {
       incidents: incidents.length,
       openIncidents: incidents.filter(row => !CLOSED_QUALITY.has(row.status||'')).length,
-      openIncidentsNow: (loadQualityLocal('incidents') as IncidentRow[]).filter(row => row.lifecycleStatus !== 'voided' && !CLOSED_QUALITY.has(row.status||'')).length,
+      // Open now as the Quality Center's «Συμβάντα σε διερεύνηση» (not the new reports still to be classified), and the severe of those.
+      openIncidentsNow: openNow.length,
+      openSevereNow: openNow.filter(row => ['critical', 'high'].includes(String(row.severity))).length,
       harm: incidents.filter(row => row.harmOccurred || row.harm_occurred).length,
       bySeverity: tally(incidents, row => row.severity || '—'),
       byStatus: tally(incidents, row => row.status || '—'),
@@ -297,7 +310,7 @@ export function buildSectionModel(tab: string, snapshot: AnalysisSnapshot | null
         { type: 'donut', title: tx('Ταξινόμηση ΛΣΦΥ', 'HAI classification'), subtitle: tx('Τελευταία ταξινόμηση κάθε επεισοδίου.', 'Latest classification per episode.'), rows: named(s.byCaseStatus), center: tx('επεισόδια', 'episodes') },
         { type: 'bars', title: tx('Τι χρειάζεται ενέργεια', 'What needs action'), subtitle: tx('Εκκρεμότητες όλων των ενοτήτων αυτή τη στιγμή.', 'Open items across all areas right now.'), rows: [
           [tx('Εκπρόθεσμες επανεκτιμήσεις απομόνωσης', 'Overdue isolation reviews'), s.isolationReviewOverdue ?? 0],
-          [tx('Εκπρόθεσμοι έλεγχοι', 'Overdue checks'), c.overdueAssignments ?? 0],
+          [tx('Εκπρόθεσμοι έλεγχοι', 'Overdue checks'), c.overdueControls ?? c.overdueAssignments ?? 0],
           [tx('Εκπρόθεσμες διορθωτικές ενέργειες', 'Overdue corrective actions'), q.capaOverdue ?? 0],
           [tx('Ανοιχτά συμβάντα', 'Open incidents'), q.openIncidents ?? 0],
           [tx('Αγωγές σε αναμονή έγκρισης', 'Therapies awaiting approval'), a.pending ?? 0],
@@ -381,7 +394,7 @@ export function buildSectionModel(tab: string, snapshot: AnalysisSnapshot | null
         ...((c.executions ?? 0) || (c.overdueAssignments ?? 0) ? [
           [tx('Εκτελέσεις ελέγχων', 'Check executions'), c.executions ?? 0, tx(`${pct(c.completed, c.executions) ?? 0}% ολοκληρωμένες`, `${pct(c.completed, c.executions) ?? 0}% completed`)],
           [tx('Με εύρημα', 'With findings'), c.withFinding ?? 0, tx(`${pct(c.withFinding, c.executions) ?? 0}% των εκτελέσεων`, `${pct(c.withFinding, c.executions) ?? 0}% of executions`), c.withFinding ? 'warning' : ''],
-          [tx('Εκπρόθεσμοι έλεγχοι', 'Overdue checks'), c.overdueAssignments ?? 0, tx('αναθέσεις με παρελθούσα προθεσμία', 'assignments past due'), c.overdueAssignments ? 'danger' : '', 'now'],
+          [tx('Εκπρόθεσμοι έλεγχοι', 'Overdue checks'), c.overdueControls ?? c.overdueAssignments ?? 0, tx('έλεγχοι με παρελθούσα προθεσμία', 'checks past due'), (c.overdueControls ?? c.overdueAssignments) ? 'danger' : '', 'now'],
         ] : []),
       ],
       charts: [

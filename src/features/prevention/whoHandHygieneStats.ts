@@ -53,3 +53,27 @@ export function sessionHandHygieneStats(record: Pick<Partial<HandHygieneSession>
       : record.rate || 0,
   }
 }
+
+// The hospital's hand-hygiene compliance over a period, the one calculation of
+// Home, Prevention, Indicators and the Executive view (WHO): hand-hygiene actions
+// performed (HR or HW) over the opportunities observed, pooled over the
+// sessions of the period. A session's `observations` are its opportunities and
+// `compliant` its actions; voided sessions do not count. from/to: YYYY-MM-DD,
+// both included; without one the period is open on that side (a session
+// without a date counts only when there is no period at all).
+export interface HandHygienePeriod { from?: string | null, to?: string | null }
+export interface HandHygieneComplianceRow { date?: string | null, observations?: number | string | null, compliant?: number | string | null, lifecycleStatus?: string | null }
+export function handHygieneCompliance(rows: HandHygieneComplianceRow[] = [], { from = null, to = null }: HandHygienePeriod = {}) {
+  const counted = rows.filter(row => {
+    const day = String(row.date || '').slice(0, 10)
+    return row.lifecycleStatus !== 'voided' && ((!from && !to) || (Boolean(day) && (!from || day >= from) && (!to || day <= to)))
+  })
+  const opportunities = counted.reduce((sum, row) => sum + (Number(row.observations) || 0), 0)
+  const compliant = counted.reduce((sum, row) => sum + (Number(row.compliant) || 0), 0)
+  return {
+    sessions: counted.length,
+    opportunities,
+    compliant,
+    compliance: opportunities ? Number(((compliant / opportunities) * 100).toFixed(1)) : null,
+  }
+}
