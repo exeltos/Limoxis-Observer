@@ -50,7 +50,7 @@ describe('organization record shell', () => {
     expect(shell()).toHaveClass('platform-owner-record-shell', 'platform-organization-record-workspace')
     expect(within(shell().querySelector('header')).getByText('ΚΑΡΤΕΛΑ ΟΡΓΑΝΙΣΜΟΥ')).toBeInTheDocument()
     expect(within(shell().querySelector('header')).getByRole('heading', { name: organization.name })).toBeInTheDocument()
-    await waitFor(() => expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Στοιχεία', 'Πακέτο & ενότητες', 'Χρήστες (2)', 'Δραστηριότητα', 'Αντίγραφο & διαγραφή']))
+    await waitFor(() => expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Στοιχεία', 'Πακέτο & ενότητες', 'Χρήστες (2)', 'Πρόσβαση', 'Δραστηριότητα', 'Αντίγραφο & διαγραφή']))
   })
 
   it('groups the organization actions and edits or deletes through the shared action buttons', async () => {

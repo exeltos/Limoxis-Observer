@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { appConfig, hasSupabaseConfig } from '../config/env'
 import { supabase } from '../supabase/client'
-import { signInWithPassword, signOut as remoteSignOut, touchLoginSession } from './authService'
+import { currentAccessBlock, signInWithPassword, signOut as remoteSignOut, touchLoginSession } from './authService'
+import { clearAccessBlock, rememberAccessBlock } from './networkAccess'
 import { invalidateEmployeesCache } from '../../features/employees/employeesCache'
 import { clearUserCache } from '../data/userCache'
 import { forgetCachedReads } from '../data/readCache'
@@ -124,6 +125,7 @@ export function AuthProvider({ children }: { children?: ReactNode }) {
 
   const login = useCallback(async (identifier: string, password: string) => {
     const data = await signInWithPassword(identifier, password)
+    clearAccessBlock()
     const nextSession = (data?.session ?? data ?? null) as AuthSession | null
     if(nextSession?.user)await hydrateSession(nextSession,{force:true})
     return data
@@ -155,9 +157,12 @@ export function AuthProvider({ children }: { children?: ReactNode }) {
     const check=async()=>{
       if(stopped||document.visibilityState==='hidden')return
       const alive=await touchLoginSession().catch(()=>true)
-      if(alive||stopped)return
+      // The heartbeat has just recorded where the user is: outside the hospital's address or network → signed out.
+      const block=alive&&!stopped?await currentAccessBlock().catch(()=>null):null
+      if((alive&&!block)||stopped)return
       stopped=true
-      try{window.sessionStorage.setItem('limoxis.sessionEnded','1')}catch{/* storage unavailable */}
+      if(block)rememberAccessBlock(block)
+      else try{window.sessionStorage.setItem('limoxis.sessionEnded','1')}catch{/* storage unavailable */}
       clearUserCache()
       forgetCachedReads()
       try{await remoteSignOut()}catch{/* the session is already gone */}

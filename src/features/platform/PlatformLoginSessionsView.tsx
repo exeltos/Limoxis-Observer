@@ -71,7 +71,7 @@ export function PlatformLoginSessionsView({language='el',tabs=null}: {language?:
   const failed24=attempts.filter(row=>!row.success&&now-new Date(row.createdAt).getTime()<86400000).length
   // Everything the row shows (owner, 19/11/2026: the searches find everything).
   const matches=(parts: unknown[])=>matchesSearch(query,parts)
-  const resultLabel=(row: LoginAttempt)=>row.success?tx('Επιτυχία','Success'):row.reason==='locked'?tx('Κλειδωμένο','Locked'):row.reason==='unknown_user'?tx('Άγνωστος χρήστης','Unknown user'):tx('Λάθος κωδικός','Wrong password')
+  const resultLabel=(row: LoginAttempt)=>row.success?tx('Επιτυχία','Success'):row.reason==='locked'?tx('Κλειδωμένο','Locked'):row.reason==='unknown_user'?tx('Άγνωστος χρήστης','Unknown user'):row.reason==='outside_network'?tx('Εκτός δικτύου νοσοκομείου','Outside the hospital network'):row.reason==='wrong_address'?tx('Άλλη διεύθυνση εφαρμογής','Wrong app address'):tx('Λάθος κωδικός','Wrong password')
 
   const filteredSessions=useMemo(()=>sessions.filter(row=>{
     if(status==='online'&&!row.online)return false

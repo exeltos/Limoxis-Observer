@@ -19299,6 +19299,7 @@ export type Database = {
       }
       current_demo_access: { Args: never; Returns: Json }
       current_membership_ids: { Args: never; Returns: string[] }
+      current_network_access: { Args: never; Returns: Json }
       current_user_can_access_control_department: {
         Args: { target_department: string; target_org: string }
         Returns: boolean
@@ -19842,8 +19843,26 @@ export type Database = {
         }
         Returns: Json
       }
+      platform_organization_network_access: {
+        Args: { p_organization_id: string }
+        Returns: Json
+      }
       platform_release_login_lock: {
         Args: { p_lock_id: number }
+        Returns: boolean
+      }
+      platform_save_organization_network_access: {
+        Args: {
+          p_app_origin: string
+          p_enforce_networks: boolean
+          p_enforce_origin: boolean
+          p_networks: Json
+          p_organization_id: string
+        }
+        Returns: Json
+      }
+      platform_set_network_exemption: {
+        Args: { p_exempt: boolean; p_organization_id: string; p_user_id: string }
         Returns: boolean
       }
       platform_report_summary: {

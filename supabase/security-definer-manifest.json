@@ -695,6 +695,26 @@
       "authenticated": true,
       "reason": "Hospital Admin of the organisation (is_org_admin, Platform Owner included) links one legacy FileMaker name text to an employee of the same organisation: updates only the employee link columns of the whitelisted tables, never the text, and writes system_audit_log."
     },
+    "current_network_access": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "The caller's own state only (auth.uid()): whether they are outside their hospital's app address or networks, and that hospital's address, so the app signs them out with a clear message."
+    },
+    "platform_organization_network_access": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Platform Owner only (current_user_is_platform_owner()): reads a hospital's app address, allowed networks and access-from-anywhere users."
+    },
+    "platform_save_organization_network_access": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Platform Owner only (current_user_is_platform_owner()): saves a hospital's app address, its address/network locks and allowed networks."
+    },
+    "platform_set_network_exemption": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Platform Owner only (current_user_is_platform_owner()): grants or removes access from anywhere (outside the hospital networks) for one member."
+    },
     "platform_release_login_lock": {
       "category": "rpc",
       "authenticated": true,

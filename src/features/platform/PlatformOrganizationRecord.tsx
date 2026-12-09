@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Activity, Archive, Boxes, Building2, KeyRound, LogIn, PauseCircle, PlayCircle, Trash2, Users } from 'lucide-react'
+import { Activity, Archive, Boxes, Building2, KeyRound, LogIn, PauseCircle, PlayCircle, ShieldCheck, Trash2, Users } from 'lucide-react'
 import { EntityRecordShell } from '../../design-system/EntityRecordShell'
 import { StatusBadge } from '../../design-system/StatusBadge'
 import { PageSkeleton } from '../../design-system/LoadingSkeleton'
@@ -13,6 +13,7 @@ import { roleLabel } from '../../core/permissions/roleLabels'
 import { HospitalDiagnosticsPanel } from './HospitalDiagnosticsPanel'
 import { OrganizationOffboardingPanel } from './OrganizationOffboardingPanel'
 import { OperatingProfileSection } from './OperatingProfileSection'
+import { OrganizationNetworkAccessPanel } from './OrganizationNetworkAccessPanel'
 import { initialsOf, statusOf } from './platformOverviewShared'
 import './platformDashboard.css'
 
@@ -156,6 +157,7 @@ export function PlatformOrganizationRecord({
       label: `${tx('Χρήστες', 'Users')} (${users.length})`,
       icon: Users,
     },
+    { id: 'access', label: tx('Πρόσβαση', 'Access'), icon: ShieldCheck },
     { id: 'diagnostics', label: tx('Δραστηριότητα', 'Activity'), icon: Activity },
     { id: 'offboarding', label: tx('Αντίγραφο & διαγραφή', 'Export & deletion'), icon: Archive },
   ]
@@ -252,6 +254,7 @@ export function PlatformOrganizationRecord({
         )}
 
         {initialTab === 'users' && <PlatformOrganizationUsersTab ctx={{ startMode, filteredUsers, onlineUserIds, orgUserState, setUserFilter, userFilter, language, loadRoster, loadUsers, loadingUsers, onOpenEmployee, pagedUsers, record, roster, rosterLoading, rosterWithoutAccount, safeUserPage, sessions, setCreateUserDraft, setCreateUserOpen, setSelectedUserId, setUserPage, setUserPageSize, setUserQuery, setUsersView, tx, userPageSize, userQuery, userTotalPages, users, usersView }} />}
+        {initialTab === 'access' && <OrganizationNetworkAccessPanel organizationId={record.id} users={users} language={language} />}
         {initialTab === 'diagnostics' && (
           <HospitalDiagnosticsPanel organization={record} language={language} sessions={sessions} loadingSessions={loadingSessions || loadingUsers} onReloadSessions={loadSessions} knownUserIds={new Set(users.map(user => user.userId))} onOpenUser={(userId: string) => setSelectedUserId(userId, 'diagnostics')} />
         )}

@@ -9,6 +9,7 @@ import { userFacingError } from '../../core/feedback/userFacingError'
 import { APP_VERSION } from '../../core/version'
 import { BrandMark } from '../../design-system/BrandMark'
 import { loadLoginNotice, type LoginNotice } from './loginNoticeService'
+import { AccessBlockedError, AccessBlockNotice, clearAccessBlock, readAccessBlock, type AccessBlock } from '../../core/auth/networkAccess'
 
 // Decorative product preview for the brand panel (pure CSS/SVG, hidden from assistive technology).
 // Set by AuthContext when the Platform Owner ended the session; cleared on the next sign-in.
@@ -44,6 +45,8 @@ export function LoginPage() {
   const { language, setLanguage } = useLanguage()
   const location = useLocation()
   const [notice,setNotice]=useState<LoginNotice|null>(null)
+  // Outside the hospital's address/network: from the last attempt, or from the app that signed the user out.
+  const [accessBlock,setAccessBlock]=useState<AccessBlock|null>(()=>readAccessBlock())
   useEffect(()=>{let live=true;loadLoginNotice().then(value=>{if(live)setNotice(value)});return()=>{live=false}},[])
   const [identifier,setIdentifier]=useState(''),[password,setPassword]=useState(''),[showPassword,setShowPassword]=useState(false),[capsLock,setCapsLock]=useState(false),[error,setError]=useState(''),[submitting,setSubmitting]=useState(false)
   const requestedReturnTo = typeof location.state?.from === 'string' && location.state.from.startsWith('/') && !location.state.from.startsWith('//')
@@ -57,7 +60,7 @@ export function LoginPage() {
   if (isAuthenticated) return <Navigate to={returnTo} replace />
 
   const greek=language==='el'
-  const sessionEnded=readSessionEnded()
+  const sessionEnded=!accessBlock&&readSessionEnded()
   const maintenance=notice?(greek?(notice.noticeEl||notice.noticeEn):(notice.noticeEn||notice.noticeEl)):null
   const passwordDescribedBy=[capsLock&&'login-caps-lock',error&&'login-error'].filter(Boolean).join(' ')||undefined
   async function handleSubmit(event: FormEvent<HTMLFormElement>){
@@ -67,7 +70,9 @@ export function LoginPage() {
     try{
       await login(identifier.trim(),password)
       try{window.sessionStorage.removeItem('limoxis.sessionEnded')}catch{/* storage unavailable */}
+      clearAccessBlock()
     }catch(nextError){
+      if(nextError instanceof AccessBlockedError){setAccessBlock(nextError.block);setPassword('');return}
       setError(userFacingError(nextError,{language,context:'login'}))
     }finally{
       setSubmitting(false)
@@ -105,6 +110,7 @@ export function LoginPage() {
 
         <div className="auth-form-column">
         <Link className="auth-mobile-brand" to="/" title={greek?'Σελίδα παρουσίασης':'Presentation page'}><BrandMark size={34}/><strong>Limoxis Observer</strong></Link>
+        {accessBlock&&<AccessBlockNotice block={accessBlock} greek={greek}/>}
         {sessionEnded&&<div className="login-notice" role="status"><Info size={16}/><div><strong>{greek?'Η σύνδεσή σας τερματίστηκε':'Your session was ended'}</strong><p>{greek?'Για λόγους ασφαλείας η σύνδεση τερματίστηκε από τον Ιδιοκτήτη πλατφόρμας ή έληξε. Συνδεθείτε ξανά.':'For security reasons the session was ended by the Platform Owner or expired. Please sign in again.'}</p></div></div>}
         {maintenance&&<div className="login-notice" role="status"><Info size={16}/><div><strong>{greek?'Ανακοίνωση':'Notice'}</strong><p>{maintenance}</p></div></div>}
         <form className="login-card" onSubmit={handleSubmit} aria-labelledby="login-title">
