@@ -10,6 +10,7 @@ import { NotificationProvider } from './core/notifications/NotificationContext'
 import { DataAccessStatus } from './core/data/DataAccessStatus'
 import { AppErrorBoundary } from './core/errors/AppErrorBoundary'
 import { installChunkRecovery, lazyPage } from './core/errors/chunkRecovery'
+import { applyDocumentBrand } from './core/brand/brand'
 import './styles/tokens.css'
 import './styles/foundation.css'
 import './styles/features.css'
@@ -22,6 +23,7 @@ import './styles/responsive.css'
 // after the shell so it stays out of the initial bundle.
 const LiraAssistantLauncher = lazyPage(() => import('./features/lira/LiraAssistantLauncher'), 'LiraAssistantLauncher')
 installChunkRecovery()
+applyDocumentBrand()
 // A returning English user gets the English chunk before the first paint.
 preloadInitialLanguage().then(() => ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>

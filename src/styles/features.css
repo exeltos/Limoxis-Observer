@@ -2753,6 +2753,7 @@ html body button.clinical-risk-flag strong{font-size:11.5px;font-weight:800}
 .auth-brand{display:flex;align-items:center;gap:12px}
 /* Το λογότυπο της σύνδεσης οδηγεί στη σελίδα παρουσίασης («/»). */
 a.auth-brand,a.auth-mobile-brand{color:inherit;text-decoration:none}
+.brand-name-split{letter-spacing:.06em}.brand-name-split small{margin-left:4px;position:relative;top:.28em;font-size:.7em;font-weight:600;letter-spacing:.02em}
 .auth-brand strong,.auth-brand span{display:block}.auth-brand strong{font-size:15px}.auth-brand div>span{margin-top:3px;font-size:10.5px;color:rgba(255,255,255,.62)}
 .auth-value .eyebrow{font-size:10.5px;font-weight:800;letter-spacing:.11em;color:rgba(255,255,255,.56)}
 .auth-value h1{max-width:560px;margin:14px 0 14px;font-size:36px;line-height:1.16;letter-spacing:-.025em;color:#fff}

@@ -7,7 +7,8 @@ import { useTenant } from '../../core/tenant/TenantContext'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { userFacingError } from '../../core/feedback/userFacingError'
 import { APP_VERSION } from '../../core/version'
-import { BrandMark } from '../../design-system/BrandMark'
+import { BrandMark, BrandName } from '../../design-system/BrandMark'
+import { currentBrand } from '../../core/brand/brand'
 import { loadLoginNotice, type LoginNotice } from './loginNoticeService'
 import { AccessBlockedError, AccessBlockNotice, clearAccessBlock, readAccessBlock, type AccessBlock } from '../../core/auth/networkAccess'
 
@@ -55,7 +56,7 @@ export function LoginPage() {
   const returnTo = requestedReturnTo.startsWith('/platform') ? '/platform' : requestedReturnTo
 
   if (authLoading || (isAuthenticated && tenantLoading)) {
-    return <div className="boot-screen" role="status" aria-live="polite"><BrandMark size={50}/><span>Limoxis Observer</span></div>
+    return <div className="boot-screen" role="status" aria-live="polite"><BrandMark size={50}/><span>{currentBrand().name}</span></div>
   }
   if (isAuthenticated) return <Navigate to={returnTo} replace />
 
@@ -80,11 +81,11 @@ export function LoginPage() {
   }
   return (
     <div className="auth-layout login-layout">
-      <section className="auth-brand-panel" aria-label="Limoxis Observer">
+      <section className="auth-brand-panel" aria-label={currentBrand().name}>
         <Link className="auth-brand" to="/" title={greek?'Σελίδα παρουσίασης':'Presentation page'}>
           <BrandMark size={42} tone="light" className="auth-logo-mark"/>
           <div>
-            <strong>Limoxis Observer</strong>
+            <BrandName/>
             <span>{greek?'Πλατφόρμα λειτουργίας νοσοκομείου':'Hospital operations platform'}</span>
           </div>
         </Link>
@@ -109,7 +110,7 @@ export function LoginPage() {
         </button>
 
         <div className="auth-form-column">
-        <Link className="auth-mobile-brand" to="/" title={greek?'Σελίδα παρουσίασης':'Presentation page'}><BrandMark size={34}/><strong>Limoxis Observer</strong></Link>
+        <Link className="auth-mobile-brand" to="/" title={greek?'Σελίδα παρουσίασης':'Presentation page'}><BrandMark size={34}/><BrandName tone="light"/></Link>
         {accessBlock&&<AccessBlockNotice block={accessBlock} greek={greek}/>}
         {sessionEnded&&<div className="login-notice" role="status"><Info size={16}/><div><strong>{greek?'Η σύνδεσή σας τερματίστηκε':'Your session was ended'}</strong><p>{greek?'Για λόγους ασφαλείας η σύνδεση τερματίστηκε από τον Ιδιοκτήτη πλατφόρμας ή έληξε. Συνδεθείτε ξανά.':'For security reasons the session was ended by the Platform Owner or expired. Please sign in again.'}</p></div></div>}
         {maintenance&&<div className="login-notice" role="status"><Info size={16}/><div><strong>{greek?'Ανακοίνωση':'Notice'}</strong><p>{maintenance}</p></div></div>}
@@ -117,7 +118,7 @@ export function LoginPage() {
           <div className="login-heading">
             <span>{greek?'Καλώς ήρθατε':'Welcome back'}</span>
             <h2 id="login-title">{greek?'Σύνδεση':'Sign in'}</h2>
-            <p>{greek?'Χρησιμοποιήστε τα στοιχεία του λογαριασμού σας για πρόσβαση στο Limoxis Observer.':'Use your account credentials to access Limoxis Observer.'}</p>
+            <p>{greek?`Χρησιμοποιήστε τα στοιχεία του λογαριασμού σας για πρόσβαση στο ${currentBrand().name}.`:`Use your account credentials to access ${currentBrand().name}.`}</p>
           </div>
 
           <div className="login-field">
@@ -154,7 +155,7 @@ export function LoginPage() {
         </form>
         <footer className="auth-footer">
           <nav aria-label={greek?'Νομικά και υποστήριξη':'Legal and support'}><Link to="/privacy">{greek?'Πολιτική απορρήτου':'Privacy policy'}</Link><Link to="/terms">{greek?'Όροι χρήσης':'Terms of use'}</Link>{notice?.supportEmail&&<a href={`mailto:${notice.supportEmail}`}>{greek?'Υποστήριξη':'Support'}</a>}</nav>
-          <span>© {new Date().getFullYear()} Limoxis Observer · v{APP_VERSION}</span>
+          <span>© {new Date().getFullYear()} {currentBrand().name} · v{APP_VERSION}</span>
         </footer>
         </div>
       </section>
