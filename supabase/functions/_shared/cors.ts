@@ -8,7 +8,7 @@ const ALLOWED_ORIGINS = new Set([
   'https://limoxis.com',
   'https://limoxis-observer.netlify.app',
   // ΙΑΣΩ: its own address (organization_network_policies.app_origin).
-  'https://www.isowiselimoxis-iaso.gr',
+  'https://isowise-iaso.limoxis.gr',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
 ])

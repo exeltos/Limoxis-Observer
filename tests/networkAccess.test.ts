@@ -5,7 +5,7 @@ import { accessBlockFrom, readAccessBlock, rememberAccessBlock } from '../src/co
 import { isAppOrigin, isNetwork, networkAccessFrom } from '../src/features/platform/networkAccessService'
 import { readSource } from './helpers/readSource'
 
-const IASO: NetworkPolicy = { organizationId: 'iaso', appOrigin: 'https://www.isowiselimoxis-iaso.gr', enforceOrigin: true, enforceNetworks: true, networks: ['94.64.59.134/32', '212.205.80.255/32'], exempt: false }
+const IASO: NetworkPolicy = { organizationId: 'iaso', appOrigin: 'https://isowise-iaso.limoxis.gr', enforceOrigin: true, enforceNetworks: true, networks: ['94.64.59.134/32', '212.205.80.255/32'], exempt: false }
 
 describe('hospital address and network lock · rule', () => {
   it('matches single addresses and ranges', () => {
@@ -19,7 +19,7 @@ describe('hospital address and network lock · rule', () => {
   })
 
   it('refuses the wrong address first, then outside the networks; the owner and exempt users pass', () => {
-    const inside = '94.64.59.134', outside = '1.2.3.4', own = 'https://www.isowiselimoxis-iaso.gr'
+    const inside = '94.64.59.134', outside = '1.2.3.4', own = 'https://isowise-iaso.limoxis.gr'
     expect(networkBlock({ policies: [IASO], ip: inside, origin: own, isPlatformOwner: false })).toBeNull()
     expect(networkBlock({ policies: [IASO], ip: '212.205.80.255', origin: own + '/', isPlatformOwner: false })).toBeNull()
     expect(networkBlock({ policies: [IASO], ip: inside, origin: 'https://www.limoxis.com', isPlatformOwner: false })).toBe('origin')
@@ -32,11 +32,11 @@ describe('hospital address and network lock · rule', () => {
   })
 
   it('reads the answer of the sign-in and of the database the same way', () => {
-    expect(accessBlockFrom({ error: 'NETWORK_BLOCKED', app_origin: 'https://www.isowiselimoxis-iaso.gr' })).toEqual({ kind: 'network', appOrigin: 'https://www.isowiselimoxis-iaso.gr' })
+    expect(accessBlockFrom({ error: 'NETWORK_BLOCKED', app_origin: 'https://isowise-iaso.limoxis.gr' })).toEqual({ kind: 'network', appOrigin: 'https://isowise-iaso.limoxis.gr' })
     expect(accessBlockFrom({ block: 'origin', app_origin: 'javascript:alert(1)' })).toEqual({ kind: 'origin', appOrigin: null })
     expect(accessBlockFrom(null)).toBeNull()
-    rememberAccessBlock({ kind: 'origin', appOrigin: 'https://www.isowiselimoxis-iaso.gr' })
-    expect(readAccessBlock()).toEqual({ kind: 'origin', appOrigin: 'https://www.isowiselimoxis-iaso.gr' })
+    rememberAccessBlock({ kind: 'origin', appOrigin: 'https://isowise-iaso.limoxis.gr' })
+    expect(readAccessBlock()).toEqual({ kind: 'origin', appOrigin: 'https://isowise-iaso.limoxis.gr' })
   })
 
   it('checks what the Platform Owner types', () => {
@@ -44,8 +44,8 @@ describe('hospital address and network lock · rule', () => {
     expect(isNetwork('212.205.80.0/24')).toBe(true)
     expect(isNetwork('300.1.1.1')).toBe(false)
     expect(isNetwork('wifi')).toBe(false)
-    expect(isAppOrigin('https://www.isowiselimoxis-iaso.gr/')).toBe(true)
-    expect(isAppOrigin('http://www.isowiselimoxis-iaso.gr')).toBe(false)
+    expect(isAppOrigin('https://isowise-iaso.limoxis.gr/')).toBe(true)
+    expect(isAppOrigin('http://isowise-iaso.limoxis.gr')).toBe(false)
     expect(networkAccessFrom({ app_origin: 'https://a.gr', enforce_networks: true, networks: [{ network: '94.64.59.134', label: 'Wi-Fi' }], exempt_user_ids: ['u1'] })).toEqual({ appOrigin: 'https://a.gr', enforceOrigin: false, enforceNetworks: true, networks: [{ network: '94.64.59.134', label: 'Wi-Fi' }], exemptUserIds: ['u1'] })
   })
 })
@@ -67,7 +67,7 @@ describe('hospital address and network lock · where it lives', () => {
     expect(login).toContain('networkBlock({policies,ip,origin:req.headers.get(\'origin\'),isPlatformOwner})')
     expect(login).toContain("admin.auth.admin.signOut(data.session.access_token,'local')")
     expect(login).toContain('reply(blockedReply(block,policies),403)')
-    expect(readSource('supabase/functions/_shared/cors.ts')).toContain("'https://www.isowiselimoxis-iaso.gr'")
+    expect(readSource('supabase/functions/_shared/cors.ts')).toContain("'https://isowise-iaso.limoxis.gr'")
     const auth = readSource('src/core/auth/AuthContext.tsx')
     expect(auth).toContain('await currentAccessBlock()')
     expect(auth).toContain('if(block)rememberAccessBlock(block)')
