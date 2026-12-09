@@ -401,6 +401,23 @@ button.quality-column{border:0;background:none;padding:0;font:inherit;cursor:poi
 .quality-programme-print{display:inline-flex;flex:0 0 auto}
 .quality-programme-table th.quality-programme-pick,.quality-programme-table td.quality-programme-pick{width:34px;padding-right:0}
 .quality-programme-pick .lo-checkbox-field{min-height:0}
+/* A tablet: the controls on two rows (year · progress · legend · print, then the rounds · the departments without an
+   audit, without their names) and slimmer table rows, so the table shows five departments or more. */
+@media(min-width:641px) and (max-width:1100px){
+  .quality-programme{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr);align-items:center;gap:8px 14px}
+  .quality-programme-summary,.quality-programme-printbar{display:contents}
+  .quality-programme-summary>.lo-period-stepper{grid-area:1/1}
+  .quality-programme-summary>.lo-period-stepper>strong{min-width:60px}
+  .quality-programme-progress{grid-area:1/2;min-width:150px}
+  .quality-programme-legend{grid-area:1/3;gap:4px 12px}
+  .quality-programme-print{grid-area:1/4;justify-self:end}
+  .quality-programme-printbar>.audit-rounds{grid-area:2/1/3/4;margin:0}
+  .quality-programme .audit-round-chip.is-empty>span{display:none}
+  .quality-programme-coverage{grid-area:2/4;margin:0;white-space:nowrap}
+  .quality-programme-coverage-names{display:none}
+  .quality-programme-scroll{grid-area:3/1/4/5;align-self:stretch;min-height:0;overflow:auto}
+  .quality-programme-table th,.quality-programme-table td{padding:5px 10px}
+}
 .quality-self-end{display:inline-flex;align-items:center;gap:8px}
 .objective-record-shell .objective-record-meter{display:block;width:100%;max-width:none;margin:0 0 14px}
 .objective-history{width:100%;border-collapse:collapse;font-size:12.5px}

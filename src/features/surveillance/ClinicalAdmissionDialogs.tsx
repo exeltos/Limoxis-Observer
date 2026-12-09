@@ -479,9 +479,10 @@ export function AdmissionPicker({ admissions, selected, onSelect, onNew, t, fmtD
       trigger={
         <>
           <CalendarDays size={13} aria-hidden="true" />
-          <span>
+          {/* On a tablet the department leaves the pill (one line); it stays in the title. */}
+          <span title={selected ? `${t('clinicalRecords.admissionSelect')} ${fmtDate(selected.admissionDate)} · ${depName(selected.department) || '—'}` : undefined}>
             {selected
-              ? `${t('clinicalRecords.admissionSelect')} ${fmtDate(selected.admissionDate)} · ${depName(selected.department) || '—'}`
+              ? <>{`${t('clinicalRecords.admissionSelect')} ${fmtDate(selected.admissionDate)}`}<span className="admission-picker-department">{` · ${depName(selected.department) || '—'}`}</span></>
               : t('clinicalRecords.admissionsOfPatient')}
           </span>
           {admissions.length > 1 && <em className="admission-picker-count">{admissions.length}</em>}

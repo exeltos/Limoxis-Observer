@@ -88,7 +88,7 @@ export function DepartmentDocumentsView({ rows, typeLabels }: { rows: DocumentRe
         columns={[{ key: 'code', label: en ? 'Code' : 'Κωδικός' }, { key: 'title', label: en ? 'Document' : 'Έγγραφο' }, { key: 'type', label: en ? 'Type' : 'Τύπος' }, { key: 'version', label: en ? 'Version' : 'Έκδοση' }, { key: 'department', label: en ? 'Department' : 'Τμήμα' }, { key: 'effective', label: en ? 'In force from' : 'Ισχύει από' }, { key: 'read', label: en ? 'Read' : 'Διαβάστηκε' }, { key: 'open', label: '' }]}
         rowProps={doc => ({ className: 'registry-row-clickable', tabIndex: 0, onClick: () => { void open(doc) } })}
         renderRow={doc => { const state = readState(doc); return <>
-          <td><strong>{doc.id}</strong></td>
+          <td className="code-cell"><strong>{doc.id}</strong></td>
           <td>{doc.title}</td>
           <td>{typeLabels[doc.type] || doc.type || '—'}</td>
           <td>{doc.version || '—'}</td>

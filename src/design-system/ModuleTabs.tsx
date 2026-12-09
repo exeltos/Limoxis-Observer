@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTabStrip } from './useTabStrip'
+import { TabStripArrows } from './TabStripArrows'
 import type { IconType } from './types'
 
 export interface ModuleTab { id: string; label: ReactNode; icon?: IconType; disabled?: boolean; count?: number | null }
@@ -32,5 +33,6 @@ export function ModuleTabs({
         {tab.count!=null&&<span className="tab-count" aria-label={`${tab.count}`}>{tab.count}</span>}
       </button>
     })}
+    <TabStripArrows/>
   </nav>
 }

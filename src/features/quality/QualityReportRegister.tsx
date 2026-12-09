@@ -292,7 +292,7 @@ export function ReportRegister({view,loading,language,t,categories,registry,onOp
     emptyTitle={en?'No records':'Δεν υπάρχουν εγγραφές'} emptyText={en?'Reports appear in the inbox first; after Quality classifies them they move to the incident register.':'Οι νέες αναφορές εμφανίζονται πρώτα στα εισερχόμενα· μετά την ταξινόμηση από την Ποιότητα μεταφέρονται στο μητρώο Συμβάντων.'}
     rowProps={row=>({...(registry?.rowProps(row.id)||{}),className:`${registry?.rowProps(row.id)?.className||''}${row.sentinel&&row.stage!=='closed'?' quality-row-sentinel':''}`.trim(),onClick:()=>onOpenReport(row,paging.sorted)})}
     renderRow={row=>{const Icon=KIND_ICON[row.kind as string]||FileWarning;return <>
-     <td><strong>{row.code}</strong>{row.sentinel?<StatusBadge tone="danger" icon={AlertOctagon}>{en?'Serious adverse':'Σοβαρό ανεπιθύμητο'}</StatusBadge>:row.severity&&<small>{t(row.severity)}</small>}</td>
+     <td className="code-cell"><strong>{row.code}</strong>{row.sentinel?<StatusBadge tone="danger" icon={AlertOctagon}>{en?'Serious adverse':'Σοβαρό ανεπιθύμητο'}</StatusBadge>:row.severity&&<small>{t(row.severity)}</small>}</td>
      <td>{en?row.titleEn:row.title}{row.category&&row.kind!=='report'&&<small>{incidentCategoryLabel(row.category,categories,language)}</small>}</td>
      {!inbox&&<td><span className="quality-register-kind"><Icon size={14} aria-hidden="true"/>{kindText(row.kind,language)}</span></td>}
      <td>{(en?row.departmentEn:row.department)||'—'}</td>
@@ -347,7 +347,7 @@ export function DeviationQueue({view,loading,language,t,registry,onOpenRow,onCre
     emptyTitle={en?'No deviations':'Δεν υπάρχουν αποκλίσεις'} emptyText={en?'The register contains governed findings/deviations. Automatic signals stay in “Signals from other modules” until Quality reviews them.':'Το μητρώο περιέχει τις επίσημες αποκλίσεις/ευρήματα. Οι αυτόματες ενδείξεις παραμένουν στα «Σήματα από άλλες ενότητες» μέχρι να τις εξετάσει η Ποιότητα.'}
     rowProps={row=>({...(registry?.rowProps(row.type==='finding'?row.id:row.key)||{}),onClick:()=>onOpenRow(row,paging.sorted)})}
     renderRow={row=>{const Icon=SOURCE_ICON[row.source]||FileWarning;return <>
-     <td><strong>{row.code}</strong></td>
+     <td className="code-cell"><strong>{row.code}</strong></td>
      <td>{en?row.titleEn:row.title}{row.type==='finding'&&!row.hasCapa&&row.status!=='closed'&&<small>{en?'No corrective action linked':'Χωρίς συνδεδεμένη διορθωτική ενέργεια'}</small>}{row.type==='deviation'&&row.item.notes&&<small>{row.item.notes}</small>}</td>
      <td><span className="quality-register-kind"><Icon size={14} aria-hidden="true"/>{row.deviationKind?vocabularyLabel(DEVIATION_KINDS,row.deviationKind,language):findingSourceText(row.source,language)}</span>{row.recurring&&<small>{en?'Recurring':'Επαναλαμβανόμενη'}</small>}</td>
      <td>{(en?row.departmentEn:row.department)||'—'}</td>

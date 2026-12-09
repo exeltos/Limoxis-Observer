@@ -162,7 +162,7 @@ function LibraryList({ library, language, onOpen }: { library: LibraryState, lan
         emptyTitle={en ? 'The library is empty' : 'Η βιβλιοθήκη είναι κενή'} emptyText={en ? 'Add the texts that apply to hospitals, or start from what the automatic check found.' : 'Προσθέστε τα κείμενα που αφορούν τα νοσοκομεία, ή ξεκινήστε από όσα βρήκε ο αυτόματος έλεγχος.'}
         rowProps={item => ({ className: 'registry-row-clickable', onClick: () => onOpen(item) })}
         renderRow={item => { const changes = unpublishedChanges(item, history.get(item.id)?.sort((a, b) => a.version - b.version).at(-1)?.snapshot); return <>
-          <td><strong>{item.code}</strong></td>
+          <td className="code-cell"><strong>{item.code}</strong></td>
           <td>{item.title}<small>{[kindLabel(item.kind, language), item.reference].filter(Boolean).join(' · ')}</small></td>
           <td>{item.requirements.length}</td>
           <td className="nowrap-cell">{item.version ? `v${item.version} · ${formatDay(item.publishedAt, language)}` : (en ? 'Not published' : 'Μη δημοσιευμένο')}{item.version > 0 && hasUnpublished(changes) && <small className="quality-overdue-text">{en ? 'Unpublished changes' : 'Μη δημοσιευμένες αλλαγές'}</small>}</td>

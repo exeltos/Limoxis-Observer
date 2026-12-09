@@ -7,6 +7,7 @@ import { formatDateTime } from '../core/i18n/formatDay'
 import { DEMO_REPORT_MARK_EL,DEMO_REPORT_MARK_EN,getReportBranding } from '../core/organization/branding'
 import { useContextualNavigation } from '../core/navigation/useContextualNavigation'
 import { useTabStrip } from './useTabStrip'
+import { TabStripArrows } from './TabStripArrows'
 import { registryStorageKey } from '../core/navigation/useRegistryMemory'
 import { readSessionJson,writeSessionValue } from '../core/storage/browserStorage'
 import { BackButton } from './BackButton'
@@ -281,6 +282,7 @@ export function EntityRecordShell({
     </header>
     {hasTabs&&<nav ref={tabStripRef} className="entity-record-tabs surface" role="tablist">
       {tabs.map(({id,label,icon:Icon,disabled=false,lockedLabel})=><button key={id} role="tab" aria-selected={activeTab===id} aria-disabled={disabled} disabled={disabled} title={disabled?(lockedLabel||t('locked')):undefined} className={`${activeTab===id?'active':''} ${disabled?'locked':''}`.trim()} onClick={()=>!disabled&&onTabChange?.(id)}>{Icon&&<Icon size={16}/>}<span>{label}</span>{disabled&&<small className="tab-lock">🔒</small>}</button>)}
+      <TabStripArrows/>
     </nav>}
     <section className="entity-record-body surface" style={secondaryBodyStyle}>
       {/* The record's «…» (edit, archive, delete) is the law of every record: the top right corner of the record card, never the header. */}

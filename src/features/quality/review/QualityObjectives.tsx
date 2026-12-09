@@ -192,7 +192,7 @@ export function ReviewsTable({ rows, loading, onOpen }: { rows: Review[], loadin
   return <RegistryTable className="quality-table" rows={rows} columns={[{ key: 'code', label: en ? 'Code' : 'Κωδικός' }, { key: 'date', label: en ? 'Date' : 'Ημερομηνία' }, { key: 'period', label: en ? 'Period' : 'Περίοδος' }, { key: 'actions', label: en ? 'Decisions' : 'Αποφάσεις' }, { key: 'next', label: en ? 'Next review' : 'Επόμενη' }, { key: 'status', label: en ? 'Status' : 'Κατάσταση' }]}
     rowProps={review => ({ className: 'registry-row-clickable', tabIndex: 0, onClick: () => onOpen?.(review), onKeyDown: event => { if (event.key === 'Enter') onOpen?.(review) } })}
     renderRow={review => <>
-      <td><strong>{review.code}</strong></td>
+      <td className="code-cell"><strong>{review.code}</strong></td>
       <td>{formatDay(review.reviewDate, language)}</td>
       <td>{formatDay(review.periodFrom, language) || '—'} – {formatDay(review.periodTo, language) || '—'}</td>
       <td>{review.actions.length}<small>{review.actions.filter(action => action.status === 'open').length} {en ? 'open' : 'ανοιχτές'}</small></td>

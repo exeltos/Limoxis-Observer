@@ -86,6 +86,10 @@
   .adminhome-columns{flex:1.25 1 0}.adminhome .dephome-organism-figures{display:none}
   /* The lower row: the chart wider, the organisms and the week narrower. */
   .adminhome-lower{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.9fr)}}
+/* A tablet (landscape): the department map gets the height of its first five departments and the lower row gives way;
+   the page scrolls a little if the two rows need more than the screen has. */
+@media(min-width:901px) and (max-width:1100px) and (min-height:641px){.dashboard-page.page-fill>.adminhome{flex:1 0 auto}
+  .adminhome-columns{flex:1.5 1 0;min-height:250px}.adminhome-lower{flex:1 1 0;min-height:170px}}
 /* Phone (or a short window): everything stacks and the page scrolls. */
 @media(max-width:900px),(max-height:640px){.dashboard-page.page-fill>.adminhome{flex:none}.adminhome-columns,.adminhome-lower{flex:none;grid-template-columns:1fr}.adminhome-map-box{flex:none}.adminhome-lower .dephome-chart{height:190px;flex:none}.adminhome-week-days button{min-height:36px}}
 @media(max-width:760px){.adminhome .dephome-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
