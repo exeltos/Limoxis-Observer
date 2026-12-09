@@ -6,6 +6,7 @@ import { demoApplicationRequestEmail } from '../_shared/demoApplicationRequestEm
 import { supplierCertificateRenewalEmail } from '../_shared/supplierCertificateEmail.ts'
 import { accountAccessAddedEmail,accountBatchSummaryEmail,accountCreatedEmail,accountReadyEmail } from '../_shared/accountCreatedEmail.ts'
 import { serveWithCors } from '../_shared/cors.ts'
+import { emailBrandFor } from '../_shared/emailBrand.ts'
 
 const cors={'Content-Type':'application/json','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type'}
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:cors})
@@ -52,6 +53,8 @@ serveWithCors(async(req)=>{
   const syntheticIds=organization?.is_demo?rows.filter(row=>/\.invalid$/i.test(String(row.recipient_email||'').trim())).map(row=>row.id):[]
   if(syntheticIds.length)await admin.from('notification_outbox').update({status:'cancelled',last_error:'DEMO_SYNTHETIC_RECIPIENT',updated_at:new Date().toISOString()}).in('id',syntheticIds)
   const deliverable=rows.filter(row=>!syntheticIds.includes(row.id))
+  // ΙΑΣΩ: «ISOWISE Limoxis» και σύνδεσμοι στη δική του διεύθυνση (organization_network_policies.app_origin).
+  const brand=await emailBrandFor(admin,organizationId,appUrl)
   if(!deliverable.length)return reply({ok:true,sent:0,failed:0,pending:0,cancelled:syntheticIds.length})
 
   if(!smtpUser||!smtpPass){
@@ -68,25 +71,25 @@ serveWithCors(async(req)=>{
     if(claimError||!claimed?.id)continue
     try{
       const payload=row.payload||{}
-      const actionUrl=`${appUrl}${payload.path||'/'}`
+      const actionUrl=`${brand.appUrl}${payload.path||'/'}`
       const message=row.notification_type==='account_created'
-        ?accountCreatedEmail({organizationName:payload.organizationName||'',organizationEmail:payload.organizationEmail||'',organizationPhone:payload.organizationPhone||'',recipientName:payload.recipientName||'',username:payload.username||'',roleLabel:payload.roleLabel||'',departmentName:payload.departmentName||'',expiresAt:payload.expiresAt||null,kind:payload.kind==='resend'?'resend':'send',actionUrl})
+        ?accountCreatedEmail({brand,organizationName:payload.organizationName||'',organizationEmail:payload.organizationEmail||'',organizationPhone:payload.organizationPhone||'',recipientName:payload.recipientName||'',username:payload.username||'',roleLabel:payload.roleLabel||'',departmentName:payload.departmentName||'',expiresAt:payload.expiresAt||null,kind:payload.kind==='resend'?'resend':'send',actionUrl})
         :row.notification_type==='account_access_added'
-        ?accountAccessAddedEmail({organizationName:payload.organizationName||'',organizationEmail:payload.organizationEmail||'',organizationPhone:payload.organizationPhone||'',recipientName:payload.recipientName||'',username:payload.username||'',roleLabel:payload.roleLabel||'',departmentName:payload.departmentName||'',actionUrl})
+        ?accountAccessAddedEmail({brand,organizationName:payload.organizationName||'',organizationEmail:payload.organizationEmail||'',organizationPhone:payload.organizationPhone||'',recipientName:payload.recipientName||'',username:payload.username||'',roleLabel:payload.roleLabel||'',departmentName:payload.departmentName||'',actionUrl})
         :row.notification_type==='account_ready'
-        ?accountReadyEmail({organizationName:payload.organizationName||'',organizationEmail:payload.organizationEmail||'',organizationPhone:payload.organizationPhone||'',recipientName:payload.recipientName||'',username:payload.username||'',roleLabel:payload.roleLabel||'',departmentName:payload.departmentName||'',actionUrl})
+        ?accountReadyEmail({brand,organizationName:payload.organizationName||'',organizationEmail:payload.organizationEmail||'',organizationPhone:payload.organizationPhone||'',recipientName:payload.recipientName||'',username:payload.username||'',roleLabel:payload.roleLabel||'',departmentName:payload.departmentName||'',actionUrl})
         :row.notification_type==='account_batch_summary'
-        ?accountBatchSummaryEmail({organizationName:payload.organizationName||'',recipientName:payload.recipientName||'',createdAt:payload.createdAt||null,people:Array.isArray(payload.people)?payload.people:[],actionUrl})
+        ?accountBatchSummaryEmail({brand,organizationName:payload.organizationName||'',recipientName:payload.recipientName||'',createdAt:payload.createdAt||null,people:Array.isArray(payload.people)?payload.people:[],actionUrl})
         :row.notification_type==='committee_minutes_external_approval'
-        ?committeeMinutesExternalApprovalEmail({memberName:payload.memberName||'',organizationName:payload.organizationName||'',committeeName:payload.committeeName||'',meetingTitle:payload.meetingTitle||'',scheduledAt:payload.scheduledAt||null,minutesNumber:payload.minutesNumber||'',topics:Array.isArray(payload.topics)?payload.topics:[],expiresAt:payload.expiresAt||null,actionUrl,language:payload.language==='en'?'en':'el'})
+        ?committeeMinutesExternalApprovalEmail({brand,memberName:payload.memberName||'',organizationName:payload.organizationName||'',committeeName:payload.committeeName||'',meetingTitle:payload.meetingTitle||'',scheduledAt:payload.scheduledAt||null,minutesNumber:payload.minutesNumber||'',topics:Array.isArray(payload.topics)?payload.topics:[],expiresAt:payload.expiresAt||null,actionUrl,language:payload.language==='en'?'en':'el'})
         :row.notification_type==='supplier_certificate_renewal'
-        ?supplierCertificateRenewalEmail({organizationName:payload.organizationName||'',organizationEmail:payload.organizationEmail||'',organizationPhone:payload.organizationPhone||'',supplierName:payload.supplierName||'',certificates:Array.isArray(payload.certificates)?payload.certificates:[],kind:payload.kind==='reminder'?'reminder':'send',certificateType:payload.certificateType||'',certificateTitle:payload.certificateTitle||'',certificateNumber:payload.certificateNumber||'',certificateExpiresOn:payload.certificateExpiresOn||null,expiresAt:payload.expiresAt||null,firstSentAt:payload.firstSentAt||null,actionUrl})
+        ?supplierCertificateRenewalEmail({brand,organizationName:payload.organizationName||'',organizationEmail:payload.organizationEmail||'',organizationPhone:payload.organizationPhone||'',supplierName:payload.supplierName||'',certificates:Array.isArray(payload.certificates)?payload.certificates:[],kind:payload.kind==='reminder'?'reminder':'send',certificateType:payload.certificateType||'',certificateTitle:payload.certificateTitle||'',certificateNumber:payload.certificateNumber||'',certificateExpiresOn:payload.certificateExpiresOn||null,expiresAt:payload.expiresAt||null,firstSentAt:payload.firstSentAt||null,actionUrl})
         :row.notification_type==='demo_application_request'
         ?demoApplicationRequestEmail({organizationName:payload.organizationName||'',contactName:payload.contactName||'',contactEmail:payload.contactEmail||'',contactPhone:payload.contactPhone||'',message:payload.message||'',actionUrl,language:payload.language==='en'?'en':'el'})
         :row.notification_type==='training_invitation'
-        ?trainingInvitationEmail({programTitle:payload.programTitle||'',employeeName:payload.employeeName||'',dueDate:payload.dueDate||null,requiresAssessment:Boolean(payload.requiresAssessment),questionCount:Number(payload.questionCount||0),externalAccess:Boolean(payload.externalAccess),actionUrl,language:payload.language==='en'?'en':'el'})
-        :committeeMinutesApprovalEmail({committeeName:payload.committeeName||'',meetingTitle:payload.meetingTitle||'',scheduledAt:payload.scheduledAt||null,actionUrl,language:payload.language==='en'?'en':'el'})
-      await transport.sendMail({from:`Limoxis Observer <${smtpUser}>`,to:row.recipient_email,subject:message.subject||row.subject,html:message.html,text:message.text,...('replyTo' in message&&message.replyTo?{replyTo:message.replyTo}:{})})
+        ?trainingInvitationEmail({brand,programTitle:payload.programTitle||'',employeeName:payload.employeeName||'',dueDate:payload.dueDate||null,requiresAssessment:Boolean(payload.requiresAssessment),questionCount:Number(payload.questionCount||0),externalAccess:Boolean(payload.externalAccess),actionUrl,language:payload.language==='en'?'en':'el'})
+        :committeeMinutesApprovalEmail({brand,committeeName:payload.committeeName||'',meetingTitle:payload.meetingTitle||'',scheduledAt:payload.scheduledAt||null,actionUrl,language:payload.language==='en'?'en':'el'})
+      await transport.sendMail({from:`${brand.name} <${smtpUser}>`,to:row.recipient_email,subject:message.subject||row.subject,html:message.html,text:message.text,...('replyTo' in message&&message.replyTo?{replyTo:message.replyTo}:{})})
       // The account link's raw token is kept only until its e-mail is sent.
       await admin.from('notification_outbox').update({status:'sent',sent_at:new Date().toISOString(),last_error:null,updated_at:new Date().toISOString(),...(row.notification_type==='account_created'?{payload:{...payload,path:'/activate'}}:{})}).eq('id',row.id)
       sent++

@@ -4,6 +4,7 @@ import { ROLE_LABELS, generateUserName, randomAccessToken, sha256Hex } from '../
 import { DAILY_OWNER_LIMIT, MAX_CHUNK_ITEMS, accessLinkExpiry, failureCode, isDeliverableEmail, isUuid, normalizeEmail, planItem, resendDecision, summarizeByRole, validateBulkRequest } from '../_shared/bulkAccounts.ts'
 import type { BulkItem, EmployeeRow, ExistingAccount } from '../_shared/bulkAccounts.ts'
 import { accountCreatedEmail } from '../_shared/accountCreatedEmail.ts'
+import { emailBrandFor, type EmailBrand } from '../_shared/emailBrand.ts'
 
 // N1 · Bulk creation of accounts from a hospital's employee roster, by the Platform
 // Owner or the hospital's own active Hospital Admin. Only the Platform Owner links an
@@ -44,7 +45,7 @@ const STALE_QUEUED_MS=15*60000
 type Admin=any
 
 type Org={id:string,name:string,status:string,is_demo:boolean,contact_email:string|null,contact_phone:string|null}
-type Context={admin:Admin,org:Org,callerId:string,callerName:string,appUrl:string,departments:Map<string,string>,actorRole:string,canLinkExisting:boolean}
+type Context={admin:Admin,org:Org,callerId:string,callerName:string,appUrl:string,brand:EmailBrand,departments:Map<string,string>,actorRole:string,canLinkExisting:boolean}
 
 const fullName=(employee:EmployeeRow)=>[employee.first_name,employee.last_name].map(part=>String(part||'').trim()).filter(Boolean).join(' ')
 
@@ -88,7 +89,7 @@ function planWithDuplicates(item:BulkItem,ctx:Awaited<ReturnType<typeof loadCont
 
 function accountEmail(ctx:Context,{name,username,role,departmentId,expiresAt,token,kind='send'}:{name:string,username:string,role:string,departmentId:string|null,expiresAt:string,token:string,kind?:string}){
   const payload={organizationName:ctx.org.name,organizationEmail:ctx.org.contact_email||'',organizationPhone:ctx.org.contact_phone||'',recipientName:name,username,roleLabel:ROLE_LABELS[role]||role,departmentName:departmentId?ctx.departments.get(departmentId)||'':'',expiresAt,path:`/activate?access=${token}`,kind}
-  return {payload,message:accountCreatedEmail({...payload,actionUrl:`${ctx.appUrl}${payload.path}`})}
+  return {payload,message:accountCreatedEmail({...payload,brand:ctx.brand,actionUrl:`${ctx.appUrl}${payload.path}`})}
 }
 
 async function preview(ctx:Context,request:ReturnType<typeof validateBulkRequest>&{ok:true}){
@@ -358,7 +359,9 @@ serveWithCors(async(req)=>{
   if(!org)return fail('ORGANIZATION_NOT_FOUND',404)
   if(org.status!=='active')return fail('ORGANIZATION_PAUSED',409)
   const appUrl=(Deno.env.get('APP_URL')||Deno.env.get('APP_BASE_URL')||'https://www.limoxis.com').replace(/\/$/,'')
-  const ctx:Context={admin,org,callerId:callerData.user.id,callerName:profile?.full_name||'',appUrl,departments:new Map(),actorRole:isOwner?'platform_owner':'hospital_admin',canLinkExisting:isOwner}
+  // ΙΑΣΩ: «ISOWISE Limoxis» και σύνδεσμοι στη δική του διεύθυνση (organization_network_policies.app_origin).
+  const brand=await emailBrandFor(admin,org.id,appUrl)
+  const ctx:Context={admin,org,callerId:callerData.user.id,callerName:profile?.full_name||'',appUrl:brand.appUrl,brand,departments:new Map(),actorRole:isOwner?'platform_owner':'hospital_admin',canLinkExisting:isOwner}
   const action=String(body.action||(body.dryRun?'preview':'create'))
   try{
     if(action==='finish')return isUuid(body.batchKey)?await finish(ctx,body.batchKey):fail('BATCH_KEY_REQUIRED')

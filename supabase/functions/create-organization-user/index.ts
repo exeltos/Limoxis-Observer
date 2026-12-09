@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { serveWithCors } from '../_shared/cors.ts'
+import { emailBrandFor } from '../_shared/emailBrand.ts'
 import { ALLOWED_ROLES, ROLE_LABELS, generateUserName, linkOrCreateEmployee, resolveMemberDepartment, setMemberDepartment } from '../_shared/organizationAccount.ts'
 
 const DEFAULT_APP_URL='https://www.limoxis.com'
@@ -38,7 +39,7 @@ serveWithCors(async(req)=>{
   // The roles of a department see only their department: it is settled before any account exists.
   const department=await resolveMemberDepartment(admin,{organizationId,role,departmentId,employeeDbId})
   if('error' in department)return reply({error:department.error==='DEPARTMENT_REQUIRED'?'Ο ρόλος χρειάζεται τμήμα.':department.error==='DEPARTMENT_NOT_FOUND'?'Το τμήμα δεν βρέθηκε στον οργανισμό.':department.error,code:department.error},400)
-  const normalizedEmail=String(email).trim().toLowerCase();const username=await generateUserName(admin,fullName);const appUrl=(Deno.env.get('APP_URL')||Deno.env.get('APP_BASE_URL')||req.headers.get('origin')||DEFAULT_APP_URL).replace(/\/$/,'');const redirectTo=`${appUrl}/activate`
+  const normalizedEmail=String(email).trim().toLowerCase();const username=await generateUserName(admin,fullName);const appUrl=(await emailBrandFor(admin,organizationId,(Deno.env.get('APP_URL')||Deno.env.get('APP_BASE_URL')||req.headers.get('origin')||DEFAULT_APP_URL).replace(/\/$/,''))).appUrl;const redirectTo=`${appUrl}/activate`
   const {data:invited,error:inviteError}=await admin.auth.admin.inviteUserByEmail(normalizedEmail,{redirectTo,data:{full_name:fullName,username,role,role_label:ROLE_LABELS[role]||role,organization_id:organizationId,organization_name:org.name,invited_by:profile?.full_name||'',is_platform_owner:false}})
   let userId:string;let createdMembership=false
   if(inviteError||!invited?.user){

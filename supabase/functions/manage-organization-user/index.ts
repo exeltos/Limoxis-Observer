@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { serveWithCors } from '../_shared/cors.ts'
+import { emailBrandFor } from '../_shared/emailBrand.ts'
 import { memberDepartmentIds, resolveMemberDepartment, setMemberDepartment } from '../_shared/organizationAccount.ts'
 
 const cors={'Content-Type':'application/json','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type'}
@@ -47,7 +48,7 @@ serveWithCors(async(req)=>{
  // The sign-in ban is global: an account another hospital also uses is paused in this hospital only.
  if(action==='suspend'||action==='reactivate'){const status=action==='suspend'?'disabled':'active';const {data:prevMember,error:fetchError}=await admin.from('organization_members').select('status').eq('organization_id',organizationId).eq('user_id',userId).maybeSingle();if(fetchError)return reply({error:'MEMBERSHIP_UPDATE_FAILED'},500);if(!prevMember)return reply({error:'MEMBERSHIP_NOT_FOUND'},404);const {error:memberError}=await admin.from('organization_members').update({status}).eq('organization_id',organizationId).eq('user_id',userId);if(memberError)return reply({error:'MEMBERSHIP_UPDATE_FAILED'},500);const {error}=sharedAccount?{error:null}:await admin.auth.admin.updateUserById(userId,{ban_duration:action==='suspend'?'876000h':'none'});if(error){await admin.from('organization_members').update({status:prevMember.status}).eq('organization_id',organizationId).eq('user_id',userId);return reply({error:error.message},500)}return reply({ok:true,status})}
  if(action==='delete'){const {error:memberError}=await admin.from('organization_members').delete().eq('organization_id',organizationId).eq('user_id',userId);if(memberError)return reply({error:'MEMBERSHIP_DELETE_FAILED'},500);const {count,error:otherError}=await admin.from('organization_members').select('id',{count:'exact',head:true}).eq('user_id',userId).neq('organization_id',organizationId);if(otherError)return reply({error:'MEMBERSHIP_LOOKUP_FAILED'},500);if((count&&count>0)||targetProfile?.is_platform_owner)return reply({ok:true,accountDeleted:false});const {error}=await admin.auth.admin.deleteUser(userId);if(error)return reply({error:error.message},500);return reply({ok:true,accountDeleted:true})}
- if(action==='reset_password'){const {data:p}=await admin.from('profiles').select('contact_email').eq('id',userId).single();if(!p?.contact_email)return reply({error:'Ο χρήστης δεν έχει email ανάκτησης.'},400);const app=(Deno.env.get('APP_URL')||Deno.env.get('APP_BASE_URL')||req.headers.get('origin')||DEFAULT_APP_URL).replace(/\/$/,'');const {error}=await admin.auth.resetPasswordForEmail(String(p.contact_email).toLowerCase(),{redirectTo:`${app}/reset-password`});if(error)return reply({error:error.message},500);return reply({ok:true,emailSent:true,provider:'supabase_auth'})}
+ if(action==='reset_password'){const {data:p}=await admin.from('profiles').select('contact_email').eq('id',userId).single();if(!p?.contact_email)return reply({error:'Ο χρήστης δεν έχει email ανάκτησης.'},400);const app=(await emailBrandFor(admin,organizationId,(Deno.env.get('APP_URL')||Deno.env.get('APP_BASE_URL')||req.headers.get('origin')||DEFAULT_APP_URL).replace(/\/$/,''))).appUrl;const {error}=await admin.auth.resetPasswordForEmail(String(p.contact_email).toLowerCase(),{redirectTo:`${app}/reset-password`});if(error)return reply({error:error.message},500);return reply({ok:true,emailSent:true,provider:'supabase_auth'})}
  if(action==='resend_invitation'){
   const {data:member}=await admin.from('organization_members').select('role,status').eq('organization_id',organizationId).eq('user_id',userId).maybeSingle()
   if(!member)return reply({error:'Ο χρήστης δεν ανήκει στον οργανισμό.'},404)
@@ -56,7 +57,7 @@ serveWithCors(async(req)=>{
   const {data:p}=await admin.from('profiles').select('full_name,username,contact_email,phone,job_title').eq('id',userId).single()
   if(!p?.contact_email)return reply({error:'Λείπει email πρόσκλησης.'},400)
   const {data:orgRow}=await admin.from('organizations').select('name').eq('id',organizationId).maybeSingle()
-  const app=(Deno.env.get('APP_URL')||Deno.env.get('APP_BASE_URL')||req.headers.get('origin')||DEFAULT_APP_URL).replace(/\/$/,'')
+  const app=(await emailBrandFor(admin,organizationId,(Deno.env.get('APP_URL')||Deno.env.get('APP_BASE_URL')||req.headers.get('origin')||DEFAULT_APP_URL).replace(/\/$/,''))).appUrl
   const email=String(p.contact_email).toLowerCase()
   // Free the email from the stale account without destroying it yet, so a failed invite
   // never leaves the admin with neither the old nor the new account.
@@ -90,7 +91,7 @@ serveWithCors(async(req)=>{
   const {data:authUser,error:userError}=await admin.auth.admin.getUserById(userId)
   const email=authUser?.user?.email
   if(userError||!email)return reply({error:'Λείπει email πρόσκλησης.'},400)
-  const app=(Deno.env.get('APP_URL')||Deno.env.get('APP_BASE_URL')||req.headers.get('origin')||DEFAULT_APP_URL).replace(/\/$/,'')
+  const app=(await emailBrandFor(admin,organizationId,(Deno.env.get('APP_URL')||Deno.env.get('APP_BASE_URL')||req.headers.get('origin')||DEFAULT_APP_URL).replace(/\/$/,''))).appUrl
   const options={redirectTo:`${app}/activate`}
   let type='invite',{data:link,error}=await admin.auth.admin.generateLink({type:'invite',email,options})
   // An invitation already opened once confirms the address; a magic link still signs the user in to /activate.

@@ -40,6 +40,7 @@ import { screenGuidesOn } from '../features/demo/screenGuideSettings'
 import { PlatformAnnouncementGate } from '../features/platform/PlatformAnnouncementGate'
 import { DEMO_REQUESTS_CHANGED, countNewDemoRequests } from '../features/platform/demoRequestsService'
 import { hospitalToday } from '../core/dates/hospitalDate'
+import { currentBrand } from '../core/brand/brand'
 // What a feedback message tells the platform's log (FeedbackContext sends it as «limoxis:feedback»).
 type FeedbackDetail = { message?: string, severity?: string, eventType?: string, operation?: string | null, diagnosticCode?: string | null }
 
@@ -178,7 +179,7 @@ navigate('/');await reloadMemberships()}catch(error){notifyError(error,'save',{o
   const showOrganizationSwitch=isPlatformOwner&&!ownerInDemo&&productionMemberships.length>1
   const [demoResetting,setDemoResetting]=useState(false)
   async function handleResetDemoData(){const ok=await confirm({title:t('demoResetTitle'),message:t('demoResetMessage'),confirmLabel:t('demoResetConfirm'),danger:true});if(!ok)return;setDemoResetting(true);try{await resetMyDemoData(currentOrganization?.id||tenant?.id);window.location.reload()}catch(e){setDemoResetting(false);notifyError(e,'save',{operation:'demo_reset_data'})}}
-  async function handleLogout(){const ok=await confirm({title:t('logoutConfirmTitle'),message:`${t('logoutConfirmMessage')} ${t('logoutFarewell')}`,confirmLabel:t('logout')});if(!ok)return;clearIdleLock();await logout();navigate('/login',{replace:true})}
+  async function handleLogout(){const ok=await confirm({title:t('logoutConfirmTitle'),message:`${t('logoutConfirmMessage').replace('Limoxis Observer',currentBrand().name)} ${t('logoutFarewell')}`,confirmLabel:t('logout')});if(!ok)return;clearIdleLock();await logout();navigate('/login',{replace:true})}
   async function switchUserFromLock(){await logout();navigate('/login',{replace:true})}
   // The Owner's own Demo organization, as the evaluators see theirs.
   async function openOwnDemo(){try{if(await enterPlatformDemo())navigate('/')}catch(error){notifyError(error,'load',{operation:'platform_owner_demo_enter'})}}
