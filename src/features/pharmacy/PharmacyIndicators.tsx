@@ -78,7 +78,7 @@ export function PharmacyIndicators({ organizationId, en, onRows, totals = null }
         renderRow={row => { const badge = STATUS[row.status] || STATUS.context; return <>
           <td><strong>{title(row)}</strong><small>{fmtDay(from)} – {fmtDay(to)} · {row.source}</small></td>
           <td><strong>{fmtNumber(row.value, en)}</strong> {en ? row.unitEn : row.unit}</td>
-          <td>{row.evidence === 'manual' ? row.evidence : `${fmtNumber(row.numerator, en)}${row.denominator == null ? '' : ` / ${fmtNumber(row.denominator, en)}`}`}</td>
+          <td>{row.evidence === 'manual' ? (en ? 'Manual entry' : 'Χειροκίνητη καταχώριση') : `${fmtNumber(row.numerator, en)}${row.denominator == null ? '' : ` / ${fmtNumber(row.denominator, en)}`}`}</td>
           <td>{row.target == null ? '—' : `${row.direction === 'lower' ? '≤ ' : row.direction === 'higher' ? '≥ ' : ''}${fmtNumber(row.target, en)}`}</td>
           <td><StatusBadge tone={badge[2]}>{badge[en ? 1 : 0]}</StatusBadge></td>
         </> }} />

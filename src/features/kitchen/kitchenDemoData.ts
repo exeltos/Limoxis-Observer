@@ -165,12 +165,26 @@ export function kitchenDemoState(): KitchenState {
     steps: DEFAULT_HACCP_STEPS.map(step => ({ ...step })),
     products, menus, receipts, orders: demoOrders(receipts), writeoffs, productions, usage, thermal, pureeing, defrosting, suppliers,
   }
+  numberLikeTheDatabase(state)
   return { ...state, recallDrills: recallDemoDrills(state), recalls: recallDemoRecalls(state) }
 }
 
-// The orders of the Demo (owner, 27/11/2026, Κουζίνα › Παραγγελίες): one fully received (PAR-0005), one partly
-// (PAR-0006 brought the milk, not the yoghurt), one still a draft and one cancelled; before them, the orders of the
-// last ten weeks' deliveries, each received in full. The receipts point back at their order.
+// The codes as the database gives them (kitchen_receipts PAR-0001, kitchen_orders PRG-0001: the next of the
+// hospital, in the order they were recorded), so the history of 2025 does not show a second format (PAR-2025-001).
+function numberLikeTheDatabase({ receipts, orders }: { receipts: KitchenReceipt[], orders: KitchenOrder[] }) {
+  const byTime = <T>(rows: T[], when: (row: T) => string) => [...rows].sort((a, b) => when(a).localeCompare(when(b)))
+  const orderCodes: Record<string, string> = {}
+  byTime(orders, row => `${row.orderedOn}T${String(row.sentAt || '').slice(11) || '99'}`).forEach((order, index) => { order.code = `PRG-${String(index + 1).padStart(4, '0')}`; orderCodes[String(order.id)] = order.code })
+  byTime(receipts, row => `${row.receivedOn}T${row.receivedTime || ''}`).forEach((receipt, index) => {
+    receipt.code = `PAR-${String(index + 1).padStart(4, '0')}`
+    if (receipt.orderId && orderCodes[String(receipt.orderId)]) receipt.orderReference = orderCodes[String(receipt.orderId)]
+  })
+}
+
+// The orders of the Demo (owner, 27/11/2026, Κουζίνα › Παραγγελίες): one fully received (kr-5), one partly
+// (kr-6 brought the milk, not the yoghurt), one still a draft and one cancelled; before them, the orders of the
+// last ten weeks' deliveries, each received in full. The receipts point back at their order. The codes
+// (PRG-0001, PAR-0001) are given afterwards, in time order, by numberLikeTheDatabase.
 export function demoOrders(receipts: KitchenReceipt[]): KitchenOrder[] {
   const line = (id: string, productId: string, quantity: number) => { const p = product(productId); return { id, productId, productName: p.name, quantity: String(quantity), unit: p.unit, notes: '' } }
   const orders: KitchenOrder[] = [
@@ -187,7 +201,7 @@ export function demoOrders(receipts: KitchenReceipt[]): KitchenOrder[] {
   // The weekly deliveries of the last ten weeks came from an order sent two days before.
   const history = receipts.filter(row => /^kr-h\d+$/.test(String(row.id))).slice(-10)
   history.forEach((receipt, index) => {
-    const id = `ko-h${index + 1}`, code = `PRG-H${String(index + 1).padStart(3, '0')}`, orderedOn = String(receipt.receivedOn).slice(0, 10)
+    const id = `ko-h${index + 1}`, code = '', orderedOn = String(receipt.receivedOn).slice(0, 10)
     const sentOn = new Date(Date.parse(`${orderedOn}T12:00:00Z`) - 2 * 86400000).toISOString().slice(0, 10)
     orders.unshift({ id, code, orderedOn: sentOn, supplierId: receipt.supplierId || '', supplierName: receipt.supplierName || '', status: 'sent', sentVia: index % 2 ? 'phone' : 'email', sentAt: `${sentOn}T10:30:00`, sentByName: MANAGER, expectedOn: orderedOn, notes: '', source: 'demo',
       items: (receipt.items || []).map((row, line) => ({ id: `koi-h${index + 1}-${line + 1}`, productId: row.productId, productName: row.productName, quantity: row.quantity, unit: row.unit, notes: '' })) })
@@ -211,17 +225,15 @@ function addKitchenHistory({ receipts, productions, usage, thermal, pureeing, de
   const rand = seededRandom('kitchen-history')
   const first = -Math.round((new Date(`${day(0)}T12:00:00`).getTime() - new Date(`${HISTORY_START}T12:00:00`).getTime()) / 86400000)
   const supplierName = (id: string) => suppliers.find(row => row.id === id)?.name || ''
-  const perYear: Record<string, number> = {}
-  const code = (offset: number) => { const year = day(offset).slice(0, 4); perYear[year] = (perYear[year] || 0) + 1; return `PAR-${year}-${String(perYear[year]).padStart(3, '0')}` }
   let out = 0
   for (let monday = first, week = 1; monday <= -10; monday += 7, week += 1) {
     const [supplierId, temperatureClass, lines] = HISTORY_RECEIPTS[week % HISTORY_RECEIPTS.length]
     const vehicleIssue = week % 9 === 4 && temperatureClass === 'chilled'
     const items = lines.map(([productId, quantity, expiry, temperature], index: number) => item(`kri-h${week}-${index + 1}`, productId, quantity, { batch: expiry == null ? '' : `${productId.toUpperCase().replace('KP-', 'B')}-${String(week).padStart(3, '0')}`, expiry, temperature, base: monday }))
-    receipts.push({ id: `kr-h${week}`, code: code(monday), supplierId, supplierName: supplierName(supplierId), receivedOn: day(monday), receivedTime: `0${6 + (week % 3)}:${['10', '35', '50'][week % 3]}`, orderReference: String(900 + week), receiverName: week % 2 ? CHEF : COOK, ...ok, ...(vehicleIssue ? { vehicleCheck: 'noncompliant' } : {}), temperatureClass, measuredTemperature: temperatureClass === 'chilled' ? (vehicleIssue ? '5' : String(lines[0][3])) : '', accepted: true, status: 'completed',
+    receipts.push({ id: `kr-h${week}`, code: '', supplierId, supplierName: supplierName(supplierId), receivedOn: day(monday), receivedTime: `0${6 + (week % 3)}:${['10', '35', '50'][week % 3]}`, orderReference: String(900 + week), receiverName: week % 2 ? CHEF : COOK, ...ok, ...(vehicleIssue ? { vehicleCheck: 'noncompliant' } : {}), temperatureClass, measuredTemperature: temperatureClass === 'chilled' ? (vehicleIssue ? '5' : String(lines[0][3])) : '', accepted: true, status: 'completed',
       qualityNotes: vehicleIssue ? 'Το ψυγείο του οχήματος έδειχνε 8 °C· τα προϊόντα μετρήθηκαν εντός ορίων.' : '', correctiveAction: vehicleIssue ? 'Ενημερώθηκε ο προμηθευτής και ζητήθηκε έλεγχος του οχήματος.' : '', items, source: 'demo' })
     const frozen = week % 4 === 1 ? item(`kri-h${week}-f`, 'kp-5', 10, { batch: `FS-${String(week).padStart(3, '0')}`, expiry: 180, temperature: -19, base: monday + 1 }) : null
-    if (frozen) receipts.push({ id: `kr-h${week}-f`, code: code(monday + 1), supplierId: 'sup-demo-9', supplierName: supplierName('sup-demo-9'), receivedOn: day(monday + 1), receivedTime: '08:15', orderReference: String(1900 + week), receiverName: CHEF, ...ok, temperatureClass: 'frozen', measuredTemperature: '-19', accepted: true, status: 'completed', qualityNotes: '', correctiveAction: '', items: [frozen], source: 'demo' })
+    if (frozen) receipts.push({ id: `kr-h${week}-f`, code: '', supplierId: 'sup-demo-9', supplierName: supplierName('sup-demo-9'), receivedOn: day(monday + 1), receivedTime: '08:15', orderReference: String(1900 + week), receiverName: CHEF, ...ok, temperatureClass: 'frozen', measuredTemperature: '-19', accepted: true, status: 'completed', qualityNotes: '', correctiveAction: '', items: [frozen], source: 'demo' })
     // Two production days, Monday and Thursday: each uses half of every delivered batch.
     for (const [part, offset] of [[1, monday], [2, monday + 3]]) {
       const menu = menus[weekday(offset) - 1]

@@ -28,6 +28,7 @@ import { type CalendarGroup,addDay,calendarDayParam,calendarFilterCounts,calenda
 import { useCalendarScope } from './useCalendarScope'
 import type { CalendarMonthCount } from '../controls/controlCloudService'
 import './calendar.css'
+import { departmentNameLabel,useDepartments } from '../management/useLibraries'
 
 const WEEKDAYS={el:['Δευ','Τρί','Τετ','Πέμ','Παρ','Σάβ','Κυρ'],en:['Mon','Tue','Wed','Thu','Fri','Sat','Sun']}
 const overdueLabel=(n: number,en: boolean)=>en?`${n} overdue`:`${n} εκπρόθεσμ${n===1?'ο':'α'}`
@@ -268,9 +269,10 @@ function PendingCells({group,language,today,showDepartment}: { group: CalendarGr
 // An item of the chosen day: its time, title and detail; it opens its record.
 function EventRow({event,language,onOpen}: { event: CalendarEvent, language: string, onOpen: () => void }){
  const en=language==='en'
+ const {departments}=useDepartments()
  return <li><button type="button" className={`calendar-event filter-${calendarFilterOf(event)} ${event.state}`} onClick={onOpen}>
   {event.time&&<span className="calendar-event-when">{event.time}</span>}
-  <span className="calendar-event-main"><strong title={event.title}>{calendarItemLine(event,language)}</strong><small>{[event.detail,event.department||event.audience].filter(Boolean).join(' · ')||calendarKindLabel(event.kind,language)}</small></span>
+  <span className="calendar-event-main"><strong title={event.title}>{calendarItemLine(event,language)}</strong><small>{[event.detail,departmentNameLabel(departments,event.department,language)||event.audience].filter(Boolean).join(' · ')||calendarKindLabel(event.kind,language)}</small></span>
   {/* The controls' executions keep the colours of their own calendar: done, late, missed. */}
   {['controls','cultures'].includes(event.kind)&&['done','late','missed'].includes(event.state)&&<span className={`status-badge calendar-execution ${event.state}`}>{stateLabel(event.state,en)}</span>}
   {event.state==='overdue'&&<span className="status-badge danger">{en?'Overdue':'Εκπρόθεσμο'}</span>}

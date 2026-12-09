@@ -192,7 +192,7 @@ export const guideContent = {
       steps: [
         { title: l('Επιλογή πακέτου', 'Choose the package'), who: l('Ιδιοκτήτης πλατφόρμας', 'Platform Owner'), text: l('Επιλέξτε «Πλήρες πρόγραμμα Ελέγχου Λοιμώξεων» και αποθηκεύστε.', 'Choose “Full infection control programme” and save.') },
         { title: l('Βασική λειτουργία', 'Core operation'), who: l('Όλοι', 'Everyone'), text: l('Κάντε πρώτα τα βήματα του πακέτου «Εργαστήριο & Επιτήρηση» (προηγούμενη ενότητα). Το πλήρες πρόγραμμα τα περιλαμβάνει.', 'First do the steps of the “Laboratory & surveillance” package (previous section). The full programme includes them.') },
-        { title: l('Πρόληψη', 'Prevention'), who: l('Ομάδα Ελέγχου Λοιμώξεων', 'Infection Control team'), text: l('Πρόληψη: καταγράψτε παρατηρήσεις Υγιεινής Χεριών (WHO), αξιολογήσεις δεσμών μέτρων (CLABSI, CAUTI, VAP/VAE, SSI), αντισηπτικά και απόβλητα.', 'Prevention: record WHO hand hygiene observations, bundle assessments (CLABSI, CAUTI, VAP/VAE, SSI), antiseptics and waste.') },
+        { title: l('Πρόληψη', 'Prevention'), who: l('Ομάδα Ελέγχου Λοιμώξεων', 'Infection Control team'), text: l('Πρόληψη: καταγράψτε παρατηρήσεις Υγιεινής Χεριών (ΠΟΥ), αξιολογήσεις δεσμών μέτρων (CLABSI, CAUTI, VAP/VAE, SSI), αντισηπτικά και απόβλητα.', 'Prevention: record WHO hand hygiene observations, bundle assessments (CLABSI, CAUTI, VAP/VAE, SSI), antiseptics and waste.') },
         { title: l('Έλεγχοι', 'Checks'), who: l('Υπεύθυνος και Προϊστάμενοι', 'Lead and Department Managers'), text: l('Έλεγχοι: ορίστε τους ελέγχους και αναθέστε τους σε τμήματα. Οι χρήστες τους εκτελούν με αποτέλεσμα και τεκμηρίωση.', 'Checks: define the checks and assign them to departments. Users perform them with a result and documentation.') },
         { title: l('Ποιότητα', 'Quality'), who: l('Υπεύθυνος Ποιότητας', 'Quality Manager'), text: l('Κέντρο Ποιότητας: καταγράψτε συμβάντα, επιθεωρήσεις και ευρήματα. Για κάθε εύρημα ανοίξτε διορθωτική ενέργεια με υπεύθυνο και προθεσμία.', 'Quality Centre: record incidents, audits and findings. For each finding open a corrective action with an owner and due date.') },
         { title: l('Εκπαίδευση', 'Training'), who: l('Διαχειριστές εκπαίδευσης', 'Training managers'), text: l('Εκπαίδευση: φτιάξτε πρόγραμμα, προσθέστε συμμετέχοντες και καταγράψτε ολοκληρώσεις και βαθμολογίες.', 'Training: create a programme, add participants and record completions and scores.') },
@@ -279,7 +279,7 @@ export const guideContent = {
       start: l('Καταχωρίστε πρώτα τις κλινοημέρες, μετά ανοίξτε τους Δείκτες.', 'Enter patient-days first, then open Indicators.'),
     },
     prevention: {
-      what: l('Υγιεινή χεριών (WHO), δέσμες μέτρων πρόληψης, αντισηπτικά και απόβλητα.', 'Hand hygiene (WHO), prevention bundles, antiseptics and waste.'),
+      what: l('Υγιεινή χεριών (ΠΟΥ), δέσμες μέτρων πρόληψης, αντισηπτικά και απόβλητα.', 'Hand hygiene (WHO), prevention bundles, antiseptics and waste.'),
       users: l('Ομάδα Ελέγχου Λοιμώξεων και χρήστες με αντίστοιχη αρμοδιότητα.', 'Infection Control team and users with the matching responsibility.'),
       needs: null,
       analysis: l('Καρτέλες «Πρόληψη» και «Υγιεινή χεριών»: συμμόρφωση δεσμών μέτρων, συμμόρφωση υγιεινής χεριών (στόχος ≥ 80% ΠΟΥ), απόβλητα ανά τμήμα.', 'Tabs “Prevention” and “Hand hygiene”: bundle compliance, hand hygiene compliance (WHO target ≥ 80%), waste per department.'),

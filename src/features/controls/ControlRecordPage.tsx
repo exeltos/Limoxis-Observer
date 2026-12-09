@@ -60,6 +60,8 @@ type SaveError = { code?: string, progress?: PeriodProgress | null, message?: st
 // The department a membership names in older records.
 type MembershipDepartment = { department?: string } | null
 import type { ControlRecord } from './controlTypes'
+import { departmentNameLabel,libraryValueLabel,useLibraries } from '../management/useLibraries'
+import { controlOwnerLabel,controlTypeLabel } from './controlVocabulary'
 import type { ExportItem } from '../../design-system/ExportMenu'
 import type { RecordNavigation } from '../../design-system/EntityRecordShell'
 
@@ -74,6 +76,11 @@ export function ControlRecordPage(){
  const location=useLocation(),returnTo=location.state?.returnTo||null
  const {confirm,notify,notifyError}=useFeedback()
  const {language,locale}=useLanguage();const en=language==='en'
+ // The library values the control keeps in Greek (type, place, equipment, position, departments), in the screen's language.
+ const {libraries:lists,departments:libraryDepartments}=useLibraries()
+ const depName=(dep:unknown)=>departmentNameLabel(libraryDepartments,dep,language)
+ const listText=(keys:string[],value:unknown)=>libraryValueLabel(keys.flatMap(key=>lists[key]||[]),value,language)
+ const shownOwner=(item:object|null|undefined)=>ownerText(item?{...item,owner:controlOwnerLabel((item as {owner?:string}).owner,language,lists.positions)}:item,language)
  const {role,membership,tenant,canAccessRecord}=useTenant()
  const {profile,user}=useAuth()
  const actor=useMemo(()=>controlActorFromAuth({profile,user}),[profile,user])
@@ -202,10 +209,10 @@ export function ControlRecordPage(){
    const periodName=periodShort(period,language)
    return {
     language,kind:en?'Check':'Έλεγχος',title,code:(record as {code?:string}).code,
-    meta:[[en?'Check type':'Είδος ελέγχου',record.category||'—'],[en?'Criticality':'Κρισιμότητα',criticalityLabel(controlCriticality(record),language)],[en?'Evidence':'Τεκμήριο',requiresEvidence(record)?(en?'Required on every entry':'Υποχρεωτικό σε κάθε καταχώριση'):(en?'Optional':'Προαιρετικό')],[en?'Responsible':'Υπεύθυνος',ownerText(record,language)||'—'],[en?'Frequency':'Συχνότητα',controlFrequencyLabel(record,visibleDepartments,language)],...(!differentSchedules?[[en?'Execution times':'Ώρες εκτέλεσης',timesWithWindows(assignmentFrequency(record,visibleDepartments[0]))||'—']]:[]),[en?'Period':'Περίοδος',periodName]],
+    meta:[[en?'Check type':'Είδος ελέγχου',controlTypeLabel(record.category,language,lists.controlTypes)||'—'],[en?'Criticality':'Κρισιμότητα',criticalityLabel(controlCriticality(record),language)],[en?'Evidence':'Τεκμήριο',requiresEvidence(record)?(en?'Required on every entry':'Υποχρεωτικό σε κάθε καταχώριση'):(en?'Optional':'Προαιρετικό')],[en?'Responsible':'Υπεύθυνος',shownOwner(record)||'—'],[en?'Frequency':'Συχνότητα',controlFrequencyLabel(record,visibleDepartments,language)],...(!differentSchedules?[[en?'Execution times':'Ώρες εκτέλεσης',timesWithWindows(assignmentFrequency(record,visibleDepartments[0]))||'—']]:[]),[en?'Period':'Περίοδος',periodName]],
     sections:[
      {title:en?'Goal and instructions':'Στόχος και οδηγίες',facts:texts,factColumns:1},
-     {title:`${en?'Departments':'Τμήματα'} · ${periodName}`,table:{columns:[en?'Department':'Τμήμα',en?'Responsible':'Υπεύθυνος',en?'Schedule':'Πρόγραμμα',en?'Done':'Έγιναν',en?'Missed':'Χάθηκαν',en?'Adherence':'Τήρηση',en?'Last entry':'Τελευταία καταχώριση'],rows:assignments.map(({department:dep,assignment:current})=>{const line=lineOf(dep);return [dep,personLabel(record.assignees?.[dep],language)||ownerText(record,language)||'—',[frequencyLabel(assignmentFrequency(record,dep),language),timesWithWindows(assignmentFrequency(record,dep))].filter(Boolean).join(' · '),line?`${Math.min(line.performed,line.expected)} / ${line.expected}`:'—',line?String(line.missed):'—',line?.rate==null?'—':`${line.rate}%`,current?.lastCompletedAt?fmt(current.lastCompletedAt):'—']})}},
+     {title:`${en?'Departments':'Τμήματα'} · ${periodName}`,table:{columns:[en?'Department':'Τμήμα',en?'Responsible':'Υπεύθυνος',en?'Schedule':'Πρόγραμμα',en?'Done':'Έγιναν',en?'Missed':'Χάθηκαν',en?'Adherence':'Τήρηση',en?'Last entry':'Τελευταία καταχώριση'],rows:assignments.map(({department:dep,assignment:current})=>{const line=lineOf(dep);return [depName(dep),personLabel(record.assignees?.[dep],language)||shownOwner(record)||'—',[frequencyLabel(assignmentFrequency(record,dep),language),timesWithWindows(assignmentFrequency(record,dep))].filter(Boolean).join(' · '),line?`${Math.min(line.performed,line.expected)} / ${line.expected}`:'—',line?String(line.missed):'—',line?.rate==null?'—':`${line.rate}%`,current?.lastCompletedAt?fmt(current.lastCompletedAt):'—']})}},
      {title:`${en?'Executions':'Εκτελέσεις'} · ${periodName}`,note:(loaded.total||0)>(loaded.rows||[]).length?(en?`The first ${PRINT_LIMIT} of ${loaded.total}.`:`Οι πρώτες ${PRINT_LIMIT} από ${loaded.total}.`):undefined,
       table:{columns:[en?'Date / time':'Ημερομηνία / ώρα',en?'Department':'Τμήμα',en?'Result':'Αποτέλεσμα',en?'Recorded by':'Καταχώρισε',en?'Notes':'Σημειώσεις'],rows:executions.length?executions.map(h=>{const row:HistoryRow={...h,department:departmentOf.get(h.assignmentId as string)||''};return [fmt(row.at),row.department,[row.isExtra?(en?'Extra':'Έκτακτη'):'',structuredSummary(row,{record,language}),row.resultText].filter(Boolean).join(' · '),row.by||'—',row.notes||'']}):[[{text:en?'No executions in the period.':'Δεν υπάρχουν εκτελέσεις στην περίοδο.',colSpan:5}]]}},
     ],
@@ -306,7 +313,7 @@ export function ControlRecordPage(){
   {canRemoveDefinition&&<ActionButton label={canDeleteDraft?(en?'Delete check':'Διαγραφή ελέγχου'):(en?'Archive check':'Αρχειοθέτηση ελέγχου')} tone="danger" onClick={removeDefinition}><Trash2 size={15}/><span>{canDeleteDraft?(en?'Delete':'Διαγραφή'):(en?'Archive':'Αρχειοθέτηση')}</span></ActionButton>}
   <ExportMenu menuWidth={expiryExport?440:220} ownPrint onPrint={()=>printControl(false)} onPdf={()=>printControl(true)} items={[{id:'json',kind:'data',label:en?'Data file (JSON)':'Αρχείο δεδομένων',onClick:()=>downloadRecordJson(record as unknown as Record<string,unknown>,{filename:record?.id})},...(currentTab==='expiry'&&expiryExport?expiryExport:[])]} />
  </>
- const subtitle=visibleDepartments.length===1?visibleDepartments[0]:`${visibleDepartments.length} ${en?'departments':'τμήματα'}`
+ const subtitle=visibleDepartments.length===1?depName(visibleDepartments[0]):`${visibleDepartments.length} ${en?'departments':'τμήματα'}`
 
  return <Page fill><EntityRecordShell className="control-record-shell workspace-fill" avatar={<ClipboardCheck size={19}/>} eyebrow={en?'Check':'Έλεγχος'} recordId={record.id} title={language==='el'?record.title:record.titleEn} subtitle={`${subtitle} · ${record.id}`} status={<div className="control-status-stack">{expiry.expired>0&&<SignalBadge tone="danger">{expiry.expired} {en?'expired':(expiry.expired===1?'ληγμένο':'ληγμένα')}</SignalBadge>}{expiry.expiring>0&&<SignalBadge tone="warning">{expiry.expiring} {en?'expiring':(expiry.expiring===1?'λήγει':'λήγουν')}</SignalBadge>}{hasDraft&&<SignalBadge tone="info">{en?'Draft':'Πρόχειρη'}</SignalBadge>}<SignalBadge tone={status==='overdue'?'danger':status==='dueSoon'?'warning':'success'}>{status==='overdue'?(en?'Overdue':'Εκπρόθεσμος'):status==='dueSoon'?(en?'Due soon':'Πλησιάζει'):(en?'On schedule':'Εντός προγράμματος')}</SignalBadge></div>} headerActions={headerActions} recordNavigation={recordNavigation as RecordNavigation} tabs={[{id:'details',label:en?'Check details':'Στοιχεία ελέγχου',icon:LockKeyhole},{id:'departments',label:en?'Departments':'Τμήματα',icon:Building2},expiryControl&&{id:'expiry',label:en?'Items & expiry':'Υλικά & λήξεις',icon:CalendarX2},{id:'history',label:en?'Executions':'Εκτελέσεις',icon:FileClock}].filter(Boolean)} activeTab={currentTab} onTabChange={next=>{setTab(next);if(next==='history')setHistoryPage(1)}}>
   {currentTab==='details'&&<div className="record-view-stack control-record-view workspace-fill">
@@ -314,18 +321,18 @@ export function ControlRecordPage(){
     <section className="control-record-card">
      <SectionHeader title={en?'What is checked':'Τι ελέγχεται'}/>
      <DetailList className="control-record-details" sections={[{items:[
-      {label:en?'Check type':'Είδος ελέγχου',value:record.category},
-      record.location&&{label:en?'Location':'Χώρος',value:record.location},
-      record.equipment&&{label:en?'Equipment / point':'Εξοπλισμός / σημείο',value:record.equipment},
+      {label:en?'Check type':'Είδος ελέγχου',value:controlTypeLabel(record.category,language,lists.controlTypes)},
+      record.location&&{label:en?'Location':'Χώρος',value:listText(['environmentalLocations'],record.location)},
+      record.equipment&&{label:en?'Equipment / point':'Εξοπλισμός / σημείο',value:listText(['equipment','surfacePoints'],record.equipment)},
       {label:en?'Criticality':'Κρισιμότητα',value:criticalityLabel(controlCriticality(record),language)},
       {label:en?'Evidence':'Τεκμήριο',value:requiresEvidence(record)?(en?'Required on every entry':'Υποχρεωτικό σε κάθε καταχώριση'):(en?'Optional':'Προαιρετικό')},
      ].filter(Boolean)}]}/>
-     {assignments.length>0&&<div className="control-record-dept-chips" aria-label={en?'Departments':'Τμήματα'}>{assignments.map(({department:dep})=><span key={dep} className="control-dept-chip">{dep}</span>)}</div>}
+     {assignments.length>0&&<div className="control-record-dept-chips" aria-label={en?'Departments':'Τμήματα'}>{assignments.map(({department:dep})=><span key={dep} className="control-dept-chip">{depName(dep)}</span>)}</div>}
     </section>
     <section className="control-record-card">
      <SectionHeader title={en?'Responsibility and schedule':'Υπευθυνότητα και προγραμματισμός'}/>
      <DetailList sections={[{items:[
-      {label:en?'Responsible':'Υπεύθυνος',value:ownerText(record,language)},
+      {label:en?'Responsible':'Υπεύθυνος',value:shownOwner(record)},
       {label:en?'Frequency':'Συχνότητα',value:controlFrequencyLabel(record,visibleDepartments,language)},
       !differentSchedules&&{label:en?'Execution times':'Ώρες εκτέλεσης',value:timesWithWindows(assignmentFrequency(record,visibleDepartments[0]))},
       {label:en?'Created by':'Δημιουργία από',value:<>{record.createdBy||sourceLabel}{record.createdBy&&<small>{sourceLabel}</small>}</>},
@@ -356,7 +363,7 @@ export function ControlRecordPage(){
      emptyTitle={en?'No departments':'Δεν υπάρχουν τμήματα'}
      renderRow={({department:dep,assignment:current})=>{const state=assignmentStatus(record,dep),draft=Boolean(current?.hasDraft),allowed=canExecuteDepartment(dep);return <tr className={`control-ov-department ${state}`}>
       <td><strong>{dep}</strong></td>
-      <td>{personLabel(record.assignees?.[dep],language)||ownerText(record,language)||'—'}</td>
+      <td>{personLabel(record.assignees?.[dep],language)||shownOwner(record)||'—'}</td>
       <td>{frequencyLabel(assignmentFrequency(record,dep),language)}{(assignmentFrequency(record,dep).times||[]).length>0&&<small>{timesWithWindows(assignmentFrequency(record,dep))}</small>}</td>
       {differentLimits&&<td>{limitsText(assignmentResponse(record,dep))||'—'}</td>}
       <td><div className="control-status-stack">{draft&&<SignalBadge tone="info">{en?'Draft':'Πρόχειρη'}</SignalBadge>}{!(state==='overdue'&&heldBack(dep)&&windowOf(dep).state==='closed')&&<SignalBadge tone={state==='overdue'?'danger':state==='dueSoon'?'warning':'success'}>{state==='overdue'?(en?'Overdue':'Εκπρόθεσμος'):state==='dueSoon'?(en?'Due soon':'Πλησιάζει'):(en?'On schedule':'Εντός προγράμματος')}</SignalBadge>}<small className="control-progress-text">{progressText(assignmentProgress(record,dep),language)}</small></div></td>

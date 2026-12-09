@@ -22,6 +22,7 @@ import { ISOLATION_STATUS, clinicalTerm, clinicalValueLabel, timelineLabel } fro
 import { isAwaitingResult, summaryAttention } from './recordAttention'
 import { clinicalRiskFlags, scaleShortName, type FlagRow } from '../clinical-scales/ClinicalRiskFlags'
 import { AdmissionDeleteDialog, PatientDetailsEditor, useAdmissionLifecycle } from './ClinicalAdmissionDialogs'
+import { departmentNameLabel } from '../management/useLibraries'
 import type { LibraryDepartment } from '../management/useLibraries'
 import type { AttentionItem } from '../../design-system/AttentionList'
 import type { DetailItemData } from '../../design-system/DetailList'
@@ -174,7 +175,7 @@ export function PatientDetailsSection({
       items: stayFields
         ? stayFields.map(([label, value]) => ({ label, value }))
         : patient?.department
-          ? [{ label: cr('currentDepartment'), value: patient.department }]
+          ? [{ label: cr('currentDepartment'), value: departmentNameLabel(departments, patient.department, language) }]
           : [],
     },
     {
@@ -321,7 +322,7 @@ export function CanonicalSummary({
     ? [
         [t('hospitalRecordNumber'), admission.caseNumber || '—'],
         [t('admissionDate'), fmtDate(admission.admissionDate)],
-        [t('department'), admission.department || '—'],
+        [t('department'), departmentNameLabel(departments, admission.department, language) || '—'],
         [t('clinicalRecords.lengthOfStay'), daysLabel],
         ...(admission.mdrOnAdmission ? [[t('labSampleFlow.mdrOnAdmission'), admission.mdrOnAdmissionDate ? fmtDate(admission.mdrOnAdmissionDate) : t('yes')]] : []),
       ]
@@ -523,7 +524,7 @@ export function CanonicalSummary({
                     <li key={`${event.at}-${index}`}>
                       <b>{fmtDate(event.at)}</b>
                       <span>
-                        {[timelineLabel(event.type as string, language, t), event.detail ? clinicalValueLabel(event.detail, language, t) : '', event.actor || '']
+                        {[timelineLabel(event.type as string, language, t), event.detail ? clinicalValueLabel(event.detail, language, t) : '', (language === 'en' && event.actorEn) || event.actor || '']
                           .filter(Boolean)
                           .map((part, partIndex) => (
                             <Fragment key={partIndex}>{partIndex ? ' · ' : ''}<span>{part}</span></Fragment>

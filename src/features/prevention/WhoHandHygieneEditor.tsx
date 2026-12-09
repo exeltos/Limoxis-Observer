@@ -356,7 +356,7 @@ export function WhoHandHygieneEditor({
                 <small>
                   {en
                     ? 'Select the observed professional, WHO indication(s) and action.'
-                    : 'Επιλέξτε επαγγελματία, ένδειξη ή ενδείξεις WHO και ενέργεια.'}
+                    : 'Επιλέξτε επαγγελματία, ένδειξη ή ενδείξεις του ΠΟΥ και ενέργεια.'}
                 </small>
               </div>
               <ActionButton

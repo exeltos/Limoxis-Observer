@@ -36,6 +36,7 @@ import {
 } from './documentService'
 import { DocumentDetails, DocumentForm, DOCUMENT_TYPES, documentDraftIsValid } from './DocumentForm'
 import { loadDepartments } from '../management/departmentsService'
+import { documentDepartmentLabel } from './documentDepartment'
 import { demoLibrarySeed } from '../management/managementData'
 import { RouteLoading } from '../../design-system/RouteLoading'
 import { ProtocolReviewPanel } from './protocolReview/ProtocolReviewPanel'
@@ -363,7 +364,7 @@ export function DocumentRecordPage() {
 
   // The document's record sheet on the shared document layout: details, controlled version, files and history.
   const exportPdf = (pdf: boolean) => {
-    const department = record.department || departments.find((row) => row.id === record.departmentId)?.name || (en ? 'Whole hospital' : 'Όλο το νοσοκομείο')
+    const department = documentDepartmentLabel(record, departments, language)
     const ok = printReport({
       language,
       kind: typeLabels[record.type] || record.type,

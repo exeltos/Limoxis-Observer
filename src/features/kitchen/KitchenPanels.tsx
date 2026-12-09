@@ -20,7 +20,7 @@ import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { reportExports } from '../../core/export/reportDocument'
 import { KitchenList, LimitBadge, matches, useKitchenActor, useKitchenTrace, type KitchenFilterProps, type KitchenPanelProps } from './KitchenShared'
 import { limitText } from './kitchenLimits'
-import { RECEIPT_CHECK_FIELDS, defrostUseBy, receiptItemView, fmtStampShort, menuSummary, menuUsage, shortDay, RECEIPT_RESULTS, STORAGES, PRODUCT_CATEGORIES, categoryLabel, newReceipt, fmtQty, fmtTemp, haccpReviewDue, receiptResultLabel, receiptResultTone, storageLabel, todayKey, traceBatch, unitLabel, verificationQueue, weekdayLabel, weekdayOf, dayRecords, addDays, newProduct, newMenu } from './kitchenModel'
+import { RECEIPT_CHECK_FIELDS, defrostUseBy, receiptItemView, fmtStampShort, menuSummary, mealHeadingLabel, menuUsage, shortDay, RECEIPT_RESULTS, STORAGES, PRODUCT_CATEGORIES, categoryLabel, newReceipt, fmtQty, fmtTemp, haccpReviewDue, receiptResultLabel, receiptResultTone, storageLabel, todayKey, traceBatch, unitLabel, verificationQueue, weekdayLabel, weekdayOf, dayRecords, addDays, newProduct, newMenu } from './kitchenModel'
 import { kitchenErrorMessage, removeEntry, reopen, saveSettings, saveSimple, signOff } from './kitchenService'
 import { traceabilityDocument } from './kitchenReports'
 import { heldBatchIds, newRecall, openRecalls } from './kitchenLiveRecallModel'
@@ -73,7 +73,7 @@ export function OverviewPanel({ state, summary, access, onTab, onStockAttention 
     </FigureCards>
     <section className="kitchen-card">
       <SectionHeader title={`${en ? 'Today' : 'Σήμερα'} · ${weekdayLabel(weekdayOf(summary.today), language)} ${fmtDay(summary.today)}`} subtitle={production ? (production.verifiedAt ? `${en ? 'Signed off by' : 'Επαληθεύτηκε από'} ${production.verifiedByName || '—'}` : (en ? 'Production day open' : 'Η ημέρα παραγωγής είναι ανοιχτή')) : (en ? 'No production day yet' : 'Δεν έχει ανοίξει ημέρα παραγωγής')} />
-      {production?.menuText && <div className="kitchen-today-menu">{menuSummary(production.menuText, 6).map((group, index) => <p key={index}>{group.heading && <strong>{group.heading}</strong>}<span>{group.dishes.join(' · ')}{group.more ? ` +${group.more}` : ''}</span></p>)}</div>}
+      {production?.menuText && <div className="kitchen-today-menu">{menuSummary(production.menuText, 6, language).map((group, index) => <p key={index}>{group.heading && <strong>{group.heading}</strong>}<span>{group.dishes.join(' · ')}{group.more ? ` +${group.more}` : ''}</span></p>)}</div>}
       <RegistryTable className="kitchen-table" rows={todayRows.slice(0, 4)} rowKey={row => row.id} columns={[{ key: 'kind', label: en ? 'Record' : 'Καταγραφή' }, { key: 'what', label: en ? 'Description' : 'Περιγραφή' }, { key: 'when', label: en ? 'Time' : 'Ώρα' }, { key: 'status', label: en ? 'Limits' : 'Όρια' }]}
         emptyTitle={en ? 'Nothing recorded today' : 'Τίποτα καταγεγραμμένο σήμερα'} emptyText={en ? 'Receipts, heat parameters, defrosting and pureeing of today appear here.' : 'Εδώ εμφανίζονται οι σημερινές παραλαβές, θερμοκρασίες, αποψύξεις και πολτοποιήσεις.'}
         rowProps={row => (row.path ? { className: 'registry-row-clickable', onClick: () => navigate(row.path) } : {})}
@@ -294,7 +294,7 @@ export function PlanPanel({ state, access, filters, setFilters, onDialog, onOpen
           const day = item.weekday ? weekdayLabel(Number(item.weekday), language) : (en ? 'Any day' : 'Οποιαδήποτε ημέρα')
           const body = <>
             <span className="kitchen-menu-card-head"><strong>{item.name}</strong>{day !== item.name && <small>{day}</small>}{item.active === false && <SignalBadge tone="neutral">{en ? 'Inactive' : 'Ανενεργό'}</SignalBadge>}</span>
-            {menuSummary(item.menuText, 12).map((group, index) => <span key={index} className="kitchen-menu-card-meal">{group.heading && <span className="kitchen-menu-meal">{group.heading}</span>}{group.dishes.map((dish, d) => <span key={d}>{dish}</span>)}</span>)}
+            {menuSummary(item.menuText, 12, language).map((group, index) => <span key={index} className="kitchen-menu-card-meal">{group.heading && <span className="kitchen-menu-meal">{group.heading}</span>}{group.dishes.map((dish, d) => <span key={d}>{dish}</span>)}</span>)}
             <small className="kitchen-menu-card-use">{usage.days ? `${usage.days} ${usage.days === 1 ? (en ? 'day' : 'ημέρα') : (en ? 'days' : 'ημέρες')} · ${en ? 'last' : 'τελευταία'} ${fmtDay(usage.last)}` : (en ? 'Not used yet' : 'Δεν έχει χρησιμοποιηθεί')}</small>
           </>
           return access.canManage ? <button key={item.id} type="button" className="kitchen-menu-card is-clickable" onClick={() => open(item)}>{body}</button> : <div key={item.id} className="kitchen-menu-card">{body}</div>
@@ -315,7 +315,7 @@ export function PlanPanel({ state, access, filters, setFilters, onDialog, onOpen
     rowProps={item => ({ className: 'registry-row-clickable', onClick: () => onOpenDay(item.id) })}
     renderRow={item => <>
       <td className="nowrap-cell"><strong>{fmtDay(item.productionDate)}</strong><small>{weekdayLabel(weekdayOf(item.productionDate), language)}{item.productionDate > today ? ` · ${en ? 'planned' : 'προγραμματισμένη'}` : ''}</small></td>
-      <td className="kitchen-text-cell">{(item.menuText || '—').split('\n').filter((line: string) => line.trim()).slice(0, 3).join(' · ')}</td>
+      <td className="kitchen-text-cell">{(item.menuText || '—').split('\n').filter((line: string) => line.trim()).slice(0, 3).map((line: string) => mealHeadingLabel(line.trim(), language)).join(' · ')}</td>
       <td className="nowrap-cell">{item.records.usage.length} {en ? 'materials' : 'α΄ ύλες'} · {item.records.thermal.length} {en ? 'heat' : 'ζέστη'}{item.records.outOfLimits > 0 && <small><SignalBadge tone="danger">{item.records.outOfLimits} {en ? 'out of limits' : 'εκτός ορίων'}</SignalBadge></small>}</td>
       <td>{item.verifiedAt ? <SignalBadge tone="success">{item.verifiedByName || (en ? 'Signed off' : 'Επαληθεύτηκε')}</SignalBadge> : item.productionDate <= today ? <SignalBadge tone="warning">{en ? 'Pending' : 'Εκκρεμεί'}</SignalBadge> : '—'}</td>
     </>} />

@@ -210,12 +210,15 @@ export const fmtTemp = (value: unknown, language = 'el') => (value == null || va
 // A menu in two short lines: each meal («Μεσημεριανό», «Βραδινό») with its first dishes; a menu without meal headings
 // is one line.
 const MEAL_HEADING = /^(πρωιν|μεσημερ|βραδιν|απογευμ|breakfast|lunch|dinner|snack)/i
-export function menuSummary(text: unknown, dishes = 3): { heading: string, dishes: string[], more: number }[] {
+// A heading that names a meal of the list (MEALS) is shown in the screen's language («Μεσημεριανό» → «Lunch»).
+const plain = (value: unknown) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('el')
+export const mealHeadingLabel = (heading: string, language = 'el') => { if (language !== 'en') return heading; const meal = MEALS.find(item => item.label.some(name => plain(name) === plain(heading))); return meal ? meal.label[1] : heading }
+export function menuSummary(text: unknown, dishes = 3, language = 'el'): { heading: string, dishes: string[], more: number }[] {
   const groups: { heading: string, dishes: string[] }[] = []
   for (const raw of String(text || '').split(/\r?\n|\r/)) {
     const line = raw.trim()
     if (!line) continue
-    if (MEAL_HEADING.test(line.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) && line.length < 30) groups.push({ heading: line.replace(/[:·]+$/, ''), dishes: [] })
+    if (MEAL_HEADING.test(line.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) && line.length < 30) groups.push({ heading: mealHeadingLabel(line.replace(/[:·]+$/, '').trim(), language), dishes: [] })
     else { if (!groups.length) groups.push({ heading: '', dishes: [] }); groups[groups.length - 1].dishes.push(line) }
   }
   return groups.filter(group => group.dishes.length).slice(0, 2).map(group => ({ heading: group.heading, dishes: group.dishes.slice(0, dishes), more: Math.max(0, group.dishes.length - dishes) }))

@@ -69,7 +69,7 @@ for (const [size, viewport] of [['desktop', { width: 1440, height: 900 }], ['tab
     await shot(`filters-${size}`)
     let single = null, multi = null
     for (const n of [1, 2, 3, 4, 5]) {
-      const code = `CTRL-DEMO-000${n}`
+      const code = `CTRL-000${n}`
       await go(`/controls/${code}`)
       const rows = await app().locator('.control-ov-department').count()
       if (rows === 1 && !single) { single = code; await shot(`record-single-${size}`) }
@@ -78,7 +78,7 @@ for (const [size, viewport] of [['desktop', { width: 1440, height: 900 }], ['tab
     }
     if (!single) {
       // The demo has no one-department control: a department user sees only their own department of one.
-      await go('/controls/CTRL-DEMO-0001', { role: 'department_user' })
+      await go('/controls/CTRL-0001', { role: 'department_user' })
       await shot(`record-single-${size}`)
     }
     if (multi) { await go(`/controls/${multi}`, { tab: 'history' }); await shot(`record-executions-${size}`) }

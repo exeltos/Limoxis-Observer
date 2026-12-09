@@ -19,7 +19,9 @@ describe('protocol fields of controlled documents', () => {
   it('summarises kind and area in both languages', () => {
     const doc = { type: 'protocol', protocolKind: 'medical', clinicalArea: 'Μαιευτική' }
     expect(protocolSummary(doc, 'el')).toBe('Ιατρικό πρωτόκολλο · Μαιευτική')
-    expect(protocolSummary(doc, 'en')).toBe('Medical protocol · Μαιευτική')
+    // The usual clinical areas have their English name; any other is shown as typed.
+    expect(protocolSummary(doc, 'en')).toBe('Medical protocol · Obstetrics')
+    expect(protocolSummary({ ...doc, clinicalArea: 'Ουρολογία παίδων' }, 'en')).toBe('Medical protocol · Ουρολογία παίδων')
     expect(protocolSummary({ type: 'protocol', clinicalArea: 'Λοιμώξεις' })).toBe('Λοιμώξεις')
     expect(protocolSummary({ type: 'policy', protocolKind: 'medical' })).toBe('')
     expect(Object.keys(PROTOCOL_KINDS.en)).toEqual(Object.keys(PROTOCOL_KINDS.el))

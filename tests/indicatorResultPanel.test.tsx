@@ -19,7 +19,7 @@ describe('IndicatorResultPanel', () => {
   it('shows the period result against its target and only this indicator\'s saved results', async () => {
     render(<MemoryRouter><IndicatorResultPanel organizationId="org" record={{ id: 'def-1', key: 'clabsi-rate' }} period={{ from: '2026-10-01', to: '2026-10-09' }} language="el"/></MemoryRouter>)
     expect(await screen.findByText('2,8')).toBeTruthy()
-    expect(screen.getByText('3 / 1067')).toBeTruthy()
+    expect(screen.getByText('3 / 1.067')).toBeTruthy()
     expect(screen.getByText('≤ 2 /1.000 ημέρες')).toBeTruthy()
     expect(screen.getByText('Χρειάζεται προσοχή')).toBeTruthy()
     expect(screen.getByText('1/10/2026 – 9/10/2026 · Όλο το νοσοκομείο')).toBeTruthy()

@@ -268,7 +268,7 @@ export function PreventionRecordPage() {
             : 'Νέα αξιολόγηση δέσμης μέτρων'
           : en
             ? 'New WHO hand hygiene observation'
-            : 'Νέα παρατήρηση υγιεινής χεριών WHO'
+            : 'Νέα παρατήρηση υγιεινής χεριών ΠΟΥ'
     : editing
       ? recordType === 'waste'
         ? `${en ? 'Edit waste measurement' : 'Επεξεργασία μέτρησης αποβλήτων'} · ${wastePeriodLabel(record, fmtDate)}`
@@ -276,9 +276,9 @@ export function PreventionRecordPage() {
           ? `${en ? 'Edit antiseptic consumption' : 'Επεξεργασία κατανάλωσης αντισηπτικού'} · ${formatMonth(record?.period)}`
           : recordType === 'bundles'
             ? `${en ? 'Edit bundle assessment' : 'Επεξεργασία αξιολόγησης δέσμης μέτρων'} · ${fmtDate(record?.date || record?.period)}`
-            : `${en ? 'Edit WHO hand hygiene observation' : 'Επεξεργασία παρατήρησης υγιεινής χεριών WHO'} · ${fmtDate(record?.date)}`
+            : `${en ? 'Edit WHO hand hygiene observation' : 'Επεξεργασία παρατήρησης υγιεινής χεριών ΠΟΥ'} · ${fmtDate(record?.date)}`
       : recordType === 'handHygiene'
-        ? `${en ? 'WHO hand hygiene observation' : 'Παρατήρηση υγιεινής χεριών WHO'} · ${fmtDate(record?.date)}`
+        ? `${en ? 'WHO hand hygiene observation' : 'Παρατήρηση υγιεινής χεριών ΠΟΥ'} · ${fmtDate(record?.date)}`
         : recordType === 'waste'
           ? `${en ? 'Waste measurement' : 'Μέτρηση αποβλήτων'} · ${wastePeriodLabel(record, fmtDate)}`
           : recordType === 'antiseptics'

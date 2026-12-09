@@ -183,19 +183,19 @@ describe('over-entry guard', () => {
 
   it('refuses a fifth entry of a four-a-day control and keeps an extra one with its reason', async () => {
     const { loadControlByCode, completeControlExecution } = await import('../src/features/controls/controlCloudService')
-    const record = await loadControlByCode('demo-hospital', 'CTRL-DEMO-0005')
+    const record = await loadControlByCode('demo-hospital', 'CTRL-0005')
     const progress = assignmentProgress(record, 'ΜΕΘ')
     expect(progress).toMatchObject({ required: 4, done: 4, complete: true })
     await expect(completeControlExecution('demo-hospital', record, 'ΜΕΘ', { value: 'Συμμορφώνεται' })).rejects.toMatchObject({ code: 'control_period_complete' })
     await expect(completeControlExecution('demo-hospital', record, 'ΜΕΘ', { value: 'Συμμορφώνεται', extra: { reason: '  ' } })).rejects.toThrow('control_extra_reason_required')
     const saved = await completeControlExecution('demo-hospital', record, 'ΜΕΘ', { value: 'Συμμορφώνεται', extra: { reason: 'Επαναληπτικός έλεγχος μετά από απόκλιση' } })
     expect(saved).toMatchObject({ isExtra: true, extraReason: 'Επαναληπτικός έλεγχος μετά από απόκλιση' })
-    const after = await loadControlByCode('demo-hospital', 'CTRL-DEMO-0005')
+    const after = await loadControlByCode('demo-hospital', 'CTRL-0005')
     expect(assignmentProgress(after, 'ΜΕΘ')).toMatchObject({ done: 4, extra: 1 })
     // The internal ward has three of four: the fourth is a regular entry.
     expect(assignmentProgress(after, 'Παθολογική')).toMatchObject({ done: 3, complete: false })
     await completeControlExecution('demo-hospital', after, 'Παθολογική', { value: 'Συμμορφώνεται' })
-    const done = await loadControlByCode('demo-hospital', 'CTRL-DEMO-0005')
+    const done = await loadControlByCode('demo-hospital', 'CTRL-0005')
     expect(assignmentProgress(done, 'Παθολογική')).toMatchObject({ done: 4, complete: true })
     // Next due: tomorrow's first slot, 07:00 + 1 hour (by 08:00 Athens).
     expect(zonedParts(done.assignments.Παθολογική.nextDueAt)).toMatchObject({ hour: 8, minute: 0 })

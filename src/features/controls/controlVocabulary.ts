@@ -37,6 +37,36 @@ export function controlTypeCode(category:unknown,typeItems:LibraryItem[]=[]){
  const item=typeItems.find(x=>[x.el,x.en,x.value].some(name=>String(name||'').trim().toLocaleLowerCase('el')===text))
  return item?.code||CODE_BY_NAME[text]||null
 }
+// A control type in the screen's language: the library's name (its English one on the English screen);
+// the names typed before the library existed («Θερμοκρασίες», «Λήξεις») have their own English.
+const LEGACY_TYPE_EN:Record<string,string>={
+ 'θερμοκρασίες':'Temperatures','λήξεις':'Expiry dates','φάρμακα / υλικά':'Medicines / supplies','καλλιέργειες':'Cultures',
+ 'εξοπλισμός':'Equipment','καθαριότητα / απολύμανση':'Cleaning / disinfection','υγιεινή χεριών':'Hand hygiene',
+}
+export function controlTypeLabel(category:unknown,language='el',typeItems:LibraryItem[]=[]){
+ const text=String(category||'').trim()
+ if(language!=='en'||!text)return text
+ const key=text.toLocaleLowerCase('el')
+ const item=typeItems.find(x=>[x.el,x.en,x.value].some(name=>String(name||'').trim().toLocaleLowerCase('el')===key))
+ if(item)return item.en||item.el||text
+ if(LEGACY_TYPE_EN[key])return LEGACY_TYPE_EN[key]
+ const code=CODE_BY_NAME[key]
+ return (code&&typeItems.find(x=>x.code===code)?.en)||text
+}
+// The responsible position in the screen's language: the two the editor always offers (kept in either language,
+// with or without «/η»), then the hospital's positions list; any other text as written.
+const BUILT_IN_OWNERS:[string,string][]=[['Προϊστάμενος/η Τμήματος','Head of Department'],['Υπεύθυνος/η βάρδιας','Shift manager']]
+const ownerKey=(value:unknown)=>String(value||'').trim().toLocaleLowerCase('el').replace(/\/(η|α|τρια)(?=\s|$)/g,'')
+export function controlOwnerLabel(owner:unknown,language='el',positions:LibraryItem[]=[]){
+ const text=String(owner||'').trim()
+ if(!text)return ''
+ const key=ownerKey(text)
+ const builtIn=BUILT_IN_OWNERS.find(pair=>pair.some(name=>ownerKey(name)===key))
+ if(builtIn)return language==='en'?builtIn[1]:(key===ownerKey(builtIn[1])?builtIn[0]:text)
+ if(language!=='en')return text
+ const item=positions.find(x=>[x.el,x.en,x.value].some(name=>ownerKey(name)===key))
+ return item?.en||text
+}
 export function categoryPreset(category:unknown,typeItems:LibraryItem[]=[]){
  const preset=PRESET_BY_CODE[controlTypeCode(category,typeItems) ?? '']
  return preset?structuredClone(preset):null

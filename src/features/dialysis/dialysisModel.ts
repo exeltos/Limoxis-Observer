@@ -271,7 +271,7 @@ export type DialysisRateKey = 'bsi' | 'accessBsi' | 'localAccess' | 'ivStart'
 export const RATE_KEYS: readonly DialysisRateKey[] = Object.freeze(['bsi', 'accessBsi', 'localAccess', 'ivStart'])
 export const RATE_LABELS: Readonly<Record<DialysisRateKey, Label>> = Object.freeze({
   bsi: { el: 'Λοίμωξη αίματος', en: 'Bloodstream infection' },
-  accessBsi: { el: '…από την προσπέλαση', en: '…access-related' },
+  accessBsi: { el: 'Λοίμωξη αίματος από την προσπέλαση', en: 'Access-related bloodstream infection' },
   localAccess: { el: 'Τοπική λοίμωξη προσπέλασης', en: 'Local access infection' },
   ivStart: { el: 'Έναρξη ενδοφλ. αντιβιοτικού', en: 'IV antimicrobial start' },
 })

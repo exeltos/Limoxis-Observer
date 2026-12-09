@@ -70,7 +70,7 @@ export function HandHygieneDetails({ record, language }: { record: HandHygieneSe
       </section>
       {/* The figures of the observation in one line (owner, 8/11/2026: not six boxes). */}
       <div className="who-record-totals"><RegistryTotals label={en ? 'Observation figures' : 'Αριθμοί παρατήρησης'} items={[
-        { key: 'compliance', always: true, value: 0, display: `${stats.compliance}%`, label: en ? 'WHO compliance' : 'συμμόρφωση WHO', tone: stats.opportunities ? (Number(stats.compliance) >= HAND_HYGIENE_TARGET ? 'good' : 'danger') : undefined, title: `${stats.compliant || 0} / ${stats.opportunities || 0} ${en ? 'compliant opportunities' : 'συμμορφούμενες ευκαιρίες'} · ${en ? 'target' : 'στόχος'} ≥ ${HAND_HYGIENE_TARGET}%` },
+        { key: 'compliance', always: true, value: 0, display: `${stats.compliance}%`, label: en ? 'WHO compliance' : 'συμμόρφωση ΠΟΥ', tone: stats.opportunities ? (Number(stats.compliance) >= HAND_HYGIENE_TARGET ? 'good' : 'danger') : undefined, title: `${stats.compliant || 0} / ${stats.opportunities || 0} ${en ? 'compliant opportunities' : 'συμμορφούμενες ευκαιρίες'} · ${en ? 'target' : 'στόχος'} ≥ ${HAND_HYGIENE_TARGET}%` },
         { key: 'opportunities', always: true, value: stats.opportunities || 0, label: en ? 'opportunities' : 'ευκαιρίες' },
         { key: 'professionals', always: true, value: stats.professionals || 0, label: en ? 'professionals' : 'επαγγελματίες' },
         { key: 'hw', always: true, value: stats.handWash || 0, label: en ? 'hand wash' : 'πλύσιμο' },
@@ -88,7 +88,7 @@ export function HandHygieneDetails({ record, language }: { record: HandHygieneSe
           columns={[
             { key: 'index', label: '#' },
             { key: 'professional', label: en ? 'Professional' : 'Επαγγελματίας' },
-            { key: 'moments', label: en ? 'WHO indication' : 'Ένδειξη WHO' },
+            { key: 'moments', label: en ? 'WHO indication' : 'Ένδειξη ΠΟΥ' },
             { key: 'action', label: en ? 'Action' : 'Ενέργεια' },
             { key: 'gloves', label: en ? 'Gloves' : 'Γάντια' },
             { key: 'note', label: en ? 'Note' : 'Σημείωση' },

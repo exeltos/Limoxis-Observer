@@ -31,6 +31,7 @@ import { AdmissionDischargeDialog } from './AdmissionDischargeDialog'
 import { formatDay } from '../../core/i18n/formatDay'
 import { departmentOptions, listTexts } from './surveillanceOptions'
 import { hospitalToday } from '../../core/dates/hospitalDate'
+import { departmentNameLabel, useDepartments } from '../management/useLibraries'
 import type { LibraryDepartment } from '../management/useLibraries'
 import type { OverflowItem } from '../../design-system/OverflowMenu'
 import type { RecordAdmission, RecordPatient } from './clinicalScreenTypes'
@@ -445,6 +446,10 @@ interface AdmissionPickerProps {
 // The patient's admissions, always in view under the name: pick the one the
 // record shows, or start a new one.
 export function AdmissionPicker({ admissions, selected, onSelect, onNew, t, fmtDate }: AdmissionPickerProps) {
+  // The department in the screen's language, from the hospital's list.
+  const { language } = useLanguage()
+  const { departments } = useDepartments()
+  const depName = (name: unknown) => departmentNameLabel(departments, name, language)
   const items: OverflowItem[] = admissions.map(row => {
     const days = stayDays(row.admissionDate as string, row.dischargeDate as string)
     return {
@@ -452,7 +457,7 @@ export function AdmissionPicker({ admissions, selected, onSelect, onNew, t, fmtD
       current: String(row.id) === String(selected?.id),
       icon: String(row.id) === String(selected?.id) ? Check : CalendarDays,
       label: `${fmtDate(row.admissionDate)} – ${row.dischargeDate ? fmtDate(row.dischargeDate) : t('clinicalRecords.admissionOngoing')}`,
-      description: `${row.caseNumber ? `${t('recordNumberShort')} ${row.caseNumber} · ` : ''}${row.department || '—'} · ${days == null ? '—' : `${days} ${t(days === 1 ? 'clinicalRecords.stayDayOne' : 'clinicalRecords.stayDayMany')}`} · ${t(row.status as string)}`,
+      description: `${row.caseNumber ? `${t('recordNumberShort')} ${row.caseNumber} · ` : ''}${depName(row.department) || '—'} · ${days == null ? '—' : `${days} ${t(days === 1 ? 'clinicalRecords.stayDayOne' : 'clinicalRecords.stayDayMany')}`} · ${t(row.status as string)}`,
       onClick: () => onSelect(row.id),
     }
   })
@@ -476,7 +481,7 @@ export function AdmissionPicker({ admissions, selected, onSelect, onNew, t, fmtD
           <CalendarDays size={13} aria-hidden="true" />
           <span>
             {selected
-              ? `${t('clinicalRecords.admissionSelect')} ${fmtDate(selected.admissionDate)} · ${selected.department || '—'}`
+              ? `${t('clinicalRecords.admissionSelect')} ${fmtDate(selected.admissionDate)} · ${depName(selected.department) || '—'}`
               : t('clinicalRecords.admissionsOfPatient')}
           </span>
           {admissions.length > 1 && <em className="admission-picker-count">{admissions.length}</em>}

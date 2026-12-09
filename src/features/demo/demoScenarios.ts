@@ -33,7 +33,7 @@ export const DEMO_SCENARIOS: readonly DemoScenario[] = Object.freeze([
       { id: 'communication', target: true, labelEl: 'Καταγράψτε την επικοινωνία του κρίσιμου αποτελέσματος', labelEn: 'Record the critical-result communication' },
     ] },
   { key: 'hand_hygiene', to: '/prevention/handHygiene/new?fromTab=handHygiene',
-    titleEl: 'Υγιεινή χεριών (WHO)', titleEn: 'Hand hygiene (WHO)',
+    titleEl: 'Υγιεινή χεριών (ΠΟΥ)', titleEn: 'Hand hygiene (WHO)',
     textEl: 'Καταγράψτε μια παρατήρηση με τις 5 στιγμές του ΠΟΥ και δείτε πώς ενημερώνεται η συμμόρφωση ανά τμήμα στην Πρόληψη.',
     textEn: 'Record an observation with the WHO 5 moments and see how compliance per department updates in Prevention.' },
   { key: 'incident_capa', to: '/quality/incidents/new',

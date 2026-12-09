@@ -22,8 +22,8 @@ const todayText = (done: number, required: number) => (required ? `${done}/${req
 // rows of cards). The first card opens the whole list; any other opens the
 // list of that department's controls. `single`: the one card of a department
 // above its own list (a department manager), wide and not a link.
-interface ControlDepartmentCardsProps { cards?: CardView[], total?: number, overdue?: number, totals?: { rate?: number | null } | null, period?: string, loading?: boolean, language?: string, onOpen?: (department: string | null) => void, single?: boolean, picking?: boolean, hidden?: Set<string> | null, onToggle?: (department: string) => void, hiddenCount?: number, onShowAll?: () => void, closedCount?: number }
-export function ControlDepartmentCards({ cards = [], total = 0, overdue = 0, totals = null, period = DEFAULT_PERIOD, loading = false, language = 'el', onOpen, single = false, picking = false, hidden = null, onToggle, hiddenCount = 0, onShowAll, closedCount = 0 }: ControlDepartmentCardsProps) {
+interface ControlDepartmentCardsProps { cards?: CardView[], total?: number, overdue?: number, totals?: { rate?: number | null } | null, period?: string, loading?: boolean, language?: string, onOpen?: (department: string | null) => void, single?: boolean, picking?: boolean, hidden?: Set<string> | null, onToggle?: (department: string) => void, hiddenCount?: number, onShowAll?: () => void, closedCount?: number, departmentName?: (name: string) => string }
+export function ControlDepartmentCards({ cards = [], total = 0, overdue = 0, totals = null, period = DEFAULT_PERIOD, loading = false, language = 'el', onOpen, single = false, picking = false, hidden = null, onToggle, hiddenCount = 0, onShowAll, closedCount = 0, departmentName: depName = name => name }: ControlDepartmentCardsProps) {
   const en = language === 'en'
   const numbers = (card: CardView) => <span className="control-department-card-numbers">
     <span><b>{card.controls}</b>{en ? 'checks' : 'έλεγχοι'}</span>
@@ -35,7 +35,7 @@ export function ControlDepartmentCards({ cards = [], total = 0, overdue = 0, tot
     const card = cards[0]
     if (!card) return null
     return <div className={`control-department-card is-single${card.overdue ? ' has-late' : ''}`}>
-      <span className="control-department-card-head"><strong>{card.department}</strong></span>
+      <span className="control-department-card-head"><strong>{depName(card.department)}</strong></span>
       {numbers(card)}
       <span className="control-department-card-figures"><CardFigures figures={card} period={period} language={language} /></span>
       {foot(card)}
@@ -46,7 +46,7 @@ export function ControlDepartmentCards({ cards = [], total = 0, overdue = 0, tot
   // «Departments I see»: while choosing, every department's card carries a tick; a card without one is hidden.
   if (picking) return <div className="control-department-cards is-picking">
     {cards.map((card) => { const shown = !hidden?.has(card.department); return <button key={card.department} type="button" aria-pressed={shown} className={`control-department-card${shown ? '' : ' is-hidden'}`} onClick={() => onToggle?.(card.department)}>
-      <span className="control-department-card-head">{shown ? <CheckSquare size={18} aria-hidden="true" className="control-department-pick" /> : <Square size={18} aria-hidden="true" className="control-department-pick" />}<strong>{card.department}</strong></span>
+      <span className="control-department-card-head">{shown ? <CheckSquare size={18} aria-hidden="true" className="control-department-pick" /> : <Square size={18} aria-hidden="true" className="control-department-pick" />}<strong>{depName(card.department)}</strong></span>
       {numbers(card)}
       <CardFigures figures={card} period={period} language={language} />
       {foot(card)}
@@ -65,7 +65,7 @@ export function ControlDepartmentCards({ cards = [], total = 0, overdue = 0, tot
       <span className="control-department-card-foot">{en ? `The whole list · ${cards.length} departments` : `Όλη η λίστα · ${cards.length} τμήματα`}</span>
     </button>
     {cards.map((card) => <button key={card.department} type="button" className={`control-department-card${card.overdue ? ' has-late' : ''}`} onClick={() => onOpen?.(card.department)}>
-      <span className="control-department-card-head"><strong>{card.department}</strong><ChevronRight size={18} aria-hidden="true" /></span>
+      <span className="control-department-card-head"><strong>{depName(card.department)}</strong><ChevronRight size={18} aria-hidden="true" /></span>
       {numbers(card)}
       <CardFigures figures={card} period={period} language={language} />
       {foot(card)}

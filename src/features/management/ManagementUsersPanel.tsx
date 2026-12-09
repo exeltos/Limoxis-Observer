@@ -21,7 +21,7 @@ import { signalDemoStep } from '../demo/demoScenarioSignals'
 import { InvitationLinkDialog } from '../platform/InvitationLinkDialog'
 import { SupplierRenewalSenderField } from '../quality/resources/SupplierRenewalSenderField'
 import { needsDepartment } from '../platform/bulkAccountsModel'
-import { useDepartments } from './useLibraries'
+import { departmentNameLabel,useDepartments } from './useLibraries'
 import { BulkAccountsPanel } from '../platform/BulkAccountsPanel'
 import { loadEmployeeAccounts } from '../platform/bulkAccountsService'
 import { TableSkeleton } from '../../design-system/LoadingSkeleton'
@@ -157,7 +157,7 @@ export function ManagementUsersPanel({onRecordOpen}: {onRecordOpen?: (open: bool
   rowProps={u=>({className:'registry-row-clickable',tabIndex:0,onClick:()=>setSelectedUser(u),onKeyDown:event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setSelectedUser(u)}}})}
   rows={shown}
   rowKey={u=>u.id}
-  renderRow={u=>{const self=isSelfRow(u),previewProtected=isPreviewProtectedRow(u);return <><td><strong>{language==='en'&&u.nameEn?u.nameEn:u.name}</strong><small>{u.email||'—'}</small>{self&&<span className="management-self-account"><ShieldCheck size={13}/>{language==='en'?'Your account':'Ο λογαριασμός σας'}</span>}{previewProtected&&!self&&<span className="management-self-account"><ShieldCheck size={13}/>{language==='en'?'Administrator account':'Λογαριασμός Διαχειριστή'}</span>}</td><td>{u.username}</td><td><span className="role-badge">{t(managementRoleNames[u.role]??u.role)}</span>{(addons.get(u.id)||[]).map(addon=><span key={addon} className="role-badge role-badge-addon">+ {addonText(addon as MemberAddon,tx).label}</span>)}{needsDepartment(u.role)&&<small>{u.departmentName||tx('Χωρίς τμήμα','No department')}</small>}</td><td><AccessCell stateLabel={managementMemberStatusLabel(u.status,language)} stateTone={u.status==='active'?'active':u.status==='disabled'?'danger':'temporary'} access={access.get(u.userId)} invited={u.status==='invited'} tx={tx}/></td></>}}
+  renderRow={u=>{const self=isSelfRow(u),previewProtected=isPreviewProtectedRow(u);return <><td><strong>{language==='en'&&u.nameEn?u.nameEn:u.name}</strong><small>{u.email||'—'}</small>{self&&<span className="management-self-account"><ShieldCheck size={13}/>{language==='en'?'Your account':'Ο λογαριασμός σας'}</span>}{previewProtected&&!self&&<span className="management-self-account"><ShieldCheck size={13}/>{language==='en'?'Administrator account':'Λογαριασμός Διαχειριστή'}</span>}</td><td>{u.username}</td><td><span className="role-badge">{t(managementRoleNames[u.role]??u.role)}</span>{(addons.get(u.id)||[]).map(addon=><span key={addon} className="role-badge role-badge-addon">+ {addonText(addon as MemberAddon,tx).label}</span>)}{needsDepartment(u.role)&&<small>{departmentNameLabel(departments,u.departmentName,language)||tx('Χωρίς τμήμα','No department')}</small>}</td><td><AccessCell stateLabel={managementMemberStatusLabel(u.status,language)} stateTone={u.status==='active'?'active':u.status==='disabled'?'danger':'temporary'} access={access.get(u.userId)} invited={u.status==='invited'} tx={tx}/></td></>}}
 />{loading&&<TableSkeleton/>}</>} {invitationLink&&<InvitationLinkDialog link={invitationLink.link} name={invitationLink.name} onClose={()=>setInvitationLink(null)}/>}{createdUser&&<CreatedUserDialog data={createdUser} onClose={()=>setCreatedUser(null)}/>}</section>
 }
 

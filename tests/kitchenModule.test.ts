@@ -218,7 +218,8 @@ describe('Kitchen service', () => {
     const id = await saveReceipt(null, { ...receipt, correctiveAction: 'Επιστροφή στον προμηθευτή' })
     const state = await loadKitchen(null)
     const saved = state.receipts.find(item => item.id === id)
-    expect(saved.code).toBe('PAR-0008')
+    // The next of the hospital, after the Demo's receipts (all in the database format PAR-0001).
+    expect(saved.code).toBe(`PAR-${String(state.receipts.length).padStart(4, '0')}`)
     expect(saved).toMatchObject({ limitStatus: 'out', result: 'accepted_with_remarks' })
   })
 

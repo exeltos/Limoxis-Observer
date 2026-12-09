@@ -325,7 +325,7 @@ function NewsTab({ news, sources, showSources, read, onRead, loading, language, 
   const [filter, setFilter] = useState('all')
   const counts = newsCounts(news, read)
   const rows = filterNews(news, filter, read)
-  const labels: Record<string, string> = { all: L('Όλα', 'All'), greek: L('Ελληνικοί φορείς', 'Greek bodies'), international: 'WHO / ECDC / CDC', hospital: L('Του νοσοκομείου', "Hospital's own"), unread: L('Μη αναγνωσμένα', 'Unread') }
+  const labels: Record<string, string> = { all: L('Όλα', 'All'), greek: L('Ελληνικοί φορείς', 'Greek bodies'), international: L('ΠΟΥ / ECDC / CDC', 'WHO / ECDC / CDC'), hospital: L('Του νοσοκομείου', "Hospital's own"), unread: L('Μη αναγνωσμένα', 'Unread') }
   const options = NEWS_FILTERS.filter(value => value === 'all' || counts[value]).map(value => ({ value, label: labels[value], count: counts[value] }))
   const markRead = onRead
   const periodLabels: Record<string, string> = { week: L('Αυτή την εβδομάδα', 'This week'), month: L('Αυτόν τον μήνα', 'This month'), older: L('Παλαιότερα', 'Older') }

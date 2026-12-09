@@ -96,7 +96,8 @@ export function TagList({ title, items = [], rows = [], t, language }: TagListPr
 }
 // Who recorded it: the person's name, never their id (an unresolved id shows nothing).
 const UUID_TEXT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-export const personLabel = (x: Pick<ClinicalTimelineEvent, 'actor' | 'actorId'>) => x.actor || (UUID_TEXT.test(String(x.actorId || '')) ? '' : x.actorId || '')
+// A service rather than a person (the microbiology lab) has its English name too (actorEn).
+export const personLabel = (x: Pick<ClinicalTimelineEvent, 'actor' | 'actorEn' | 'actorId'>, language = 'el') => (language === 'en' && x.actorEn) || x.actor || (UUID_TEXT.test(String(x.actorId || '')) ? '' : x.actorId || '')
 
 interface TimelineProps {
   record: { timeline?: ClinicalTimelineEvent[] } | null
@@ -117,7 +118,7 @@ export function Timeline({ record, t, language, fmtDateTime, title, subtitle }: 
       // The detail may hold several stored values ("CLABSI · confirmed"): each is put into words.
       title: [timelineLabel(x.type as string, language, t), x.detail ? String(x.detail).split(' · ').map(part => termLabel(part, t, language)).join(' · ') : ''].filter(Boolean).join(': '),
       detail: null,
-      meta: [personLabel(x), x.sampleId && `${tr('sample')}: ${x.sampleId}`],
+      meta: [personLabel(x, language), x.sampleId && `${tr('sample')}: ${x.sampleId}`],
     }))
   return (
     <HistoryTimeline

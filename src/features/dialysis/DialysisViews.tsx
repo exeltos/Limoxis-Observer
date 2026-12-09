@@ -13,6 +13,7 @@ import { SectionHeader } from '../../design-system/SectionHeader'
 import { ExportMenu } from '../../design-system/ExportMenu'
 import { reportExports } from '../../core/export/reportDocument'
 import { hospitalToday } from '../../core/dates/hospitalDate'
+import { departmentNameLabel, useDepartments } from '../management/useLibraries'
 import {
   ACCESS_END_LABELS, ACCESS_SIGN_LABELS, ACCESS_TONES, ACCESS_TYPES, BSI_SOURCE_LABELS, EVENT_STATUS_LABELS, RATE_KEYS, RATE_LABELS, WEEKDAY_LABELS,
   accessLabel, accessOn, catheterShare, countedEvents, dayCounts, dayRows, eventLabel, firstWorkingDays, fullName, hasRealName, isoWeekday, shortLabel, missingCensusMonths, monthOf, rateRows, sameEventAs, scheduleLabel,
@@ -35,12 +36,12 @@ export function AccessBadge({ type, en }: { type?: DialysisAccessType | null, en
   return <StatusBadge tone={ACCESS_TONES[type]}>{accessLabel(type, en)}</StatusBadge>
 }
 // Νοσηλεύεται: ο ασθενής της μονάδας έχει ανοιχτή νοσηλεία σε τμήμα του νοσοκομείου (π.χ. ΜΕΘ).
-export const inpatientLabel = (patient: DialysisPatient, en: boolean) => patient.inpatient ? `${en ? 'Inpatient' : 'Νοσηλεύεται'}${patient.inpatient.department ? ` · ${patient.inpatient.department}` : ''}` : ''
-const PatientCell = ({ patient, en, full = false }: { patient: DialysisPatient, en: boolean, full?: boolean }) => <span className="dialysis-patient-cell">
+export const inpatientLabel = (patient: DialysisPatient, en: boolean, departmentName: (name: string) => string = name => name) => patient.inpatient ? `${en ? 'Inpatient' : 'Νοσηλεύεται'}${patient.inpatient.department ? ` · ${departmentName(patient.inpatient.department)}` : ''}` : ''
+const PatientCell = ({ patient, en, full = false }: { patient: DialysisPatient, en: boolean, full?: boolean }) => { const { departments } = useDepartments(); return <span className="dialysis-patient-cell">
   <strong>{full ? fullName(patient) : shortLabel(patient)}</strong>{(full || hasRealName(patient)) && <span className="dialysis-code">{patient.code}</span>}
   {patient.hbsagPositive && <StatusBadge tone="warning">HBsAg+</StatusBadge>}
-  {patient.inpatient && <span title={`${en ? 'Admitted on' : 'Εισαγωγή στις'} ${fmtDay(patient.inpatient.since)}`}><StatusBadge tone="info">{inpatientLabel(patient, en)}</StatusBadge></span>}
-</span>
+  {patient.inpatient && <span title={`${en ? 'Admitted on' : 'Εισαγωγή στις'} ${fmtDay(patient.inpatient.since)}`}><StatusBadge tone="info">{inpatientLabel(patient, en, name => departmentNameLabel(departments, name, en ? 'en' : 'el'))}</StatusBadge></span>}
+</span> }
 
 // --- Σήμερα -----------------------------------------------------------------------------
 export function DialysisToday({ state, en, rights, onMark, onEvent, onOpenPatient, onAddPatient, onImport }: { state: DialysisState, en: boolean, rights: DialysisAccessRights, onMark: (patient: DialysisPatient, date: string, status: 'done' | 'missed') => void, onEvent: (patient: DialysisPatient, kind: DialysisEventKind) => void, onOpenPatient: (patient: DialysisPatient) => void, onAddPatient?: () => void, onImport?: () => void }) {

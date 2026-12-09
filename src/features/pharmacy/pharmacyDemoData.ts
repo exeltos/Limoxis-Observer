@@ -30,7 +30,8 @@ function dispensingRow({id,periodStart,periodEnd,department,product,quantityGram
     id,period:periodStart.slice(0,7),periodStart,periodEnd,
     departmentScope:department?'department':'hospital',departmentEl:department?.el||'Όλο το νοσοκομείο',departmentEn:department?.en||'Whole hospital',
     product:product.el,productEn:product.en,antibioticItemId:product.id,productCode:product.code,
-    quantityGrams,method,referenceNumber,responsible,notes:'',
+    // The demo's «Φαρμακείο» is the service, not a person: the English screen reads «Pharmacy».
+    quantityGrams,method,referenceNumber,responsible,responsibleEn:responsible==='Φαρμακείο'?'Pharmacy':responsible,notes:'',
     createdAt:`${periodEnd}T08:00:00`,createdById:'demo-user',updatedAt:`${periodEnd}T08:00:00`,updatedById:'demo-user',
   }
 }
