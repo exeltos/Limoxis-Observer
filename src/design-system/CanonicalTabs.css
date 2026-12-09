@@ -3,7 +3,7 @@
 .lo-tabs-more-trigger{display:inline-flex;align-items:center;gap:5px;height:40px;margin:0 0 -1px;padding:0 10px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--text-neutral-475);font:inherit;font-size:13px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer}
 .lo-tabs-more-trigger svg{width:16px;height:16px;flex:0 0 auto}
 .lo-tabs-more-trigger .lo-tabs-more-chevron{width:13px;height:13px}
-.lo-tabs-more-trigger:hover{color:var(--text-brand-312-2);background:var(--surface-neutral-973-2)}
+.lo-tabs-more-trigger:hover{color:var(--text-brand-312-2);background:transparent}
 .lo-tabs-more-trigger.active{color:var(--text-brand-318);font-weight:700;border-bottom-color:var(--border-brand-443)}
 .lo-tabs-more-trigger:focus-visible{outline:2px solid var(--lo-field-focus);outline-offset:-2px}
 .lo-tabs-more .canonical-tab-count{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:2px;padding:0 5px;border-radius:999px;background:var(--surface-danger-957);color:var(--text-danger);font-size:10px;font-weight:800;line-height:1}
