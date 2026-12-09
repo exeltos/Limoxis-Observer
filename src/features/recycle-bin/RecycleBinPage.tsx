@@ -10,7 +10,7 @@ import { useRecycleBin } from './useRecycleBin'
 import { RecycleBinIcon } from './RecycleBinIcon'
 import './recycleBin.css'
 
-const MODULES: Record<string, [string, string]>={clinical:['Κλινικά','Clinical'],quality:['Ποιότητα','Quality'],occupational:['Ιατρική εργασίας','Occupational health'],administration:['Διοίκηση','Administration']}
+const MODULES: Record<string, [string, string]>={clinical:['Κλινικά','Clinical'],quality:['Ποιότητα','Quality'],occupational:['Ιατρική της Εργασίας','Occupational health'],administration:['Διοίκηση','Administration']}
 
 function fmtDateTime(value: string){
   const date=new Date(value)

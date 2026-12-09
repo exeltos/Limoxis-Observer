@@ -59,7 +59,7 @@ export function OrganizationIdentitySection({organization,language='el',onSaved}
  }
 
  return <section className="platform-form-section">
-  <header><div><strong>{tx('Ασφάλεια & ταυτότητα','Security & identity')}</strong><span>{tx('Κλείδωμα οθόνης, λογότυπο και κεφαλίδα αναφορών του νοσοκομείου. Ο Διαχειριστής Νοσοκομείου μπορεί να τα αλλάξει από το Κέντρο Διαχείρισης.','Screen lock, logo and report header of the hospital. The Hospital Admin can change them in the Management Center.')}</span></div>
+  <header><div><strong>{tx('Ασφάλεια & ταυτότητα','Security & identity')}</strong><span>{tx('Κλείδωμα οθόνης, λογότυπο και κεφαλίδα αναφορών του νοσοκομείου. Ο Διαχειριστής Νοσοκομείου μπορεί να τα αλλάξει από το Κέντρο Διαχείρισης.','Screen lock, logo and report header of the hospital. The Hospital Admin can change them in the Management Centre.')}</span></div>
    {dirty&&<div className="platform-form-section-actions"><Button variant="secondary" onClick={()=>setDraft(saved)} disabled={saving}>{tx('Ακύρωση','Cancel')}</Button><Button onClick={()=>void save()} disabled={saving}><Save size={15}/>{saving?tx('Αποθήκευση…','Saving…'):tx('Αποθήκευση','Save')}</Button></div>}
   </header>
   <div className="platform-form-grid platform-identity-grid">

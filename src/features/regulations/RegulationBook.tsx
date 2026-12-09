@@ -343,7 +343,7 @@ function Page({ index, side, front, total, meta, en, tocEntries, tocPerPage, pag
       <div className="reg-inside-title">{en ? 'Controlled document' : 'Στοιχεία ελεγχόμενου εγγράφου'}</div>
       <table><tbody>
         <tr><td>{en ? 'Title' : 'Τίτλος'}</td><td>{meta.title}</td></tr>
-        <tr><td>{en ? 'Organisation' : 'Φορέας'}</td><td>{meta.organization}</td></tr>
+        <tr><td>{en ? 'Organization' : 'Φορέας'}</td><td>{meta.organization}</td></tr>
         <tr><td>{en ? 'Code' : 'Κωδικός'}</td><td>{meta.code || '—'}</td></tr>
         <tr><td>{en ? 'Edition' : 'Έκδοση'}</td><td>{meta.edition || '—'}{meta.issued ? ` · ${meta.issued}` : ''}</td></tr>
         <tr><td>{en ? 'Approved by' : 'Έγκριση'}</td><td>{meta.approvedBy || '—'}</td></tr>
@@ -358,7 +358,7 @@ function Page({ index, side, front, total, meta, en, tocEntries, tocPerPage, pag
         {slot.date && <span>{slot.date}</span>}
       </div>)}</div>}
     </div>
-    <p className="reg-inside-note">{meta.draft ? (en ? 'Draft for review: not yet in force.' : 'Προσχέδιο για έλεγχο: δεν έχει ακόμη ισχύ.') : (en ? 'The electronic edition is the controlled copy of the regulation; printed copies are uncontrolled.' : 'Η ηλεκτρονική έκδοση είναι το ελεγχόμενο αντίγραφο του κανονισμού· τα έντυπα αντίγραφα είναι μη ελεγχόμενα.')}</p>
+    <p className="reg-inside-note">{meta.draft ? (en ? 'Draft for review: not yet in force.' : 'Πρόχειρο για έλεγχο: δεν έχει ακόμη ισχύ.') : (en ? 'The electronic edition is the controlled copy of the regulation; printed copies are uncontrolled.' : 'Η ηλεκτρονική έκδοση είναι το ελεγχόμενο αντίγραφο του κανονισμού· τα έντυπα αντίγραφα είναι μη ελεγχόμενα.')}</p>
     <div className="reg-page-no">{index + 1}</div>
   </article>
   if (index < front) {

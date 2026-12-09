@@ -102,7 +102,7 @@ export function PharmacyPage() {
     product: row => (en ? (row.productEn || row.product) : row.product),
     aware: row => awareCategoryFor(row.productEn || row.product) || '',
     quantity: row => Number(row.quantityGrams),
-    responsible: row => row.responsible,
+    responsible: row => (en && row.responsibleEn) || row.responsible,
   }, { key: 'period', dir: 'desc' })
   useEffect(() => setPage(1), [filters, pageSize, sort])
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize)), safePage = Math.min(page, totalPages)
@@ -139,9 +139,9 @@ export function PharmacyPage() {
         ].map(item => ({ key: item.key, value: item.value, label: item.label, tone: item.tone || undefined, active: item.active, onClick: item.onToggle }))} />} />}
         {tab === 'indicators' && <PharmacyIndicators organizationId={tenant?.id} en={en} onRows={setIndicatorFigures} totals={indicatorFigures.rows.length > 0 ? <RegistryTotals label={en ? 'Pharmacy indicators' : 'Δείκτες φαρμακείου'} items={indicatorFigures.rows.slice(0, 3).map(row => {
           const key = String(row.id || '')
-          const short = key.includes('aware-access') ? (en ? 'Access antibiotics' : 'Αντιβιοτικά Πρόσβασης') : key.includes('ddd-per-100') ? (en ? 'DDD / 100 patient-days' : 'DDD / 100 ασθενοημέρες') : (en ? row.titleEn || row.titleEl : row.titleEl)
+          const short = key.includes('aware-access') ? (en ? 'Access antibiotics' : 'Αντιβιοτικά Πρόσβασης') : key.includes('ddd-per-100') ? (en ? 'DDD / 100 patient-days' : 'DDD / 100 κλινοημέρες') : (en ? row.titleEn || row.titleEl : row.titleEl)
           const target = row.target == null ? null : `${en ? 'target' : 'στόχος'} ${row.direction === 'lower' ? '≤' : row.direction === 'higher' ? '≥' : ''} ${number(row.target)}`
-          const unit = (en ? row.unitEn : row.unit) === 'DDD/100 ασθενοημέρες' ? '' : (en ? row.unitEn : row.unit) || ''
+          const unit = (en ? row.unitEn : row.unit) === 'DDD/100 κλινοημέρες' ? '' : (en ? row.unitEn : row.unit) || ''
           return row.value == null ? null : { key, always: true, value: 0, display: `${number(row.value)}${unit === '%' ? '%' : ''}`, label: short, tone: row.status === 'onTarget' ? 'good' : row.status === 'attention' ? 'danger' : undefined, title: [short, en ? 'year to date' : 'από αρχή έτους', target].filter(Boolean).join(' · ') }
         }).filter(Boolean)} /> : null} />}
         {consumption && !canRecord && <div className="inline-empty">{en ? 'You do not have access to record antibiotic consumption.' : 'Δεν έχετε πρόσβαση καταχώρισης κατανάλωσης αντιβιοτικών.'}</div>}
@@ -154,8 +154,8 @@ export function PharmacyPage() {
           {showNote && (
           <div className="inline-empty" role="note">
             {en
-              ? 'Records here feed the ΥΑ 388/2014 antibiotic consumption indicator (DDD per 100 patient-days). DDD reference values per antibiotic must be verified by pharmacy staff against the current WHO ATC/DDD Index before this indicator is relied on for ΕΟΔΥ reporting.'
-              : 'Οι καταχωρίσεις εδώ τροφοδοτούν τον δείκτη κατανάλωσης αντιβιοτικών της ΥΑ 388/2014 (DDD ανά 100 ασθενοημέρες). Οι τιμές αναφοράς DDD ανά αντιβιοτικό πρέπει να επαληθευτούν από το φαρμακείο έναντι του τρέχοντος επίσημου δείκτη WHO ATC/DDD πριν χρησιμοποιηθεί ο δείκτης για αναφορά στον ΕΟΔΥ.'}
+              ? 'Records here feed the Ministerial Decision 388/2014 antibiotic consumption indicator (DDD per 100 patient-days). DDD reference values per antibiotic must be verified by pharmacy staff against the current WHO ATC/DDD Index before this indicator is relied on for EODY reporting.'
+              : 'Οι καταχωρίσεις εδώ τροφοδοτούν τον δείκτη κατανάλωσης αντιβιοτικών της ΥΑ 388/2014 (DDD ανά 100 κλινοημέρες). Οι τιμές αναφοράς DDD ανά αντιβιοτικό πρέπει να επαληθευτούν από το φαρμακείο έναντι του τρέχοντος επίσημου δείκτη ATC/DDD του ΠΟΥ πριν χρησιμοποιηθεί ο δείκτης για αναφορά στον ΕΟΔΥ.'}
           </div>
           )}
           {firstLoad && <TableSkeleton />}
@@ -175,14 +175,14 @@ export function PharmacyPage() {
                   { key: 'period', label: en ? 'Period' : 'Περίοδος', sortable: true },
                   { key: 'department', label: en ? 'Department' : 'Τμήμα', sortable: true },
                   { key: 'product', label: en ? 'Antibiotic' : 'Αντιβιοτικό', sortable: true },
-                  { key: 'aware', label: 'WHO AWaRe', sortable: true },
+                  { key: 'aware', label: en ? 'WHO AWaRe' : 'AWaRe (ΠΟΥ)', sortable: true },
                   { key: 'quantity', label: en ? 'Quantity' : 'Ποσότητα', sortable: true },
                   { key: 'responsible', label: en ? 'Responsible' : 'Υπεύθυνος', sortable: true },
                 ]}
                 rows={paged}
                 rowKey={row => row.id}
                 rowProps={row => ({ className: 'clickable-row', tabIndex: 0, onClick: () => navigate(`/pharmacy/dispensing/${row.id}`), onKeyDown: event => { if (event.key === 'Enter') navigate(`/pharmacy/dispensing/${row.id}`) } })}
-                renderRow={row => { const category = awareCategoryFor(row.productEn || row.product); return <><td>{formatPeriod(row.period, en)}</td><td>{en ? row.departmentEn : row.departmentEl}</td><td>{en ? (row.productEn || row.product) : row.product}</td><td>{category ? <span className={`status-badge aware-${category}`} title={language === 'el' ? `WHO AWaRe: ${awareCategoryWhoName(category)}` : undefined}>{awareCategoryLabel(category, language)}</span> : '—'}</td><td>{row.quantityGrams} g</td><td>{row.responsible || '—'}</td></> }} />
+                renderRow={row => { const category = awareCategoryFor(row.productEn || row.product); return <><td>{formatPeriod(row.period, en)}</td><td>{en ? row.departmentEn : row.departmentEl}</td><td>{en ? (row.productEn || row.product) : row.product}</td><td>{category ? <span className={`status-badge aware-${category}`} title={language === 'el' ? `AWaRe (ΠΟΥ): ${awareCategoryWhoName(category)}` : undefined}>{awareCategoryLabel(category, language)}</span> : '—'}</td><td>{row.quantityGrams} g</td><td>{(en && row.responsibleEn) || row.responsible || '—'}</td></> }} />
               {!filtered.length && <RegistryEmptyState filtered onClearFilters={clearFilters} language={language} />}
             </div>
           )}

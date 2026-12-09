@@ -36,7 +36,7 @@ import { LaboratoryStatus as Status, labSampleStatus } from './LaboratoryStatus'
 import { LaboratoryRelatedSamples, LaboratorySampleSummary, LaboratoryWorkflow } from './LaboratorySampleSummary'
 import { loadAdmissions } from '../patients/patientsService'
 import { useLaboratoryRepository } from './hooks/useLaboratoryRepository'
-import { useLibraries } from '../management/useLibraries'
+import { departmentNameLabel, useLibraries } from '../management/useLibraries'
 import { sampleProgress, workflowStates } from './laboratorySampleProgress'
 import { copy } from './laboratorySampleFormat'
 import { ResultCard, LabHistory } from './LaboratorySampleViews'
@@ -54,7 +54,7 @@ export function LaboratorySampleRecordFunctionalView() {
   const tx = (key: string): string => (copy as Record<string, Record<string, string>>)[language]?.[key] || (copy.en as Record<string, string>)[key] || key
   const { notify } = useFeedback()
   const { role, membership, tenant, canAccessRecord, isDemo } = useTenant()
-  const { libraries } = useLibraries()
+  const { libraries, departments: libraryDepartments } = useLibraries()
   const repository = useLaboratoryRepository()
   // An environmental sample opened from the Surveillance Center stays there:
   // its own address, back and previous/next follow the surveillance list.
@@ -665,7 +665,7 @@ export function LaboratorySampleRecordFunctionalView() {
         avatar={<FlaskConical size={20} />}
         eyebrow={sample.id}
         title={sampleTypeLabel(sample.type, t)}
-        subtitle={`${sample.subjectName || sample.patient || '—'}${sample.subjectCode || sample.patientId ? ` · ${sample.subjectCode || sample.patientId}` : ''} · ${sample.department || '—'}`}
+        subtitle={`${sample.subjectName || sample.patient || '—'}${sample.subjectCode || sample.patientId ? ` · ${sample.subjectCode || sample.patientId}` : ''} · ${departmentNameLabel(libraryDepartments, sample.department, language) || '—'}`}
         status={
           <>
             {/* An environmental point outside its limits needs action whatever the laboratory status says: the header reads as the surveillance list does. */}

@@ -31,7 +31,7 @@ export interface OccupationalVisit {
 }
 export type OccupationalVisitDraft = Partial<OccupationalVisit>
 
-// Το προσχέδιο του διαλόγου καταγραφής περιστατικού έκθεσης.
+// Το πρόχειρο του διαλόγου καταγραφής περιστατικού έκθεσης.
 export type ExposureIncidentDraft = {
   employeeId?: string
   incidentDate?: string

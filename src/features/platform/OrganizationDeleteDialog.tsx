@@ -65,7 +65,7 @@ export function OrganizationDeleteDialog({organizations,language='el',onClose,on
       :<div className="organization-delete-note"><Info size={17}/><span>{tx('Διαγράφονται: ο οργανισμός, όλα τα δεδομένα του, τα αρχεία του και οι λογαριασμοί που δεν ανήκουν σε άλλον οργανισμό. Μένει μια εγγραφή στο ημερολόγιο ελέγχου της πλατφόρμας.','Deleted: the organization, all of its data, its files and the accounts that belong to no other organization. An entry remains in the platform audit log.')}</span></div>}
     <div className="platform-form-grid organization-delete-confirm">
       <label className="field"><span>{tx('Πληκτρολόγησε','Type')} <b>{phrase}</b> {tx('για επιβεβαίωση','to confirm')}</span><input value={confirmation} onChange={e=>setConfirmation(e.target.value)} autoComplete="off" disabled={working}/></label>
-      <label className="field"><span>{tx('Κωδικός Ιδιοκτήτη Πλατφόρμας','Platform Owner password')}</span><input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" disabled={working}/></label>
+      <label className="field"><span>{tx('Κωδικός Ιδιοκτήτη πλατφόρμας','Platform Owner password')}</span><input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" disabled={working}/></label>
     </div>
   </ObserverDialog>
 }

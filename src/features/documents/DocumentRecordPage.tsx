@@ -36,6 +36,7 @@ import {
 } from './documentService'
 import { DocumentDetails, DocumentForm, DOCUMENT_TYPES, documentDraftIsValid } from './DocumentForm'
 import { loadDepartments } from '../management/departmentsService'
+import { documentDepartmentLabel } from './documentDepartment'
 import { demoLibrarySeed } from '../management/managementData'
 import { RouteLoading } from '../../design-system/RouteLoading'
 import { ProtocolReviewPanel } from './protocolReview/ProtocolReviewPanel'
@@ -363,7 +364,7 @@ export function DocumentRecordPage() {
 
   // The document's record sheet on the shared document layout: details, controlled version, files and history.
   const exportPdf = (pdf: boolean) => {
-    const department = record.department || departments.find((row) => row.id === record.departmentId)?.name || (en ? 'Whole hospital' : 'Όλο το νοσοκομείο')
+    const department = documentDepartmentLabel(record, departments, language)
     const ok = printReport({
       language,
       kind: typeLabels[record.type] || record.type,
@@ -460,13 +461,13 @@ export function DocumentRecordPage() {
         <p>{en ? 'Each revision keeps its own canonical audit trail.' : 'Κάθε έκδοση διατηρεί το δικό της ιστορικό ενεργειών από το κεντρικό αρχείο καταγραφής.'}</p>
       </div></div>
       {family.length === 0
-        ? <div className="inline-empty">{en ? 'No lifecycle audit events are available yet.' : 'Δεν υπάρχουν ακόμη καταγεγραμμένα audit events για τον κύκλο ζωής.'}</div>
+        ? <div className="inline-empty">{en ? 'No recorded lifecycle actions yet.' : 'Δεν υπάρχουν ακόμη καταγεγραμμένες ενέργειες ιστορικού για τον κύκλο ζωής.'}</div>
         : <div className="document-version-history">{family.map((version) => <details key={version.dbId || version.id} className="record-section" open={version.dbId === record.dbId}>
           <summary><strong>{en ? 'Version' : 'Έκδοση'} {version.version || '—'}</strong> · {statusLabels[version.status] || version.status} · {version.id}</summary>
           <div className="document-version-history-events">
             {version.revisionReason && <div className="timeline-line"><strong>{en ? 'Revision reason' : 'Λόγος αναθεώρησης'}</strong><span>{version.revisionReason}</span></div>}
             {(version.history || []).length === 0
-              ? <div className="inline-empty">{en ? 'No audit events for this revision.' : 'Δεν υπάρχουν audit events για αυτή την έκδοση.'}</div>
+              ? <div className="inline-empty">{en ? 'No recorded actions for this revision.' : 'Δεν υπάρχουν καταγεγραμμένες ενέργειες ιστορικού για αυτή την έκδοση.'}</div>
               : (version.history || []).map((item: DocumentHistoryEvent, index: number) => <div key={`${item.at}-${index}`} className="timeline-line"><strong>{formatHistoryAction(item, en, statusLabels)}</strong><span>{formatDateTime(item.at, en)} · {item.actor}</span></div>)}
           </div>
         </details>)}</div>}

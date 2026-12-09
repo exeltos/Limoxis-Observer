@@ -77,8 +77,8 @@ export function LibraryItemDialog({ scope, organizationId = null, item = null, k
     } catch (error) { notifyError(error, 'save', { operation: 'library_archive' }) } finally { setBusy(false) }
   }
 
-  const nameLabel = k === 'link' ? L('Φορέας / Όνομα *', 'Organisation / name *') : k === 'news_source' ? L('Όνομα πηγής *', 'Source name *') : L('Τίτλος *', 'Title *')
-  const urlLabel = k === 'clinical_guide' ? L('Σύνδεσμος (αν δεν ανεβάσετε αρχείο)', 'Link (if you do not upload a file)') : k === 'news_source' ? L('Feed (RSS / Atom) ή σελίδα *', 'Feed (RSS / Atom) or page *') : k === 'announcement' ? L('Σύνδεσμος (προαιρετικά)', 'Link (optional)') : L('Διεύθυνση (URL) *', 'Address (URL) *')
+  const nameLabel = k === 'link' ? L('Φορέας / Όνομα *', 'Organization / name *') : k === 'news_source' ? L('Όνομα πηγής *', 'Source name *') : L('Τίτλος *', 'Title *')
+  const urlLabel = k === 'clinical_guide' ? L('Σύνδεσμος (αν δεν ανεβάσετε αρχείο)', 'Link (if you do not upload a file)') : k === 'news_source' ? L('Ροή (RSS / Atom) ή σελίδα *', 'Feed (RSS / Atom) or page *') : k === 'announcement' ? L('Σύνδεσμος (προαιρετικά)', 'Link (optional)') : L('Διεύθυνση (URL) *', 'Address (URL) *')
   const readAs = [{ value: 'rss', label: 'RSS / Atom' }, { value: 'page', label: L('Σελίδα με συνδέσμους', 'Page of links') }]
   const intervals = INTERVALS.map(hours => ({ value: String(hours), label: intervalLabel(hours, language) }))
   const title = isNew ? L('Νέα εγγραφή', 'New entry') : L('Επεξεργασία εγγραφής', 'Edit entry')
@@ -94,7 +94,7 @@ export function LibraryItemDialog({ scope, organizationId = null, item = null, k
       {(k === 'link' || k === 'news_source' || k === 'announcement') && <Field label={L('Συντομογραφία (για το εικονίδιο)', 'Abbreviation (for the icon)')} error={err('abbreviation')}>
         <span className="lib-abbr"><span className={`lib-logo tone-${logoTone({ ...draft, organizationId: platform ? null : organizationId || 'hospital' })}${initials(draft).length > 4 ? ' is-long' : ''}`} aria-hidden="true">{initials(draft)}</span><input value={draft.abbreviation} maxLength={8} onChange={e => set('abbreviation', e.target.value)} placeholder={L('π.χ. ECDC', 'e.g. ECDC')} /></span>
       </Field>}
-      {(k === 'guideline' || k === 'clinical_guide') && <Field label={L('Φορέας', 'Organisation')}><input value={draft.organisation} onChange={e => set('organisation', e.target.value)} placeholder={L('π.χ. WHO, CDC / HICPAC, ΕΟΔΥ', 'e.g. WHO, CDC / HICPAC, ΕΟΔΥ')} /></Field>}
+      {(k === 'guideline' || k === 'clinical_guide') && <Field label={L('Φορέας', 'Organization')}><input value={draft.organisation} onChange={e => set('organisation', e.target.value)} placeholder={L('π.χ. ΠΟΥ, CDC / HICPAC, ΕΟΔΥ', 'e.g. WHO, CDC / HICPAC, EODY')} /></Field>}
       <Field label={urlLabel} error={err(k === 'news_source' ? 'newsUrl' : 'url')}><input value={draft.url} inputMode="url" placeholder="https://" onChange={e => set('url', e.target.value)} /></Field>
       {k === 'link' && platform && <ChoiceField label={L('Ομάδα', 'Group')} value={draft.group} options={LINK_GROUPS.filter(group => group.value !== 'hospital').map(group => ({ value: group.value, label: group[en ? 'en' : 'el'] }))} onChange={value => set('group', value)} />}
       {(k === 'guideline' || k === 'clinical_guide') && <Field label={L('Έτος', 'Year')} error={err('year')}><input value={draft.year} inputMode="numeric" maxLength={4} onChange={e => set('year', e.target.value.replace(/\D/g, ''))} placeholder="2021" /></Field>}
@@ -115,7 +115,7 @@ export function LibraryItemDialog({ scope, organizationId = null, item = null, k
       {k === 'guideline' && <>
         <Field label={L('Τι λέει, σύντομα (ελληνικά · ένα σημείο ανά γραμμή)', 'In short (Greek · one point per line)')}><textarea rows={4} value={draft.summaryEl} onChange={e => set('summaryEl', e.target.value)} /></Field>
       </>}
-      {k === 'clinical_guide' && <div className="lib-span"><Field label={L('Αρχείο (εικόνα ή PDF, έως 10 MB)', 'File (image or PDF, up to 10 MB)')} hint={draft.file ? draft.file.name : draft.fileName || L('Ανεβάστε το infographic ή δώστε σύνδεσμο παραπάνω.', 'Upload the infographic or give a link above.')} error={errors.file ? L('Το αρχείο ξεπερνά τα 10 MB.', 'The file is larger than 10 MB.') : ''}><input type="file" accept={ACCEPT} onChange={e => set('file', e.target.files?.[0] || null)} /></Field></div>}
+      {k === 'clinical_guide' && <div className="lib-span"><Field label={L('Αρχείο (εικόνα ή PDF, έως 10 MB)', 'File (image or PDF, up to 10 MB)')} hint={draft.file ? draft.file.name : draft.fileName || L('Ανεβάστε το ενημερωτικό γράφημα ή δώστε σύνδεσμο παραπάνω.', 'Upload the infographic or give a link above.')} error={errors.file ? L('Το αρχείο ξεπερνά τα 10 MB.', 'The file is larger than 10 MB.') : ''}><input type="file" accept={ACCEPT} onChange={e => set('file', e.target.files?.[0] || null)} /></Field></div>}
       {k === 'link' && platform && draft.group === 'archive' && <>
         <Field label={L('Σημείωση (ελληνικά)', 'Note (Greek)')}><input value={draft.noteEl} onChange={e => set('noteEl', e.target.value)} placeholder={L('π.χ. συγχωνεύθηκε στην …', 'e.g. merged into …')} /></Field>
       </>}
@@ -124,7 +124,7 @@ export function LibraryItemDialog({ scope, organizationId = null, item = null, k
       {platform && k === 'link' && <div className="lib-span lib-form-box">
         <CheckboxField label={L('Αυτόματη λήψη νέων από αυτή την πηγή (καρτέλα «Νέα»)', 'Fetch news from this source automatically («News» tab)')} checked={draft.news.enabled} onChange={value => setNews('enabled', value)} />
         {draft.news.enabled && <div className="lib-form">
-          <Field label={L('Feed (RSS / Atom) ή σελίδα', 'Feed (RSS / Atom) or page')} error={err('newsUrl')} hint={L('Μένει «μη επαληθευμένο» μέχρι τον πρώτο επιτυχή έλεγχο.', 'Stays «unverified» until its first successful check.')}><input value={draft.news.url} inputMode="url" placeholder="https://" onChange={e => setNews('url', e.target.value)} /></Field>
+          <Field label={L('Ροή (RSS / Atom) ή σελίδα', 'Feed (RSS / Atom) or page')} error={err('newsUrl')} hint={L('Μένει «μη επαληθευμένο» μέχρι τον πρώτο επιτυχή έλεγχο.', 'Stays «unverified» until its first successful check.')}><input value={draft.news.url} inputMode="url" placeholder="https://" onChange={e => setNews('url', e.target.value)} /></Field>
           <ChoiceField label={L('Συχνότητα ελέγχου', 'How often it is checked')} value={String(draft.news.intervalHours || 2)} options={intervals} onChange={value => setNews('intervalHours', Number(value))} />
           <ChoiceField label={L('Ανάγνωση ως', 'Read as')} value={draft.news.kind} options={readAs} onChange={value => setNews('kind', value)} />
           <Field label={L('Λέξεις-κλειδιά (προαιρετικά, με κόμμα)', 'Keywords (optional, comma separated)')}><input value={draft.news.keywords} onChange={e => setNews('keywords', e.target.value)} placeholder="healthcare-associated, AMR, Candida auris" /></Field>

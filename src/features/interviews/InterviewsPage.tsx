@@ -34,7 +34,7 @@ function InterviewsListPage() {
   const access = useInterviewsAccess()
   const { state, loading, reload, organizationId } = useInterviews()
   const registry = useRegistryMemory('interviews')
-  const saved = registry.loadViewState({ query: '', status: 'open', position: 'all' })
+  const saved = registry.loadViewState({ query: '', status: 'all', position: 'all' })
   const [query, setQuery] = useState(saved.query)
   const [status, setStatus] = useState(saved.status)
   const [position, setPosition] = useState(saved.position)

@@ -8,6 +8,7 @@ import { loadRiskAssessments } from '../quality/risk/riskService'
 import { levelLabel,scored } from '../quality/risk/riskModel'
 import { calculateCloudDefinition,collectCloudIndicatorMetrics,loadIndicatorSnapshots,loadOperationalIndicatorDefinitions } from './indicatorCloudService'
 import { hospitalToday } from '../../core/dates/hospitalDate'
+import { formatIndicatorEvidence } from './indicatorFormat'
 import type { CalculatedIndicator, IndicatorDefinition, IndicatorSnapshotRow, OperationalIndicator } from './indicatorTypes'
 import type { IndicatorMetrics } from './indicatorCloudService'
 
@@ -86,7 +87,7 @@ export function IndicatorResultPanel({organizationId,record,period,language}:{or
       <div className="indicator-result-facts">
        <span><small>{el?'Στόχος':'Target'}</small><b>{target}</b></span>
        <span><small>{el?'Κατάσταση':'Status'}</small><b className={result.status==='attention'?'is-late':result.status==='onTarget'?'is-good':undefined}>{result.target==null?(el?'Χωρίς στόχο':'No target'):status[el?0:1]}</b></span>
-       {result.evidence&&state.definition?.calculation!=='manual'&&<span><small>{el?'Αριθμητής / παρονομαστής':'Numerator / denominator'}</small><b>{result.evidence}</b></span>}
+       {result.evidence&&state.definition?.calculation!=='manual'&&<span><small>{el?'Αριθμητής / παρονομαστής':'Numerator / denominator'}</small><b>{formatIndicatorEvidence(result.evidence,el?'el':'en')}</b></span>}
        <span><small>{el?'Έναντι προηγούμενης περιόδου':'Against the previous period'}</small>{state.comparing?<b>…</b>:<Change now={result.value} then={state.previous} direction={result.direction} el={el}/>}</span>
        <span><small>{el?'Έναντι ίδιας περιόδου πέρσι':'Against the same period last year'}</small>{state.comparing?<b>…</b>:<Change now={result.value} then={state.lastYear} direction={result.direction} el={el}/>}</span>
       </div>

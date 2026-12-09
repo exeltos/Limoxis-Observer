@@ -54,7 +54,7 @@ const fullDay = (value: string | null | undefined, language: string) => (value ?
 const clock = (value: string | null | undefined, language: string) => (value ? new Date(value).toLocaleTimeString(language === 'en' ? 'en-GB' : 'el-GR', { hour: '2-digit', minute: '2-digit', hour12: false }) : '')
 
 // N1 · «Εργαζόμενοι χωρίς λογαριασμό» (Platform Owner only), in the hospital's
-// record › «Χρήστες & Ρόλοι». The roster with each employee's account state:
+// record › «Χρήστες & ρόλοι». The roster with each employee's account state:
 // select, give a role (and department), confirm, create and send; then the result
 // per person and «Ξαναστείλε» for those who have not activated.
 export function BulkAccountsPanel({ organization, language = 'el', roster, loading, onReload, onAccountsChanged, onOpenEmployee }: { organization: BulkOrganization | null, language?: string, roster: Roster, loading?: boolean, onReload?: () => unknown, onAccountsChanged?: () => void, onOpenEmployee?: (employeeId: string) => void }) {
@@ -142,7 +142,7 @@ export function BulkAccountsPanel({ organization, language = 'el', roster, loadi
       notify(
         failed
           ? tx(`Δημιουργήθηκαν ${items.length - failed} λογαριασμοί · ${failed} απέτυχαν.`, `${items.length - failed} accounts created · ${failed} failed.`)
-          : tx(`Δημιουργήθηκαν ${items.length} λογαριασμοί και στάλθηκαν τα email.`, `${items.length} accounts created and e-mails sent.`),
+          : tx(`Δημιουργήθηκαν ${items.length} λογαριασμοί και στάλθηκαν τα email.`, `${items.length} accounts created and emails sent.`),
         failed ? 'warning' : 'success',
         { operation: 'platform_bulk_accounts_create' },
       )
@@ -212,7 +212,7 @@ export function BulkAccountsPanel({ organization, language = 'el', roster, loadi
         <FilterBar
           query={query}
           onQueryChange={setQuery}
-          placeholder={tx('Αναζήτηση εργαζομένου, ειδικότητας ή email…', 'Search employee, profession or e-mail…')}
+          placeholder={tx('Αναζήτηση εργαζομένου, ειδικότητας ή email…', 'Search employee, profession or email…')}
           activeAdvancedCount={(filter !== 'none' ? 1 : 0) + (departmentFilter ? 1 : 0) + (professionFilter ? 1 : 0)}
           onClear={() => { setQuery(''); setFilter('none'); setDepartmentFilter(''); setProfessionFilter('') }}
         >
@@ -278,7 +278,7 @@ export function BulkAccountsPanel({ organization, language = 'el', roster, loadi
                   {resultView ? (
                     <>
                       <th>{tx('Εργαζόμενος · ρόλος', 'Employee · role')}</th>
-                      <th className="bulk-accounts-hide-narrow">Username</th>
+                      <th className="bulk-accounts-hide-narrow">{tx('Όνομα χρήστη', 'Username')}</th>
                       <th>{tx('Αποτέλεσμα', 'Result')}</th>
                       <th />
                     </>
@@ -320,7 +320,7 @@ export function BulkAccountsPanel({ organization, language = 'el', roster, loadi
             {blockedVisible > 0 && (
               <>
                 <span className="bulk-accounts-sep">·</span>
-                <span className="bulk-accounts-sub">{tx(`${blockedVisible} χωρίς email δεν επιλέγονται`, `${blockedVisible} without e-mail cannot be selected`)}</span>
+                <span className="bulk-accounts-sub">{tx(`${blockedVisible} χωρίς email δεν επιλέγονται`, `${blockedVisible} without email cannot be selected`)}</span>
               </>
             )}
             {summary.selected > MAX_RUN && <span className="bulk-accounts-warnpill">{tx(`έως ${MAX_RUN} ανά δημιουργία`, `up to ${MAX_RUN} per run`)}</span>}
@@ -383,7 +383,7 @@ function resendReason(code: string | undefined, en: boolean) {
     RESEND_DAILY_LIMIT: ['έως 3 φορές ανά 24 ώρες', 'at most 3 times per 24 hours'],
     RESEND_TOO_SOON: ['τουλάχιστον 10 λεπτά μετά το προηγούμενο', 'at least 10 minutes after the previous one'],
     NOT_PENDING: ['έχει ήδη ενεργοποιήσει', 'already activated'],
-    INVALID_EMAIL: ['μη έγκυρο email', 'invalid e-mail'],
+    INVALID_EMAIL: ['μη έγκυρο email', 'invalid email'],
   }
   return map[code as string]?.[en ? 1 : 0] || code || ''
 }

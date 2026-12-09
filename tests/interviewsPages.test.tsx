@@ -29,12 +29,12 @@ describe('Interviews screens (demo)', () => {
 
   it('shows the pipeline cards, the open applications and filters by status', async () => {
     renderAt('/interviews')
-    expect(await screen.findByText('Κωνσταντίνου Δήμητρα')).toBeInTheDocument()
+    expect(await screen.findByText('Υποψήφια Α-01')).toBeInTheDocument()
     expect(screen.queryByText('Παππά Χριστίνα')).not.toBeInTheDocument()
     // The closed applications are one choice of «Filters».
     fireEvent.click(screen.getByRole('button', { name: /Φίλτρα/ }))
     fireEvent.change(screen.getByLabelText('Κατάσταση'), { target: { value: 'rejected' } })
-    expect(await screen.findByText('Παππά Χριστίνα')).toBeInTheDocument()
+    expect(await screen.findByText('Υποψήφια Α-06')).toBeInTheDocument()
     // No cards above the list: the steps that ask for something are counted in the status choices.
     expect(screen.queryByText('Επόμενες συνεντεύξεις')).not.toBeInTheDocument()
     expect(screen.getByRole('option', { name: /Νέα αίτηση \(\d+\)/ })).toBeInTheDocument()
@@ -42,7 +42,7 @@ describe('Interviews screens (demo)', () => {
 
   it('opens an application as one screen: details, CV, notes and the three answers', async () => {
     renderAt('/interviews/demo-cand-3')
-    expect(await screen.findByRole('heading', { name: 'Μιχαηλίδου Άννα' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Υποψήφια Α-03' })).toBeInTheDocument()
     // Education, languages and previous employers are on the same screen.
     expect(screen.getByText('Νοσηλευτική Πανεπιστημίου Θεσσαλίας')).toBeInTheDocument()
     expect(screen.getByText('Γενικό Νοσοκομείο (παράδειγμα)')).toBeInTheDocument()
@@ -53,7 +53,7 @@ describe('Interviews screens (demo)', () => {
 
   it('offers «Hire» for an application decided for hiring', async () => {
     renderAt('/interviews/demo-cand-5')
-    expect(await screen.findByRole('heading', { name: 'Αθανασίου Ελένη' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Υποψήφια Α-05' })).toBeInTheDocument()
     fireEvent.click(screen.getAllByRole('button', { name: /Πρόσληψη/ })[0])
     await waitFor(() => expect(screen.getByText('Νέος εργαζόμενος από την αίτηση')).toBeInTheDocument())
   })

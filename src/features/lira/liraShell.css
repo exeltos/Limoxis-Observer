@@ -1,5 +1,7 @@
 /* Βοηθός LIRA: φορτώνεται με τον LiraAssistantLauncher, μετά την πρώτη οθόνη. */
-.lira-assistant-fab{position:fixed;right:22px;bottom:20px;z-index:70;width:58px;height:58px;border:1px solid rgba(255,255,255,.76);border-radius:20px;background:linear-gradient(145deg,#143f67 0%,#1e6f83 48%,#7257c8 100%);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 14px 34px rgba(24,59,91,.24);transform:translateX(40px);transition:transform .25s ease,box-shadow .2s ease,border-radius .2s ease}
+/* The button sits wholly inside the window, small enough to stay in the page's corner margin (it used to be pushed
+   40px past the right edge, half hidden). */
+.lira-assistant-fab{position:fixed;right:16px;bottom:16px;z-index:70;width:44px;height:44px;border:1px solid rgba(255,255,255,.76);border-radius:15px;background:linear-gradient(145deg,#143f67 0%,#1e6f83 48%,#7257c8 100%);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 14px 34px rgba(24,59,91,.24);transform:none;transition:transform .25s ease,box-shadow .2s ease,border-radius .2s ease}
 .lira-assistant-fab-glow{position:absolute;inset:5px;border-radius:16px;background:radial-gradient(circle at 32% 22%,rgba(255,255,255,.28),transparent 50%);pointer-events:none}
 .lira-assistant-orbit{position:absolute;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#5b58b8;box-shadow:0 6px 16px rgba(27,48,77,.16);pointer-events:none}
 .lira-assistant-orbit-question{top:-8px;right:-3px;animation:liraBob 2.2s ease-in-out infinite}

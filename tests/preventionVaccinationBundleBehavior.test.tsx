@@ -126,7 +126,7 @@ describe('staff vaccinations as a native Prevention tab', () => {
 
   it('writes the selected tab into the URL, replacing the history entry', async () => {
     await openVaccinations()
-    fireEvent.click(screen.getByRole('tab', { name: 'Υγιεινή Χεριών' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Υγιεινή χεριών' }))
     await waitFor(() => expect(location.search).toBe('?tab=handHygiene'))
     expect(navigationType).toBe('REPLACE')
     fireEvent.click(screen.getByRole('tab', { name: 'Εμβολιασμοί' }))
@@ -141,13 +141,13 @@ describe('staff vaccinations as a native Prevention tab', () => {
 describe('new vaccination: individual and bulk entry', () => {
   async function openNewVaccination() {
     await openVaccinations()
-    fireEvent.click(screen.getByRole('button', { name: /Νέα καταχώρηση εμβολιασμού/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Νέα καταχώριση εμβολιασμού/ }))
     return findVaccinationPage()
   }
 
   it('offers individual entry with a single employee picker', async () => {
     const dialog = await openNewVaccination()
-    const modes = within(dialog).getByRole('radiogroup', { name: 'Τρόπος καταχώρησης' })
+    const modes = within(dialog).getByRole('radiogroup', { name: 'Τρόπος καταχώρισης' })
     expect(within(modes).getByRole('radio', { name: /Μεμονωμένα/ })).toBeInTheDocument()
     expect(within(modes).getByRole('radio', { name: /Μαζικός εμβολιασμός/ })).toBeInTheDocument()
     const picker = within(dialog).getByRole<HTMLInputElement>('combobox', { name: 'Επιλέξτε εργαζόμενο' })
@@ -235,7 +235,7 @@ describe('vaccination record actions follow the manage capability', () => {
   it('hides the actions menu (and creation) from a user who may only view', async () => {
     denyManageOccupationalHealth = true
     await openVaccinations()
-    expect(screen.queryByRole('button', { name: /Νέα καταχώρηση εμβολιασμού/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Νέα καταχώριση εμβολιασμού/ })).toBeNull()
     fireEvent.click(rowOf('Παπαδοπούλου Μαρία'))
     const dialog = await findVaccinationPage()
     expect(within(dialog).getByText('Παπαδοπούλου Μαρία')).toBeInTheDocument()

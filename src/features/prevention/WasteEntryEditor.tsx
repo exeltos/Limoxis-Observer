@@ -381,7 +381,7 @@ export function WasteEntryEditor({
               >
                 {usingSuggestedPatientDays
                   ? en
-                    ? '✓ Using Library value'
+                    ? '✓ Using library value'
                     : '✓ Χρήση τιμής Βιβλιοθήκης'
                   : en
                     ? `Use Library value: ${suggestedValue}`
@@ -452,7 +452,7 @@ function WasteRecordDetails({ record, language, locale }: { record: PreventionDr
   const source =
     record.patientDaysSource === 'library'
       ? en
-        ? 'Bed-days Library'
+        ? 'Bed-days library'
         : 'Βιβλιοθήκη νοσηλευτικών ημερών'
       : record.patientDaysSource === 'manual'
         ? en
@@ -494,7 +494,7 @@ function WasteRecordDetails({ record, language, locale }: { record: PreventionDr
             },
             {
               id: 'recorded',
-              label: en ? 'Recorded by' : 'Καταχώρηση από',
+              label: en ? 'Recorded by' : 'Καταχώριση από',
               value: record.createdBy || record.responsible,
               meta: record.createdAt
                 ? `${fmtDateTime(record.createdAt)}${record.updatedAt && record.updatedAt !== record.createdAt ? ` · ${en ? 'updated' : 'ενημέρωση'} ${fmtDateTime(record.updatedAt)}` : ''}`
@@ -533,7 +533,7 @@ function WasteRecordDetails({ record, language, locale }: { record: PreventionDr
             primary: true,
             label: en ? 'Waste indicator' : 'Δείκτης αποβλήτων',
             value: indicator == null ? '—' : fmtNumber(indicator, 2),
-            note: en ? 'kg / 1,000 patient-days' : 'kg / 1.000 ημέρες νοσηλείας',
+            note: en ? 'kg / 1,000 patient-days' : 'kg / 1.000 κλινοημέρες',
           },
         ]}
       />

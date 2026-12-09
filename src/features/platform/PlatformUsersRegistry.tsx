@@ -99,7 +99,7 @@ export function PlatformUsersRegistry({ tabs = null, language = 'el', users = []
       <ExportMenu items={[{ id: 'users', label: tx('Excel: χρήστες', 'Excel: users'), disabled: !visible.length, onClick: exportUsers }]}/>
       {onNewUser && <OverflowMenu label={tx('Νέος χρήστης', 'New user')} triggerTone="primary" width={280} trigger={<><UserPlus size={15} aria-hidden="true"/>{tx('Νέος χρήστης', 'New user')}</>} items={[
         { id: 'active', label: tx('Ενεργοί με προσωρινό κωδικό', 'Active, with a temporary password'), icon: UserCheck, onClick: () => setNewMode('single') },
-        { id: 'invite', label: tx('Πρόσκληση με email', 'Invitation by e-mail'), icon: Mail, onClick: () => setNewMode('invite') },
+        { id: 'invite', label: tx('Πρόσκληση με email', 'Invitation by email'), icon: Mail, onClick: () => setNewMode('invite') },
       ]}/>}
     </div>}>
     {tabs}

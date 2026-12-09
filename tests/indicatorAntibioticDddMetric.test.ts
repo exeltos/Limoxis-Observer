@@ -29,13 +29,14 @@ describe('antibiotic consumption (DDD) metric (ΥΑ Υ1.Γ.Π.114971/ΦΕΚ Β 3
     const metrics = collectIndicatorMetrics()
     // Demo seed: the original rows (760g+920g+840g meropenem, DDD 3g;
     // 980g+830g+1200g ceftriaxone, 540g vancomycin, 400g oxacillin, DDD 2g)
-    // plus monthly ward dispensing from January 2025 -> 30967.62
-    expect(metrics.antibiotic_ddd_total).toBe(30967.62)
+    // plus monthly ward dispensing from January 2025 (with colistin, linezolid and the
+    // NICU, Paediatrics and Obstetrics agents) -> 39637.62
+    expect(metrics.antibiotic_ddd_total).toBe(39637.62)
   })
 
   it('excludes a dispensing row for an antibiotic with no DDD reference value', () => {
     antibioticDispensingRows.unshift({ id: 'ABXD-TEST', productCode: 'ABX-UNKNOWN', quantityGrams: 500 } as (typeof antibioticDispensingRows)[number])
     const metrics = collectIndicatorMetrics()
-    expect(metrics.antibiotic_ddd_total).toBe(30967.62)
+    expect(metrics.antibiotic_ddd_total).toBe(39637.62)
   })
 })

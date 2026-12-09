@@ -10,7 +10,7 @@ import type { TrainingEmployee, TrainingProgramDraft } from './trainingTypes'
 type DepartmentOption = { name?: string, label?: string, title?: string }
 
 export const TRAINING_PROGRAM_DEFAULTS: TrainingProgramDraft={title:'',category:'ipc',method:'in_person',owner:'',trainer:'',audience:'',deliveryKind:'',startTime:'',durationHours:'',location:'',cost:'',status:'active',startDate:'',dueDate:'',validMonths:'12',requiresAssessment:true,passScore:'80',description:''}
-const TRAINING_CATEGORY_OPTIONS=[['ipc','Πρόληψη & Έλεγχος Λοιμώξεων','Infection Prevention & Control'],['clinical','Κλινική εκπαίδευση','Clinical training'],['quality','Ποιότητα & Ασφάλεια','Quality & Safety'],['occupational_health','Υγεία & Ασφάλεια Εργαζομένων','Occupational Health & Safety'],['mandatory','Υποχρεωτική / Κανονιστική','Mandatory / Regulatory'],['other','Άλλο','Other']]
+const TRAINING_CATEGORY_OPTIONS=[['ipc','Πρόληψη & έλεγχος λοιμώξεων','Infection prevention & control'],['clinical','Κλινική εκπαίδευση','Clinical training'],['quality','Ποιότητα & ασφάλεια','Quality & safety'],['occupational_health','Υγεία & ασφάλεια εργαζομένων','Occupational health & safety'],['mandatory','Υποχρεωτική / κανονιστική','Mandatory / regulatory'],['other','Άλλο','Other']]
 const TRAINING_DELIVERY_KIND_OPTIONS=[['internal','Εσωτερική','Internal'],['external','Εξωτερική','External'],['intra_department','Ενδοτμηματική','Intra-departmental']]
 export const TRAINING_DELIVERY_KINDS=TRAINING_DELIVERY_KIND_OPTIONS.map(([key])=>key)
 const TRAINING_METHOD_OPTIONS=[['in_person','Δια ζώσης','In person'],['online','Διαδικτυακά','Online'],['hybrid','Υβριδικά','Hybrid'],['on_the_job','Εκπαίδευση στο χώρο εργασίας','On-the-job'],['self_study','Αυτοεκπαίδευση','Self-study']]

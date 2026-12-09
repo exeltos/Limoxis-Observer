@@ -73,11 +73,13 @@ describe('Kitchen real recall', () => {
     expect(fromRow('kitchen_recalls', { id: 'x', code: 'ANA-0001', status: 'open', reason: null })).toMatchObject({ code: 'ANA-0001', status: 'open', reason: '' })
   })
 
-  it('has a closed recall in the demo that holds nothing', () => {
-    expect(state.recalls).toHaveLength(1)
+  it('has a closed recall in the demo and an open one that holds its batch', () => {
+    expect(state.recalls).toHaveLength(2)
     expect(state.recalls[0]).toMatchObject({ code: 'ANA-0001', status: 'closed', outcome: 'other' })
     expect(state.recalls[0].affectedDays).toBeGreaterThan(0)
-    expect(heldBatchIds(state).size).toBe(0)
+    expect(state.recalls[1]).toMatchObject({ code: 'ANA-0002', status: 'open', receiptItemId: 'kri-4' })
+    expect(state.recalls[1].affectedDays).toBeGreaterThan(0)
+    expect([...heldBatchIds(state)]).toEqual(['kri-4'])
   })
 
   it('prints the report and the notice for EFET or the supplier', () => {

@@ -58,7 +58,7 @@ function mapExecution(row:ControlExecutionRow):ControlExecution{
   cancelledBy:response.cancelledByName||row.cancelled_by||'',
   cancelledById:row.cancelled_by||null,
   cancellationReason:row.cancellation_reason||'',
-  // An extra entry («Έκτακτη καταχώρηση»): recorded with its reason, never counted.
+  // An extra entry («Έκτακτη καταχώριση»): recorded with its reason, never counted.
   isExtra:Boolean(row.is_extra),
   extraReason:row.extra_reason||'',
   previousLastCompletedAt:response.previousLastCompletedAt||null,
@@ -434,7 +434,7 @@ export async function saveControlDefinition(organizationId:OrgId,draft:ControlDr
   let definition:ControlDefinitionRow|undefined
   if(draft.dbId){
    definition=definitions.find(x=>x.id===draft.dbId)
-   if(!definition)throw new Error('Control not found.')
+   if(!definition)throw new Error('Check not found.')
    Object.assign(definition,{
     title:draft.title.trim(),
     category:draft.category.trim(),
@@ -606,7 +606,7 @@ function refreshDemoAssignment(assignmentId:string,frequency:ControlFrequency){
 
 export async function completeControlExecution(organizationId:OrgId,record:ControlRef,department:string,payload:ExecutionPayload={}){
  const assignment=record.assignments?.[department]
- if(!assignment?.dbId||!assignment?.departmentId)throw new Error('Control assignment is required.')
+ if(!assignment?.dbId||!assignment?.departmentId)throw new Error('Check assignment is required.')
  const extra=extraFields(payload)
  if(isDemoDataEnvironment()){
   const progress=periodProgress(assignment.frequency||record.frequency||{},loadControlExecutionsLocal().filter(x=>x.assignment_id===assignment.dbId).map(mapExecution))
@@ -645,7 +645,7 @@ const executionTexts=(payload:ExecutionPayload)=>({
 
 export async function updateControlExecution(organizationId:OrgId,record:ControlRef,department:string,execution:Pick<ControlExecution,'id'>,payload:ExecutionPayload={}){
  const assignment=record.assignments?.[department]
- if(!assignment?.dbId)throw new Error('Control assignment is required.')
+ if(!assignment?.dbId)throw new Error('Check assignment is required.')
  if(isDemoDataEnvironment()){
   const executions=loadControlExecutionsLocal()
   const current=executions.find(x=>x.id===execution.id)
@@ -720,7 +720,7 @@ export async function voidControlExecution(organizationId:OrgId,record:ControlRe
 
 export async function saveControlDraft(organizationId:OrgId,record:ControlRef,department:string,payload:ExecutionDraft){
  const assignment=record.assignments?.[department]
- if(!assignment?.departmentId)throw new Error('Control assignment is required.')
+ if(!assignment?.departmentId)throw new Error('Check assignment is required.')
  if(isDemoDataEnvironment()){
   const userId='demo-user'
   const recordKey=`${record.id}.${assignment.departmentId}.${userId}`

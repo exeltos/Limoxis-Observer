@@ -86,7 +86,7 @@ export function DialysisPage() {
   const action = !canRecord ? null
     : tab === 'events' ? <Button onClick={() => setDialog({ kind: 'event' })}><Plus size={16} />{en ? 'Event' : 'Συμβάν'}</Button>
       : tab === 'indicators' ? null
-        : <>{tab === 'patients' && Boolean(departments?.length) && <Button variant="secondary" onClick={() => setDialog({ kind: 'import' })}><ListPlus size={16} />{en ? 'From the unit' : 'Από το τμήμα'}</Button>}
+        : <>{tab === 'patients' && Boolean(departments?.length) && <Button variant="secondary" onClick={() => setDialog({ kind: 'import' })}><ListPlus size={16} />{en ? 'From the department' : 'Από το τμήμα'}</Button>}
           <Button onClick={() => setDialog({ kind: 'patient' })}><Plus size={16} />{en ? 'Patient' : 'Ασθενής'}</Button></>
   const cardPatient = dialog?.kind === 'card' ? patientOf(dialog.patientId) : undefined
   const dialogPatient = dialog && 'patientId' in dialog ? patientOf(dialog.patientId) : undefined

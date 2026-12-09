@@ -37,12 +37,12 @@ export function RegulationEditor({ content, onChange, language = 'el', disabled 
     setSelected({ chapter: chapterIndex, section: sections.length - 1 })
   }
   const removeChapter = async (index: number) => {
-    if (!(await onConfirm?.({ title: en ? 'Remove the chapter?' : 'Αφαίρεση κεφαλαίου;', message: en ? 'The chapter and all its sections leave this draft.' : 'Το κεφάλαιο και όλες οι ενότητές του φεύγουν από το προσχέδιο.' }))) return
+    if (!(await onConfirm?.({ title: en ? 'Remove the chapter?' : 'Αφαίρεση κεφαλαίου;', message: en ? 'The chapter and all its sections leave this draft.' : 'Το κεφάλαιο και όλες οι ενότητές του φεύγουν από το πρόχειρο.' }))) return
     setChapters(chapters.filter((_, at) => at !== index))
     setSelected({ chapter: Math.max(0, index - 1), section: 0 })
   }
   const removeSection = async (chapterIndex: number, index: number) => {
-    if (!(await onConfirm?.({ title: en ? 'Remove the section?' : 'Αφαίρεση ενότητας;', message: en ? 'Its text leaves this draft.' : 'Το κείμενό της φεύγει από το προσχέδιο.' }))) return
+    if (!(await onConfirm?.({ title: en ? 'Remove the section?' : 'Αφαίρεση ενότητας;', message: en ? 'Its text leaves this draft.' : 'Το κείμενό της φεύγει από το πρόχειρο.' }))) return
     updateChapter(chapterIndex, { sections: chapters[chapterIndex].sections.filter((_, at) => at !== index) })
     setSelected({ chapter: chapterIndex, section: Math.max(-1, index - 1) })
   }

@@ -176,7 +176,8 @@ html:not(#lo-unified-tabs) body :is(nav.canonical-module-tabs,nav.canonical-tabs
 html:not(#lo-unified-tabs) body :is(nav.canonical-module-tabs,nav.canonical-tabs,.entity-record-tabs){display:flex!important;flex-wrap:wrap!important;align-items:flex-end!important;gap:0 2px!important;min-height:0!important;height:auto!important;padding:0 6px!important;background:#fff!important;border-bottom:1px solid #dbe2e8!important;box-shadow:none!important;overflow:visible!important}
 html:not(#lo-unified-tabs) body :is(nav.canonical-module-tabs>button.tab,nav.canonical-tabs>button.canonical-tab,.entity-record-tabs>button){display:inline-flex!important;align-items:center!important;gap:5px!important;flex:0 0 auto!important;height:40px!important;min-height:40px!important;padding:0 10px!important;margin:0 0 -1px!important;background:transparent!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;box-shadow:none!important;font-size:13px!important;line-height:1!important;font-weight:600!important;letter-spacing:0!important;color:#65788d!important;white-space:nowrap!important;cursor:pointer}
 html:not(#lo-unified-tabs) body :is(nav.canonical-module-tabs>button.tab,nav.canonical-tabs>button.canonical-tab,.entity-record-tabs>button) svg{width:16px!important;height:16px!important;flex:0 0 auto;color:currentColor!important}
-html:not(#lo-unified-tabs) body :is(nav.canonical-module-tabs>button.tab,nav.canonical-tabs>button.canonical-tab,.entity-record-tabs>button):hover:not(.active):not(:disabled){color:#3a5065!important;background:#f5f8fb!important}
+/* Hover: only a darker word, no grey fill (a filled tab looked selected next to the real one). */
+html:not(#lo-unified-tabs) body :is(nav.canonical-module-tabs>button.tab,nav.canonical-tabs>button.canonical-tab,.entity-record-tabs>button):hover:not(.active):not(:disabled){color:#3a5065!important;background:transparent!important}
 html:not(#lo-unified-tabs) body :is(nav.canonical-module-tabs>button.tab.active,nav.canonical-tabs>button.canonical-tab.active,.entity-record-tabs>button.active){color:#0b6097!important;font-weight:700!important;border-bottom-color:#2582bd!important;background:transparent!important}
 html:not(#lo-unified-tabs) body :is(nav.canonical-module-tabs>button.tab,.entity-record-tabs>button):disabled{opacity:.5;cursor:not-allowed}
 html:not(#lo-unified-tabs) body :is(nav.canonical-module-tabs>button.tab,nav.canonical-tabs>button.canonical-tab,.entity-record-tabs>button)::after,html:not(#lo-unified-tabs) body :is(nav.canonical-module-tabs>button.tab,nav.canonical-tabs>button.canonical-tab,.entity-record-tabs>button)::before{display:none!important}
@@ -421,15 +422,13 @@ html:not(#lo-return) body .surveillance-registry-row.registry-row-returned{backg
 }
 /* Tablets and phones: a tab bar stays one line and scrolls sideways instead of
    wrapping into two or three rows (Analysis keeps its own wrapped layout). The
-   active tab is scrolled into view and an edge that hides more tabs fades
-   (useTabStrip sets tab-strip-more-start / tab-strip-more-end). */
+   active tab is scrolled into view and an edge that hides more tabs shows a
+   fading arrow (useTabStrip sets tab-strip-more-start / tab-strip-more-end;
+   TabStripArrows.css draws the arrows, so the bar itself is not masked). */
 @media (max-width:1100px){
   html:not(#lo-unified-tabs):not(#lo-phone-tabs) body :is(nav.canonical-module-tabs,nav.canonical-tabs,.entity-record-tabs):not(.analysis-tabs){flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   html:not(#lo-unified-tabs):not(#lo-phone-tabs) body :is(nav.canonical-module-tabs,nav.canonical-tabs,.entity-record-tabs):not(.analysis-tabs)::-webkit-scrollbar{display:none}
   html:not(#lo-unified-tabs):not(#lo-phone-tabs) body :is(nav.canonical-module-tabs>button.tab,nav.canonical-tabs>button.canonical-tab,.entity-record-tabs:not(.analysis-tabs)>button){flex:0 0 auto!important;white-space:nowrap!important}
-  html:not(#lo-phone-tabs) body :is(nav.canonical-module-tabs,nav.canonical-tabs,.entity-record-tabs):not(.analysis-tabs).tab-strip-more-end{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
-  html:not(#lo-phone-tabs) body :is(nav.canonical-module-tabs,nav.canonical-tabs,.entity-record-tabs):not(.analysis-tabs).tab-strip-more-start{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
-  html:not(#lo-phone-tabs) body :is(nav.canonical-module-tabs,nav.canonical-tabs,.entity-record-tabs):not(.analysis-tabs).tab-strip-more-start.tab-strip-more-end{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
 }
 /* Analysis lines up with every other page: title and subtitle at the usual
    height, and the section tabs within the page margins instead of edge to edge. */

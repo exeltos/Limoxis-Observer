@@ -29,10 +29,10 @@ export const demoLibrarySeed: LibrarySeed = {
     ['ΤΕΠ','Emergency Department',SYS('Limoxis core hospital structure')],
     ['Μαιευτική','Obstetrics',SYS('Limoxis core hospital structure')],
     ['Γυναικολογική','Gynecology',SYS('Limoxis core hospital structure')],
-    ['Παιδιατρική','Pediatrics',SYS('Limoxis core hospital structure')],
+    ['Παιδιατρική','Paediatrics',SYS('Limoxis core hospital structure')],
     ['Νεογνολογική / ΜΕΝΝ','Neonatal / NICU',SYS('Limoxis core hospital structure')],
     ['Καρδιολογική','Cardiology',SYS('Limoxis core hospital structure')],
-    ['Ορθοπαιδική','Orthopedics',SYS('Limoxis core hospital structure')],
+    ['Ορθοπαιδική','Orthopaedics',SYS('Limoxis core hospital structure')],
     ['Αιμοκάθαρση','Hemodialysis',SYS('Limoxis core hospital structure')],
     ['Εργαστήριο','Laboratory',SYS('Limoxis core hospital structure')],
     ['Ακτινοδιαγνωστικό','Radiology',SYS('Limoxis core hospital structure')],
@@ -44,7 +44,7 @@ export const demoLibrarySeed: LibrarySeed = {
   // Job positions are the hospital's own list (Management > Libraries).
   positions:[
     ['Προϊστάμενος/η Τμήματος','Head of Department (Nursing)',{system:false,locked:false,source:'Hospital',version:'local'}],
-    ['Νοσηλευτής/τρια ΜΕΘ','ICU Nurse',{system:false,locked:false,source:'Hospital',version:'local',jobDescription:{purpose:'Παροχή εξειδικευμένης νοσηλευτικής φροντίδας σε βαρέως πάσχοντες ασθενείς της ΜΕΘ με ασφάλεια και τήρηση των πρωτοκόλλων πρόληψης λοιμώξεων.',reportsTo:'Προϊστάμενος/η ΜΕΘ',duties:'Παρακολούθηση ζωτικών σημείων και κλινικής κατάστασης\nΦροντίδα κεντρικών φλεβικών καθετήρων κατά τη δέσμη CLABSI\nΤήρηση υγιεινής χεριών (5 Στιγμές του ΠΟΥ) και μέτρων απομόνωσης\nΚαταγραφή ελέγχων τμήματος (ψυγείο φαρμάκων, απολύμανση)',responsibilities:'Άμεση αναφορά συμβάντων και αποκλίσεων\nΣυμμετοχή σε audits πρόληψης λοιμώξεων',qualifications:'Πτυχίο Νοσηλευτικής και άδεια άσκησης επαγγέλματος\nΕμπειρία σε μονάδα εντατικής θεραπείας (επιθυμητή)',competencies:'BLS/ALS\nΕτήσια εκπαίδευση υγιεινής χεριών και CLABSI',version:1,updatedAt:'2026-09-01T09:00:00Z',updatedBy:'Demo Hospital Admin'}}],
+    ['Νοσηλευτής/τρια ΜΕΘ','ICU Nurse',{system:false,locked:false,source:'Hospital',version:'local',jobDescription:{purpose:'Παροχή εξειδικευμένης νοσηλευτικής φροντίδας σε βαρέως πάσχοντες ασθενείς της ΜΕΘ με ασφάλεια και τήρηση των πρωτοκόλλων πρόληψης λοιμώξεων.',reportsTo:'Προϊστάμενος/η ΜΕΘ',duties:'Παρακολούθηση ζωτικών σημείων και κλινικής κατάστασης\nΦροντίδα κεντρικών φλεβικών καθετήρων κατά τη δέσμη CLABSI\nΤήρηση υγιεινής χεριών (5 Στιγμές του ΠΟΥ) και μέτρων απομόνωσης\nΚαταγραφή ελέγχων τμήματος (ψυγείο φαρμάκων, απολύμανση)',responsibilities:'Άμεση αναφορά συμβάντων και αποκλίσεων\nΣυμμετοχή σε επιθεωρήσεις πρόληψης λοιμώξεων',qualifications:'Πτυχίο Νοσηλευτικής και άδεια άσκησης επαγγέλματος\nΕμπειρία σε μονάδα εντατικής θεραπείας (επιθυμητή)',competencies:'BLS/ALS\nΕτήσια εκπαίδευση υγιεινής χεριών και CLABSI',version:1,updatedAt:'2026-09-01T09:00:00Z',updatedBy:'Demo Hospital Admin'}}],
     ['Νοσηλευτής/τρια Θαλάμου','Ward Nurse',{system:false,locked:false,source:'Hospital',version:'local'}],
     ['Νοσηλευτής/τρια Επιτήρησης Λοιμώξεων (ΝΕΛ)','Infection Control Nurse',{system:false,locked:false,source:'Hospital',version:'local'}],
     ['Επιμελητής Ιατρός','Consultant Physician',{system:false,locked:false,source:'Hospital',version:'local'}],
@@ -270,7 +270,7 @@ export const demoLibrarySeed: LibrarySeed = {
   environmentalLocations:[
     ['Θάλαμος','Patient room',{...SYS('Environmental surveillance core'),code:'LOC-PATIENT-ROOM'}],
     ['Σταθμός νοσηλευτών','Nurses station',{...SYS('Environmental surveillance core'),code:'LOC-NURSES-STATION'}],
-    ['Χειρουργική αίθουσα','Operating room',{...SYS('Environmental surveillance core'),code:'LOC-OPERATING-ROOM'}],
+    ['Χειρουργική αίθουσα','Operating theatre',{...SYS('Environmental surveillance core'),code:'LOC-OPERATING-ROOM'}],
     ['ΜΕΘ','ICU',{...SYS('Environmental surveillance core'),code:'LOC-ICU'}],
     ['Αποδυτήρια','Changing room',{...SYS('Environmental surveillance core'),code:'LOC-CHANGING-ROOM'}],
   ],
@@ -300,7 +300,7 @@ export const demoLibrarySeed: LibrarySeed = {
 
 export function newLocalLibraryItem(el: string,en=el): LibraryTuple{return [el,en,LOCAL()]}
 
-const WARD_EN: Record<string,string>={ΜΕΘ:'ICU',Παθολογική:'Internal Medicine',Χειρουργική:'Surgery',ΤΕΠ:'Emergency Department',Καρδιολογική:'Cardiology','Νεογνολογική / ΜΕΝΝ':'Neonatal / NICU',Ορθοπαιδική:'Orthopedics'}
+const WARD_EN: Record<string,string>={ΜΕΘ:'ICU',Παθολογική:'Internal Medicine',Χειρουργική:'Surgery',ΤΕΠ:'Emergency Department',Καρδιολογική:'Cardiology','Νεογνολογική / ΜΕΝΝ':'Neonatal / NICU',Ορθοπαιδική:'Orthopaedics',Παιδιατρική:'Paediatrics',Μαιευτική:'Obstetrics'}
 // Monthly patient-days of every Demo ward for the last twelve months and the
 // current month (to date), plus the hospital total, so per-1,000-patient-day
 // rates exist for every month. Values come from the same table Prevention uses.
@@ -334,7 +334,7 @@ export const externalSources: ExternalReferenceDraft[]=[
   {id:'ecdc',label:'ECDC — Healthcare-associated infections & AMR',authority:'ECDC',version:'HAI-Net / EARS-Net / surveillance guidance',versionEn:'HAI-Net / EARS-Net / surveillance guidance',status:'approved',scope:'Ευρωπαϊκή επιτήρηση ΛΣΦΥ, AMR, PPS και επιδημιολογικοί ορισμοί',scopeEn:'European HAI and AMR surveillance, PPS and epidemiological definitions'},
   {id:'shea',label:'SHEA — Healthcare Epidemiology',authority:'SHEA',version:'Compendium / practice recommendations',versionEn:'Compendium / practice recommendations',status:'approved',scope:'Πρόληψη ΛΣΦΥ, δέσμες μέτρων και στρατηγικές εφαρμογής',scopeEn:'HAI prevention, bundles and implementation strategies'},
   {id:'idsa',label:'IDSA — Infectious Diseases',authority:'IDSA',version:'Clinical practice guidelines',versionEn:'Clinical practice guidelines',status:'approved',scope:'Λοιμώξεις, αντιμικροβιακή θεραπεία και ορθολογική χρήση αντιμικροβιακών',scopeEn:'Infectious diseases, antimicrobial treatment and antimicrobial stewardship'},
-  {id:'apic',label:'APIC — Infection Prevention',authority:'APIC',version:'Practice resources / implementation guidance',versionEn:'Practice resources / implementation guidance',status:'approved',scope:'Πρακτικές infection prevention, εκπαίδευση και εφαρμογή προγραμμάτων IPC',scopeEn:'Infection prevention practice, education and IPC program implementation'},
+  {id:'apic',label:'APIC — Infection Prevention',authority:'APIC',version:'Practice resources / implementation guidance',versionEn:'Practice resources / implementation guidance',status:'approved',scope:'Πρακτικές infection prevention, εκπαίδευση και εφαρμογή προγραμμάτων IPC',scopeEn:'Infection prevention practice, education and IPC programme implementation'},
   {id:'nice',label:'NICE — Infection prevention & antimicrobial guidance',authority:'NICE',version:'Clinical guidance / quality standards',versionEn:'Clinical guidance / quality standards',status:'approved',scope:'Πρόληψη λοιμώξεων, antimicrobial prescribing και quality standards',scopeEn:'Infection prevention, antimicrobial prescribing and quality standards'},
   {id:'jci',label:'JCI — Accreditation standards',authority:'JCI',version:'Hospital accreditation standards',versionEn:'Hospital accreditation standards',status:'approved',scope:'PCI, ποιότητα, ασφάλεια ασθενών και οργανωτική διακυβέρνηση',scopeEn:'PCI, quality, patient safety and organizational governance'},
   {id:'iso',label:'ISO — Healthcare quality & safety standards',authority:'ISO',version:'ISO 9001 / EN 15224 και συναφή πρότυπα',versionEn:'ISO 9001 / EN 15224 and related standards',status:'approved',scope:'Συστήματα ποιότητας, κλινικές διεργασίες, τεκμηρίωση και διακυβέρνηση',scopeEn:'Quality systems, clinical processes, documentation and governance'},

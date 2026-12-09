@@ -11,6 +11,8 @@ export interface NotificationContextValue {
   notificationItems: NotificationItem[]
   unreadItems: NotificationItem[]
   unreadCount: number
+  // Every source of the bell has answered for this hospital and role (the badge shows only then).
+  ready: boolean
   birthday: NotificationItem[]
   operational: NotificationItem[]
   committeeMemberships: NotificationItem[]

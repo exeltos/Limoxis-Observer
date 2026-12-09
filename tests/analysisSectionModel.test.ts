@@ -138,7 +138,7 @@ describe('Antimicrobials section', () => {
     const empty = build('antimicrobials', { domains: { antimicrobial: { total: 0 } } }, say)
     expect(empty.charts.map(chart => chart.type)).toEqual(['note'])
     const used = build('antimicrobials', { domains: { antimicrobial: { total: 3, byApproval: [['approved', 2], ['pending', 1]] }, consumption: { ddd: 500, accessDdd: 300, patientDays: 1000 } } }, say)
-    expect(used.kpis.find(row => row[0] === 'DDD / 100 ασθενοημέρες')[1]).toBe('50')
+    expect(used.kpis.find(row => row[0] === 'DDD / 100 κλινοημέρες')[1]).toBe('50')
     expect(used.kpis.find(row => row[0] === 'Access (AWaRe)')[1]).toBe('60%')
     expect(used.charts.some(chart => chart.title === 'Συχνότερες ουσίες')).toBe(false)
   })

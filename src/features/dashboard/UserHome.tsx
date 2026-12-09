@@ -43,8 +43,8 @@ export function UserHome({ language, figures, trainingOn, isolationOn, trainings
   const en = language === 'en'
   const tr = (el: string, enText: string) => en ? enText : el
   const tiles: Tile[] = [
-    { key: 'overdue', label: tr('Εκπρόθεσμα του τμήματος', 'Department overdue'), value: figures.overdue, detail: tr('έλεγχοι και καλλιέργειες', 'controls and cultures'), tone: Number(figures.overdue) > 0 ? 'danger' : null, to: '/my-department/calendar?view=list' },
-    { key: 'today', label: tr('Για σήμερα', 'For today'), value: figures.today, detail: tr('έλεγχοι, δείγματα, επανεκτιμήσεις', 'controls, samples, reassessments'), tone: null, to: '/controls?due=today' },
+    { key: 'overdue', label: tr('Εκπρόθεσμα του τμήματος', 'Department overdue'), value: figures.overdue, detail: tr('έλεγχοι και καλλιέργειες', 'checks and cultures'), tone: Number(figures.overdue) > 0 ? 'danger' : null, to: '/my-department/calendar?view=list' },
+    { key: 'today', label: tr('Για σήμερα', 'For today'), value: figures.today, detail: tr('έλεγχοι, δείγματα, επανεκτιμήσεις', 'checks, samples, reassessments'), tone: null, to: '/controls?due=today' },
   ]
   if (trainingOn) {
     const expired = figures.certificates?.expired || 0
@@ -79,7 +79,7 @@ export function UserHome({ language, figures, trainingOn, isolationOn, trainings
         </Card>}
       </div>
       <Card className="dashboard-card userhome-week-card">
-        <CardHeader icon={CalendarDays} title={tr('Επόμενες 7 ημέρες στο τμήμα', 'Next 7 days in the department')} subtitle={tr('Έλεγχοι, καλλιέργειες, εκπαιδεύσεις, συναντήσεις και λήξεις.', 'Controls, cultures, trainings, meetings and expiries.')}/>
+        <CardHeader icon={CalendarDays} title={tr('Επόμενες 7 ημέρες στο τμήμα', 'Next 7 days in the department')} subtitle={tr('Έλεγχοι, καλλιέργειες, εκπαιδεύσεις, συναντήσεις και λήξεις.', 'Checks, cultures, trainings, meetings and expiries.')}/>
         {week === null ? <TableSkeleton/> : week.length ? <div className="dashboard-week-list">{week.map(({ group, own }) => <button type="button" key={group.key} disabled={!group.first.path} onClick={() => group.first.path && onOpen(group.first.path)}>
           <span className="dashboard-week-day">{dayLabel(group.date)}</span>
           <span className="dashboard-week-copy"><strong title={group.first.title}>{calendarItemLine(group.first, language)}{group.items.length > 1 ? ` · ${group.items.length}` : ''}</strong><small>{own && <em className="userhome-own">{tr('δικό μου', 'mine')}</em>}{group.first.detail}</small></span>

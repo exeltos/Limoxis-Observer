@@ -59,7 +59,7 @@ export const MATRIX_SCREENS = [
   { id: 'record-surveillance', route: '/surveillance/SUR-260041', record: true },
   { id: 'record-laboratory', route: '/laboratory/LAB-260829-013', record: true },
   { id: 'record-prevention', route: '/prevention/handHygiene/HH-2601', record: true },
-  { id: 'record-control', route: '/controls/CTRL-DEMO-0001', record: true },
+  { id: 'record-control', route: '/controls/CTRL-0001', record: true },
   { id: 'record-employee', route: '/employees/EMP-001', record: true },
   { id: 'record-training', route: '/training/TRN-001', record: true },
   { id: 'record-committee', route: '/committees/COM-001', record: true },

@@ -118,5 +118,5 @@ export const CARPA_TEMPLATES=[
  {key:'trolley',code:'Ε.Δ.ΝΥ.010.Θ-14/2',el:'Τροχήλατο ΚΑΡΠΑ',en:'Resuscitation trolley',items:TROLLEY},
  {key:'adult-tray',code:'Ε.Δ.ΝΥ.010.Θ-15',el:'Δίσκος διασωλήνωσης ενηλίκων',en:'Adult intubation tray',items:ADULT_TRAY},
  {key:'neonate-tray',code:'Ε.Δ.ΝΥ.010.Θ-4',el:'Δίσκος διασωλήνωσης νεογνού',en:'Neonate intubation tray',items:NEONATE_TRAY},
- {key:'maternity-neonate-tray',code:'Ε.Δ.ΝΥ.110.Θ-29',el:'Δίσκος διασωλήνωσης νεογνού μαιευτικού τμήματος',en:'Neonate intubation tray, maternity ward',items:MATERNITY_NEONATE_TRAY},
+ {key:'maternity-neonate-tray',code:'Ε.Δ.ΝΥ.110.Θ-29',el:'Δίσκος διασωλήνωσης νεογνού μαιευτικού τμήματος',en:'Neonate intubation tray, maternity department',items:MATERNITY_NEONATE_TRAY},
 ]

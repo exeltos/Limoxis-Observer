@@ -50,7 +50,7 @@ describe('the steps of the learner’s page', () => {
   })
 
   it('writes the details on one line, without codes', () => {
-    expect(accessDetailParts({ requiresAssessment: true, category: 'ipc', method: 'elearning', trainer: 'Δρ. Ρήγας', dueDate: '2026-12-10' })).toEqual(['Πρόληψη & Έλεγχος Λοιμώξεων', 'Ηλεκτρονική εκπαίδευση', 'Δρ. Ρήγας', 'Προθεσμία\u00a010/12/2026'])
+    expect(accessDetailParts({ requiresAssessment: true, category: 'ipc', method: 'elearning', trainer: 'Δρ. Ρήγας', dueDate: '2026-12-10' })).toEqual(['Πρόληψη & έλεγχος λοιμώξεων', 'Ηλεκτρονική εκπαίδευση', 'Δρ. Ρήγας', 'Προθεσμία\u00a010/12/2026'])
     expect(accessDetailParts({ requiresAssessment: false, method: 'xyz_code' }, 'en')).toEqual([])
   })
 })

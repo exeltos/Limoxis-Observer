@@ -297,7 +297,7 @@ function SupplierRecord({ supplierId }: { supplierId?: string }) {
         emptyTitle={en ? 'No equipment' : 'Δεν υπάρχει εξοπλισμός'} emptyText={en ? 'Link a device to this supplier from the device’s details.' : 'Συνδέστε εξοπλισμό με τον προμηθευτή από τα στοιχεία του εξοπλισμού.'}
         rowProps={item => ({ className: 'registry-row-clickable', onClick: () => navigate(`/quality/equipment/${item.id}`) })}
         renderRow={item => <>
-          <td><strong>{item.code}</strong></td>
+          <td className="code-cell"><strong>{item.code}</strong></td>
           <td>{item.name}<small>{[item.manufacturer, item.model].filter(Boolean).join(' ')}</small></td>
           <td>{(en ? item.departmentEn : item.department) || '—'}</td>
           <td>{item.failures}</td>

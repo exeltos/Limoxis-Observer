@@ -55,7 +55,7 @@ export const textStatusTone = (value: string) => toneOf(TEXT_STATUSES, value)
 export const TOPICS: LegislationOption[] = [
   { value: 'infection', label: ['Πρόληψη λοιμώξεων', 'Infection prevention'] },
   { value: 'waste', label: ['Απόβλητα', 'Waste'] },
-  { value: 'water', label: ['Νερό & Λεγιονέλλα', 'Water & Legionella'] },
+  { value: 'water', label: ['Νερό & λεγιονέλλα', 'Water & Legionella'] },
   { value: 'sterilization', label: ['Αποστείρωση', 'Sterilization'] },
   { value: 'food', label: ['Υγιεινή τροφίμων', 'Food hygiene'] },
   { value: 'antimicrobials', label: ['Αντιμικροβιακά', 'Antimicrobials'] },

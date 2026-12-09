@@ -14,7 +14,7 @@ describe('Kitchen mock recall drill', () => {
     // kri-1: 20 kg chicken, used 6 + 5 + 7 on three days, 2 kg left.
     const trace = recallTrace(state, { scenario: 'supplier_lot', receiptItemId: 'kri-1' })
     expect(trace.batches).toHaveLength(1)
-    expect(trace.batches[0]).toMatchObject({ supplierName: 'Κρεατεμπορική Θεσσαλίας Α.Ε.', receiptCode: 'PAR-0001', received: 20, used: 18, inStock: 2, writtenOff: 0, counted: false })
+    expect(trace.batches[0]).toMatchObject({ supplierName: 'Κρεατεμπορική Θεσσαλίας Α.Ε.', receiptCode: state.receipts.find(row => row.id === 'kr-1')?.code, received: 20, used: 18, inStock: 2, writtenOff: 0, counted: false })
     expect(trace).toMatchObject({ received: 20, used: 18, inStock: 2, accounted: 20, percent: 100, balanced: true, unit: 'kg', affectedDays: 3 })
     expect(trace.uses.map(use => use.dishName)).toEqual(['Κοτόπουλο λεμονάτο', 'Κοτόσουπα', 'Κεφτεδάκια κοτόπουλο'])
     // The meal plan names the dish with its diet: normal, diabetic and puréed lunch of that day.

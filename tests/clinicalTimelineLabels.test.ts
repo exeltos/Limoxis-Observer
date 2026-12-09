@@ -14,7 +14,7 @@ const english = readSource('src/core/i18n/stringsEn.js')
 
 describe('episode history labels', () => {
   it('names the events a production case stores in words, not as codes', () => {
-    expect(timelineLabel('device_added', 'el', t)).toBe('Καταχώριση συσκευής')
+    expect(timelineLabel('device_added', 'el', t)).toBe('Η συσκευή καταχωρίστηκε')
     // Every event name has an English text too.
     for (const key of ['deviceAdded', 'deviceRemoved', 'therapyEnded', 'therapyAdministered', 'therapyApproval']) expect(english).toContain(`${key}:'`)
     expect(timelineLabel('hai_classification', 'el', t)).not.toContain('_')

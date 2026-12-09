@@ -211,7 +211,7 @@ export function EmployeeSurveillanceRecordPage() {
     const ok = await confirm({
       title: L('Διαγραφή αιτήματος εργαστηρίου', 'Delete laboratory request'),
       message: L(
-        'Να διαγραφεί οριστικά το αίτημα; Επιτρέπεται μόνο πριν το παραλάβει το Εργαστήριο ή καταχωρηθεί αποτέλεσμα.',
+        'Να διαγραφεί οριστικά το αίτημα; Επιτρέπεται μόνο πριν το παραλάβει το Εργαστήριο ή καταχωριστεί αποτέλεσμα.',
         'Delete this request permanently? This is only allowed before Laboratory receives it or records a result.',
       ),
       confirmLabel: L('Διαγραφή', 'Delete'),

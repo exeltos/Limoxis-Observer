@@ -84,7 +84,7 @@ export function DemoEvaluatorsPanel({organizationId,entitlementId,language,maxUs
     </header>
     {loading?<p className="demo-evaluators-empty">{tx('Φόρτωση…','Loading…')}</p>:!members.length?<div className="demo-evaluators-empty"><p>{tx('Δεν υπάρχουν χρήστες αξιολόγησης.','No evaluators yet.')}</p>{contactEmail&&<Button disabled={disabled||Boolean(working)} loading={working==='new'} onClick={()=>add({fullName:contactName||contactEmail,email:contactEmail,role:'hospital_admin',departmentCode:null,access:'invite'})}><Send size={15}/>{tx(`Αποστολή πρόσκλησης στο ${contactEmail}`,`Send invitation to ${contactEmail}`)}</Button>}</div>:
     <table className="demo-wizard-review-users">
-      <thead><tr><th>{tx('Χρήστης','User')}</th><th>Username</th><th>{tx('Ρόλος','Role')}</th><th>{tx('Κατάσταση','Status')}</th><th className="demo-evaluators-actions-head">{tx('Ενέργειες','Actions')}</th></tr></thead>
+      <thead><tr><th>{tx('Χρήστης','User')}</th><th>{tx('Όνομα χρήστη','Username')}</th><th>{tx('Ρόλος','Role')}</th><th>{tx('Κατάσταση','Status')}</th><th className="demo-evaluators-actions-head">{tx('Ενέργειες','Actions')}</th></tr></thead>
       <tbody>{members.map(member=>{
         const invited=member.status==='invited'
         const lastAdmin=member.role==='hospital_admin'&&admins<2
@@ -106,7 +106,7 @@ export function DemoEvaluatorsPanel({organizationId,entitlementId,language,maxUs
     {adding&&<AddEvaluatorDialog language={language} working={working==='new'} takenEmails={members.map(m=>String(m.email||'').toLowerCase()).filter(Boolean)} onAdd={add} onClose={()=>setAdding(false)}/>}
     {accessLink&&<AccessLinkDialog language={language} {...accessLink} onClose={()=>setAccessLink(null)}/>}
     {created&&<ObserverDialog width="standard" eyebrow={tx('Νέος χρήστης','New user')} title={created.fullName} subtitle={tx('Ο κωδικός εμφανίζεται μόνο τώρα.','The password is shown only now.')} onClose={()=>setCreated(null)} footer={<Button onClick={()=>setCreated(null)}>{tx('Τέλος','Done')}</Button>}>
-      <dl className="demo-wizard-summary"><div><dt>Username</dt><dd><code>{created.username}</code></dd></div><div><dt>{tx('Προσωρινός κωδικός','Temporary password')}</dt><dd><code>{created.temporaryPassword}</code></dd></div></dl>
+      <dl className="demo-wizard-summary"><div><dt>{tx('Όνομα χρήστη','Username')}</dt><dd><code>{created.username}</code></dd></div><div><dt>{tx('Προσωρινός κωδικός','Temporary password')}</dt><dd><code>{created.temporaryPassword}</code></dd></div></dl>
     </ObserverDialog>}
   </section>
 }

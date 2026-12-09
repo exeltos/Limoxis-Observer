@@ -38,10 +38,10 @@ export const ADDONS: readonly string[] = Object.freeze(['occupational_health', '
 const DEFAULT_PROFILE = 'full'
 
 export const PROFILE_LABELS: Readonly<Record<string, ChoiceLabel>> = Object.freeze({
-  basic: { el: 'Βασική καταγραφή', en: 'Basic records', hintEl: 'Μόνο η καταγραφή ασθενών. Το Εργαστήριο και οι αναφορές ΕΟΔΥ & EARS-Net ξεκλειδώνονται όπου χρειάζονται.', hintEn: 'Patient records only. Laboratory and ΕΟΔΥ & EARS-Net reports can be unlocked where needed.' },
-  surveillance: { el: 'Εργαστήριο & Επιτήρηση λοιμώξεων', en: 'Laboratory & infection surveillance', hintEl: 'Εργαστηριακή καταγραφή και αναφορές ΕΟΔΥ & EARS-Net, μαζί με επιτήρηση (ΛΣΦΥ, απομόνωση, αγωγή, έκβαση) και δείκτες.', hintEn: 'Laboratory records and ΕΟΔΥ & EARS-Net reports, plus surveillance (HAI, isolation, therapy, outcome) and indicators.' },
-  full: { el: 'Πλήρες πρόγραμμα Ελέγχου Λοιμώξεων', en: 'Full infection control programme', hintEl: 'Ό,τι η επιτήρηση, μαζί με Πρόληψη, Ελέγχους, Ποιότητα, Εκπαίδευση, Επιτροπές και Έγγραφα.', hintEn: 'Surveillance plus Prevention, Controls, Quality, Training, Committees and Documents.' },
-  dialysis: { el: 'Κέντρο αιμοκάθαρσης', en: 'Dialysis centre', hintEl: 'Αιμοκάθαρση (πρόγραμμα, προσπελάσεις, συμβάντα CDC/NHSN), με Εργαστήριο, Πρόληψη, Ελέγχους, Ποιότητα, Εκπαίδευση, Επιτροπές και Έγγραφα. Χωρίς νοσηλείες, τμήματα νοσηλείας και κουζίνα.', hintEn: 'Dialysis (schedule, accesses, CDC/NHSN events), with Laboratory, Prevention, Controls, Quality, Training, Committees and Documents. No admissions, wards or kitchen.' },
+  basic: { el: 'Βασική καταγραφή', en: 'Basic records', hintEl: 'Μόνο η καταγραφή ασθενών. Το Εργαστήριο και οι αναφορές ΕΟΔΥ & EARS-Net ξεκλειδώνονται όπου χρειάζονται.', hintEn: 'Patient records only. Laboratory and EODY & EARS-Net reports can be unlocked where needed.' },
+  surveillance: { el: 'Εργαστήριο & Επιτήρηση λοιμώξεων', en: 'Laboratory & infection surveillance', hintEl: 'Εργαστηριακή καταγραφή και αναφορές ΕΟΔΥ & EARS-Net, μαζί με επιτήρηση (ΛΣΦΥ, απομόνωση, αγωγή, έκβαση) και δείκτες.', hintEn: 'Laboratory records and EODY & EARS-Net reports, plus surveillance (HAI, isolation, therapy, outcome) and indicators.' },
+  full: { el: 'Πλήρες πρόγραμμα Ελέγχου Λοιμώξεων', en: 'Full infection control programme', hintEl: 'Ό,τι η επιτήρηση, μαζί με Πρόληψη, Ελέγχους, Ποιότητα, Εκπαίδευση, Επιτροπές και Έγγραφα.', hintEn: 'Surveillance plus Prevention, Checks, Quality, Training, Committees and Documents.' },
+  dialysis: { el: 'Κέντρο αιμοκάθαρσης', en: 'Dialysis centre', hintEl: 'Αιμοκάθαρση (πρόγραμμα, προσπελάσεις, συμβάντα CDC/NHSN), με Εργαστήριο, Πρόληψη, Ελέγχους, Ποιότητα, Εκπαίδευση, Επιτροπές και Έγγραφα. Χωρίς νοσηλείες, τμήματα νοσηλείας και κουζίνα.', hintEn: 'Dialysis (schedule, accesses, CDC/NHSN events), with Laboratory, Prevention, Checks, Quality, Training, Committees and Documents. No admissions, wards or kitchen.' },
 })
 export const ADDON_LABELS: Readonly<Record<string, ChoiceLabel>> = Object.freeze({
   occupational_health: { el: 'Υγεία εργαζομένων (Ιατρός Εργασίας)', en: 'Occupational health', hintEl: 'Εμβολιασμοί, επισκέψεις Ιατρού Εργασίας και επανέλεγχοι προσωπικού.', hintEn: 'Staff vaccination, occupational physician visits and follow-ups.' },
@@ -55,17 +55,17 @@ export const ADDON_LABELS: Readonly<Record<string, ChoiceLabel>> = Object.freeze
 export const MODULES: Readonly<Record<string, ModuleDefinition>> = Object.freeze({
   patients: { el: 'Ασθενείς', en: 'Patients', from: 'basic', analysis: false },
   laboratory: { el: 'Εργαστήριο & μικροβιολογία/AMR', en: 'Laboratory & microbiology/AMR', from: 'surveillance', analysis: true },
-  national: { el: 'Αναφορές ΕΟΔΥ & EARS-Net', en: 'Δηλώσεις ΕΟΔΥ & EARS-Net', from: 'surveillance', analysis: true },
+  national: { el: 'Αναφορές ΕΟΔΥ & EARS-Net', en: 'EODY notifications & EARS-Net', from: 'surveillance', analysis: true },
   surveillance: { el: 'Επιτήρηση λοιμώξεων (ΛΣΦΥ, απομόνωση, αγωγή, έκβαση)', en: 'Infection surveillance (HAI, isolation, therapy, outcome)', from: 'surveillance', analysis: true },
   indicators: { el: 'Δείκτες', en: 'Indicators', from: 'surveillance', analysis: false },
   prevention: { el: 'Πρόληψη & υγιεινή χεριών', en: 'Prevention & hand hygiene', from: 'full', analysis: true },
-  controls: { el: 'Έλεγχοι', en: 'Controls', from: 'full', analysis: true },
-  quality: { el: 'Ποιότητα (συμβάντα, διορθωτικές ενέργειες)', en: 'Quality (incidents, CAPA)', from: 'full', analysis: true },
+  controls: { el: 'Έλεγχοι', en: 'Checks', from: 'full', analysis: true },
+  quality: { el: 'Ποιότητα (συμβάντα, διορθωτικές ενέργειες)', en: 'Quality (incidents, corrective actions)', from: 'full', analysis: true },
   training: { el: 'Εκπαίδευση', en: 'Training', from: 'full', analysis: true },
-  governance: { el: 'Επιτροπές & Έγγραφα', en: 'Committees & Documents', from: 'full', analysis: true },
+  governance: { el: 'Επιτροπές & έγγραφα', en: 'Committees & Documents', from: 'full', analysis: true },
   kitchen: { el: 'Κουζίνα (HACCP) & άσκηση ανάκλησης', en: 'Kitchen (HACCP) & recall drill', from: 'full', analysis: false },
   suppliers: { el: 'Προμηθευτές & πιστοποιητικά', en: 'Suppliers & certificates', from: 'full', analysis: false },
-  interviews: { el: 'Συνεντεύξεις υποψηφίων (HR)', en: 'Candidate interviews (HR)', from: 'full', analysis: false },
+  interviews: { el: 'Συνεντεύξεις υποψηφίων (Γραφείο Προσωπικού)', en: 'Candidate interviews (HR)', from: 'full', analysis: false },
   analysis: { el: 'Ανάλυση', en: 'Analysis', from: 'surveillance', analysis: false },
   executive: { el: 'Πίνακας Διοίκησης (Διευθυντής)', en: 'Executive dashboard (Director)', from: 'full', analysis: false },
   dialysis: { el: 'Αιμοκάθαρση (πρόγραμμα, προσπελάσεις, συμβάντα CDC/NHSN)', en: 'Dialysis (schedule, accesses, CDC/NHSN events)', from: 'dialysis', analysis: false },

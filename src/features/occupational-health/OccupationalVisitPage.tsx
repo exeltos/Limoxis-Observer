@@ -20,7 +20,7 @@ import { useContextualNavigation } from '../../core/navigation/useContextualNavi
 import { CAPABILITIES, can } from '../../core/permissions/roles'
 import { useEmployeesData } from '../employees/useEmployeesData'
 import { createOccupationalVisitAsync, deleteOccupationalVisitAsync, loadAllOccupationalVisitsAsync, updateOccupationalVisitAsync } from '../employees/employeeSubRecordsService'
-import { EMPTY_OCCUPATIONAL_VISIT, FITNESS, VISIT_STATUSES, VISIT_TYPES, fitnessLabel, visitProblems, visitSavedMessage, visitStatusLabel, visitTypeLabel } from './occupationalVisitModel'
+import { EMPTY_OCCUPATIONAL_VISIT, FITNESS, VISIT_STATUSES, VISIT_TYPES, fitnessLabel, visitProblems, visitSavedMessage, visitStatusLabel, visitStatusTone, visitTypeLabel } from './occupationalVisitModel'
 import { signalDemoStep } from '../demo/demoScenarioSignals'
 import './OccupationalHealthPage.css'
 import { TableSkeleton } from '../../design-system/LoadingSkeleton'
@@ -111,7 +111,7 @@ export function OccupationalVisitPage() {
   </div> : null
   return <Page fill><EntityRecordShell className="occupational-visit-shell workspace-fill" avatar={<Stethoscope size={19} />} eyebrow={en ? 'Occupational health' : 'Ιατρός Εργασίας'}
     title={`${fmtDay(visit.date, locale)} · ${visitTypeLabel(visit.type, language)}`} subtitle={employee ? `${nameOf(employee)} · ${employee.id}` : ''}
-    status={<StatusBadge tone={visit.status === 'completed' ? 'success' : 'warning'}>{visitStatusLabel(visit.status, language)}</StatusBadge>} headerActions={headerActions} onBack={goBack}>
+    status={<StatusBadge tone={visitStatusTone(visit.status)}>{visitStatusLabel(visit.status, language)}</StatusBadge>} headerActions={headerActions} onBack={goBack}>
     <RecordTabPanel title={en ? 'Visit' : 'Επίσκεψη'} subtitle={en ? 'Clinical data: only the occupational physician and those with access see them.' : 'Κλινικά στοιχεία: τα βλέπουν μόνο ο Ιατρός Εργασίας και όσοι έχουν πρόσβαση.'}
       actions={employee && <Button variant="secondary" onClick={() => navigate(`/employees/${encodeURIComponent(employee.id)}`)}><UserRound size={15} />{en ? 'Employee record' : 'Καρτέλα εργαζομένου'}</Button>}>
       <div className="record-view-stack">

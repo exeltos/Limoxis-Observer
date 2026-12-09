@@ -81,7 +81,7 @@ export function PlatformDashboardView({tx,organizations,members=[],users=[],acti
     {id:'organizations',label:tx('Οργανισμοί','Organizations'),value:hospitals.length,note:tx(`${activeCount} ενεργοί · ${pausedCount} σε παύση`,`${activeCount} active · ${pausedCount} paused`),to:'/platform#organizations'},
     {id:'users',label:tx('Χρήστες','Users'),value:loadingStats&&!users.length?'—':people.size,note:newThisWeek?tx(`+${newThisWeek} αυτή την εβδομάδα`,`+${newThisWeek} this week`):tx('Κανένας νέος αυτή την εβδομάδα','None new this week'),tone:newThisWeek?'success':'',to:'/platform#users'},
     {id:'demo',label:'Demo',value:loadingStats?'—':activeDemos.length,note:nearest==null?tx('Κανένα ενεργό Demo','No active Demo'):nearest<=1?tx('Το πρώτο λήγει αύριο','The first ends tomorrow'):tx(`Το πρώτο λήγει σε ${nearest} ημέρες`,`The first ends in ${nearest} days`),tone:nearest!=null&&nearest<=7?'warning':'',to:'/platform#demo'},
-    {id:'errors',label:tx('Σφάλματα 24ώρου','Errors, 24 h'),value:errors==null?'—':errors,note:errors==null?'…':errors?tx('Δείτε το Ιστορικό & Υγεία','See History & Health'):tx('Καμία αποτυχία','No failures'),tone:errors==null?'':errors?'danger':'success',to:'/platform/audit'},
+    {id:'errors',label:tx('Σφάλματα 24ώρου','Errors, 24 h'),value:errors==null?'—':errors,note:errors==null?'…':errors?tx('Δείτε το Ιστορικό & υγεία','See History & health'):tx('Καμία αποτυχία','No failures'),tone:errors==null?'':errors?'danger':'success',to:'/platform/audit'},
   ]
   // The Overview (owner, 9/11/2026): one strip of totals (each opens its registry), the hospitals with their activity,
   // and on the right what needs action and the quick actions.

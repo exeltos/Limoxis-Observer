@@ -18,6 +18,8 @@ import { getAttachmentUrl } from '../../core/attachments/attachmentService'
 import { groupDocumentFamilies } from './documentService'
 import { DOCUMENT_LINK_PREFIX } from './acknowledgementLog'
 import type { DocumentRecord } from './documentTypes'
+import { documentDepartmentLabel } from './documentDepartment'
+import { useDepartments } from '../management/useLibraries'
 
 // «Έγγραφα» of the department's roles (owner 02/12/2026, «ναι σε όλα»): only what is in force (approved or published),
 // of their own department or of the whole hospital; a simple list with «Διαβάστηκε» for the user, the totals as filters,
@@ -32,6 +34,7 @@ export function DepartmentDocumentsView({ rows, typeLabels }: { rows: DocumentRe
   const { notify } = useFeedback()
   const { membership, canAccessRecord } = useTenant()
   const n = useNotifications()
+  const { departments } = useDepartments()
   const own = useMemo(() => new Set((membership?.departmentIds || []).map(String)), [membership?.departmentIds])
   const ownNames = useMemo(() => new Set((membership?.departmentNames || []).map((name: string) => name.trim().toLocaleLowerCase('el'))), [membership?.departmentNames])
   // Whole hospital: no department, or the Demo's «Όλο το νοσοκομείο». The department: its id (the database keeps the id
@@ -85,11 +88,11 @@ export function DepartmentDocumentsView({ rows, typeLabels }: { rows: DocumentRe
         columns={[{ key: 'code', label: en ? 'Code' : 'Κωδικός' }, { key: 'title', label: en ? 'Document' : 'Έγγραφο' }, { key: 'type', label: en ? 'Type' : 'Τύπος' }, { key: 'version', label: en ? 'Version' : 'Έκδοση' }, { key: 'department', label: en ? 'Department' : 'Τμήμα' }, { key: 'effective', label: en ? 'In force from' : 'Ισχύει από' }, { key: 'read', label: en ? 'Read' : 'Διαβάστηκε' }, { key: 'open', label: '' }]}
         rowProps={doc => ({ className: 'registry-row-clickable', tabIndex: 0, onClick: () => { void open(doc) } })}
         renderRow={doc => { const state = readState(doc); return <>
-          <td><strong>{doc.id}</strong></td>
+          <td className="code-cell"><strong>{doc.id}</strong></td>
           <td>{doc.title}</td>
           <td>{typeLabels[doc.type] || doc.type || '—'}</td>
           <td>{doc.version || '—'}</td>
-          <td>{ofHospital(doc) ? (en ? 'Whole hospital' : 'Όλο το νοσοκομείο') : doc.department}</td>
+          <td>{ofHospital(doc) ? (en ? 'Whole hospital' : 'Όλο το νοσοκομείο') : documentDepartmentLabel(doc, departments, language)}</td>
           <td>{formatDay(doc.effectiveDate, language) || '—'}</td>
           <td onClick={event => event.stopPropagation()}>{state === 'read' ? <StatusBadge tone="success">{en ? 'Yes' : 'Ναι'}</StatusBadge> : state === 'pending' ? <Button variant="secondary" disabled={busy === doc.id} onClick={() => read(doc)}><CheckCircle2 size={14} aria-hidden="true" />{en ? 'I have read it' : 'Διάβασα'}</Button> : '—'}</td>
           <td className="department-documents-open"><ExternalLink size={14} aria-label={en ? 'Open' : 'Άνοιγμα'} /></td>

@@ -35,7 +35,8 @@ const addMonths = (date: string, months: number) => { const [y, m, d] = date.spl
 
 export type BulkEvaluation = (id: string, employeeId: string, period: string, date: string, evaluator: string, scores: number[], status: string, notes: string) => unknown
 
-export function bulkEmployeeDemo(existing: Employee[], evaluation: BulkEvaluation) {
+// `reserved`: vaccinations the current flu season adds afterwards, so the total stays the Demo's.
+export function bulkEmployeeDemo(existing: Employee[], evaluation: BulkEvaluation, reserved = 0) {
   const employees: Employee[] = []
   for (let i = existing.length; i < DEMO_STAFF_TOTALS.employees; i += 1) {
     const [first, firstEn] = FIRST[(i * 7) % FIRST.length]
@@ -52,7 +53,7 @@ export function bulkEmployeeDemo(existing: Employee[], evaluation: BulkEvaluatio
   }
   const all = [...existing, ...employees]
   const vaccinations = []
-  for (let n = 0; vaccinations.length < DEMO_STAFF_TOTALS.vaccinations - 84; n += 1) {
+  for (let n = 0; vaccinations.length < DEMO_STAFF_TOTALS.vaccinations - 84 - reserved; n += 1) {
     const employee = all[n % all.length]
     const [vaccine, dose] = VACCINES[(n + Math.floor(n / all.length)) % VACCINES.length]
     const date = day(2025, 1 + (n % 12), 1 + ((n * 3) % 27))
@@ -84,4 +85,26 @@ export function bulkEmployeeDemo(existing: Employee[], evaluation: BulkEvaluatio
     history.push({ id: `EH-G${pad(k + 1)}`, employeeId: employee.id, at: `${employee.hireDate}T09:00:00Z`, action: 'insert', changedFields: [] as string[], actorName: 'Διαχειριστής Demo', actorRole: '' })
   })
   return { employees, vaccinations, certificates, evaluations, visits, exposures, history }
+}
+
+// The influenza season of a day: it starts on 1 October and its vaccine counts until the next 1 October
+// (the Indicators read the vaccination valid at the end of the period, as the database does).
+export function fluSeasonOf(today: string) {
+  const [year, month] = today.split('-').map(Number)
+  const start = month >= 10 ? year : year - 1
+  return { start, label: `${start}/${String(start + 1).slice(2)}`, from: `${start}-10-01`, validUntil: `${start + 1}-10-01` }
+}
+
+// The current season's flu vaccinations (owner, 09/12/2026): given in October–November of the season of the Demo's
+// today, never after it, to about `share` of the active staff. Those vaccinated last season come first (most renew
+// every year), then the others, so the older seasons stay as history. Written in the Demo's today, not moved again.
+export function currentSeasonFluVaccinations(employees: Employee[], previous: { employeeId: string, vaccine: string }[], today: string, count: number) {
+  const season = fluSeasonOf(today)
+  const vaccinatedBefore = new Set(previous.filter(x => x.vaccine.startsWith('Γρίπη')).map(x => x.employeeId))
+  const active = employees.filter(employee => employee.employmentStatus === 'active')
+  const chosen = [...active.filter(employee => vaccinatedBefore.has(employee.id)), ...active.filter(employee => !vaccinatedBefore.has(employee.id))].slice(0, count)
+  return chosen.map((employee, k) => {
+    const given = new Date(Date.parse(`${season.from}T00:00:00Z`) + ((k * 7) % 61) * 86_400_000).toISOString().slice(0, 10)
+    return { id: `VAC-S${pad(k + 1)}`, employeeId: employee.id, vaccine: 'Γρίπη εποχική', dose: season.label, date: given > today ? today : given, validUntil: season.validUntil, status: 'complete' }
+  })
 }

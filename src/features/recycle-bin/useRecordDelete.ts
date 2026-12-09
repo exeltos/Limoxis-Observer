@@ -42,9 +42,9 @@ export function useRecordDelete() {
         separatorBefore: true,
         onClick: async () => {
           const ok = await confirm({
-            title: en ? 'Move to recycle bin' : 'Μεταφορά στον Κάδο',
+            title: en ? 'Move to recycle bin' : 'Μεταφορά στον κάδο',
             message: en ? 'The record moves to the recycle bin; you can restore it for 30 days.' : 'Η εγγραφή μεταφέρεται στον Κάδο και μπορείτε να την επαναφέρετε για 30 ημέρες.',
-            confirmLabel: en ? 'Move to recycle bin' : 'Μεταφορά στον Κάδο',
+            confirmLabel: en ? 'Move to recycle bin' : 'Μεταφορά στον κάδο',
             danger: true,
           })
           if (!ok) return

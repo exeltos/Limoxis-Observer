@@ -143,11 +143,11 @@ export function organizationUserActions(ctx: OrganizationUserActionsContext) {
         : tx('Επαναφορά κωδικού', 'Reset password'),
       message: invited
         ? tx(
-            `Η πρόσκληση θα σταλεί ξανά στο ${user.email || 'καταχωρημένο email'}.`,
+            `Η πρόσκληση θα σταλεί ξανά στο ${user.email || 'καταχωρισμένο email'}.`,
             `The invitation will be sent again to ${user.email || 'the registered email'}.`,
           )
         : tx(
-            `Θα σταλεί email επαναφοράς κωδικού στο ${user.email || 'καταχωρημένο email'}.`,
+            `Θα σταλεί email επαναφοράς κωδικού στο ${user.email || 'καταχωρισμένο email'}.`,
             `A password reset email will be sent to ${user.email || 'the registered email'}.`,
           ),
       confirmLabel: invited ? tx('Επαναποστολή', 'Resend') : tx('Αποστολή email', 'Send email'),

@@ -4,7 +4,7 @@ import type { CapaSubAction } from '../src/features/quality/qualityTypes'
 
 const now = new Date('2026-10-08T12:00:00Z')
 const control = {
-  id: 'CTRL-DEMO-0001', title: 'Θερμοκρασία ψυγείου', titleEn: 'Fridge temperature',
+  id: 'CTRL-0001', title: 'Θερμοκρασία ψυγείου', titleEn: 'Fridge temperature',
   responseConfig: { unit: '°C', criticality: 'high', deviationActions: '1. Μεταφορά εμβολίων\n2. Ενημέρωση φαρμακείου' },
   assignments: {
     ΜΕΘ: { departmentId: 'dep-icu', history: [
@@ -36,7 +36,7 @@ describe('deviation queue', () => {
     const prefill = capaPrefill(item, 'el')
     expect(prefill).toMatchObject({ source: 'control', departmentId: 'dep-icu', priority: 'high' })
     expect(prefill.subActions.map((s) => s.title)).toEqual(['Μεταφορά εμβολίων', 'Ενημέρωση φαρμακείου'])
-    expect(sourcePath(prefill.sourceId)).toBe('/controls/CTRL-DEMO-0001')
+    expect(sourcePath(prefill.sourceId)).toBe('/controls/CTRL-0001')
     expect(sourcePath(bundleSourceId(bundle))).toBe('/prevention/bundles/b1')
   })
 

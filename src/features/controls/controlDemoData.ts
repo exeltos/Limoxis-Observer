@@ -14,7 +14,7 @@ const departmentRow=(name:string)=>({id:name,name})
 const definition1={
  id:'ctrl-def-fridge',
  organization_id:'demo-hospital',
- code:'CTRL-DEMO-0001',
+ code:'CTRL-0001',
  title:'Έλεγχος θερμοκρασίας ψυγείου φαρμάκων',
  category:'Θερμοκρασίες',
  description:'Καταγραφή θερμοκρασίας ψυγείου φαρμάκων στην αρχή κάθε βάρδιας.',
@@ -31,7 +31,7 @@ const definition1={
 const definition2={
  id:'ctrl-def-disinfect',
  organization_id:'demo-hospital',
- code:'CTRL-DEMO-0002',
+ code:'CTRL-0002',
  title:'Έλεγχος συμμόρφωσης απολύμανσης επιφανειών',
  category:'Καθαριότητα / Απολύμανση',
  description:'Οπτικός έλεγχος συμμόρφωσης απολύμανσης επιφανειών υψηλής επαφής.',
@@ -52,7 +52,7 @@ function demoExpiryCatalogue(){
  return ([['Adrenaline 1mg/ml',10,'ampoule',-6,''],['Atropine 0.5mg/ml',6,'ampoule',12,''],['Amiodarone 150mg/3ml',4,'ampoule',75,''],['Φυσιολογικός ορός 0,9% 500ml',24,'bottle',160,''],['Ηπαρίνη 5.000 IU/ml',8,'vial',25,'Στο ψυγείο'],['Midazolam 5mg/ml',5,'ampoule',-2,'Ελεγχόμενο'],['Παρακεταμόλη 500mg',40,'tablet',210,''],['Σύριγγες 10ml',120,'piece',400,''],['Χλωρεξιδίνη 2% διάλυμα',12,'flacon',48,''],['Naloxone 0.4mg/ml',3,'ampoule',19,'Τροχήλατο ανάνηψης']] as [string,number,string,number,string][])
   .map(([item,quantity,form,days,note],index)=>({id:`cat-demo-${index+1}`,item,quantity:String(quantity),form,expiry:on(days),note,departments:[],category:form==='piece'?'supply':'medicine'}))
 }
-const definition3={...definition2,id:'ctrl-def-expiry',code:'CTRL-DEMO-0003',title:'Έλεγχος λήξεων φαρμάκων και υλικών',category:'Λήξεις',description:'Περιοδικός έλεγχος λήξεων φαρμάκων και αναλωσίμων.',response_config:{mode:'list',template:'medication_expiry',label:'Ευρήματα',expiryBeforeDays:30,expiryAfterDays:7,expiryCatalogue:demoExpiryCatalogue(),__meta:{titleEn:'Medication and supply expiry check',ownerLabel:'Προϊστάμενος τμήματος',createdByScope:'infection_control'}},frequency_config:{kind:'monthly',interval:1,timesPerDay:1,times:['10:00']}}
+const definition3={...definition2,id:'ctrl-def-expiry',code:'CTRL-0003',title:'Έλεγχος λήξεων φαρμάκων και υλικών',category:'Λήξεις',description:'Περιοδικός έλεγχος λήξεων φαρμάκων και αναλωσίμων.',response_config:{mode:'list',template:'medication_expiry',label:'Ευρήματα',expiryBeforeDays:30,expiryAfterDays:7,expiryCatalogue:demoExpiryCatalogue(),__meta:{titleEn:'Medication and supply expiry check',ownerLabel:'Προϊστάμενος τμήματος',createdByScope:'infection_control'}},frequency_config:{kind:'monthly',interval:1,timesPerDay:1,times:['10:00']}}
 // A weekly checklist audit: every item is answered Yes / No / N/A and the
 // entry carries its compliance.
 const AUDIT_ITEMS=[
@@ -65,12 +65,12 @@ const AUDIT_ITEMS=[
  ['Καθαρά και καλυμμένα αποθηκευμένα υλικά','Stored supplies clean and covered'],
  ['Ενημερωμένο φύλλο καθαριότητας θαλάμου','Room cleaning log up to date'],
 ]
-const definition4={...definition2,created_at:iso(-24*58),id:'ctrl-def-audit',code:'CTRL-DEMO-0004',title:'Εβδομαδιαία επιθεώρηση θαλάμων',category:'Επιθεώρηση με λίστα ελέγχου',description:'Επιθεώρηση θαλάμων με τη λίστα ελέγχου υγιεινής και καθαριότητας. Σε κάθε «Όχι» σημειώστε τι βρέθηκε.',response_config:{mode:'checklist',label:'Λίστα ελέγχου',criticality:'medium',checklist:AUDIT_ITEMS.map(([el,en],index)=>({id:`audit-${index+1}`,el,en,required:true})),deviationActions:'Άμεση διόρθωση όπου είναι δυνατό και ενημέρωση της Προϊσταμένης τμήματος.',__meta:{titleEn:'Weekly ward audit',ownerLabel:'Νοσηλευτής/τρια Επιτήρησης Λοιμώξεων (ΝΕΛ)',ownerPerson:{employeeId:'demo-nel',name:'Παπαδοπούλου Ελένη',nameEn:'Eleni Papadopoulou',userId:null},location:'Θάλαμος',createdByScope:'infection_control'}},frequency_config:{kind:'weekly',interval:1,timesPerDay:1,times:['10:00']}}
+const definition4={...definition2,created_at:iso(-24*58),id:'ctrl-def-audit',code:'CTRL-0004',title:'Εβδομαδιαία επιθεώρηση θαλάμων',category:'Επιθεώρηση με λίστα ελέγχου',description:'Επιθεώρηση θαλάμων με τη λίστα ελέγχου υγιεινής και καθαριότητας. Σε κάθε «Όχι» σημειώστε τι βρέθηκε.',response_config:{mode:'checklist',label:'Λίστα ελέγχου',criticality:'medium',checklist:AUDIT_ITEMS.map(([el,en],index)=>({id:`audit-${index+1}`,el,en,required:true})),deviationActions:'Άμεση διόρθωση όπου είναι δυνατό και ενημέρωση της Προϊσταμένης τμήματος.',__meta:{titleEn:'Weekly ward audit',ownerLabel:'Νοσηλευτής/τρια Επιτήρησης Λοιμώξεων (ΝΕΛ)',ownerPerson:{employeeId:'demo-nel',name:'Παπαδοπούλου Ελένη',nameEn:'Eleni Papadopoulou',userId:null},location:'Θάλαμος',createdByScope:'infection_control'}},frequency_config:{kind:'weekly',interval:1,timesPerDay:1,times:['10:00']}}
 // Four times a day: the ICU has done today's four, the internal ward three, so
 // the list shows «4/4 σήμερα» / «3/4 σήμερα» and the entry screen the guard.
-const definition5={...definition1,id:'ctrl-def-hand-rub',code:'CTRL-DEMO-0005',title:'Έλεγχος διαθεσιμότητας αλκοολούχου αντισηπτικού',category:'Υγιεινή χεριών',description:'Έλεγχος ότι κάθε σημείο φροντίδας έχει αντισηπτικό σε επάρκεια, σε κάθε βάρδια.',response_config:{mode:'choice',options:['Συμμορφώνεται','Μη συμμόρφωση'],label:'Κατάσταση',criticality:'medium',__meta:{titleEn:'Alcohol hand rub availability check',ownerLabel:'Προϊστάμενος τμήματος',createdByScope:'infection_control',createdForDepartment:null,createdByName:'',updatedByName:''}},frequency_config:{kind:'daily',timesPerDay:4,times:['07:00','11:00','15:00','19:00'],interval:1},created_at:iso(-24*41)}
+const definition5={...definition1,id:'ctrl-def-hand-rub',code:'CTRL-0005',title:'Έλεγχος διαθεσιμότητας αλκοολούχου αντισηπτικού',category:'Υγιεινή χεριών',description:'Έλεγχος ότι κάθε σημείο φροντίδας έχει αντισηπτικό σε επάρκεια, σε κάθε βάρδια.',response_config:{mode:'choice',options:['Συμμορφώνεται','Μη συμμόρφωση'],label:'Κατάσταση',criticality:'medium',__meta:{titleEn:'Alcohol hand rub availability check',ownerLabel:'Προϊστάμενος τμήματος',createdByScope:'infection_control',createdForDepartment:null,createdByName:'',updatedByName:''}},frequency_config:{kind:'daily',timesPerDay:4,times:['07:00','11:00','15:00','19:00'],interval:1},created_at:iso(-24*41)}
 // The monthly culture sampling programme: it is not part of the Controls, its annual plan is in the environmental surveillance.
-const definition6={...definition2,id:'ctrl-def-cultures',code:'CTRL-DEMO-0006',title:'Καλλιέργειες επιφανειών',category:'Περιβαλλοντικός μικροβιολογικός έλεγχος',description:'Μηνιαία δειγματοληψία επιφανειών για καλλιέργεια.',frequency_config:{kind:'monthly',interval:1,timesPerDay:1,times:['10:00']}}
+const definition6={...definition2,id:'ctrl-def-cultures',code:'CTRL-0006',title:'Καλλιέργειες επιφανειών',category:'Περιβαλλοντικός μικροβιολογικός έλεγχος',description:'Μηνιαία δειγματοληψία επιφανειών για καλλιέργεια.',frequency_config:{kind:'monthly',interval:1,timesPerDay:1,times:['10:00']}}
 export const controlDefinitionRows:ControlDefinitionRow[]=[definition1,definition2,definition3,definition4,definition5,definition6]
 
 const assignment1={

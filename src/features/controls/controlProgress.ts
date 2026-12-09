@@ -22,7 +22,7 @@ export function progressCompleteMessage(progress: Partial<Pick<PeriodProgress, '
   const count = `${progress?.done ?? 0}/${progress?.required ?? 1}`
   return lang(language) === 'en'
     ? `The required entries ${period} (${count}) are complete.`
-    : `Οι απαιτούμενες καταχωρήσεις ${period} (${count}) έχουν ολοκληρωθεί.`
+    : `Οι απαιτούμενες καταχωρίσεις ${period} (${count}) έχουν ολοκληρωθεί.`
 }
 
 // A deadline as people say it: «σήμερα έως 21:59», «αύριο έως 09:00», otherwise the date

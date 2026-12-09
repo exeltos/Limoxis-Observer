@@ -41,7 +41,7 @@ export function useControlTimeFitReport(rows: ControlRow[], organizationId: stri
   const lines = useMemo(() => (current.failed || !current.loaded ? [] : timeFitLines(rows, current.times, periodRange('30d', now ? new Date(now) : new Date()))), [rows, current.times, current.failed, current.loaded, now])
   const title = (item: Pick<ControlRecord, 'title' | 'titleEn'>) => (en ? item.titleEn || item.title : item.title)
   const pct = (value: number | null | undefined) => (value == null ? '—' : `${value}%`)
-  const columns = [en ? 'Department' : 'Τμήμα', en ? 'Control' : 'Έλεγχος', en ? 'Set times' : 'Ώρες τώρα', en ? 'Usually done' : 'Γίνεται συνήθως', en ? 'Proposal' : 'Πρόταση', en ? 'On time now' : 'Στην ώρα τους τώρα', en ? 'With the proposal' : 'Με την πρόταση']
+  const columns = [en ? 'Department' : 'Τμήμα', en ? 'Check' : 'Έλεγχος', en ? 'Set times' : 'Ώρες τώρα', en ? 'Usually done' : 'Γίνεται συνήθως', en ? 'Proposal' : 'Πρόταση', en ? 'On time now' : 'Στην ώρα τους τώρα', en ? 'With the proposal' : 'Με την πρόταση']
   const cells = (line: TimeFitLine) => [line.department, title(line.item), timesText(line.current), line.typical.map((t: string | null) => t || '—').join(', '), line.changed ? timesText(line.proposed) : (en ? 'No change' : 'Χωρίς αλλαγή'), pct(line.rateNow), pct(line.rateProposed)]
   function exportCsv() {
     downloadCsv(en ? 'control-times.csv' : 'ores-elegxon.csv', columns, lines.map(cells))
@@ -49,10 +49,10 @@ export function useControlTimeFitReport(rows: ControlRow[], organizationId: stri
   function exportPrint(pdf = false) {
     const ok = printReport({
       language, orientation: 'landscape',
-      kind: en ? 'Controls' : 'Έλεγχοι',
+      kind: en ? 'Checks' : 'Έλεγχοι',
       title: en ? 'Execution times per department' : 'Ώρες εκτέλεσης ανά τμήμα',
       meta: [[en ? 'Period' : 'Περίοδος', en ? `Last ${TIME_FIT_DAYS} days` : `Τελευταίες ${TIME_FIT_DAYS} ημέρες`], [en ? 'With a proposal' : 'Με πρόταση αλλαγής', String(lines.filter((line) => line.changed).length)]],
-      sections: [{ title: en ? 'Set times and practice' : 'Ώρες ελέγχων και πράξη', note: timeFitNote(language), table: { columns, rows: lines.map(cells), empty: en ? 'No daily controls with set times.' : 'Δεν υπάρχουν ημερήσιοι έλεγχοι με ώρες.' } }],
+      sections: [{ title: en ? 'Set times and practice' : 'Ώρες ελέγχων και πράξη', note: timeFitNote(language), table: { columns, rows: lines.map(cells), empty: en ? 'No daily checks with set times.' : 'Δεν υπάρχουν ημερήσιοι έλεγχοι με ώρες.' } }],
       filename: en ? 'control-times' : 'ores-elegxon',
     }, { pdf: pdf === true })
     if (!ok) notify(en ? 'Allow pop-ups to print.' : 'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.', 'error')
@@ -61,7 +61,7 @@ export function useControlTimeFitReport(rows: ControlRow[], organizationId: stri
 }
 
 export const timeFitNote = (language: string) => language === 'en'
-  ? `For each daily control: its set times, the usual time of each entry in the last ${TIME_FIT_DAYS} days and the full hours that would catch the most entries in their window (±1 hour). A proposal is shown only when it is clearly better. Agree it with the department before changing it.`
+  ? `For each daily check: its set times, the usual time of each entry in the last ${TIME_FIT_DAYS} days and the full hours that would catch the most entries in their window (±1 hour). A proposal is shown only when it is clearly better. Agree it with the department before changing it.`
   : `Για κάθε ημερήσιο έλεγχο: οι ώρες του, η συνήθης ώρα κάθε καταγραφής τις τελευταίες ${TIME_FIT_DAYS} ημέρες και οι ακέραιες ώρες που θα έπιαναν τις περισσότερες καταγραφές μέσα στο περιθώριο (±1 ώρα). Πρόταση εμφανίζεται μόνο όταν είναι σαφώς καλύτερη. Συμφωνήστε την με το τμήμα πριν την αλλαγή.`
 
 interface ControlTimeFitPanelProps { report: TimeFitReport, organizationId: string | null | undefined, language: string, canChange: boolean, onChanged?: () => void, onOpen?: (item: ControlRecord) => void }
@@ -115,12 +115,12 @@ export function ControlTimeFitPanel({ report, organizationId, language, canChang
     </div>
     <RegistryTable sort={sort} onSort={onSort}
       className="control-adherence-table control-time-fit-table"
-      columns={[{ key: 'control', label: en ? 'Control / department' : 'Έλεγχος / τμήμα', sortable: true }, { key: 'current', label: en ? 'Set' : 'Ορισμένη', sortable: true }, { key: 'typical', label: en ? 'Really done' : 'Γίνεται', sortable: true }, { key: 'proposed', label: en ? 'Proposed' : 'Πρόταση', sortable: true }, { key: 'now', label: en ? 'On time now' : 'Στην ώρα τώρα', sortable: true }, { key: 'after', label: en ? 'With the proposal' : 'Με την πρόταση', sortable: true }, ...(canChange ? [{ key: 'action', label: '', ariaLabel: en ? 'Change' : 'Αλλαγή' }] : [])]}
+      columns={[{ key: 'control', label: en ? 'Check / department' : 'Έλεγχος / τμήμα', sortable: true }, { key: 'current', label: en ? 'Set' : 'Ορισμένη', sortable: true }, { key: 'typical', label: en ? 'Really done' : 'Γίνεται', sortable: true }, { key: 'proposed', label: en ? 'Proposed' : 'Πρόταση', sortable: true }, { key: 'now', label: en ? 'On time now' : 'Στην ώρα τώρα', sortable: true }, { key: 'after', label: en ? 'With the proposal' : 'Με την πρόταση', sortable: true }, ...(canChange ? [{ key: 'action', label: '', ariaLabel: en ? 'Change' : 'Αλλαγή' }] : [])]}
       rows={paged}
       loading={loading}
       rowKey={(line) => `${line.item.id}|${line.department}`}
-      emptyTitle={failed ? (en ? 'The times could not be loaded. Try again.' : 'Δεν ήταν δυνατή η φόρτωση των ωρών. Δοκιμάστε ξανά.') : loading ? undefined : onlyChanges && scoped.length ? (en ? 'No proposal: the times fit the practice.' : 'Καμία πρόταση: οι ώρες ταιριάζουν με την πράξη.') : (en ? 'No daily controls with set times.' : 'Δεν υπάρχουν ημερήσιοι έλεγχοι με ώρες.')}
-      emptyText={failed ? undefined : onlyChanges && scoped.length ? (en ? 'Press «Only proposals» to see every control.' : 'Πατήστε «Μόνο με πρόταση» για να δείτε όλους τους ελέγχους.') : undefined}
+      emptyTitle={failed ? (en ? 'The times could not be loaded. Try again.' : 'Δεν ήταν δυνατή η φόρτωση των ωρών. Δοκιμάστε ξανά.') : loading ? undefined : onlyChanges && scoped.length ? (en ? 'No proposal: the times fit the practice.' : 'Καμία πρόταση: οι ώρες ταιριάζουν με την πράξη.') : (en ? 'No daily checks with set times.' : 'Δεν υπάρχουν ημερήσιοι έλεγχοι με ώρες.')}
+      emptyText={failed ? undefined : onlyChanges && scoped.length ? (en ? 'Press «Only proposals» to see every check.' : 'Πατήστε «Μόνο με πρόταση» για να δείτε όλους τους ελέγχους.') : undefined}
       renderRow={(line) => <tr className={line.changed ? 'control-time-fit-change' : ''}>
         <td><button type="button" className="control-expiry-control-link" onClick={() => onOpen?.(line.item)}>{title(line.item)}</button><small>{line.department} · {en ? `${line.entries} entries` : `${line.entries} καταγραφές`}</small></td>
         <td>{timesText(line.current)}</td>

@@ -69,7 +69,7 @@ describe('Division Director home', () => {
     const table = screen.getByRole('table')
     for (const header of ['Τμήμα', 'Αιτήματα', 'Γρίπη', 'Υγιεινή χεριών', /Πτώσεις \/ Κατακλίσεις/]) expect(within(table).getByText(header)).toBeTruthy()
     expect(within(table).getByText('Δημοσιευμένο')).toBeTruthy()
-    expect(within(table).getByText('Προσχέδιο · 3 νύχτες')).toBeTruthy()
+    expect(within(table).getByText('Πρόχειρο · 3 νύχτες')).toBeTruthy()
     expect(within(table).getByText('Λείπει')).toBeTruthy()
     expect(within(table).getByText('—')).toBeTruthy()
     // what needs attention: the missing roster first
@@ -138,7 +138,7 @@ describe('Division Director home', () => {
     render(<MemoryRouter><DivisionDepartmentView departmentId="Παθολογική" /></MemoryRouter>)
     expect(await screen.findByRole('heading', { name: 'Παθολογική' })).toBeTruthy()
     expect(screen.getByText('Νοσηλευτική Υπηρεσία · μόνο ανάγνωση')).toBeTruthy()
-    expect(screen.getByText('Προσχέδιο · 3 νύχτες')).toBeTruthy()
+    expect(screen.getByText('Πρόχειρο · 3 νύχτες')).toBeTruthy()
     cleanup()
     render(<MemoryRouter><DivisionDepartmentView departmentId="ΤΕΠ" /></MemoryRouter>)
     expect(await screen.findByText('Το τμήμα δεν ανήκει στη διεύθυνσή σας')).toBeTruthy()
@@ -152,20 +152,20 @@ describe('division model and sample data', () => {
       expect(categoryName(key, 'en')).not.toBe(key)
       expect(categoryName(key, 'el')).not.toMatch(/\(/)
     }
-    expect(rosterPill({ rosterNextMonth: 'draft', uncoveredNights: 1 } as DivisionDepartment, 'el')).toEqual(['Προσχέδιο · 1 νύχτα', 'warning'])
+    expect(rosterPill({ rosterNextMonth: 'draft', uncoveredNights: 1 } as DivisionDepartment, 'el')).toEqual(['Πρόχειρο · 1 νύχτα', 'warning'])
     expect(rosterPill({ rosterNextMonth: 'draft', uncoveredNights: 0 } as DivisionDepartment, 'en')).toEqual(['Draft', 'info'])
     expect(attentionItems(departments, '2026-12', 'el')[0].tone).toBe('danger')
     expect(service.nextMonthOf('2026-12-03')).toBe('2027-01')
     expect(service.nextMonthOf('2026-11-12')).toBe('2026-12')
   })
 
-  it('the sample hospital shows eight departments of the Nursing Service with realistic figures', async () => {
+  it('the sample hospital shows the ten departments of the Nursing Service with realistic figures', async () => {
     configureDataEnvironment({ mode: 'demo', organizationId: 'demo-hospital' })
     try {
       const data = await service.loadDivisionOverview('demo-hospital', null)
       expect(data.division.name).toBe('Νοσηλευτική Υπηρεσία')
-      expect(data.departments.map(item => item.name)).toEqual(['ΜΕΘ', 'Παθολογική', 'Χειρουργική', 'Καρδιολογική', 'Ορθοπαιδική', 'Παιδιατρική', 'ΜΕΝΝ', 'Νεφρολογική'])
-      expect(data.totals.staff).toBe(226)
+      expect(data.departments.map(item => item.name)).toEqual(['ΜΕΘ', 'Παθολογική', 'Χειρουργική', 'ΤΕΠ', 'Καρδιολογική', 'Νεογνολογική / ΜΕΝΝ', 'Ορθοπαιδική', 'Παιδιατρική', 'Μαιευτική', 'Μονάδα αιμοκάθαρσης'])
+      expect(data.totals.staff).toBe(281)
       expect(data.totals.trainingPct).toBeGreaterThan(80)
     } finally {
       configureDataEnvironment({ mode: 'production', organizationId: null })
@@ -185,10 +185,10 @@ describe('role preview: the division picker', () => {
     await waitFor(() => expect(api.isDemo).toBe(true))
     act(() => { api.startRolePreview('division_director') })
     // the first sample division until another is chosen
-    expect(api.membership.departmentIds).toHaveLength(8)
+    expect(api.membership.departmentIds).toHaveLength(10)
     expect(api.membership.divisionId).toBe('demo-div-1')
     expect(api.canAccessRecord({ department: 'Παθολογική' })).toBe(true)
-    expect(api.canAccessRecord({ department: 'ΤΕΠ' })).toBe(false)
+    expect(api.canAccessRecord({ department: 'Κουζίνα' })).toBe(false)
     act(() => { api.updateRolePreviewDivision('demo-div-2', 'Διεύθυνση Λειτουργιών', ['Κουζίνα', 'Αποστείρωση']) })
     expect(api.membership.departmentIds).toEqual(['Κουζίνα', 'Αποστείρωση'])
     expect(api.divisionId).toBe('demo-div-2')

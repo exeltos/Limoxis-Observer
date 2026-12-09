@@ -1,5 +1,6 @@
 import { loadSnapshot, saveSnapshot } from '../../core/data/repository'
 import type { DocumentRecord } from './documentTypes'
+import { shiftDemoDatesInPlace } from '../../core/data/demoClock'
 
 const seed: DocumentRecord[]=[
   {
@@ -30,12 +31,12 @@ const seed: DocumentRecord[]=[
     id:'DOC-004',title:'Οδηγία Φροντίδας Κεντρικού Φλεβικού Καθετήρα',type:'instruction',department:'ΜΕΘ',
     audience:'department',status:'approved',version:'1.0',owner:'Τμήμα Πρόληψης & Ελέγχου Λοιμώξεων',
     effectiveDate:'2026-09-15',reviewDate:'2027-09-15',description:'Δέσμη μέτρων εισαγωγής και συντήρησης για πρόληψη CLABSI.',
-    attachments:[],approvedAt:'2026-09-05T13:45:00.000Z',approvedBy:'Διαχειριστής Demo',
-    createdAt:'2026-08-25T09:00:00.000Z',createdBy:'Διαχειριστής Demo',updatedAt:'2026-09-05T13:45:00.000Z',updatedBy:'Διαχειριστής Demo',
+    attachments:[],approvedAt:'2026-08-28T13:45:00.000Z',approvedBy:'Διαχειριστής Demo',
+    createdAt:'2026-08-25T09:00:00.000Z',createdBy:'Διαχειριστής Demo',updatedAt:'2026-08-28T13:45:00.000Z',updatedBy:'Διαχειριστής Demo',
     history:[
       {at:'2026-08-25T09:00:00.000Z',actor:'Διαχειριστής Demo',action:'Δημιουργία εγγράφου',reason:'Αρχική έκδοση'},
-      {at:'2026-08-29T10:00:00.000Z',actor:'Διαχειριστής Demo',action:'status:draft->review',reason:'DOC-004 · 1.0'},
-      {at:'2026-09-05T13:45:00.000Z',actor:'Διαχειριστής Demo',action:'status:review->approved',reason:'DOC-004 · 1.0'}
+      {at:'2026-08-26T10:00:00.000Z',actor:'Διαχειριστής Demo',action:'status:draft->review',reason:'DOC-004 · 1.0'},
+      {at:'2026-08-28T13:45:00.000Z',actor:'Διαχειριστής Demo',action:'status:review->approved',reason:'DOC-004 · 1.0'}
     ]
   },
   {
@@ -209,7 +210,10 @@ const seed: DocumentRecord[]=[
   }
 ]
 
-export function loadDocuments(): DocumentRecord[]{const rows=loadSnapshot('documents',structuredClone(seed));return Array.isArray(rows)?rows:structuredClone(seed)}
+// The seed was written on DEMO_AUTHORED_ON: its dates move with today, so the
+// reviews that are due, overdue or far away stay that way.
+const currentSeed=()=>shiftDemoDatesInPlace(structuredClone(seed))
+export function loadDocuments(): DocumentRecord[]{const rows=loadSnapshot('documents',currentSeed());return Array.isArray(rows)?rows:currentSeed()}
 export function saveDocuments(rows: DocumentRecord[]){return saveSnapshot('documents',rows)}
 export function nextDocumentId(rows: DocumentRecord[]){
   const max=rows.reduce((m,x)=>Math.max(m,Number(String(x.id||'').match(/DOC-(\d+)/)?.[1]||0)),0)

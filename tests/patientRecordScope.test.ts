@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import {
   episodesForAdmission,
+  ageInDays,
   inferredEpisodeForSample,
+  patientSexKey,
+  sampleAwaitsResult,
   sampleTone,
   samplesForAdmission,
   samplesForEpisode,
@@ -148,5 +151,44 @@ describe('sampleTone', () => {
     expect(sampleTone({ result: 'Positive' })).toBe('positive')
     expect(sampleTone({ result: 'negative' })).toBe('negative')
     expect(sampleTone({})).toBe('pending')
+  })
+})
+
+// One day count for the patient card: a neonate born and admitted on 30/11 is
+// 9 days old on 9/12 and on its 10th hospital day, whatever the time of day.
+describe('ageInDays and stayDays count the same calendar days', () => {
+  it('reads the birth and admission day in the hospital clock', () => {
+    for (const time of ['2026-12-09T06:30:00Z', '2026-12-09T11:00:00Z', '2026-12-09T21:30:00Z']) {
+      expect(ageInDays('2026-11-30', new Date(time))).toBe(9)
+      expect(stayDays('2026-11-30', null, new Date(time))).toBe(10)
+    }
+  })
+
+  it('is 0 on the day of birth and null without a valid date', () => {
+    expect(ageInDays('2026-12-09', new Date('2026-12-09T12:00:00Z'))).toBe(0)
+    expect(ageInDays('2026-12-10', new Date('2026-12-09T12:00:00Z'))).toBe(0)
+    expect(ageInDays('', new Date())).toBeNull()
+    expect(ageInDays('not a date', new Date())).toBeNull()
+  })
+})
+
+describe('patientSexKey', () => {
+  it('names an infant Θήλυ / Άρρεν and an older patient Γυναίκα / Άνδρας', () => {
+    expect(patientSexKey('female', 9)).toBe('copy.clinicalRecordCopy.infantFemale')
+    expect(patientSexKey('male', 365)).toBe('copy.clinicalRecordCopy.infantMale')
+    expect(patientSexKey('female', 366)).toBe('female')
+    expect(patientSexKey('male', null)).toBe('male')
+    expect(patientSexKey('other', 3)).toBe('other')
+    expect(patientSexKey('', 3)).toBe('')
+  })
+})
+
+describe('sampleAwaitsResult', () => {
+  it('is true for a draft or pending result without an organism', () => {
+    expect(sampleAwaitsResult({ id: 'LAB-1', result: 'draft', organism: null })).toBe(true)
+    expect(sampleAwaitsResult({ id: 'LAB-1', result: null })).toBe(true)
+    expect(sampleAwaitsResult({ id: 'LAB-1', result: 'positive', organism: 'Staphylococcus epidermidis' })).toBe(false)
+    expect(sampleAwaitsResult({ id: 'LAB-1', result: 'negative' })).toBe(false)
+    expect(sampleAwaitsResult(null)).toBe(false)
   })
 })

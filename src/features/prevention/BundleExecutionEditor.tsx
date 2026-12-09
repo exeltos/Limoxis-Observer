@@ -263,7 +263,7 @@ export function BundleExecutionEditor({
                   : { ...current, templateId: value, answers: {}, answerNotes: {} },
               )
             }
-            placeholder={en ? 'Select Bundle' : 'Επιλέξτε δέσμη μέτρων'}
+            placeholder={en ? 'Select bundle' : 'Επιλέξτε δέσμη μέτρων'}
             {...selectTexts(en)}
           />
           )}
@@ -380,7 +380,7 @@ export function BundleExecutionEditor({
                       {[
                         ['yes', en ? 'Yes' : 'Ναι'],
                         ['no', en ? 'No' : 'Όχι'],
-                        ['na', en ? 'N/A' : 'Μ/Ε'],
+                        ['na', en ? 'N/A' : 'Δ/Ε'],
                       ].map(([answerValue, text]) => (
                         <button
                           type="button"

@@ -29,7 +29,7 @@ const EMPTY: ActiveUserDraft = { fullName: '', email: '', username: '', role: 'd
 // Names offered for a new division; the hospital's own divisions come first.
 const DIVISION_SUGGESTIONS = ['Νοσηλευτική Υπηρεσία', 'Διεύθυνση Λειτουργιών', 'Ιατρική Υπηρεσία', 'Διοικητική Υπηρεσία']
 
-// «Ενεργοί με προσωρινό κωδικό» (Platform Owner only, in the hospital's record › «Χρήστες & Ρόλοι»),
+// «Ενεργοί με προσωρινό κωδικό» (Platform Owner only, in the hospital's record › «Χρήστες & ρόλοι»),
 // with three tabs: «Ένας χρήστης» (single), «Από τη λίστα εργαζομένων» (list) and «Από Excel» (file).
 // The accounts are created active with a temporary password per person, shown once here and in the
 // Excel of the results; the user changes it at the first sign-in. «Αποστολή πρόσκλησης με email»
@@ -217,8 +217,8 @@ export function ActiveUsersDialog({ mode = 'single', organization, departments =
     <label className="observer-check active-users-invite">
       <input type="checkbox" checked={sendInvite} disabled={busy} onChange={event => setSendInvite(event.target.checked)} />
       <span>
-        {tx('Αποστολή πρόσκλησης με email', 'Send an invitation by e-mail')}
-        {tab !== 'single' && total > 0 && <small>{tx(` (σε όσους έχουν email: ${withEmail} από ${total})`, ` (to those with an e-mail: ${withEmail} of ${total})`)}</small>}
+        {tx('Αποστολή πρόσκλησης με email', 'Send an invitation by email')}
+        {tab !== 'single' && total > 0 && <small>{tx(` (σε όσους έχουν email: ${withEmail} από ${total})`, ` (to those with an email: ${withEmail} of ${total})`)}</small>}
       </span>
     </label>
   )
@@ -353,7 +353,7 @@ export function ActiveUsersDialog({ mode = 'single', organization, departments =
                       <td>{row.temporaryPasswordExpiresAt ? String(row.temporaryPasswordExpiresAt).slice(0, 10).split('-').reverse().join('/') : '—'}</td>
                       <td>
                         {row.status === 'created' ? (
-                          <span className="status-badge active">{row.welcomeEmail ? tx('Ενεργός · στάλθηκε email', 'Active · e-mail sent') : tx('Ενεργός · χωρίς email', 'Active · no e-mail')}</span>
+                          <span className="status-badge active">{row.welcomeEmail ? tx('Ενεργός · στάλθηκε email', 'Active · email sent') : tx('Ενεργός · χωρίς email', 'Active · no email')}</span>
                         ) : (
                           <span className="status-badge danger">{errorText(row.code, en)}</span>
                         )}
@@ -476,7 +476,7 @@ export function ActiveUsersDialog({ mode = 'single', organization, departments =
             <p className="active-users-note user-form-wide">
               {tx(
                 'Χωρίς email ο χρήστης συνδέεται με το όνομα χρήστη και δεν λαμβάνει email. Με την πρόσκληση λαμβάνει μήνυμα καλωσορίσματος χωρίς τον κωδικό.',
-                'Without e-mail the user signs in with the username and receives no e-mail. With the invitation they get a welcome message without the password.',
+                'Without email the user signs in with the username and receives no email. With the invitation they get a welcome message without the password.',
               )}
             </p>
             {singleError && (
@@ -509,7 +509,7 @@ export function ActiveUsersDialog({ mode = 'single', organization, departments =
                   </option>
                 ))}
               </select>
-              <small>{usernameRule === 'employeeCode' ? tx('Π.χ. 1001, από τη στήλη «Κωδικός εργαζομένου».', 'E.g. 1001, from the «Employee code» column.') : usernameRule === 'surnameInitial' ? tx('Π.χ. Μαρία Παπαδοπούλου → PapadopoulouM.', 'E.g. Maria Papadopoulou → PapadopoulouM.') : tx('Αρχικά και αριθμός, π.χ. MP48213· χρειάζεται email όταν λείπει το όνομα χρήστη.', 'Initials and a number, e.g. MP48213; an e-mail is needed when the username is missing.')}</small>
+              <small>{usernameRule === 'employeeCode' ? tx('Π.χ. 1001, από τη στήλη «Κωδικός εργαζομένου».', 'E.g. 1001, from the «Employee code» column.') : usernameRule === 'surnameInitial' ? tx('Π.χ. Μαρία Παπαδοπούλου → PapadopoulouM.', 'E.g. Maria Papadopoulou → PapadopoulouM.') : tx('Αρχικά και αριθμός, π.χ. MP48213· χρειάζεται email όταν λείπει το όνομα χρήστη.', 'Initials and a number, e.g. MP48213; an email is needed when the username is missing.')}</small>
             </label>
             {inviteBox}
             <div className="active-users-file">

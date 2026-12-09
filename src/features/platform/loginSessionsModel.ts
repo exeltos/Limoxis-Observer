@@ -1,5 +1,5 @@
 import type { LoginSession } from './platformTypes'
-// Sign-ins (Ιστορικό & Υγεία › Συνδέσεις): device, duration and status of a session, in words.
+// Sign-ins (Ιστορικό & υγεία › Συνδέσεις): device, duration and status of a session, in words.
 
 // «Chrome · Windows», «Safari · iPhone» from the browser's user agent.
 export function deviceLabel(userAgent: unknown,en=false){

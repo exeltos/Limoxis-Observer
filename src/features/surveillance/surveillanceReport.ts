@@ -186,7 +186,7 @@ export function buildSurveillanceReport({
     { id: 'patient', title: L('Στοιχεία ασθενούς', 'Patient details'), pairs: patientPairs },
     can.surveillance !== false && (record
       ? { id: 'surveillance', title: L('Επιτήρηση', 'Surveillance'), pairs: [
-          [L('Λόγος επιτήρησης', 'Reason'), record.reason],
+          [L('Λόγος επιτήρησης', 'Surveillance reason'), record.reason],
           [L('Έναρξη επιτήρησης', 'Surveillance start'), record.startedAt && fmtDate(record.startedAt)],
           [L('Κατάσταση', 'Status'), statusWord],
         ], items: episodeBlocks(record, ctx, { libraries }), keep: true }

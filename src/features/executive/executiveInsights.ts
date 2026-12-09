@@ -136,7 +136,7 @@ export const GRID_COLUMNS: readonly GridColumn[]=Object.freeze([
  {key:'bundles',label:['Δέσμες μέτρων','Bundles'],unit:'%',better:'up',target:'bundles'},
  {key:'hai',label:['ΛΣΦΥ','HAI'],better:'down'},
  {key:'surveillance',label:['Επεισόδια επιτήρησης','Surveillance episodes'],better:'down'},
- {key:'controlFindings',label:['Έλεγχοι με εύρημα','Controls with a finding'],unit:'%',better:'down'},
+ {key:'controlFindings',label:['Έλεγχοι με εύρημα','Checks with a finding'],unit:'%',better:'down'},
  {key:'incidents',label:['Συμβάντα','Incidents'],better:'down'},
 ])
 // tone: against the target where there is one (good / warning / danger), else a count of 0 is good and the most is danger.
@@ -209,7 +209,7 @@ export function rateMeasures(kpis: ExecKpi[]=[],patientDays: number|null|undefin
  const apart=excluded.names?.length?[` · χωρίς ${excluded.names.join(', ')}`,` · without ${excluded.names.join(', ')}`]:['','']
  const missing: [string, string]|null=patientDays?null:['λείπουν οι κλινοημέρες της περιόδου','the patient days of the period are missing']
  return [
-  {id:'haiRate',modules:['surveillance'],parts:['domains'],label:['ΛΣΦΥ ανά 1.000 ημέρες νοσηλείας','HAI per 1,000 patient days'],value:per('hai'),missing,hint:[`${days} ημέρες νοσηλείας${apart[0]}`,`${days} patient days${apart[1]}`],tone:'neutral',better:'down',tab:'surveillance'},
-  {id:'mdroRate',modules:['laboratory'],parts:['microbiology'],label:['Ασθενείς με πολυανθεκτικό μικρόβιο ανά 1.000 ημέρες νοσηλείας','Patients with a multidrug-resistant organism per 1,000 patient days'],value:per('mdro'),missing,hint:[`${days} ημέρες νοσηλείας${apart[0]}`,`${days} patient days${apart[1]}`],tone:'neutral',better:'down',tab:'laboratory'},
+  {id:'haiRate',modules:['surveillance'],parts:['domains'],label:['ΛΣΦΥ ανά 1.000 κλινοημέρες','HAI per 1,000 patient days'],value:per('hai'),missing,hint:[`${days} κλινοημέρες${apart[0]}`,`${days} patient days${apart[1]}`],tone:'neutral',better:'down',tab:'surveillance'},
+  {id:'mdroRate',modules:['laboratory'],parts:['microbiology'],label:['Ασθενείς με πολυανθεκτικό μικρόβιο ανά 1.000 κλινοημέρες','Patients with a multidrug-resistant organism per 1,000 patient days'],value:per('mdro'),missing,hint:[`${days} κλινοημέρες${apart[0]}`,`${days} patient days${apart[1]}`],tone:'neutral',better:'down',tab:'laboratory'},
  ]
 }

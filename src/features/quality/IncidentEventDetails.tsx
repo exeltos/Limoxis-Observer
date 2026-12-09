@@ -21,7 +21,7 @@ const toYesNo = (value: unknown) => (value === true ? 'yes' : value === false ? 
 
 export function IncidentEventTypeField({ value, onChange, language }: { value: string, onChange: (value: string) => void, language: string }) {
   const en = language === 'en'
-  return <SearchableSelect label={en ? 'Event type' : 'Είδος συμβάντος'} value={value || ''} options={detailOptions(EVENT_TYPES, language)} onChange={next => onChange(next || '')} placeholder={en ? 'Optional' : 'Προαιρετικό'} {...selectText(en)} />
+  return <SearchableSelect label={en ? 'Incident type' : 'Είδος συμβάντος'} value={value || ''} options={detailOptions(EVENT_TYPES, language)} onChange={next => onChange(next || '')} placeholder={en ? 'Optional' : 'Προαιρετικό'} {...selectText(en)} />
 }
 
 // The fields of the blocks the record's event type records; `onChange` gets the changed record.

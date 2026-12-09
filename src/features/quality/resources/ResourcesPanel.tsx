@@ -94,7 +94,7 @@ export function EquipmentList({ list, registry = null, filters, setFilters, onOp
         emptyTitle={en ? 'No equipment' : 'Δεν υπάρχει εξοπλισμός'} emptyText={en ? 'Register the devices whose maintenance and calibration you follow.' : 'Καταχωρίστε τον εξοπλισμό του οποίου παρακολουθείτε τη συντήρηση και τη διακρίβωση.'}
         rowProps={row => ({ ...(registry?.rowProps(row.id) || { className: 'registry-row-clickable' }), onClick: () => onOpen(row, paging.sorted) })}
         renderRow={row => <>
-          <td><strong>{row.code}</strong></td>
+          <td className="code-cell"><strong>{row.code}</strong></td>
           <td><StatusBadge tone={criticalityTone(row.criticality)}>{criticalityLabel(row.criticality, language)}</StatusBadge></td>
           <td>{row.name}<small>{[row.manufacturer, row.model, row.serialNumber && `S/N ${row.serialNumber}`].filter(Boolean).join(' · ') || '—'}</small></td>
           {showDepartment && <td>{(en ? row.departmentEn : row.department) || '—'}{row.location && <small>{row.location}</small>}</td>}
@@ -130,7 +130,7 @@ export function SuppliersList({ list, registry = null, filters, setFilters, onOp
         emptyTitle={en ? 'No suppliers' : 'Δεν υπάρχουν προμηθευτές'} emptyText={en ? 'Register the external providers whose products and services affect care.' : 'Καταχωρίστε τους εξωτερικούς παρόχους των οποίων τα προϊόντα και οι υπηρεσίες επηρεάζουν τη φροντίδα.'}
         rowProps={row => ({ ...(registry?.rowProps(row.id) || { className: 'registry-row-clickable' }), onClick: () => onOpen(row, paging.sorted) })}
         renderRow={row => { const notes = supplierNotes(row, language); return <>
-          <td><strong>{row.code}</strong></td>
+          <td className="code-cell"><strong>{row.code}</strong></td>
           <td><StatusBadge tone={criticalityTone(row.criticality)}>{criticalityLabel(row.criticality, language)}</StatusBadge></td>
           <td>{row.name}<small>{supplierCategoryLabel(row.category, language)}</small></td>
           <td className="nowrap-cell">{row.latestEvaluation ? `${formatDay(row.latestEvaluation.evaluatedOn, language)} · ${formatPercent(row.score, language)}` : '—'}{row.evaluationDue ? <small className="quality-overdue-text">{en ? 'Evaluation due' : 'Οφείλεται αξιολόγηση'}{row.nextEvaluation ? ` · ${formatDay(row.nextEvaluation, language)}` : ''}</small> : row.nextEvaluation && <small>{en ? 'Next' : 'Επόμενη'} {formatDay(row.nextEvaluation, language)}</small>}</td>

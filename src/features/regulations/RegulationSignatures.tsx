@@ -26,7 +26,7 @@ export function RegulationSignatures({ signatures = [], revision, signRoles = []
   }
 
   return <div className="reg-sign-area">
-    <p className="reg-sign-intro"><ShieldCheck size={16} />{en ? 'Each signs the draft as it is saved. If the text changes afterwards, the signatures are asked for again, so what is approved is exactly what was signed.' : 'Ο καθένας υπογράφει το προσχέδιο όπως είναι αποθηκευμένο. Αν το κείμενο αλλάξει μετά, οι υπογραφές ζητούνται ξανά· έτσι εγκρίνεται ακριβώς ό,τι υπογράφηκε.'}</p>
+    <p className="reg-sign-intro"><ShieldCheck size={16} />{en ? 'Each signs the draft as it is saved. If the text changes afterwards, the signatures are asked for again, so what is approved is exactly what was signed.' : 'Ο καθένας υπογράφει το πρόχειρο όπως είναι αποθηκευμένο. Αν το κείμενο αλλάξει μετά, οι υπογραφές ζητούνται ξανά· έτσι εγκρίνεται ακριβώς ό,τι υπογράφηκε.'}</p>
     {blocked.length > 0 && <div className="reg-sign-blocked"><AlertTriangle size={15} /><span>{en ? 'Before signing:' : 'Πριν από τις υπογραφές:'} {blocked.join(' · ')}</span></div>}
     <div className="reg-sign-slots">
       {SIGNING_ROLES.map(role => {
@@ -41,7 +41,7 @@ export function RegulationSignatures({ signatures = [], revision, signRoles = []
         </section>
       })}
     </div>
-    {signing && <ObserverDialog title={en ? 'Sign the draft' : 'Υπογραφή προσχεδίου'} subtitle={SIGNING_ROLES.find(item => item.value === signing.role)?.label[en ? 1 : 0]} onClose={() => setSigning(null)}
+    {signing && <ObserverDialog title={en ? 'Sign the draft' : 'Υπογραφή πρόχειρου'} subtitle={SIGNING_ROLES.find(item => item.value === signing.role)?.label[en ? 1 : 0]} onClose={() => setSigning(null)}
       footer={<DialogActions onCancel={() => setSigning(null)} onSave={submit} saveLabel={dirty ? (en ? 'Save and sign' : 'Αποθήκευση και υπογραφή') : (en ? 'Sign' : 'Υπογραφή')} disabled={busy || String(signing.name || '').trim().length < 2 || !signing.image} />}>
       <div className="reg-sign-form">
         <div className="reg-sign-fields">
@@ -49,7 +49,7 @@ export function RegulationSignatures({ signatures = [], revision, signRoles = []
           <Field label={en ? 'Position' : 'Θέση / ιδιότητα'}><input value={signing.title} onChange={event => setSigning(current => ({ ...(current as Signing), title: event.target.value }))} placeholder={en ? 'e.g. Director of Nursing' : 'π.χ. Διευθύντρια Νοσηλευτικής Υπηρεσίας'} /></Field>
         </div>
         <SignaturePad language={language} onChange={image => setSigning(current => ({ ...(current as Signing), image }))} />
-        <p className="reg-sign-note">{dirty ? (en ? 'The draft has unsaved changes: it is saved first, and you sign the saved text.' : 'Το προσχέδιο έχει μη αποθηκευμένες αλλαγές: αποθηκεύεται πρώτα και υπογράφετε το αποθηκευμένο κείμενο.') : (en ? 'You sign the draft as it is saved now.' : 'Υπογράφετε το προσχέδιο όπως είναι αποθηκευμένο τώρα.')}</p>
+        <p className="reg-sign-note">{dirty ? (en ? 'The draft has unsaved changes: it is saved first, and you sign the saved text.' : 'Το πρόχειρο έχει μη αποθηκευμένες αλλαγές: αποθηκεύεται πρώτα και υπογράφετε το αποθηκευμένο κείμενο.') : (en ? 'You sign the draft as it is saved now.' : 'Υπογράφετε το πρόχειρο όπως είναι αποθηκευμένο τώρα.')}</p>
       </div>
     </ObserverDialog>}
   </div>

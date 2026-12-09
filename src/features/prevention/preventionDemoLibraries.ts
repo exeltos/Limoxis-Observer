@@ -1,14 +1,8 @@
 // The Demo hospital's prevention libraries: departments, waste types, antiseptic
 // products and the care-bundle templates (the sample records use them).
-export const preventionDepartments = [
-  { id: 'dep-icu', el: 'ΜΕΘ', en: 'ICU' },
-  { id: 'dep-internal', el: 'Παθολογική', en: 'Internal Medicine' },
-  { id: 'dep-surgery', el: 'Χειρουργική', en: 'Surgery' },
-  { id: 'dep-ed', el: 'ΤΕΠ', en: 'ED' },
-  { id: 'dep-cardio', el: 'Καρδιολογική', en: 'Cardiology' },
-  { id: 'dep-nicu', el: 'Νεογνολογική / ΜΕΝΝ', en: 'Neonatal / NICU' },
-  { id: 'dep-ortho', el: 'Ορθοπαιδική', en: 'Orthopedics' },
-]
+import { SAMPLE_DEPARTMENTS } from '../../core/tenant/sampleDepartments'
+// The sample hospital's departments (one list with Pharmacy and the Division Director's figures).
+export const preventionDepartments = SAMPLE_DEPARTMENTS.map(item => ({ ...item }))
 
 export const wasteTypeLibrary = [
   { id: 'wt-infectious', code: 'WASTE-INF', el: 'Μολυσματικά απόβλητα', en: 'Infectious waste' },

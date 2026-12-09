@@ -49,6 +49,6 @@ export function RegulationFill({ content, onChange, total = 0, language = 'el', 
           <Button variant="secondary" disabled={disabled || !String(texts[item.key] || '').trim()} onClick={() => apply(item)}><CheckCircle2 size={15} />{en ? 'Put in the text' : 'Καταχώριση'}</Button>
         </div>
       </li>
-    })}</ol> : <div className="reg-empty"><CheckCircle2 size={28} /><strong>{en ? 'Nothing left to fill in' : 'Δεν απομένει κάτι για συμπλήρωση'}</strong><span>{en ? 'Review the text, save the draft and have it signed.' : 'Ελέγξτε το κείμενο, αποθηκεύστε το προσχέδιο και προχωρήστε στις υπογραφές.'}</span></div>}
+    })}</ol> : <div className="reg-empty"><CheckCircle2 size={28} /><strong>{en ? 'Nothing left to fill in' : 'Δεν απομένει κάτι για συμπλήρωση'}</strong><span>{en ? 'Review the text, save the draft and have it signed.' : 'Ελέγξτε το κείμενο, αποθηκεύστε το πρόχειρο και προχωρήστε στις υπογραφές.'}</span></div>}
   </div>
 }

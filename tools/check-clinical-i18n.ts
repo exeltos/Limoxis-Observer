@@ -44,7 +44,7 @@ const baseline = {
   'src/features/surveillance/clinicalRecordLabels.js': 1165,
   'src/features/surveillance/ClinicalRecordViews.jsx': 0,
   'src/features/surveillance/ClinicalRecordDialogs.jsx': 160,
-  'src/features/surveillance/ClinicalCareDialogs.tsx': 297,
+  'src/features/surveillance/ClinicalCareDialogs.tsx': 309, // 309: «checklist» → «λίστα ελέγχου» (08/12/2026)
   'src/features/surveillance/ClinicalSimpleDialog.tsx': 0,
   'src/features/surveillance/clinicalDialogText.ts': 0,
   'src/features/surveillance/SurveillanceCanonicalPage.jsx': 0,

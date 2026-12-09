@@ -80,7 +80,7 @@ export function LoginPage() {
           <BrandMark size={42} tone="light" className="auth-logo-mark"/>
           <div>
             <strong>Limoxis Observer</strong>
-            <span>{greek?'Πλατφόρμα λειτουργίας νοσοκομείου':'Hospital Operations Platform'}</span>
+            <span>{greek?'Πλατφόρμα λειτουργίας νοσοκομείου':'Hospital operations platform'}</span>
           </div>
         </Link>
 
@@ -105,7 +105,7 @@ export function LoginPage() {
 
         <div className="auth-form-column">
         <Link className="auth-mobile-brand" to="/" title={greek?'Σελίδα παρουσίασης':'Presentation page'}><BrandMark size={34}/><strong>Limoxis Observer</strong></Link>
-        {sessionEnded&&<div className="login-notice" role="status"><Info size={16}/><div><strong>{greek?'Η σύνδεσή σας τερματίστηκε':'Your session was ended'}</strong><p>{greek?'Για λόγους ασφαλείας η σύνδεση τερματίστηκε από τον Ιδιοκτήτη Πλατφόρμας ή έληξε. Συνδεθείτε ξανά.':'For security reasons the session was ended by the Platform Owner or expired. Please sign in again.'}</p></div></div>}
+        {sessionEnded&&<div className="login-notice" role="status"><Info size={16}/><div><strong>{greek?'Η σύνδεσή σας τερματίστηκε':'Your session was ended'}</strong><p>{greek?'Για λόγους ασφαλείας η σύνδεση τερματίστηκε από τον Ιδιοκτήτη πλατφόρμας ή έληξε. Συνδεθείτε ξανά.':'For security reasons the session was ended by the Platform Owner or expired. Please sign in again.'}</p></div></div>}
         {maintenance&&<div className="login-notice" role="status"><Info size={16}/><div><strong>{greek?'Ανακοίνωση':'Notice'}</strong><p>{maintenance}</p></div></div>}
         <form className="login-card" onSubmit={handleSubmit} aria-labelledby="login-title">
           <div className="login-heading">

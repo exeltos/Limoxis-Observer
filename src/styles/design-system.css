@@ -837,7 +837,8 @@
 .lab-registry-shell>.registry-pagination,
 .controls-surface .registry-pagination,
 .production-surveillance-workspace>.registry-pagination,
-.record-tab-panel>.registry-pagination{
+.record-tab-panel>.registry-pagination,
+.occupational-content>.registry-pagination{
   flex:0 0 44px!important;
   min-height:44px!important;
   height:44px!important;
@@ -944,7 +945,8 @@
 
 /* Independent root samples align with surveillance episode rows; only follow-ups indent. */
 .surveillance-tree-sample>span:last-child{justify-self:stretch}
-.data-table td.nowrap-cell{white-space:nowrap}
+/* A record code (COM-002, LEG-001) never breaks at its hyphen; what follows it in the cell may wrap. */
+.data-table td.nowrap-cell,.data-table td.code-cell>strong{white-space:nowrap}
 .canonical-metric-card-interactive:hover{border-color:color-mix(in srgb,var(--lo-color-primary) 45%,var(--lo-color-border))!important}
 .canonical-metric-card-interactive[aria-pressed="true"]{border-color:var(--lo-color-primary)!important;box-shadow:inset 0 0 0 1px var(--lo-color-primary)!important;background:color-mix(in srgb,var(--lo-color-primary) 6%,var(--lo-color-surface))!important}
 .data-table td.indicator-result-cell.onTarget strong{color:var(--text-success-308)!important}.data-table td.indicator-result-cell.attention strong{color:var(--text-danger-435)!important}.indicator-result-cell small.indicator-target{font-weight:700;color:var(--text-neutral-357)}.indicator-approval-none{color:var(--text-neutral-649);font-weight:700}
@@ -955,11 +957,6 @@
 .lo-overflow-text-trigger>svg:last-child{opacity:.7}
 
 /* Platform Center home: the brand stands where the breadcrumb is on inner pages. */
-
-/* Help Center › Manuals (Platform Owner): download or share the PDF manuals. */
-.manual-download-head p{display:grid;gap:2px;margin:0;color:var(--lo-color-text)}
-.manual-download-head small{color:var(--text-subtle);font-size:11.5px}
-.manual-download-actions .button{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 
 /* One field-title style everywhere: form labels (Field, TimeField, ManualDateField,
    FilterSelect) and read-only detail labels (RecordDetailsGrid, Detail) look the same.

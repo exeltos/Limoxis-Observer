@@ -5,6 +5,8 @@ export const HAND_HYGIENE_TARGET = 80
 // Alcohol-based hand rub use, L per 1.000 patient days (owner's target, 28/10/2026).
 export const ABHR_TARGET = 20
 import type { BundleAssessment, HandHygieneSession, PreventionRecord } from './preventionTypes'
+import { handHygieneCompliance } from './whoHandHygieneStats'
+import { hospitalDate } from '../../core/dates/hospitalDate'
 
 // What the key figures read of each record (the tabs' rows have more).
 type MonthlyRow = Pick<PreventionRecord, 'period' | 'periodStart' | 'date' | 'departmentEl'> & { patientDays?: number | string | null }
@@ -24,22 +26,23 @@ const previousMonth = (month: string) => {
 const round1 = (value: number | null) => (value == null ? null : Math.round(value * 10) / 10)
 const sum = <T>(rows: T[], key: keyof T) => rows.reduce((total: number, row) => total + (Number(row[key]) || 0), 0)
 
-// WHO method: pooled compliant actions over all observed opportunities.
-export function handHygieneKpis(rows: Pick<HandHygieneSession, 'date' | 'departmentEl' | 'observations' | 'compliant'>[] = [], { now = Date.now() }: { now?: number } = {}) {
-  const recent = rows.filter(row => inLastDays(row.date, 30, now))
-  const rate = (list: typeof rows) => {
-    const opportunities = sum(list, 'observations')
-    return opportunities ? round1((sum(list, 'compliant') / opportunities) * 100) : null
-  }
+// WHO method: pooled compliant actions over all observed opportunities
+// (handHygieneCompliance, as Home, Indicators and the Executive view), over the
+// last 30 days up to today (handHygieneWindow).
+export const handHygieneWindow = (now: number = Date.now()) => ({ from: hospitalDate(now - 29 * DAY), to: hospitalDate(now) })
+export function handHygieneKpis(rows: Pick<HandHygieneSession, 'date' | 'departmentEl' | 'observations' | 'compliant' | 'lifecycleStatus'>[] = [], { now = Date.now() }: { now?: number } = {}) {
+  const period = handHygieneWindow(now)
+  const all = handHygieneCompliance(rows, period)
+  const recent = rows.filter(row => handHygieneCompliance([row], period).sessions)
   const byDepartment = new Map<string | undefined, typeof rows>()
   for (const row of recent) byDepartment.set(row.departmentEl, [...(byDepartment.get(row.departmentEl) || []), row])
   const below = [...byDepartment.values()].filter(list => {
-    const value = rate(list)
+    const value = handHygieneCompliance(list).compliance
     return value != null && value < HAND_HYGIENE_TARGET
   }).length
   // latest: the newest observation of all, so an empty window can say when the last one was.
   const latest = rows.map(row => String(row.date || '').slice(0, 10)).filter(Boolean).sort().at(-1) || null
-  return { rate: rate(recent), opportunities: sum(recent, 'observations'), sessions: recent.length, departments: byDepartment.size, below, latest }
+  return { rate: all.compliance, opportunities: all.opportunities, sessions: all.sessions, departments: byDepartment.size, below, latest, ...period }
 }
 
 // The latest month with records against the month before: total and per 1.000 patient days.

@@ -147,7 +147,7 @@ export function AuthProvider({ children }: { children?: ReactNode }) {
   }, [authState.profile?.isDemo,hydrateSession])
 
   // While the app is open, every 2 minutes (and when the tab comes back): "this session is alive". When the
-  // Platform Owner ended the session (Ιστορικό & Υγεία › Συνδέσεις) the answer is false and the app signs out.
+  // Platform Owner ended the session (Ιστορικό & υγεία › Συνδέσεις) the answer is false and the app signs out.
   const signedInUserId=authState.session?.user?.id&&!authState.profile?.isDemo&&!helpPreviewMode?authState.session.user.id:null
   useEffect(()=>{
     if(!signedInUserId||!hasSupabaseConfig)return undefined

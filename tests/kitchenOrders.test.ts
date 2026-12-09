@@ -36,9 +36,13 @@ describe('an order and its receipts', () => {
     expect(rows.slice(lowFirst < 0 ? rows.length : lowFirst).every(row => !row.isLow)).toBe(true)
     expect(orderText(order, { hospital: 'ΙΑΣΩ' })).toContain('1. Γάλα — 30 l')
   })
-  it('the Demo has a received, a partly received and a draft order', () => {
+  it('the Demo has a received, a partly received, a draft and a cancelled order, after the received orders of the history', () => {
     const state = kitchenDemoState()
-    expect(state.orders.map(item => orderProgress(item, state.receipts).stage)).toEqual(['received', 'partial', 'draft'])
+    const recent = state.orders.filter(item => /^ko-\d+$/.test(item.id))
+    expect(recent.map(item => orderProgress(item, state.receipts).stage)).toEqual(['received', 'partial', 'draft', 'cancelled'])
+    const history = state.orders.filter(item => item.id.startsWith('ko-h'))
+    expect(history).toHaveLength(10)
+    expect(history.every(item => orderProgress(item, state.receipts).stage === 'received')).toBe(true)
   })
 })
 

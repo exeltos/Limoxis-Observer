@@ -124,7 +124,7 @@ describe('laboratory list', () => {
     expect(lab).toContain('<RegistryTable bare')
     expect(lab).toContain('clickable-row')
     expect(lab).toContain('emptyAction={empty.action}')
-    expect(lab).toContain('Καταχώρηση δείγματος')
+    expect(lab).toContain('Καταχώριση δείγματος')
     expect(lab).toContain('<FormSubmit form={form}')
     expect(lab).not.toContain('fixedHeight')
   })

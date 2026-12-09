@@ -18,6 +18,7 @@ export type DispensingRecord = {
   method: string
   referenceNumber: string
   responsible: string
+  responsibleEn?: string
   notes: string
   createdAt?: string | null
   createdById?: string | null

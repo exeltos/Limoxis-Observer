@@ -39,12 +39,12 @@ describe('Legislation: the hospital register', () => {
     const entries = buildRegister(state.versions, state.rows)
     const counts = registerCounts(entries)
     // The demo carries the food texts of the catalogue too (Kitchen › HACCP plan › Legislation).
-    expect(counts).toMatchObject({ newTexts: 17, updates: 1, nonCompliant: 2, reviewLate: 1, applicable: 6 })
+    expect(counts).toMatchObject({ newTexts: 19, updates: 1, nonCompliant: 2, reviewLate: 1, applicable: 8 })
     expect(filterRegister(entries, NO_FILTERS)[0].state).toBe('new')
     expect(filterRegister(entries, { ...NO_FILTERS, quick: 'updates' }).map(entry => entry.text.code)).toEqual(['LEG-001'])
     expect(filterRegister(entries, { ...NO_FILTERS, topic: 'food' }).map(entry => entry.text.code)).toHaveLength(20)
     expect(filterRegister(entries, { ...NO_FILTERS, topic: 'waste' }).map(entry => entry.text.code)).toEqual(['LEG-001'])
-    expect(registerExport(entries, 'el').rows).toHaveLength(23)
+    expect(registerExport(entries, 'el').rows).toHaveLength(27)
   })
 
   it('a requirement not met opens a corrective action that names the text', () => {
@@ -101,9 +101,12 @@ describe('Legislation: the automatic check', () => {
     expect(update.subject).toBe('Ενημέρωση νομοθεσίας: Απόβλητα')
     expect(update.html).toContain('ΗΜΑ &lt;b&gt;')
     expect(update.text).toContain('https://app/legislation/x')
+    expect(update.html).toContain('Legislation update: Απόβλητα, version 2')
+    expect(update.text).toContain('English')
     const digest = legislationDigestEmail({ items: [{ title: 'ΚΥΑ', url: 'https://e.gr/a', source: 'e-nomothesia', matched: ['αποβλητ'] }], failing: [{ name: 'ΕΟΔΥ', error: 'HTTP 403' }] }, 'https://app/legislation?tab=review')
     expect(digest.subject).toBe('Νομοθεσία: 1 νέο κείμενο προς έλεγχο')
     expect(digest.text).toContain('ΕΟΔΥ (HTTP 403)')
+    expect(digest.html).toContain('the automatic check found 1 new text to review')
   })
 
   it('the database keeps the working copies to the Platform Owner and publishes only through legislation_publish', () => {

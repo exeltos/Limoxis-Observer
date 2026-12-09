@@ -31,7 +31,7 @@ import type { IconType } from '../../../design-system/types'
 
 const L = (en: boolean, el: string, english: string) => (en ? english : el)
 const pick = (pair: string[], en: boolean) => pair[en ? 1 : 0]
-const RESULT_SHORT: Record<string, string[]> = { yes: ['Ναι', 'Yes'], partial: ['Μερική', 'Partial'], no: ['Όχι', 'No'], na: ['Δ.Ε.', 'N/A'] }
+const RESULT_SHORT: Record<string, string[]> = { yes: ['Ναι', 'Yes'], partial: ['Μερική', 'Partial'], no: ['Όχι', 'No'], na: ['Δ/Ε', 'N/A'] }
 const isUuid = (value: unknown) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ''))
 
 // Running an audit: the opening meeting, the questionnaire by chapter (one
@@ -238,7 +238,7 @@ export function AuditRunTab({ record, setRecord, organizationId, canManage, fina
             <div className="audit-answer-actions">
               {row.findingId
                 ? <button type="button" className="quality-audit-finding-link" disabled={dirty} title={dirty ? L(en, 'Αποθηκεύστε πρώτα', 'Save first') : undefined} onClick={() => goTo(`/quality/findings/${row.findingId}`, { tab: 'checklist' })}>{L(en, 'Εύρημα', 'Finding')} {row.findingId}<ChevronRight size={13} /></button>
-                : editable && row.findingClass && <Button variant="secondary" disabled={saving} onClick={() => openOnRow(row, 'finding')}><SearchCheck size={15} /> {L(en, 'Εύρημα / διορθωτική ενέργεια', 'Finding / CAPA')}</Button>}
+                : editable && row.findingClass && <Button variant="secondary" disabled={saving} onClick={() => openOnRow(row, 'finding')}><SearchCheck size={15} /> {L(en, 'Εύρημα / διορθωτική ενέργεια', 'Finding / corrective action')}</Button>}
             </div>
           </FormGrid>}
           {(needsClass(row) || row.note || row.evidence || notesOpen.has(row.id)) && <FormGrid columns={2} className="audit-answer-grid">

@@ -17,7 +17,7 @@ const isOpen=(event: CalendarEvent)=>!DONE.includes(event.state)
 // The kind of an item in one word: the chip's name in the singular (a control, a training, an expiry), else the module's.
 const FILTER_ONE: Record<'el' | 'en', Record<string, string>>={
  el:{controls:'Έλεγχος',cultures:'Καλλιέργεια',training:'Εκπαίδευση',meetings:'Συνεδρίαση',expiries:'Λήξη'},
- en:{controls:'Control',cultures:'Culture',training:'Training',meetings:'Meeting',expiries:'Expiry'},
+ en:{controls:'Check',cultures:'Culture',training:'Training',meetings:'Meeting',expiries:'Expiry'},
 }
 const KIND_ONE: Record<'el' | 'en', Record<string, string>>={
  el:{capa:'Διορθωτική ενέργεια',audits:'Επιθεώρηση',documents:'Έγγραφο',suppliers:'Αξιολόγηση προμηθευτή',kitchen:'Κουζίνα'},

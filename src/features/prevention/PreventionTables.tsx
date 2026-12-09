@@ -57,7 +57,7 @@ export function PreventionKpis({ tab, language, hand, waste, antiseptic, bundle 
   if (tab === 'handHygiene') {
     const k = handHygieneKpis(hand.rows)
     return strip(tr('handHygiene'), [
-      item('rate', tr('whoCompliance'), fmt(k.rate), { unit: '%', tone: k.rate == null ? null : k.rate >= HAND_HYGIENE_TARGET ? 'good' : 'danger', title: `${days30} · ${tr('handTarget', { value: HAND_HYGIENE_TARGET })}` }),
+      item('rate', `${tr('whoCompliance')} · ${tr('last30')}`, fmt(k.rate), { unit: '%', tone: k.rate == null ? null : k.rate >= HAND_HYGIENE_TARGET ? 'good' : 'danger', title: `${dayLabel(k.from, language)} – ${dayLabel(k.to, language)} · ${tr('handTarget', { value: HAND_HYGIENE_TARGET })}` }),
       item('opportunities', tr('opportunities'), k.opportunities, { title: days30 }),
       item('below', tr('belowTarget'), k.departments ? `${k.below}/${k.departments}` : null, { tone: k.departments ? (k.below ? 'warning' : 'good') : null, title: days30 }),
     ])

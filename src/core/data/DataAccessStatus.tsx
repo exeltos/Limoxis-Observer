@@ -3,19 +3,34 @@ import { Button } from '../../design-system/Button'
 
 // Ένα γεγονός limoxis:data-operation του repository.
 interface DataOperation {
+  table?: string
+  operation?: string
   status?: 'loading' | 'saving' | 'success' | 'error'
   retry?: () => unknown
 }
+
+// «Αποθήκευση…»/«Φόρτωση…» only for an operation still running after this long: a local (demo, preview) write ends at
+// once and shows nothing; the label goes as soon as the operation ends (it used to stay 900 ms after the end, so the
+// demo data a screen writes on opening kept «Αποθήκευση…» on screen).
+export const DATA_STATUS_DELAY_MS=400
 
 export function DataAccessStatus(){
   const [state,setState]=useState<DataOperation | null>(null)
   useEffect(()=>{
     let timer: ReturnType<typeof setTimeout> | undefined
+    // The operations still running, by table and kind: one ending does not hide another that is still saving.
+    const running=new Map<string,DataOperation>()
+    const showRunning=()=>{const last=[...running.values()].pop();setState(last??null)}
     const onOperation=(event: Event)=>{
       clearTimeout(timer)
       const next=(event as CustomEvent<DataOperation | null>).detail
-      if(next?.status==='success'){timer=setTimeout(()=>setState(null),900);return}
-      setState(next)
+      const key=`${next?.table??''}:${next?.operation??''}`
+      if(!next){running.clear();setState(null);return}
+      if(next.status==='saving'||next.status==='loading'){running.set(key,next);timer=setTimeout(showRunning,DATA_STATUS_DELAY_MS);return}
+      running.delete(key)
+      if(next.status==='error'){setState(next);return}
+      if(running.size)timer=setTimeout(showRunning,DATA_STATUS_DELAY_MS)
+      else setState(null)
     }
     window.addEventListener('limoxis:data-operation',onOperation)
     return ()=>{clearTimeout(timer);window.removeEventListener('limoxis:data-operation',onOperation)}

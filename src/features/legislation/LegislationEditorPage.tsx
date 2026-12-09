@@ -94,14 +94,14 @@ export function LegislationEditorPage() {
     setPublishing({ note: '' })
   }
   async function publish() {
-    if (lastSnapshot && !String(publishing?.note || '').trim()) { notify(en ? 'Say what changed: the hospitals read it in the e-mail.' : 'Γράψτε τι άλλαξε: τα νοσοκομεία το διαβάζουν στο email.', 'error'); return }
+    if (lastSnapshot && !String(publishing?.note || '').trim()) { notify(en ? 'Say what changed: the hospitals read it in the email.' : 'Γράψτε τι άλλαξε: τα νοσοκομεία το διαβάζουν στο email.', 'error'); return }
     setSaving(true)
     try {
       const stored = dirty ? await save({ quiet: true }) : draft
       if (!stored) return
       const version = await publishText(stored.id, publishing?.note)
       setPublishing(null)
-      notify(en ? `Version ${version} published: the hospitals are e-mailed.` : `Η έκδοση ${version} δημοσιεύτηκε: στάλθηκε email στα νοσοκομεία.`, 'success')
+      notify(en ? `Version ${version} published: the hospitals are emailed.` : `Η έκδοση ${version} δημοσιεύτηκε: στάλθηκε email στα νοσοκομεία.`, 'success')
       const data = await loadLibrary()
       setLibrary(data)
       setDraft(structuredClone(data.texts.find(item => item.id === stored.id)) as LegislationText)
@@ -158,11 +158,11 @@ export function LegislationEditorPage() {
       </div>
     </RecordTabPanel>
     {publishing && <ObserverDialog title={draft.version ? (en ? `Publish version ${draft.version + 1}` : `Δημοσίευση έκδοσης ${draft.version + 1}`) : (en ? 'Publish to every hospital' : 'Δημοσίευση σε όλα τα νοσοκομεία')} subtitle={draft.title} onClose={() => setPublishing(null)}
-      footer={<DialogActions onCancel={() => setPublishing(null)} onSave={publish} saveLabel={en ? 'Publish and e-mail' : 'Δημοσίευση και email'} disabled={saving} />}>
+      footer={<DialogActions onCancel={() => setPublishing(null)} onSave={publish} saveLabel={en ? 'Publish and email' : 'Δημοσίευση και email'} disabled={saving} />}>
       <div className="leg-form">
         <p className="leg-note">{draft.version ? (en ? `${changes.requirements.length} requirements are new or changed: every hospital reviews them again. What hospitals declared for the others stays.` : `${changes.requirements.length} απαιτήσεις είναι νέες ή άλλαξαν: κάθε νοσοκομείο τις επανεξετάζει. Όσα έχουν δηλώσει τα νοσοκομεία για τις υπόλοιπες μένουν.`) : (en ? 'Every hospital sees the text as new and decides whether it applies.' : 'Κάθε νοσοκομείο βλέπει το κείμενο ως νέο και αποφασίζει αν το αφορά.')}</p>
         <Field label={draft.version ? (en ? 'What changed *' : 'Τι άλλαξε *') : (en ? 'Note to the hospitals (optional)' : 'Σημείωμα προς τα νοσοκομεία (προαιρετικό)')}><textarea rows={3} value={publishing.note} onChange={e => setPublishing({ note: e.target.value })} /></Field>
-        <p className="leg-note">{en ? 'An e-mail goes to the administrator and the quality manager of every hospital (not to hospitals that marked the text as not applying).' : 'Στέλνεται email στον διαχειριστή και στον υπεύθυνο ποιότητας κάθε νοσοκομείου (όχι σε όσα έχουν δηλώσει ότι το κείμενο δεν τα αφορά).'}</p>
+        <p className="leg-note">{en ? 'An email goes to the administrator and the quality manager of every hospital (not to hospitals that marked the text as not applying).' : 'Στέλνεται email στον διαχειριστή και στον υπεύθυνο ποιότητας κάθε νοσοκομείου (όχι σε όσα έχουν δηλώσει ότι το κείμενο δεν τα αφορά).'}</p>
       </div>
     </ObserverDialog>}
   </EntityRecordShell></Page>

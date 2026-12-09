@@ -68,11 +68,11 @@ export function incidentPrefill(state: ReportPrefillState | null | undefined, la
   const control = state?.controlSource
   if (control) {
     const lines = [
-      control.controlTitle && `${en ? 'Control' : 'Έλεγχος'}: ${control.controlTitle}`,
+      control.controlTitle && `${en ? 'Check' : 'Έλεγχος'}: ${control.controlTitle}`,
       control.value !== undefined && control.value !== '' && control.value !== null && `${en ? 'Recorded value' : 'Καταγεγραμμένη τιμή'}: ${typeof control.value === 'object' ? JSON.stringify(control.value) : control.value}`,
       control.notes && `${en ? 'Notes' : 'Σημειώσεις'}: ${control.notes}`,
     ].filter(Boolean)
-    const title = `${en ? 'Report from control' : 'Αναφορά από έλεγχο'}: ${control.controlTitle || ''}`.trim()
+    const title = `${en ? 'Report from check' : 'Αναφορά από έλεγχο'}: ${control.controlTitle || ''}`.trim()
     const description = lines.join('\n')
     return { reportKind: 'report', category: 'other', title, titleEn: title, department: control.department || '', departmentId: control.departmentId || '', description, descriptionEn: description, date: String(control.scheduledAt || '').slice(0, 10) || today() }
   }

@@ -35,8 +35,12 @@ export function protocolFieldsToRow(draft: DocumentLike|null|undefined){
  return {protocol_kind:KIND_KEYS.includes(kind)?kind:null,clinical_area:area||null,source_issuer:issuer||null,source_url:safeSourceUrl(draft.sourceUrl)||null}
 }
 
+// The usual clinical areas, so the English screen does not show «Λοιμώξεις»; an area typed otherwise is shown as written.
+const CLINICAL_AREAS_EN: Record<string, string>={'λοιμώξεις':'Infections','πρόληψη λοιμώξεων':'Infection prevention','μαιευτική':'Obstetrics','γυναικολογία':'Gynaecology','επείγουσα ιατρική':'Emergency medicine','εντατική θεραπεία':'Intensive care','παθολογία':'Internal medicine','χειρουργική':'Surgery','αναισθησιολογία':'Anaesthesiology','παιδιατρική':'Paediatrics','νεογνολογία':'Neonatology','καρδιολογία':'Cardiology','ορθοπαιδική':'Orthopaedics','νοσηλευτική':'Nursing','φαρμακευτική':'Pharmacy','αιμοκάθαρση':'Haemodialysis'}
+export const clinicalAreaLabel=(value: unknown,language='el')=>{const area=clean(value);return language==='en'?CLINICAL_AREAS_EN[area.toLocaleLowerCase('el')]||area:area}
+
 export function protocolSummary(value: DocumentLike|null|undefined,language='el'){
  if(!isProtocol(value))return ''
  const labels=PROTOCOL_KINDS[language]||PROTOCOL_KINDS.el
- return [labels[value.protocolKind as string]||'',clean(value.clinicalArea)].filter(Boolean).join(' · ')
+ return [labels[value.protocolKind as string]||'',clinicalAreaLabel(value.clinicalArea,language)].filter(Boolean).join(' · ')
 }

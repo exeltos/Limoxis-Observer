@@ -31,3 +31,4 @@
 .manual-start .manual-start-state.on{background:var(--surface-success-933);color:var(--text-success)}
 .manual-start .manual-start-state.off{background:var(--surface-warning-931);color:var(--text-warning-302-2)}
 .manual-start .manual-start-hint{margin:8px 0 0;font-size:11px;color:var(--text-warning-302-2)}
+.manual-start-owner{margin:0;color:var(--text-subtle);font-size:12.5px}

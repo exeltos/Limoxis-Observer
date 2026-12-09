@@ -39,7 +39,7 @@ export function DemoEvaluationPanel({organizationId,language='el',onInterestChan
   async function changeStatus(request: DemoApplicationRequest,status: string){try{await updateDemoApplicationRequestStatus(request.id,status,user?.id);await reload()}catch(error){notifyError(error,'save',{operation:'demo_application_status'})}}
 
   const evaluators: string[]=[...new Set(state.progress.map(row=>row.user_id))]
-  const statusLabel={new:tx('Νέο','New'),contacted:tx('Έγινε επικοινωνία','Contacted'),closed:tx('Ολοκληρώθηκε','Closed')}
+  const statusLabel={new:tx('Νέο','New'),contacted:tx('Έγινε επικοινωνία','Contacted'),closed:tx('Ολοκληρώθηκε','Completed')}
   return <section className="platform-form-section demo-evaluation-panel">
     <header><div><strong>{tx('Αξιολόγηση','Evaluation')}</strong><span>{tx('Τα σενάρια του οδηγού που ολοκλήρωσε κάθε αξιολογητής, οι βαθμολογίες του και τα αιτήματα «Θέλω την εφαρμογή».','The guide scenarios each evaluator completed, their ratings and their "I want the application" requests.')}</span></div></header>
     {state.loading?<div className="inline-empty">{tx('Φόρτωση…','Loading…')}</div>:<>

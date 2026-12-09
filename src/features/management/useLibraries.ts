@@ -92,3 +92,19 @@ export function findLibraryItem<T extends LibraryOptionSource>(items: readonly T
  if(!text)return null
  return items.find(item=>[item.id,item.value,item.code,item.el,item.en].some(x=>String(x||'').trim().toLocaleLowerCase('el')===text))||null
 }
+
+// A stored value (the Greek name, as records keep it) in the screen's language: the library's English
+// name when the value is one of its items; a value typed outside the library is shown as written.
+export function libraryValueLabel<T extends LibraryOptionSource>(items: readonly T[]=[],value: unknown,language='el'){
+ const text=String(value??'')
+ if(language!=='en'||!text)return text
+ return libraryLabel(findLibraryItem(items,text),language)||text
+}
+
+// A department's name in the screen's language, from the hospital's list (Management › Libraries).
+export function departmentNameLabel(departments: readonly Pick<LibraryDepartment,'id'|'name'|'nameEn'>[]=[],value: unknown,language='el'){
+ const text=String(value??'')
+ if(language!=='en'||!text)return text
+ const key=text.trim().toLocaleLowerCase('el')
+ return departments.find(row=>row.id===text||row.name.trim().toLocaleLowerCase('el')===key)?.nameEn||text
+}

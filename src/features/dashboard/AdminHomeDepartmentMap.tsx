@@ -8,13 +8,14 @@ import { MAP_SCREENS, type MapColumn, type MapRow } from './hospitalMatrixModel'
 // with an arrow for the change from the comparison period; the departments that need attention first, as many as fit.
 // A cell opens the screen of its column.
 const ROW = 28
+// A word longer than its column breaks at the soft hyphen (\u00AD) onto a second line, so no heading is cut.
 const LABELS: Record<MapColumn, [string, string]> = {
   positives: ['Θετικά (MDR)', 'Positives (MDR)'],
-  episodes: ['Επεισόδια', 'Episodes'],
+  episodes: ['Επεισό\u00ADδια', 'Episodes'],
   handHygiene: ['Υγιεινή χεριών', 'Hand hygiene'],
-  overdueControls: ['Εκπρόθεσμοι', 'Overdue'],
-  lateControls: ['Καθυστερήσεις', 'Late entries'],
-  capa: ['Διορθωτικές', 'Corrective'],
+  overdueControls: ['Εκπρό\u00ADθεσμοι', 'Overdue'],
+  lateControls: ['Καθυστε\u00ADρήσεις', 'Late entries'],
+  capa: ['Διορθω\u00ADτικές', 'Corrective'],
   certificates: ['Ληγμένα πιστοπ.', 'Expired certs'],
 }
 

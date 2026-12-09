@@ -16,7 +16,7 @@ export const DECISION_ITEMS: readonly DecisionItem[] = Object.freeze([
   ['supplierRenewalsToReview', 'Πιστοποιητικά προμηθευτών προς έλεγχο', 'Supplier certificates to review', '/quality', 'suppliers'],
   ['expiredCertificates', 'Ληγμένα πιστοποιητικά χωρίς ανανέωση', 'Expired certificates not renewed', '/quality', 'suppliers'],
   ['criticalUncommunicated', 'Κρίσιμα εργαστηριακά αποτελέσματα χωρίς ενημέρωση', 'Critical laboratory results not communicated', '/laboratory', 'laboratory'],
-  ['overdueControls', 'Εκπρόθεσμοι έλεγχοι', 'Overdue controls', '/controls', 'controls'],
+  ['overdueControls', 'Εκπρόθεσμοι έλεγχοι', 'Overdue checks', '/controls', 'controls'],
   ['overdueCapa', 'Εκπρόθεσμες διορθωτικές ενέργειες', 'Overdue corrective actions', '/quality', 'quality'],
   ['pendingApprovals', 'Αντιμικροβιακές αγωγές προς έγκριση', 'Antimicrobial therapies awaiting approval', '/pharmacy', 'pharmacy'],
   ['kitchenUnverifiedDays', 'Ημέρες κουζίνας χωρίς επαλήθευση HACCP (30 ημ.)', 'Kitchen days without HACCP verification (30 d)', '/kitchen', 'kitchen'],
@@ -93,7 +93,7 @@ export function adminHomeTiles(metrics: Metrics = {}, sources: AdminTileSources 
   if (sources.awaitingReview !== null) add('laboratory', 'awaitingReview', sources.awaitingReview, { label: tr('Δείγματα προς έλεγχο', 'Samples to review'), to: '/surveillance?tab=episodes&review=1',
     tone: Number(sources.awaitingReview) > 0 ? 'danger' : null, detail: tr('θετικά χωρίς απόφαση', 'positive, no decision yet') })
   const departments = sources.overdueControlDepartments
-  add('controls', 'overdueControls', metric('overdueControls'), { label: tr('Εκπρόθεσμοι έλεγχοι', 'Overdue controls'), to: '/controls', tone: Number(metrics.overdueControls) > 0 ? 'danger' : null,
+  add('controls', 'overdueControls', metric('overdueControls'), { label: tr('Εκπρόθεσμοι έλεγχοι', 'Overdue checks'), to: '/controls', tone: Number(metrics.overdueControls) > 0 ? 'danger' : null,
     detail: departments ? (en ? `in ${plural(departments, 'department', 'departments')}` : `σε ${plural(departments, 'τμήμα', 'τμήματα')}`) : tr('εκτός προθεσμίας', 'past their due date') })
   const open = sources.openCapa
   add('quality', 'overdueCapa', metric('overdueCapa'), { label: tr('Εκπρόθεσμες διορθωτικές', 'Overdue corrective actions'), to: '/quality?tab=actions', tone: Number(metrics.overdueCapa) > 0 ? 'danger' : null,

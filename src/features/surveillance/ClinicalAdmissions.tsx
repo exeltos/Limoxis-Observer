@@ -2,7 +2,8 @@ import './surveillanceScreens.css'
 import { DueDate } from '../../design-system/DueDate'
 import { AttentionList } from '../../design-system/AttentionList'
 import { Fragment, useState } from 'react'
-import { stayDays } from './patientRecordScope'
+import { ageInDays as patientAgeInDays, patientSexKey, sampleAwaitsResult, stayDays } from './patientRecordScope'
+import { antimicrobialName } from './therapyEntries'
 import {
   Pencil,
   Trash2,
@@ -21,6 +22,7 @@ import { ISOLATION_STATUS, clinicalTerm, clinicalValueLabel, timelineLabel } fro
 import { isAwaitingResult, summaryAttention } from './recordAttention'
 import { clinicalRiskFlags, scaleShortName, type FlagRow } from '../clinical-scales/ClinicalRiskFlags'
 import { AdmissionDeleteDialog, PatientDetailsEditor, useAdmissionLifecycle } from './ClinicalAdmissionDialogs'
+import { departmentNameLabel } from '../management/useLibraries'
 import type { LibraryDepartment } from '../management/useLibraries'
 import type { AttentionItem } from '../../design-system/AttentionList'
 import type { DetailItemData } from '../../design-system/DetailList'
@@ -107,12 +109,8 @@ export function PatientDetailsSection({
   // Ages under a year read as "N days" (matching NHSN's ≤1-year pediatric
   // population) rather than the years figure that would round every
   // neonate down to "0" and hide clinically relevant age.
-  const ageInDays = patient?.dateOfBirth
-    ? Math.max(
-        0,
-        Math.floor((Date.now() - new Date(`${patient.dateOfBirth}T12:00:00`).getTime()) / 86400000),
-      )
-    : null
+  // Calendar days of the hospital's clock, like the length of stay (patientRecordScope).
+  const ageInDays = patientAgeInDays(patient?.dateOfBirth)
   const ageLabel =
     ageInDays == null
       ? '—'
@@ -133,7 +131,7 @@ export function PatientDetailsSection({
         { label: cr('hospitalRecordNumber'), value: patient?.hospitalRecordNumber },
         {
           label: t('clinicalRecords.sexAge'),
-          value: [patient?.sex ? t(patient.sex) : '', patient?.dateOfBirth ? `${ageLabel} (${fmtDate(patient.dateOfBirth)})` : ''].filter(Boolean).join(' · '),
+          value: [patient?.sex ? t(patientSexKey(patient.sex, ageInDays)) : '', patient?.dateOfBirth ? `${ageLabel} (${fmtDate(patient.dateOfBirth)})` : ''].filter(Boolean).join(' · '),
         },
         ...(stayFields || []).map(([label, value]) => ({ label, value })),
         ...extraItems,
@@ -167,7 +165,7 @@ export function PatientDetailsSection({
         { label: cr('firstName'), value: (language === 'en' && patient?.firstNameEn) || patient?.firstName || '' },
         { label: cr('fatherName'), value: (language === 'en' && patient?.patronymicEn) || patient?.fatherName || patient?.patronymic },
         { label: cr('dateOfBirthAge'), value: patient?.dateOfBirth ? `${fmtDate(patient.dateOfBirth)} · ${ageLabel}` : '' },
-        { label: cr('sex'), value: patient?.sex ? t(patient.sex) : '' },
+        { label: cr('sex'), value: patient?.sex ? t(patientSexKey(patient.sex, ageInDays)) : '' },
         patient?.notes ? { label: cr('notes'), value: patient.notes, wide: true } : null,
       ],
     },
@@ -177,7 +175,7 @@ export function PatientDetailsSection({
       items: stayFields
         ? stayFields.map(([label, value]) => ({ label, value }))
         : patient?.department
-          ? [{ label: cr('currentDepartment'), value: patient.department }]
+          ? [{ label: cr('currentDepartment'), value: departmentNameLabel(departments, patient.department, language) }]
           : [],
     },
     {
@@ -324,7 +322,7 @@ export function CanonicalSummary({
     ? [
         [t('hospitalRecordNumber'), admission.caseNumber || '—'],
         [t('admissionDate'), fmtDate(admission.admissionDate)],
-        [t('department'), admission.department || '—'],
+        [t('department'), departmentNameLabel(departments, admission.department, language) || '—'],
         [t('clinicalRecords.lengthOfStay'), daysLabel],
         ...(admission.mdrOnAdmission ? [[t('labSampleFlow.mdrOnAdmission'), admission.mdrOnAdmissionDate ? fmtDate(admission.mdrOnAdmissionDate) : t('yes')]] : []),
       ]
@@ -358,7 +356,9 @@ export function CanonicalSummary({
   ) : (
     '—'
   )
-  const findingValue = latest ? (
+  const findingValue = sampleAwaitsResult(latest) ? (
+    t('clinicalRecords.awaitingResult')
+  ) : latest ? (
     <>
       {latest.organism || t(latest.result || 'pending')}
       {latest.resistance || record?.resistance ? (
@@ -419,13 +419,13 @@ export function CanonicalSummary({
   const pendingTherapy = (record?.therapy || []).filter((x: AntimicrobialTherapy) => x.approvalStatus === 'pending')
   const therapyValue = record?.therapy?.length ? (
     <>
-      {record.therapy.map((x: AntimicrobialTherapy) => x.antimicrobial).join(', ')}
+      {record.therapy.map((x: AntimicrobialTherapy) => antimicrobialName(x.antimicrobial, language)).join(', ')}
       {pendingTherapy.length ? (
         <>
           {' '}
           {badge(
             record.therapy.length > 1
-              ? `${pendingTherapy.map((x: AntimicrobialTherapy) => x.antimicrobial).join(', ')}: ${t('clinicalRecords.awaitingApproval')}`
+              ? `${pendingTherapy.map((x: AntimicrobialTherapy) => antimicrobialName(x.antimicrobial, language)).join(', ')}: ${t('clinicalRecords.awaitingApproval')}`
               : t('clinicalRecords.awaitingApproval'),
             'warning',
           )}
@@ -524,7 +524,7 @@ export function CanonicalSummary({
                     <li key={`${event.at}-${index}`}>
                       <b>{fmtDate(event.at)}</b>
                       <span>
-                        {[timelineLabel(event.type as string, language, t), event.detail ? clinicalValueLabel(event.detail, language, t) : '', event.actor || '']
+                        {[timelineLabel(event.type as string, language, t), event.detail ? clinicalValueLabel(event.detail, language, t) : '', (language === 'en' && event.actorEn) || event.actor || '']
                           .filter(Boolean)
                           .map((part, partIndex) => (
                             <Fragment key={partIndex}>{partIndex ? ' · ' : ''}<span>{part}</span></Fragment>

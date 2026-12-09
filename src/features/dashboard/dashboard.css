@@ -47,7 +47,8 @@
 /* The administrator's home: one status line per module */
 
 .dashboard-page.page-fill>*{flex:none;margin-bottom:0}
-@media(max-height:720px),(max-width:900px){.dashboard-page.page-fill{overflow:auto!important}}
+/* A tablet too: what does not fit scrolls a little instead of being cut. */
+@media(max-height:720px),(max-width:1100px){.dashboard-page.page-fill{overflow:auto!important}}
 /* The home: «For me today» on the left; announcements and the next 7 days on the right. */
 .dashboard-home{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:stretch}
 .dashboard-page.page-fill>.dashboard-home{flex:1 1 0;min-height:240px}

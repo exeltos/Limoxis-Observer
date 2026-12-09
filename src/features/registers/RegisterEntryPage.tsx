@@ -154,7 +154,7 @@ export function RegisterEntryPage() {
       const found = isDemo || !String(identity.caseNumber ?? '').trim() ? null : await findApacheScore(tenant?.id, identity.caseNumber)
       if (found?.score != null) { set('apache_score', found.score); notify(en ? `APACHE II ${found.score} taken from the patient’s scales.` : `APACHE II ${found.score} από τις κλίμακες του ασθενή.`, 'success'); return }
       // Nothing saved (or no such patient): the registers are independent of the surveillance's patients, so offer to calculate it here.
-      const calculate = await confirm({ title: en ? 'No APACHE II saved' : 'Δεν υπάρχει αποθηκευμένο APACHE II', message: en ? 'Do you want to calculate it now? The APACHE II calculator opens here and the result fills the score.' : 'Θέλετε να υπολογιστεί τώρα; Ανοίγει ο υπολογισμός APACHE II εδώ και το αποτέλεσμα γεμίζει το score.', confirmLabel: en ? 'Calculate' : 'Υπολογισμός' })
+      const calculate = await confirm({ title: en ? 'No APACHE II saved' : 'Δεν υπάρχει αποθηκευμένο APACHE II', message: en ? 'Do you want to calculate it now? The APACHE II calculator opens here and the result fills the score.' : 'Θέλετε να υπολογιστεί τώρα; Ανοίγει ο υπολογισμός APACHE II εδώ και το αποτέλεσμα γεμίζει τη βαθμολογία.', confirmLabel: en ? 'Calculate' : 'Υπολογισμός' })
       if (calculate) setApacheOpen(true)
     } catch (error) { console.error(error); notify(en ? 'The patient’s scales could not be read.' : 'Δεν ήταν δυνατή η ανάγνωση των κλιμάκων του ασθενή.', 'error') }
   }

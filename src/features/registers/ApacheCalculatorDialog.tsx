@@ -22,7 +22,7 @@ export function ApacheCalculatorDialog({ age, onUse, onClose }: ApacheCalculator
   const blank = ['age', 'chronicHealthPoints', ...clinicalScaleFields('apache-ii').map(([key]: string[]) => key)].some(key => answers[key] === '' || answers[key] == null)
   const result = useMemo(() => { const worked = calculateClinicalScale('apache-ii', answers); return blank ? { ...worked, score: null, complete: false } : worked }, [answers, blank])
   return <ObserverDialog width="large" title={en ? 'APACHE II calculator' : 'Υπολογισμός APACHE II'} subtitle={en ? 'Worst values of the first 24 hours in the ICU.' : 'Οι δυσμενέστερες τιμές των πρώτων 24 ωρών στη ΜΕΘ.'} onClose={onClose}
-    footer={<DialogActions><Button variant="secondary" onClick={onClose}>{en ? 'Cancel' : 'Ακύρωση'}</Button><Button disabled={result.score == null} onClick={() => onUse(result.score)}>{en ? 'Use this score' : 'Χρήση του score'}</Button></DialogActions>}>
+    footer={<DialogActions><Button variant="secondary" onClick={onClose}>{en ? 'Cancel' : 'Ακύρωση'}</Button><Button disabled={result.score == null} onClick={() => onUse(result.score)}>{en ? 'Use this score' : 'Χρήση της βαθμολογίας'}</Button></DialogActions>}>
     <div className="record-section">
       <div className="cs-form-grid">
         <Field label={en ? 'Age (years)' : 'Ηλικία (έτη)'}><input type="number" step="any" value={(answers.age ?? '') as string | number} onChange={event => set('age', event.target.value)} /></Field>

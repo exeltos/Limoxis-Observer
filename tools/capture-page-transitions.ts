@@ -39,7 +39,7 @@ export const RECORD_MOVES = [
   ['/employees/EMP-001', '/employees/EMP-002'],
   ['/training/TRN-001', '/training/TRN-003'],
   ['/documents/DOC-008', '/documents/DOC-002'],
-  ['/controls/CTRL-DEMO-0001', '/controls/CTRL-DEMO-0002'],
+  ['/controls/CTRL-0001', '/controls/CTRL-0002'],
   ['/committees/COM-001', '/committees/COM-002'],
   ['/prevention/handHygiene/HH-2601', '/prevention/handHygiene/HH-2602'],
   ['/quality/incidents/INC-250911-001', '/quality/incidents/INC-250923-002'],

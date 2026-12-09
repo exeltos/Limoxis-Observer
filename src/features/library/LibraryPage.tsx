@@ -18,6 +18,7 @@ import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { useTenant } from '../../core/tenant/TenantContext'
 import { ROLES } from '../../core/permissions/roles'
+import { roleLabel } from '../../core/permissions/roleLabels'
 import { formatDay } from '../../core/i18n/formatDay'
 import { isDemoDataEnvironment } from '../../core/data/dataEnvironment'
 import { brandBandHtml } from '../../design-system/printElement'
@@ -122,7 +123,7 @@ function LinksTab({ items, sources, loading, language, canManage, onEdit }: TabP
     <Chips options={options} value={group} onChange={setGroup} label={L('Ομάδα', 'Group')} />
     {!loading && !groups.length ? <div className="lib-scroll"><RegistryEmptyState filtered={Boolean(query) || group !== 'all'} onClearFilters={() => { setQuery(''); setGroup('all') }} icon={LinkIcon} title={query || group !== 'all' ? undefined : L('Δεν υπάρχουν ακόμη σύνδεσμοι', 'No links yet')} text={query || group !== 'all' ? undefined : L('Οι σύνδεσμοι της πλατφόρμας εμφανίζονται εδώ.', 'The platform\'s links appear here.')} /></div>
       : <div className="scroll-table"><table className="data-table sticky-table lib-links-table">
-        <thead><tr><th>{L('Φορέας', 'Organisation')}</th><th>{L('Τι θα βρείτε', 'What you will find')}</th><th>{L('Θέματα', 'Topics')}</th><th aria-label={L('Ενέργειες', 'Actions')} /></tr></thead>
+        <thead><tr><th>{L('Φορέας', 'Organization')}</th><th>{L('Τι θα βρείτε', 'What you will find')}</th><th>{L('Θέματα', 'Topics')}</th><th aria-label={L('Ενέργειες', 'Actions')} /></tr></thead>
         <tbody>{groups.map(entry => [
           <tr key={`group-${entry.value}`} className="lib-group-row"><th colSpan={4}>{entry[en ? 'en' : 'el']} <b>{entry.items.length}</b></th></tr>,
           ...entry.items.map(item => <LinkRow key={item.id} item={item} language={language} news={withNews.has(item.id)} onEdit={canManage && item.organizationId ? () => onEdit(item) : null} />),
@@ -168,14 +169,14 @@ function GuidelinesTab({ items, loading, language, canManage, onAdd, onEdit }: T
   return <div className="lib-guides">
     <div className="lib-guides-main">
       <FilterBar query={filters.query} onQueryChange={value => set('query', value)} placeholder={L('Αναζήτηση…', 'Search…')} onClear={filtered ? () => setFilters(NO_GUIDELINE_FILTERS) : undefined} activeAdvancedCount={(['organisation', 'year'] as const).filter(key => String(filters[key]) !== 'all').length}>
-          <FilterSelect label={L('Φορέας', 'Organisation')} value={filters.organisation} onChange={value => set('organisation', value)}><option value="all">{L('Όλοι', 'All')}</option>{options.organisations.map(value => <option key={value} value={value}>{value}</option>)}</FilterSelect>
+          <FilterSelect label={L('Φορέας', 'Organization')} value={filters.organisation} onChange={value => set('organisation', value)}><option value="all">{L('Όλοι', 'All')}</option>{options.organisations.map(value => <option key={value} value={value}>{value}</option>)}</FilterSelect>
           <FilterSelect label={L('Θέμα', 'Topic')} value={filters.topic} onChange={value => set('topic', value)}><option value="all">{all}</option>{topicCounts.topics.map(topic => <option key={topic.value} value={topic.value}>{topicLabel(topic.value, language)} ({topic.count})</option>)}</FilterSelect>
           <FilterSelect label={L('Έτος', 'Year')} value={String(filters.year)} onChange={value => set('year', value)}><option value="all">{all}</option>{options.years.map(value => <option key={value} value={String(value)}>{value}</option>)}</FilterSelect>
       </FilterBar>
       {topicCounts.total > 0 && <Chips options={chips} value={filters.topic} onChange={value => set('topic', value)} label={L('Θέμα', 'Topic')} />}
       {!loading && !rows.length ? <div className="lib-scroll"><RegistryEmptyState filtered={filtered} onClearFilters={() => setFilters(NO_GUIDELINE_FILTERS)} icon={BookOpenCheck} title={filtered ? undefined : L('Δεν υπάρχουν ακόμη κατευθυντήριες οδηγίες', 'No guidelines yet')} text={filtered ? undefined : L('Οι οδηγίες που προσθέτει η πλατφόρμα ή το νοσοκομείο εμφανίζονται εδώ, με σύνδεσμο στη σελίδα του φορέα.', 'Guidelines added by the platform or the hospital appear here, linked to the publisher\'s page.')} action={canManage ? { label: L('Προσθήκη οδηγίας', 'Add a guideline'), icon: Plus, onClick: onAdd } : null} /></div>
         : <div className="scroll-table"><table className="data-table sticky-table">
-          <thead><tr><th>{L('Τίτλος', 'Title')}</th><th>{L('Φορέας', 'Organisation')}</th><th>{L('Θέμα', 'Topic')}</th><th>{L('Έτος', 'Year')}</th></tr></thead>
+          <thead><tr><th>{L('Τίτλος', 'Title')}</th><th>{L('Φορέας', 'Organization')}</th><th>{L('Θέμα', 'Topic')}</th><th>{L('Έτος', 'Year')}</th></tr></thead>
           <tbody>{rows.map(item => <tr key={item.id} tabIndex={0} className={`registry-row-clickable lib-guide-row${item.id === selectedId ? ' is-selected' : ''}`} aria-selected={item.id === selectedId} onClick={() => setSelectedId(item.id)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedId(item.id) } }}>
             <td><GuidelineTitleCell item={item} language={language} /></td>
             <td>{item.organisation || '—'}</td>
@@ -219,10 +220,10 @@ function GuidelineDrawer({ item, language, onClose, onEdit }: { item: LibraryIte
   return <ObserverDialog width="standard" className="lib-detail-dialog" eyebrow={[L('Κατευθυντήρια οδηγία', 'Guideline'), item.organisation, item.year].filter(Boolean).join(' · ')} title={main} subtitle={original ? <span className="lib-drawer-original" lang="en">{original}</span> : undefined} onClose={onClose}><div className="lib-drawer">
     <div className="lib-row">{item.status === 'published' && <StatusBadge tone="success">{L('Ισχύει', 'Current')}</StatusBadge>}{(item.tags || []).map((tag: string) => <span key={tag} className="lib-tag">{topicLabel(tag, language)}</span>)}{item.organizationId && <span className="lib-tag is-hospital">{L('Του νοσοκομείου', "Hospital's own")}</span>}</div>
     <dl>
-      <dt>{L('Φορέας', 'Organisation')}</dt><dd>{item.organisation || '—'}</dd>
+      <dt>{L('Φορέας', 'Organization')}</dt><dd>{item.organisation || '—'}</dd>
       {item.year && <><dt>{L('Έτος', 'Year')}</dt><dd>{item.year}</dd></>}
       <dt>{L('Γλώσσα', 'Language')}</dt><dd>{item.language === 'el' ? L('Ελληνικά', 'Greek') : item.language === 'en' ? L('Αγγλικά', 'English') : L('Άλλη', 'Other')}</dd>
-      <dt>{L('Προστέθηκε', 'Added by')}</dt><dd>{item.organizationId ? L('Το νοσοκομείο', 'The hospital') : 'Platform Owner'}{item.updatedAt ? ` · ${formatDay(item.updatedAt, language)}` : ''}</dd>
+      <dt>{L('Προστέθηκε', 'Added by')}</dt><dd>{item.organizationId ? L('Το νοσοκομείο', 'The hospital') : roleLabel('platform_owner', language)}{item.updatedAt ? ` · ${formatDay(item.updatedAt, language)}` : ''}</dd>
     </dl>
     {description && <p className="leg-note">{description}{en && auto.has(`${item.id}:description_el`) && item.descriptionEn && <AutoTranslatedMark />}</p>}
     {points.length > 0 && <div><span className="lib-eyebrow">{L('Τι λέει, σύντομα', 'In short')}</span><ul>{points.map(point => <li key={point}>{point}</li>)}</ul>{en && auto.has(`${item.id}:summary_el`) && item.summaryEn && <AutoTranslatedMark />}</div>}
@@ -252,7 +253,7 @@ function ClinicalTab({ items, loading, language, canManage, onAdd, onEdit }: Tab
     <div className="lib-guides-main">
       <FilterBar query={query} onQueryChange={setQuery} placeholder={L('Αναζήτηση οδηγού…', 'Search guides…')} onClear={query ? () => setQuery('') : undefined} />
       <div className="lib-scroll">
-        {!loading && !rows.length && <RegistryEmptyState filtered={Boolean(query)} onClearFilters={() => setQuery('')} icon={Stethoscope} title={query ? undefined : L('Δεν υπάρχουν ακόμη κλινικοί οδηγοί', 'No clinical guides yet')} text={query ? undefined : L('Οδηγοί μίας σελίδας (π.χ. infographic για τη σήψη) ως εικόνα, PDF ή σύνδεσμος, με την πηγή και την ημερομηνία τους.', 'One-page guides (e.g. a sepsis infographic) as an image, PDF or link, with their source and date.')} action={canManage ? { label: L('Προσθήκη οδηγού', 'Add a guide'), icon: Plus, onClick: onAdd } : null} />}
+        {!loading && !rows.length && <RegistryEmptyState filtered={Boolean(query)} onClearFilters={() => setQuery('')} icon={Stethoscope} title={query ? undefined : L('Δεν υπάρχουν ακόμη κλινικοί οδηγοί', 'No clinical guides yet')} text={query ? undefined : L('Οδηγοί μίας σελίδας (π.χ. ενημερωτικό γράφημα για τη σήψη) ως εικόνα, PDF ή σύνδεσμος, με την πηγή και την ημερομηνία τους.', 'One-page guides (e.g. a sepsis infographic) as an image, PDF or link, with their source and date.')} action={canManage ? { label: L('Προσθήκη οδηγού', 'Add a guide'), icon: Plus, onClick: onAdd } : null} />}
         {rows.length > 0 && <div className="lib-clinical-grid">{rows.map(item => <ClinicalCard key={item.id} item={item} language={language} selected={item.id === selectedId} onOpen={() => setSelectedId(item.id)} onEdit={canManage && item.organizationId ? () => onEdit(item) : null} />)}</div>}
       </div>
     </div>
@@ -324,7 +325,7 @@ function NewsTab({ news, sources, showSources, read, onRead, loading, language, 
   const [filter, setFilter] = useState('all')
   const counts = newsCounts(news, read)
   const rows = filterNews(news, filter, read)
-  const labels: Record<string, string> = { all: L('Όλα', 'All'), greek: L('Ελληνικοί φορείς', 'Greek bodies'), international: 'WHO / ECDC / CDC', hospital: L('Του νοσοκομείου', "Hospital's own"), unread: L('Μη αναγνωσμένα', 'Unread') }
+  const labels: Record<string, string> = { all: L('Όλα', 'All'), greek: L('Ελληνικοί φορείς', 'Greek bodies'), international: L('ΠΟΥ / ECDC / CDC', 'WHO / ECDC / CDC'), hospital: L('Του νοσοκομείου', "Hospital's own"), unread: L('Μη αναγνωσμένα', 'Unread') }
   const options = NEWS_FILTERS.filter(value => value === 'all' || counts[value]).map(value => ({ value, label: labels[value], count: counts[value] }))
   const markRead = onRead
   const periodLabels: Record<string, string> = { week: L('Αυτή την εβδομάδα', 'This week'), month: L('Αυτόν τον μήνα', 'This month'), older: L('Παλαιότερα', 'Older') }

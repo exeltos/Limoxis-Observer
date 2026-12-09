@@ -56,3 +56,6 @@ verify_jwt = true
 # Public: the e-mailed «Ορισμός κωδικού» link (single-use token checked inside the function).
 [functions.redeem-access-token]
 verify_jwt = false
+
+[functions.platform-scheduled-tasks]
+verify_jwt = false

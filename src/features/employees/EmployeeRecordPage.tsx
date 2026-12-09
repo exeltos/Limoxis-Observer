@@ -461,7 +461,7 @@ export function EmployeeRecordPage({ selfMode = false }) {
         [t('department'), pick(employee.department, employee.departmentEn)],
         [t('professionalCategory'), pick(employee.profession, employee.professionEn)],
         [en ? 'Job position' : 'Θέση εργασίας', pick(employee.position, employee.positionEn)],
-        [en ? 'HR department' : 'Τμήμα HR', employee.hrDepartment],
+        [en ? 'HR department' : 'Τμήμα (Γραφείο Προσωπικού)', employee.hrDepartment],
         [en ? 'Directorate' : 'Διεύθυνση', employee.directorate],
         [t('employeesRecords.hireDate'), employee.hireDate ? fmt(employee.hireDate) : ''],
         [t('employeesRecords.email'), employee.email],

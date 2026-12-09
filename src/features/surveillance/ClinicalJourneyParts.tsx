@@ -9,6 +9,7 @@ import { Detail } from './ClinicalAdmissions'
 import { approvalStatusLabel, administrationStatusLabel, clinicalValueLabel } from './clinicalRecordLabels'
 import { AdministrationDialog } from './ClinicalRecordDialogs'
 import { statusTone } from './surveillanceOptions'
+import { antimicrobialName } from './therapyEntries'
 import type { ClinicalEntry, ClinicalEntryRow } from './clinicalScreenTypes'
 import type { RegistryColumn } from '../../design-system/RegistryTable'
 import type { Handler } from './surveillanceTypes'
@@ -76,7 +77,7 @@ export function ClinicalEntryDetail({
         ? [
             [
               translate('copy.clinicalRecordCopy.antimicrobial', language === 'el' ? 'el' : 'en'),
-              row.antimicrobial,
+              antimicrobialName(row.antimicrobial, language),
             ],
             [translate('copy.clinicalRecordCopy.dose', language === 'el' ? 'el' : 'en'), row.dose],
             [
@@ -89,7 +90,7 @@ export function ClinicalEntryDetail({
             ],
             [t('status'), clinicalValueLabel(row.status || 'active', language, t)],
             [
-              language === 'el' ? 'Stewardship' : 'Stewardship',
+              language === 'el' ? 'Ορθολογική χρήση αντιμικροβιακών' : 'Stewardship',
               approvalStatusLabel(row.approvalStatus as string, language),
             ],
           ]

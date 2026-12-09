@@ -8,7 +8,7 @@ import { isEmptyPreview } from '../../core/preview/emptyPreview'
 import { loadSnapshot, saveSnapshot } from '../../core/data/repository'
 import { selectAllPages } from '../../core/data/inChunks'
 import { hospitalToday } from '../../core/dates/hospitalDate'
-import { dialysisDemoState } from './dialysisDemoData'
+import { dialysisDemoCandidates, dialysisDemoState } from './dialysisDemoData'
 import { emptyDialysisState, SCHEDULE_DAYS, type DialysisAccess, type DialysisAccessType, type DialysisCensus, type DialysisCensusCounts, type DialysisEvent, type DialysisPatient, type DialysisSchedule, type DialysisSession, type DialysisSessionStatus, type DialysisState } from './dialysisModel'
 import type { Database } from '../../core/supabase/database.types'
 
@@ -98,13 +98,24 @@ export async function loadDialysisDepartments(organizationId: string | null | un
 // (public.dialysis_unit_candidates). Μπαίνουν με την υπάρχουσα καρτέλα τους, χωρίς νέο κωδικό.
 export interface DialysisUnitCandidate { patientId: string, code: string, firstName: string, lastName: string, firstSeen: string, lastSeen: string, visits: number, openNow: boolean }
 export async function loadDialysisUnitCandidates(organizationId: string | null | undefined): Promise<DialysisUnitCandidate[]> {
-  if (isLocal() || !organizationId) return []
+  // Το demo δείχνει τους ασθενείς της μονάδας που δεν έχουν μπει ακόμα στο πρόγραμμα (κανέναν στο άδειο νοσοκομείο).
+  if (isLocal()) { const enrolled = new Set(loadLocal().patients.map(row => row.patientId)); return isEmptyPreview() ? [] : dialysisDemoCandidates().filter(row => !enrolled.has(row.patientId)) }
+  if (!organizationId) return []
   const rows = must(await client().rpc('dialysis_unit_candidates', { p_organization_id: organizationId }))
   return (rows || []).map(row => ({ patientId: row.patient_id, code: row.patient_code, firstName: row.first_name || '', lastName: row.last_name || '', firstSeen: row.first_seen, lastSeen: row.last_seen, visits: Number(row.visits) || 0, openNow: Boolean(row.open_now) }))
 }
 // Γράφει τους επιλεγμένους στο πρόγραμμα, έναν-έναν· η προσπέλαση συμπληρώνεται μετά στην καρτέλα του καθενός.
 export async function enrollDialysisCandidates(organizationId: string | null | undefined, departmentId: string | null, candidates: DialysisUnitCandidate[], plan: { schedule: DialysisSchedule, shift: number }): Promise<{ added: number, failed: number }> {
   let added = 0, failed = 0
+  if (isLocal()) {
+    const state = loadLocal()
+    for (const candidate of candidates) {
+      state.patients.push({ id: localId('dp'), patientId: candidate.patientId, code: candidate.code, firstName: candidate.firstName, lastName: candidate.lastName, departmentId: departmentId || null, startedOn: candidate.firstSeen, schedule: plan.schedule, scheduleDays: SCHEDULE_DAYS[plan.schedule], shift: plan.shift, dedicatedMachine: false, hbsagPositive: false, status: 'active' })
+      added += 1
+    }
+    saveLocal(state)
+    return { added, failed }
+  }
   for (const candidate of candidates) {
     const { error } = await client().rpc('dialysis_register_patient', {
       p_organization_id: organizationId as string, p_department_id: departmentId as string, p_patient_id: candidate.patientId,

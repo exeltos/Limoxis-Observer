@@ -211,7 +211,7 @@ export function EnvironmentalSurveillanceFlow({
       title: language === 'el' ? 'Αφαίρεση σημείου' : 'Remove sampling point',
       message:
         language === 'el'
-          ? 'Το σημείο δειγματοληψίας θα αφαιρεθεί από την τρέχουσα καταχώρηση. Θέλετε να συνεχίσετε;'
+          ? 'Το σημείο δειγματοληψίας θα αφαιρεθεί από την τρέχουσα καταχώριση. Θέλετε να συνεχίσετε;'
           : 'The sampling point will be removed from the current entry. Do you want to continue?',
       confirmLabel: language === 'el' ? 'Αφαίρεση' : 'Remove',
       danger: true,

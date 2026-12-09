@@ -191,12 +191,12 @@ export function StaffVaccinationEditor({
             : 'Επεξεργασία εμβολιασμού'
           : en
             ? 'Vaccination entry'
-            : 'Καταχώρηση εμβολιασμού'
+            : 'Καταχώριση εμβολιασμού'
       }
       subtitle={
         en
           ? 'Choose one employee or register the same vaccine for several selected employees.'
-          : 'Επιλέξτε έναν εργαζόμενο ή καταχωρήστε το ίδιο εμβόλιο σε πολλούς επιλεγμένους εργαζομένους.'
+          : 'Επιλέξτε έναν εργαζόμενο ή καταχωρίστε το ίδιο εμβόλιο σε πολλούς επιλεγμένους εργαζομένους.'
       }
       onClose={onClose}
       footer={
@@ -219,7 +219,7 @@ export function StaffVaccinationEditor({
         {mode !== 'edit' && (
           <ModeSwitch
             className="vaccination-entry-mode"
-            ariaLabel={en ? 'Entry mode' : 'Τρόπος καταχώρησης'}
+            ariaLabel={en ? 'Entry mode' : 'Τρόπος καταχώρισης'}
             value={mode}
             onChange={setMode}
             options={[

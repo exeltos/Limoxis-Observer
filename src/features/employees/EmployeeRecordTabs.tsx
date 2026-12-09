@@ -77,7 +77,7 @@ export function EmployeeCertificatesTab({
     <>
     {exportDialog}
     <DocumentsWorkspace
-      title={language === 'en' ? 'Documents & certifications' : 'Έγγραφα & Πιστοποιήσεις'}
+      title={language === 'en' ? 'Documents & certifications' : 'Έγγραφα & πιστοποιήσεις'}
       subtitle={
         language === 'en'
           ? 'Licences, certifications and training certificates of the employee.'

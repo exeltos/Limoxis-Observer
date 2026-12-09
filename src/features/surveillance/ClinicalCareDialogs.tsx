@@ -236,7 +236,7 @@ export function HaiDialog({
         <div className="entry-span-2 hai-criteria-checklist">
           <p className="hai-criteria-note">
             {language === 'el'
-              ? `Απλοποιημένο checklist βάσει ${criteriaSet.source} — ενδεικτικό εργαλείο υποστήριξης, δεν υποκαθιστά την κλινική κρίση.`
+              ? `Απλοποιημένη λίστα ελέγχου βάσει ${criteriaSet.source} — ενδεικτικό εργαλείο υποστήριξης, δεν υποκαθιστά την κλινική κρίση.`
               : `Simplified checklist based on ${criteriaSet.source} — an indicative decision-support aid, not a substitute for clinical judgement.`}
           </p>
           {criteriaSet.groups.map((group: HaiCriteriaGroup) => (

@@ -8,7 +8,7 @@ import { suggestIndicators } from './riskIndicators'
 import { L,usePaged } from './riskUi'
 import type { IndicatorLink,IndicatorValue,IndicatorValueMap,Risk,RiskDraft } from './riskTypes'
 
-const CATEGORIES: Record<string,string[]>={surveillance:['Επιτήρηση','Surveillance'],laboratory:['Εργαστήριο','Laboratory'],pharmacy:['Φαρμακείο','Pharmacy'],prevention:['Πρόληψη','Prevention'],quality:['Ποιότητα','Quality'],workforce:['Προσωπικό','Workforce']}
+const CATEGORIES: Record<string,string[]>={surveillance:['Επιτήρηση','Surveillance'],laboratory:['Εργαστήριο','Laboratory'],pharmacy:['Φαρμακείο','Pharmacy'],prevention:['Πρόληψη','Prevention'],quality:['Ποιότητα','Quality'],workforce:['Προσωπικό','Staff']}
 const TREND_ICON: Record<string,LucideIcon>={better:ArrowDownRight,worse:ArrowUpRight,steady:ArrowRight}
 const title=(item: IndicatorValue|null|undefined,en: boolean)=>item?(en?item.titleEn:item.titleEl):''
 const number=(value: unknown)=>value==null?'—':String(value).replace('.',',')

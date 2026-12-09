@@ -131,7 +131,7 @@ export function ExecutiveDashboardPage(){
  // The targets of the measures, from the hospital's objectives on the platform's indicators.
  const [targets,setTargets]=useState<Readonly<Record<string,number>>>(TARGETS)
  useEffect(()=>{if(!isDemo&&!organizationId)return undefined;let live=true;loadObjectives(organizationId).then(rows=>{if(live)setTargets(targetsFromObjectives(rows))}).catch(()=>{});return()=>{live=false}},[isDemo,organizationId])
- // Hand hygiene, bundles and training: the value of the platform's indicators for the period (the same as in «Δείκτες & Στόχοι»).
+ // Hand hygiene, bundles and training: the value of the platform's indicators for the period (the same as in «Δείκτες & στόχοι»).
  const [rates,setRates]=useState<{now: Record<string,unknown>,before: Record<string,unknown>,key: string}>({now:{},before:{},key:''})
  const ratesKey=[organizationId,range.from,range.to,previous?.from,previous?.to,department,previousDepartment].join('|')
  // The demo's indicator values do not follow the period (the same figure for every year): there the sample data of each
@@ -165,7 +165,7 @@ export function ExecutiveDashboardPage(){
  const hospital=tenant?.name||tx('Νοσοκομείο','Hospital')
  const generated=new Date().toLocaleString(en?'en-GB':'el-GR',{dateStyle:'short',timeStyle:'short', hourCycle: 'h23'})
  const reportLines=[hospital,`${tx('Περίοδος','Period')}: ${periodLabel} (${presetLabels[filters.period]})`,`${tx('Τμήμα','Department')}: ${departmentName}${previous?` · ${tx('σύγκριση με','compared with')} ${previousLabel}`:''}`,`${tx('Δημιουργήθηκε','Generated')}: ${generated}`]
- // «Εικόνα νοσοκομείου»: the picture for the administration (the indicators and objectives are in «Δείκτες & Στόχοι»).
+ // «Εικόνα νοσοκομείου»: the picture for the administration (the indicators and objectives are in «Δείκτες & στόχοι»).
  const title=tx('Εικόνα νοσοκομείου','Hospital overview')
  // The printed report carries the hospital, the period and when it was made.
  const [printing,setPrinting]=useState(false)

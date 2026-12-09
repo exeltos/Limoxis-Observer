@@ -66,10 +66,10 @@ describe('setup and user guide (shared by the Help Center and the PDF manual)', 
     }
   })
 
-  it('offers the PDF manuals only in the Platform Owner section, not in the hospital guide', () => {
-    expect(fs.existsSync(new URL('../public/manual/Limoxis-Observer-Odigos-EL.pdf', import.meta.url))).toBe(true)
-    expect(readSource(new URL('../src/core/help/HelpGuideView.jsx', import.meta.url))).not.toMatch(/\.pdf|\/manual\/|download/)
-    expect(readSource(new URL('../src/core/help/HelpCenter.jsx', import.meta.url))).toContain("{mode==='manuals'&&isOwner&&<HelpManualsView")
+  it('no longer offers PDF manuals in the Help Center', () => {
+    expect(fs.existsSync(new URL('../public/manual', import.meta.url))).toBe(false)
+    expect(readSource(new URL('../src/core/help/HelpGuideView.tsx', import.meta.url))).not.toMatch(/\.pdf|\/manual\/|download/)
+    expect(readSource(new URL('../src/core/help/HelpCenter.tsx', import.meta.url))).not.toMatch(/manuals|HelpManualsView/)
   })
 })
 

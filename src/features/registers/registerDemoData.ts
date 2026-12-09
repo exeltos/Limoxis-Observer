@@ -20,6 +20,9 @@ const addDays = (day: string, days: number) => {
   date.setUTCDate(date.getUTCDate() + days)
   return date.toISOString().slice(0, 10)
 }
+const CHEMO_PHYSICIANS = ['dr_1', 'dr_2', 'dr_3', 'dr_4', 'dr_5', 'dr_6']
+// Some cards carry the ICD-10 sub-code (as a hospital's register does), the rest the three-character category.
+const CHEMO_SUBCODES: Record<string, string[]> = { C50: ['C50.9', 'C50.4', 'C50.2'], C34: ['C34.1', 'C34.9'], C18: ['C18.7', 'C18.0'], C25: ['C25.0'], C16: ['C16.9'], C83: ['C83.3'] }
 const pick = <T,>(random: () => number, weighted: [T, number][]) => {
   const total = weighted.reduce((sum, [, weight]) => sum + weight, 0)
   let roll = random() * total
@@ -37,6 +40,7 @@ export const DEMO_CATHLAB_ID = 'reg-demo-cathlab'
 export const DEMO_CHEMO_ID = 'reg-demo-chemo'
 export const DEMO_OPHTHALMOLOGY_ID = 'reg-demo-ophthalmology'
 export const DEMO_DELIVERYROOM_ID = 'reg-demo-deliveryroom'
+export const DEMO_PHYSIOTHERAPY_ID = 'reg-demo-physiotherapy'
 
 export function demoRegisters() {
   const nicu: Register = { ...registerFromTemplate('nicu', { departmentId: 'Νεογνολογική / ΜΕΝΝ', department: 'Νεογνολογική / ΜΕΝΝ', departmentEn: 'Neonatal / NICU' }), id: DEMO_NICU_ID, code: 'REG-MENN' }
@@ -55,13 +59,16 @@ export function demoRegisters() {
   emergency.sheet = { ...emergency.sheet, dailyFrom: `${hospitalMonth()}-01` }
   const cathLab: Register = { ...registerFromTemplate('cathLab', { departmentId: 'Αιμοδυναμικό', department: 'Αιμοδυναμικό', departmentEn: 'Cath lab' }), id: DEMO_CATHLAB_ID, code: 'REG-CATH' }
   const chemo: Register = { ...registerFromTemplate('chemotherapy', { departmentId: 'Χημειοθεραπεία', department: 'Χημειοθεραπεία', departmentEn: 'Chemotherapy' }), id: DEMO_CHEMO_ID, code: 'REG-CHEMO' }
-  chemo.fields = chemo.fields.map((field: RegisterField) => (field.key === 'physician' ? { ...field, options: [{ value: 'dr_a', label: 'Παπαδόπουλος Γ.', labelEn: 'Papadopoulos G.' }, { value: 'dr_b', label: 'Νικολάου Μ.', labelEn: 'Nikolaou M.' }, { value: 'dr_c', label: 'Καραγιάννη Ε.', labelEn: 'Karagianni E.' }] } : field))
+  // The physicians by code (sample data): «Ιατρός Χ-1» … «Ιατρός Χ-6».
+  chemo.fields = chemo.fields.map((field: RegisterField) => (field.key === 'physician' ? { ...field, options: CHEMO_PHYSICIANS.map((value, index) => ({ value, label: `Ιατρός Χ-${index + 1}`, labelEn: `Physician C-${index + 1}` })) } : field))
   const ophthalmology: Register = { ...registerFromTemplate('ophthalmology', { departmentId: 'Οφθαλμολογική', department: 'Οφθαλμολογική', departmentEn: 'Ophthalmology' }), id: DEMO_OPHTHALMOLOGY_ID, code: 'REG-OPH' }
   ophthalmology.sheet = { ...ophthalmology.sheet, dailyFrom: `${hospitalMonth()}-01` }
   const deliveryRoom: Register = { ...registerFromTemplate('deliveryRoom', { departmentId: 'Μαιευτική', department: 'Μαιευτική', departmentEn: 'Obstetrics' }), id: DEMO_DELIVERYROOM_ID, code: 'REG-DR' }
   deliveryRoom.sheet = { ...deliveryRoom.sheet, dailyFrom: `${hospitalMonth()}-01` }
   deliveryRoom.indicators = deliveryRoom.indicators.map((indicator: RegisterIndicator) => ({ ...indicator, ...(({ cs_rate: { target: 55, threshold: 65 } } as Record<string, Partial<RegisterIndicator>>)[indicator.id] || {}) }))
-  return [nicu, endoscopy, icu, paediatrics, obstetrics, emergency, cathLab, chemo, ophthalmology, deliveryRoom].map(register => ({ ...register, history: [{ at: '2026-01-10T09:00:00Z', action: 'created', actor: 'Ομάδα Ποιότητας' }] }))
+  const physiotherapy: Register = { ...registerFromTemplate('physiotherapy', { departmentId: 'Φυσικοθεραπεία', department: 'Φυσικοθεραπεία', departmentEn: 'Physiotherapy' }), id: DEMO_PHYSIOTHERAPY_ID, code: 'REG-PHYSIO' }
+  physiotherapy.fields = physiotherapy.fields.map((field: RegisterField) => (field.key === 'physiotherapist' ? { ...field, options: [1, 2, 3].map(index => ({ value: `pt_${index}`, label: `Φυσικοθεραπευτής Φ-${index}`, labelEn: `Physiotherapist P-${index}` })) } : field.key === 'physician' ? { ...field, options: [1, 2, 3].map(index => ({ value: `ortho_${index}`, label: `Ορθοπαιδικός Ο-${index}`, labelEn: `Orthopaedic surgeon O-${index}` })) } : field))
+  return [nicu, endoscopy, icu, paediatrics, obstetrics, emergency, cathLab, chemo, ophthalmology, deliveryRoom, physiotherapy].map(register => ({ ...register, history: [{ at: '2026-01-10T09:00:00Z', action: 'created', actor: 'Ομάδα Ποιότητας' }] }))
 }
 
 export function demoRegisterEntries(today = hospitalToday()) {
@@ -356,8 +363,8 @@ export function demoRegisterEntries(today = hospitalToday()) {
         birth_date: addDays(start, -Math.round((42 + chemoRandom() * 42) * 365.25)),
         sex: diagnosis === 'C50' || diagnosis === 'C56' ? 'female' : diagnosis === 'C61' ? 'male' : chemoRandom() < 0.5 ? 'male' : 'female',
         start_date: start,
-        diagnosis,
-        physician: pick(chemoRandom, [['dr_a', 4], ['dr_b', 3], ['dr_c', 3]]),
+        diagnosis: CHEMO_SUBCODES[diagnosis] && (chemoNumber + index) % 5 < 3 ? CHEMO_SUBCODES[diagnosis][(chemoNumber + index) % CHEMO_SUBCODES[diagnosis].length] : diagnosis,
+        physician: pick(chemoRandom, [['dr_1', 4], ['dr_2', 3], ['dr_3', 3], ['dr_4', 2], ['dr_5', 2], ['dr_6', 1]]),
         regimen: pick(chemoRandom, [['FOLFOX', 3], ['AC-T', 3], ['Carboplatin / Paclitaxel', 3], ['Gemcitabine', 1]]),
         end_date: finished ? end : '',
         end_reason: finished ? pick(chemoRandom, [['Ολοκλήρωση κύκλων', 7], ['Αλλαγή θεραπείας', 2], ['Διακοπή λόγω τοξικότητας', 1]]) : '',
@@ -366,6 +373,31 @@ export function demoRegisterEntries(today = hospitalToday()) {
       const id = `reg-entry-chemo-${entries.filter(item => item.registerId === DEMO_CHEMO_ID).length + 1}`
       entries.push({ id, registerId: DEMO_CHEMO_ID, entryDate: start, periodStart: null, values, status: 'complete', locked: false, createdAt: `${start}T11:00:00Z`, createdByLabel: 'Νοσηλευτής/τρια Χημειοθεραπείας' })
       identities[id] = { caseNumber: String(chemoNumber), patientName: `Ασθενής Χ-${pad(entries.length % 100)}` }
+    }
+  }
+  // Physiotherapy: one card per referral, mostly arthroplasties and fractures from the surgical ward.
+  const physioRandom = seeded(20261209)
+  let physioNumber = 10610000
+  for (let back = historyBack; back >= 0; back -= 1) {
+    const date = new Date(Date.UTC(year, month - 1 - back, 1))
+    const y = date.getUTCFullYear(), m = date.getUTCMonth() + 1
+    const days = new Date(Date.UTC(y, m, 0)).getUTCDate()
+    const count = 14 + Math.floor(physioRandom() * 8)
+    for (let index = 0; index < count; index += 1) {
+      const day = `${y}-${pad(m)}-${pad(1 + Math.floor(physioRandom() * days))}`
+      if (day > today) continue
+      const diagnosis = pick(physioRandom, [['knee_arthroplasty', 6], ['hip_arthroplasty', 5], ['hip_fracture', 4], ['hip_hemiarthroplasty', 2], ['other_fracture', 2], ['spine', 2], ['cabg', 2], ['abdominal', 1], ['other', 1]])
+      const ward = diagnosis === 'cabg' ? 'cardiac_surgery' : diagnosis === 'other' ? pick(physioRandom, [['medical', 3], ['icu', 2]]) : diagnosis === 'abdominal' ? 'surgical' : pick(physioRandom, [['surgical', 9], ['icu', 1]])
+      const values = {
+        date: day, ward, diagnosis: [diagnosis],
+        bilateral: diagnosis === 'knee_arthroplasty' && physioRandom() < 0.12,
+        physiotherapist: pick(physioRandom, [['pt_1', 4], ['pt_2', 3], ['pt_3', 2]]),
+        physician: pick(physioRandom, [['ortho_1', 3], ['ortho_2', 3], ['ortho_3', 2]]),
+      }
+      physioNumber += 1 + Math.floor(physioRandom() * 4)
+      const id = `reg-entry-physio-${entries.filter(item => item.registerId === DEMO_PHYSIOTHERAPY_ID).length + 1}`
+      entries.push({ id, registerId: DEMO_PHYSIOTHERAPY_ID, entryDate: day, periodStart: null, values, status: 'complete', locked: false, createdAt: `${day}T13:00:00Z`, createdByLabel: 'Φυσικοθεραπευτής/τρια' })
+      identities[id] = { caseNumber: String(physioNumber), patientName: `Ασθενής Φ-${pad(entries.length % 100)}` }
     }
   }
   return { entries, identities }

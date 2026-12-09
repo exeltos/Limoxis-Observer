@@ -30,7 +30,7 @@ const MISSING: Record<string, string[]> = {
   register: ['Δεν υπάρχουν καταχωρίσεις στο μητρώο για το έτος', 'The register has no entries for the year'],
   register_field: ['Το πεδίο δεν καταγράφεται στο μητρώο', 'The field is not recorded in the register'],
   microbiology_results_in_period: ['Δεν υπάρχουν αποτελέσματα μικροβιολογίας στο έτος', 'There are no microbiology results in the year'],
-  audit_answers_applicable: ['Δεν ολοκληρώθηκε εσωτερικός έλεγχος στο έτος', 'No internal audit was completed in the year'],
+  audit_answers_applicable: ['Δεν ολοκληρώθηκε εσωτερική επιθεώρηση στο έτος', 'No internal audit was completed in the year'],
   source: ['Η πηγή του δείκτη δεν καταγράφεται ακόμα', 'The indicator’s source is not recorded yet'],
   zero: ['Ο παρονομαστής είναι μηδέν', 'The denominator is zero'],
 }

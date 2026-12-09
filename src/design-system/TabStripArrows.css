@@ -1,0 +1,18 @@
+/* The arrows of a sideways-scrolling tab bar (TabStripArrows): hidden until useTabStrip marks an edge that hides
+   more tabs, then a fade over that edge with a chevron. The bar positions them; --tab-strip-scroll (its scrollLeft)
+   keeps them at its edges while it scrolls. The fade is the colour behind the tabs (--tab-strip-fade). */
+.tab-strip-arrows{display:contents}
+.tab-strip-arrow{display:none}
+@media (max-width:1100px){
+  :is(nav.canonical-module-tabs,nav.canonical-tabs,.entity-record-tabs):has(>.tab-strip-arrows){position:relative}
+  .tab-strip-arrow{--tab-strip-fade:var(--lo-color-surface);position:absolute;top:0;bottom:0;z-index:3;box-sizing:border-box;width:36px;margin:0;padding:0 10px;border:0;background:transparent;color:var(--lo-color-primary);cursor:pointer;place-items:center;transform:translateX(var(--tab-strip-scroll,0px))}
+  .tab-strip-arrow::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--tab-strip-fade) 45%,transparent)}
+  .tab-strip-arrow.is-start{left:0}
+  .tab-strip-arrow.is-end{right:0}
+  .tab-strip-arrow.is-end::before{background:linear-gradient(270deg,var(--tab-strip-fade) 45%,transparent)}
+  .tab-strip-arrow svg{position:relative;width:16px;height:16px}
+  .tab-strip-arrow:hover{color:var(--lo-color-text)}
+  /* Tabs on the page background (Κέντρο Διαχείρισης, the second row of tabs) fade into that background. */
+  nav.lo-subtabs .tab-strip-arrow{--tab-strip-fade:var(--lo-color-bg)}
+  .tab-strip-more-start>.tab-strip-arrows>.tab-strip-arrow.is-start,.tab-strip-more-end>.tab-strip-arrows>.tab-strip-arrow.is-end{display:grid}
+}

@@ -20,7 +20,7 @@ export const EMPLOYMENT_TYPES: LabelMap = { full_time: ['Πλήρης απασχ
 export const PROFESSIONAL_CATEGORIES: LabelMap = { nursing: ['Νοσηλευτικό', 'Nursing'], medical: ['Ιατρικό', 'Medical'], paramedical: ['Παραϊατρικό / Εργαστηριακό', 'Paramedical / Laboratory'], administrative: ['Διοικητικό', 'Administrative'], technical: ['Τεχνικό', 'Technical'], support: ['Υποστηρικτικό (κουζίνα, καθαριότητα, φύλαξη)', 'Support (kitchen, cleaning, security)'], other: ['Άλλο', 'Other'] }
 export const categoryLabel = (value: string | null | undefined, language = 'el') => (value ? (Object.hasOwn(PROFESSIONAL_CATEGORIES, value) ? PROFESSIONAL_CATEGORIES[value][language === 'en' ? 1 : 0] : value) : '')
 export const GENDERS: LabelMap = { male: ['Άνδρας', 'Male'], female: ['Γυναίκα', 'Female'], other: ['Άλλο', 'Other'] }
-export const MILITARY: LabelMap = { done: ['Εκπληρωμένη', 'Completed'], exempt: ['Απαλλαγή', 'Exempt'], not_done: ['Εκκρεμεί', 'Not completed'], not_applicable: ['Δεν αφορά', 'Not applicable'] }
+export const MILITARY: LabelMap = { done: ['Εκπληρωμένη', 'Completed'], exempt: ['Απαλλαγή', 'Exempt'], not_done: ['Εκκρεμεί', 'Not completed'], not_applicable: ['Δεν εφαρμόζεται', 'Not applicable'] }
 export const MARITAL: LabelMap = { single: ['Άγαμος/η', 'Single'], married: ['Έγγαμος/η', 'Married'], divorced: ['Διαζευγμένος/η', 'Divorced'], widowed: ['Χήρος/α', 'Widowed'], other: ['Άλλο', 'Other'] }
 // A language is rated in three skills, each on the same scale (FileMaker: ΕΥΧ = ευχερώς, ΜΕΤΡ = μετρίως).
 export const LANGUAGE_SKILLS = Object.freeze([['speaking', 'Ομιλία', 'Speaking'], ['reading', 'Ανάγνωση', 'Reading'], ['writing', 'Γραφή', 'Writing']] as [SkillKey, string, string][])

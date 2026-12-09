@@ -11,7 +11,7 @@ import './demoEvaluation.css'
 
 export const ALL_SCREEN_GUIDES='*'
 
-// The Help Center manual section of a path: exact, else the longest matching
+// The Help Centre manual section of a path: exact, else the longest matching
 // prefix; the dashboard ("/") only for "/" itself.
 export function screenGuideKey(pathname: string|null|undefined): string|null{
   const path=String(pathname||'/')
@@ -22,7 +22,7 @@ export function screenGuideKey(pathname: string|null|undefined): string|null{
 // The first time a user opens a screen of a Demo, the excerpt of the Help
 // Center manual for that screen appears in front of it: what the screen is
 // for, the steps to try, and a tip. Each guide is shown once per user; the
-// Help Center can show them again.
+// Help Centre can show them again.
 interface ScreenGuideProps {enabled: boolean,userId: string|null|undefined,language: string,hold?: boolean,onOpenHelp?: ()=>void,resetToken?: number}
 
 export function ScreenGuide({enabled,userId,language,hold=false,onOpenHelp,resetToken=0}: ScreenGuideProps){
@@ -73,6 +73,6 @@ export function ScreenGuide({enabled,userId,language,hold=false,onOpenHelp,reset
         {tip&&<p className="screen-guide-tip"><Lightbulb size={15}/>{tip}</p>}
       </aside>
     </div>
-    <p className="screen-guide-note">{tx('Τα δεδομένα είναι συνθετικά: πειραματιστείτε ελεύθερα. Ο οδηγός βρίσκεται πάντα στο Κέντρο Βοήθειας (εικονίδιο βιβλίου, πάνω δεξιά).','The data is synthetic: experiment freely. The guide is always in the Help Center (book icon, top right).')}</p>
+    <p className="screen-guide-note">{tx('Τα δεδομένα είναι συνθετικά: πειραματιστείτε ελεύθερα. Ο οδηγός βρίσκεται πάντα στο Κέντρο Βοήθειας (εικονίδιο βιβλίου, πάνω δεξιά).','The data is synthetic: experiment freely. The guide is always in the Help Centre (book icon, top right).')}</p>
   </ObserverDialog>
 }

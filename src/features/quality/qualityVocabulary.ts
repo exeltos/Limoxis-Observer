@@ -104,10 +104,10 @@ export function rcaDueDate(date: string) {
 }
 
 export const FINDING_SOURCES = [
-  { value: 'manual', label: ['Χειροκίνητη καταχώρηση', 'Manual entry'] },
+  { value: 'manual', label: ['Χειροκίνητη καταχώριση', 'Manual entry'] },
   { value: 'audit', label: ['Επιθεώρηση', 'Audit'] },
   { value: 'incident', label: ['Αναφορά / συμβάν', 'Report / incident'] },
-  { value: 'control', label: ['Έλεγχος', 'Control'] },
+  { value: 'control', label: ['Έλεγχος', 'Check'] },
 ]
 
 // What a deviation was (the hospital's own list, kept from its earlier register).

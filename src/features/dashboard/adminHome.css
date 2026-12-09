@@ -19,12 +19,14 @@
 .adminhome-map-box{flex:1 1 auto;min-height:90px;overflow:hidden}
 .adminhome-map-table{width:100%;border-collapse:separate;border-spacing:3px 2px;table-layout:fixed}
 .adminhome-map-table th{font-size:11.5px;font-weight:600;line-height:1.15;color:var(--lo-color-muted);text-align:center;vertical-align:bottom;overflow:hidden;padding:0 2px 2px}
+/* The headings wrap onto two balanced lines (a long word at its soft hyphen) and are never cut. */
+.adminhome-map-table thead th{hyphens:manual;text-wrap:balance;overflow-wrap:normal}
 .adminhome-map-table thead th:first-child{width:28%}
 /* The department column's name for screen readers only: its own rule here (the shared one loads with other screens). */
 .adminhome-map-table .lo-visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .adminhome-map-table tbody th{font-size:12.5px;font-weight:600;color:var(--lo-color-text);text-align:left;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
 .adminhome-map-table td{padding:0}
-.adminhome-map-cell{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;height:26px;border:0;border-radius:6px;font:inherit;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer}
+.adminhome-map-cell{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;height:26px;white-space:nowrap;border:0;border-radius:6px;font:inherit;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer}
 .adminhome-map-cell:disabled{cursor:default}
 .adminhome-map-cell:hover:not(:disabled){filter:brightness(.96)}
 .adminhome-map-cell.is-good{background:color-mix(in srgb,var(--lo-color-success) 13%,var(--lo-color-surface));color:color-mix(in srgb,var(--lo-color-success) 55%,var(--lo-color-text))}
@@ -52,15 +54,15 @@
 .adminhome-week-days{flex:1 1 auto;min-height:0;overflow:auto;margin:0;padding:0;list-style:none}
 .adminhome-week-days>li{min-height:0;border-bottom:1px solid var(--lo-color-border)}
 .adminhome-week-days>li:last-child{border-bottom:0}
-.adminhome-week-days button{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;width:100%;height:32px;padding:0 4px;border:0;background:transparent;color:var(--lo-color-text);font:inherit;text-align:left;cursor:pointer}
+.adminhome-week-days button{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;width:100%;min-height:32px;padding:4px;border:0;background:transparent;color:var(--lo-color-text);font:inherit;text-align:left;cursor:pointer}
 .adminhome-week-days button:hover:not(:disabled){background:var(--lo-shell-control-hover)}
 .adminhome-week-days button:disabled{cursor:default}
 .adminhome-week-label{font-size:12.5px;font-weight:700;color:var(--lo-color-muted);white-space:nowrap}
 .adminhome-week-days button.is-today .adminhome-week-label{color:var(--lo-color-primary)}
-.adminhome-week-chips{display:flex;gap:6px;min-width:0;overflow:hidden;white-space:nowrap}
+/* The chips wrap onto another line instead of being cut; only a chip wider than the whole line ends in «…». */
+.adminhome-week-chips{display:flex;flex-wrap:wrap;gap:4px 6px;min-width:0;white-space:nowrap}
 .adminhome-week-chips small{font-size:12px;color:var(--lo-color-muted)}
-.adminhome-chip{--adminhome-chip:var(--lo-calendar-other);flex:none;min-width:0;padding:2px 8px;border-left:3px solid var(--adminhome-chip);border-radius:5px;background:color-mix(in srgb,var(--adminhome-chip) 11%,var(--lo-color-surface));font-size:11.5px;line-height:17px;overflow:hidden;text-overflow:ellipsis}
-.adminhome-chip.is-named,.adminhome-chip:last-child{flex:0 1 auto}
+.adminhome-chip{--adminhome-chip:var(--lo-calendar-other);flex:0 1 auto;min-width:0;max-width:100%;padding:2px 8px;border-left:3px solid var(--adminhome-chip);border-radius:5px;background:color-mix(in srgb,var(--adminhome-chip) 11%,var(--lo-color-surface));font-size:11.5px;line-height:17px;overflow:hidden;text-overflow:ellipsis}
 .adminhome-chip.is-controls{--adminhome-chip:var(--lo-calendar-controls)}
 .adminhome-chip.is-cultures{--adminhome-chip:var(--lo-calendar-cultures)}
 .adminhome-chip.is-training{--adminhome-chip:var(--lo-calendar-training)}
@@ -84,8 +86,12 @@
   .adminhome-columns{flex:1.25 1 0}.adminhome .dephome-organism-figures{display:none}
   /* The lower row: the chart wider, the organisms and the week narrower. */
   .adminhome-lower{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.9fr)}}
+/* A tablet (landscape): the department map gets the height of its first five departments and the lower row gives way;
+   the page scrolls a little if the two rows need more than the screen has. */
+@media(min-width:901px) and (max-width:1100px) and (min-height:641px){.dashboard-page.page-fill>.adminhome{flex:1 0 auto}
+  .adminhome-columns{flex:1.5 1 0;min-height:250px}.adminhome-lower{flex:1 1 0;min-height:170px}}
 /* Phone (or a short window): everything stacks and the page scrolls. */
-@media(max-width:900px),(max-height:640px){.dashboard-page.page-fill>.adminhome{flex:none}.adminhome-columns,.adminhome-lower{flex:none;grid-template-columns:1fr}.adminhome-map-box{flex:none}.adminhome-lower .dephome-chart{height:190px;flex:none}.adminhome-week-days button{height:36px}}
+@media(max-width:900px),(max-height:640px){.dashboard-page.page-fill>.adminhome{flex:none}.adminhome-columns,.adminhome-lower{flex:none;grid-template-columns:1fr}.adminhome-map-box{flex:none}.adminhome-lower .dephome-chart{height:190px;flex:none}.adminhome-week-days button{min-height:36px}}
 @media(max-width:760px){.adminhome .dephome-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .adminhome-announcement-list{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
 .adminhome-announcement-list li{padding:10px 0;border-bottom:1px solid var(--lo-color-border)}

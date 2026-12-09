@@ -8,7 +8,7 @@ export const ISHIKAWA_CATEGORIES: [string, string, string][]=[
  ['equipment','Εξοπλισμός','Equipment'],
  ['materials','Υλικά / φάρμακα','Materials / medicines'],
  ['environment','Περιβάλλον / χώρος','Environment'],
- ['communication','Επικοινωνία / οργάνωση','Communication / organisation'],
+ ['communication','Επικοινωνία / οργάνωση','Communication / organization'],
 ]
 export const WHY_COUNT=5
 

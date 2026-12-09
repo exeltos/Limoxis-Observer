@@ -1,6 +1,7 @@
 import { DetailFields } from '../../design-system/DetailList'
 import { ManualDateField } from '../../design-system/ManualDateField'
-import { PROTOCOL_KINDS, safeSourceUrl } from './protocolFields'
+import { PROTOCOL_KINDS, clinicalAreaLabel, safeSourceUrl } from './protocolFields'
+import { documentDepartmentLabel } from './documentDepartment'
 import { SearchableSelect } from '../../design-system/SearchableSelect'
 import { MultiSelect } from '../../design-system/MultiSelect'
 import { REQUIRED_BY, MAX_RENEWAL_MONTHS } from './licenceFields'
@@ -50,14 +51,14 @@ export function DocumentDetails({value,language='el',departments=[],ownerName=''
  const en=language==='en',v=value||createEmptyDocumentDraft(),types=DOCUMENT_TYPES[language]||DOCUMENT_TYPES.el,requiredLabels=REQUIRED_BY[language]||REQUIRED_BY.el
  const licence=v.type==='licence',protocol=v.type==='protocol'
  const day=(iso: unknown)=>iso?new Intl.DateTimeFormat(en?'en-GB':'el-GR').format(new Date(`${String(iso).slice(0,10)}T12:00:00`)):''
- const department=departments.find(d=>d.id===v.departmentId)?.name||v.department||(en?'Whole hospital':'Όλο το νοσοκομείο')
+ const department=documentDepartmentLabel(v,departments,language)
  return <DetailFields fields={[
   {label:en?'Type':'Τύπος',value:types[v.type]||v.type},
   {label:en?'Version':'Έκδοση',value:v.version},
   {label:en?'Department / scope':'Τμήμα / πεδίο εφαρμογής',value:department},
   {label:en?'Owner':'Υπεύθυνος',value:ownerName,hidden:!ownerName},
   {label:en?'Protocol kind':'Είδος πρωτοκόλλου',value:(PROTOCOL_KINDS[language]||PROTOCOL_KINDS.el)[v.protocolKind as string]||v.protocolKind,hidden:!protocol||!v.protocolKind},
-  {label:en?'Clinical area':'Κλινικό πεδίο',value:v.clinicalArea,hidden:!protocol||!v.clinicalArea},
+  {label:en?'Clinical area':'Κλινικό πεδίο',value:clinicalAreaLabel(v.clinicalArea,language),hidden:!protocol||!v.clinicalArea},
   {label:en?'Issuer / source':'Φορέας / πηγή',value:v.sourceIssuer,hidden:!protocol||!v.sourceIssuer},
   {label:en?'Official link':'Επίσημος σύνδεσμος',value:safeSourceUrl(v.sourceUrl)?<a href={safeSourceUrl(v.sourceUrl)} target="_blank" rel="noopener noreferrer">{en?'Open on the issuer\'s site':'Άνοιγμα στον ιστότοπο του φορέα'}</a>:'',hidden:!protocol||!safeSourceUrl(v.sourceUrl)},
   {label:en?'Renewal every':'Ανανέωση κάθε',value:`${v.renewalMonths} ${en?'months':'μήνες'}`,hidden:!licence||!v.renewalMonths},

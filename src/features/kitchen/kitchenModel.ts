@@ -1,7 +1,7 @@
 // The kitchen (HACCP) model: vocabularies, new entries, stock per received batch,
 // FIFO, traceability, the verification queue and the overview. Pure functions.
 import { defrostStatus, itemStatus, pureeingStatus, receiptStatus, resolveLimits, thermalStatuses } from './kitchenLimits'
-import type { KitchenBatch, KitchenBatchBalance, KitchenDayRecords, KitchenFifoRow, KitchenLabel, KitchenListKey, KitchenOption, KitchenProduct, KitchenProduction, KitchenProductionInput, KitchenReceiptCheck, KitchenReceiptInput, KitchenRows, KitchenSelectOption, KitchenSettings, KitchenStateInput, KitchenStockRow, KitchenWriteoffSource } from './kitchenTypes'
+import type { KitchenBatch, KitchenBatchBalance, KitchenDayRecords, KitchenDefrost, KitchenFifoRow, KitchenLabel, KitchenListKey, KitchenOption, KitchenProduct, KitchenProduction, KitchenProductionInput, KitchenReceiptCheck, KitchenReceiptInput, KitchenRows, KitchenSelectOption, KitchenSettings, KitchenStateInput, KitchenStockRow, KitchenWriteoffSource } from './kitchenTypes'
 
 const L = (el: string, en: string) => [el, en]
 // A list of the state as given (an untyped state's rows stay untyped).
@@ -154,11 +154,7 @@ export function stockRows(state: KitchenStateInput, today = todayKey()): Kitchen
   const suppliers = new Map<string | undefined, string | undefined>((state.suppliers || []).map(item => [item.id, item.name]))
   const warn = Number(state.settings?.expiryWarningDays ?? 2)
   // A defrosted batch (HACCP, owner 29/11/2026): not frozen again, used within 24 hours of the end of its defrosting.
-  const thawed = new Map<string, { startedAt: string, endedAt: string }>()
-  for (const row of state.defrosting || []) if (row.receiptItemId && row.startedAt) {
-    const before = thawed.get(row.receiptItemId)
-    if (!before || String(row.startedAt) < before.startedAt) thawed.set(row.receiptItemId, { startedAt: String(row.startedAt), endedAt: String(row.endedAt || '') })
-  }
+  const thawed = batchDefrosts(state.defrosting)
   const rows: KitchenStockRow[] = []
   for (const receipt of state.receipts || []) {
     for (const item of receipt.items || []) {
@@ -170,7 +166,7 @@ export function stockRows(state: KitchenStateInput, today = todayKey()): Kitchen
       const daysLeft = item.expiryOn ? daysBetween(today, item.expiryOn) : null
       const product = products.get(item.productId)
       const thaw = thawed.get(item.id)
-      const useBy = thaw?.endedAt ? defrostUseBy(thaw.endedAt) : ''
+      const useBy = thaw?.useBy || ''
       rows.push({
         receiptItemId: item.id, receiptId: receipt.id, receiptCode: receipt.code, receivedOn: receipt.receivedOn, supplierId: receipt.supplierId, supplierName: suppliers.get(receipt.supplierId) || receipt.supplierName || '',
         productId: item.productId, productName: item.productName, category: product?.category || '', storage: item.storage || product?.storage || '', batchCode: item.batchCode || '', lotLabel: item.lotLabel || '', expiryOn: item.expiryOn || '', unit: item.unit || 'kg',
@@ -214,12 +210,15 @@ export const fmtTemp = (value: unknown, language = 'el') => (value == null || va
 // A menu in two short lines: each meal («Μεσημεριανό», «Βραδινό») with its first dishes; a menu without meal headings
 // is one line.
 const MEAL_HEADING = /^(πρωιν|μεσημερ|βραδιν|απογευμ|breakfast|lunch|dinner|snack)/i
-export function menuSummary(text: unknown, dishes = 3): { heading: string, dishes: string[], more: number }[] {
+// A heading that names a meal of the list (MEALS) is shown in the screen's language («Μεσημεριανό» → «Lunch»).
+const plain = (value: unknown) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('el')
+export const mealHeadingLabel = (heading: string, language = 'el') => { if (language !== 'en') return heading; const meal = MEALS.find(item => item.label.some(name => plain(name) === plain(heading))); return meal ? meal.label[1] : heading }
+export function menuSummary(text: unknown, dishes = 3, language = 'el'): { heading: string, dishes: string[], more: number }[] {
   const groups: { heading: string, dishes: string[] }[] = []
   for (const raw of String(text || '').split(/\r?\n|\r/)) {
     const line = raw.trim()
     if (!line) continue
-    if (MEAL_HEADING.test(line.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) && line.length < 30) groups.push({ heading: line.replace(/[:·]+$/, ''), dishes: [] })
+    if (MEAL_HEADING.test(line.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) && line.length < 30) groups.push({ heading: mealHeadingLabel(line.replace(/[:·]+$/, '').trim(), language), dishes: [] })
     else { if (!groups.length) groups.push({ heading: '', dishes: [] }); groups[groups.length - 1].dishes.push(line) }
   }
   return groups.filter(group => group.dishes.length).slice(0, 2).map(group => ({ heading: group.heading, dishes: group.dishes.slice(0, dishes), more: Math.max(0, group.dishes.length - dishes) }))
@@ -252,6 +251,18 @@ export const DEFROST_RUN_HOURS = 72
 export const DEFROST_USE_HOURS = 24
 const HOUR = 3600000
 export const defrostUseBy = (endedAt: string) => { const t = new Date(endedAt).getTime(); return Number.isNaN(t) ? '' : new Date(t + DEFROST_USE_HOURS * HOUR).toISOString() }
+// The defrosting that sets each batch's use-by: the latest one that ended (a batch is defrosted once from the app, but
+// FileMaker records may hold a batch defrosted in parts, and then the part defrosted last is the one in the refrigerator).
+// The same use-by as the defrost list shows for that defrosting (defrostUseBy), so «Σήμερα» and «Αποθήκη» agree.
+export function batchDefrosts(defrosting: readonly Partial<KitchenDefrost>[] = []) {
+  const out = new Map<string, { id: string, startedAt: string, endedAt: string, useBy: string }>()
+  for (const row of defrosting || []) if (row.receiptItemId && row.startedAt) {
+    const before = out.get(row.receiptItemId), endedAt = String(row.endedAt || '')
+    const later = !before || (endedAt ? !before.endedAt || endedAt > before.endedAt : !before.endedAt && String(row.startedAt) > before.startedAt)
+    if (later) out.set(row.receiptItemId, { id: String(row.id || ''), startedAt: String(row.startedAt), endedAt, useBy: endedAt ? defrostUseBy(endedAt) : '' })
+  }
+  return out
+}
 export const fmtStampShort = (value: string) => { const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
 export type DefrostWatchKind = 'running' | 'use' | 'overdue'
 export interface DefrostWatch<R> { row: R, kind: DefrostWatchKind, useBy: string, hours: number }
@@ -272,7 +283,8 @@ export function defrostWatch<S extends KitchenStateInput>(state: S, now = new Da
     const left = (new Date(useBy).getTime() - at) / HOUR
     const batch = row.receiptItemId ? stock.get(String(row.receiptItemId)) : undefined
     if (left > 0 && left <= DEFROST_USE_HOURS) out.push({ row, kind: 'use', useBy, hours: Math.ceil(left) })
-    else if (left <= 0 && left > -48 && batch && batch.remaining > 0.0005) out.push({ row, kind: 'overdue', useBy, hours: Math.floor(-left) })
+    // Overdue only for the batch's own use-by: an earlier part, superseded by a later defrosting of it, is not.
+    else if (left <= 0 && left > -48 && batch && batch.remaining > 0.0005 && batch.useBy === useBy) out.push({ row, kind: 'overdue', useBy, hours: Math.floor(-left) })
   }
   const order: Record<DefrostWatchKind, number> = { overdue: 0, running: 1, use: 2 }
   return out.sort((a, b) => order[a.kind] - order[b.kind] || a.useBy.localeCompare(b.useBy))

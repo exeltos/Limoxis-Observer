@@ -39,6 +39,7 @@ describe('edge functions · emails', () => {
       expect(body).not.toContain('<img src=x')
       expect(body).toContain('&lt;img src=x onerror=alert(1)&gt;')
     }
+    expect(html[3]).toContain('An isolated Demo environment of Limoxis Observer')
   })
 
   it('carry the action link and a plain-text alternative', () => {

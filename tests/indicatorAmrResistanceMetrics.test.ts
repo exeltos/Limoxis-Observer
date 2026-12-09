@@ -30,12 +30,12 @@ describe('AMR resistance-per-pathogen metrics (ΥΑ Υ1.Γ.Π.114971/ΦΕΚ Β 3
   })
 
   it('counts the demo Klebsiella isolates as meropenem-resistant (matching their recorded AST)', () => {
-    // Demo seed (2025-01 … 2026-08): twenty Klebsiella pneumoniae isolates tested
+    // Demo seed (2025-01 … 2026-08): twenty-three Klebsiella pneumoniae isolates tested
     // against meropenem; the eleven KPC isolates (incl. the seeded ICU cluster used by
-    // outbreakClusterService's tests) are resistant, the ESBL ones susceptible.
+    // outbreakClusterService's tests) and the PDR one are resistant, the ESBL ones susceptible.
     const metrics: Record<string, unknown> = collectIndicatorMetrics()
-    expect(metrics.amr_tested_klebsiella).toBe(20)
-    expect(metrics.amr_resistant_klebsiella).toBe(11)
+    expect(metrics.amr_tested_klebsiella).toBe(23)
+    expect(metrics.amr_resistant_klebsiella).toBe(12)
   })
 
   it('does not test the demo Pseudomonas isolate against meropenem (not in its recorded AST panel)', () => {
@@ -49,8 +49,8 @@ describe('AMR resistance-per-pathogen metrics (ΥΑ Υ1.Γ.Π.114971/ΦΕΚ Β 3
   it('excludes unvalidated draft results from AMR counts', () => {
     laboratorySamples.unshift({ id: 'LAB-TEST-AMR-DRAFT', organism: 'Escherichia coli', resultStatus: 'draft', ast: [{ drug: 'Ceftriaxone', sir: 'R' }] })
     const metrics: Record<string, unknown> = collectIndicatorMetrics()
-    // Only the twenty validated E. coli isolates of the demo history are counted.
-    expect(metrics.amr_tested_ecoli).toBe(20)
+    // Only the twenty-four validated/amended E. coli isolates of the demo history are counted.
+    expect(metrics.amr_tested_ecoli).toBe(24)
   })
 
   it('counts a susceptible reference-antibiotic result as tested but not resistant', () => {

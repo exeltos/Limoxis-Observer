@@ -2,7 +2,7 @@ import type { TrainingQuestion } from './trainingAssessment'
 
 // Τύποι της Εκπαίδευσης: τα αντικείμενα που κρατούν οι οθόνες (από τους mappers του
 // trainingMappers, ή τα δεδομένα του demo). id είναι το κλειδί της εγγραφής (TRN-…, TRA-…,
-// CERT-…, REQ-…), dbId το uuid της γραμμής. Τα προσχέδια των φορμών έχουν το ίδιο σχήμα.
+// CERT-…, REQ-…), dbId το uuid της γραμμής. Τα πρόχειρα των φορμών έχουν το ίδιο σχήμα.
 
 // Μια επιλογή ερώτησης πολλαπλής επιλογής.
 export type AssessmentOption = { id: string, text: string, correct: boolean }

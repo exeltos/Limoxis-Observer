@@ -10,7 +10,7 @@ import type { DeviationItem, QualityDraft, QualityRecord, RegisterRow } from './
 
 export const REGISTER_SOURCES = [
   { value: 'report', label: ['Αναφορά', 'Report'] },
-  { value: 'control', label: ['Έλεγχος', 'Control'] },
+  { value: 'control', label: ['Έλεγχος', 'Check'] },
   { value: 'bundle', label: ['Δέσμη μέτρων', 'Bundle'] },
   { value: 'training', label: ['Εκπαίδευση', 'Training'] },
 ]
@@ -91,6 +91,12 @@ export function registerCounts(rows: RegisterRow[]) {
     deviations: rows.filter((row: RegisterRow) => row.type === 'deviation').length,
     stages: Object.fromEntries(INCIDENT_STAGES.map(id => [id, rows.filter((row: RegisterRow) => row.type === 'report' && row.stage === id).length])),
   }
+}
+
+// The incidents the Quality Center counts as open («Συμβάντα σε διερεύνηση»): classified by Quality (a new report still
+// in «Νέες αναφορές» is not one yet), neither closed nor voided. The hospital overview counts the same.
+export function openIncidentRows(incidents: QualityRecord[] = [], capas: QualityDraft[] = []) {
+  return registerRows(incidents, [], capas).filter((row: RegisterRow) => row.kind !== 'report' && !['closed', 'voided'].includes(row.stage as string))
 }
 
 // Reports no one has classified for `days` days or more (the reminder in the bell).

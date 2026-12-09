@@ -13,9 +13,10 @@ import { SectionHeader } from '../../design-system/SectionHeader'
 import { ExportMenu } from '../../design-system/ExportMenu'
 import { reportExports } from '../../core/export/reportDocument'
 import { hospitalToday } from '../../core/dates/hospitalDate'
+import { departmentNameLabel, useDepartments } from '../management/useLibraries'
 import {
   ACCESS_END_LABELS, ACCESS_SIGN_LABELS, ACCESS_TONES, ACCESS_TYPES, BSI_SOURCE_LABELS, EVENT_STATUS_LABELS, RATE_KEYS, RATE_LABELS, WEEKDAY_LABELS,
-  accessLabel, accessOn, catheterShare, countedEvents, dayCounts, dayRows, eventLabel, firstWorkingDays, fullName, initials, isoWeekday, missingCensusMonths, monthOf, rateRows, sameEventAs, scheduleLabel,
+  accessLabel, accessOn, catheterShare, countedEvents, dayCounts, dayRows, eventLabel, firstWorkingDays, fullName, hasRealName, isoWeekday, shortLabel, missingCensusMonths, monthOf, rateRows, sameEventAs, scheduleLabel,
   type DialysisAccessType, type DialysisEvent, type DialysisEventKind, type DialysisPatient, type DialysisState,
 } from './dialysisModel'
 
@@ -35,12 +36,12 @@ export function AccessBadge({ type, en }: { type?: DialysisAccessType | null, en
   return <StatusBadge tone={ACCESS_TONES[type]}>{accessLabel(type, en)}</StatusBadge>
 }
 // Νοσηλεύεται: ο ασθενής της μονάδας έχει ανοιχτή νοσηλεία σε τμήμα του νοσοκομείου (π.χ. ΜΕΘ).
-export const inpatientLabel = (patient: DialysisPatient, en: boolean) => patient.inpatient ? `${en ? 'Inpatient' : 'Νοσηλεύεται'}${patient.inpatient.department ? ` · ${patient.inpatient.department}` : ''}` : ''
-const PatientCell = ({ patient, en, full = false }: { patient: DialysisPatient, en: boolean, full?: boolean }) => <span className="dialysis-patient-cell">
-  <strong>{full ? fullName(patient) : initials(patient)}</strong><span className="dialysis-code">{patient.code}</span>
+export const inpatientLabel = (patient: DialysisPatient, en: boolean, departmentName: (name: string) => string = name => name) => patient.inpatient ? `${en ? 'Inpatient' : 'Νοσηλεύεται'}${patient.inpatient.department ? ` · ${departmentName(patient.inpatient.department)}` : ''}` : ''
+const PatientCell = ({ patient, en, full = false }: { patient: DialysisPatient, en: boolean, full?: boolean }) => { const { departments } = useDepartments(); return <span className="dialysis-patient-cell">
+  <strong>{full ? fullName(patient) : shortLabel(patient)}</strong>{(full || hasRealName(patient)) && <span className="dialysis-code">{patient.code}</span>}
   {patient.hbsagPositive && <StatusBadge tone="warning">HBsAg+</StatusBadge>}
-  {patient.inpatient && <span title={`${en ? 'Admitted on' : 'Εισαγωγή στις'} ${fmtDay(patient.inpatient.since)}`}><StatusBadge tone="info">{inpatientLabel(patient, en)}</StatusBadge></span>}
-</span>
+  {patient.inpatient && <span title={`${en ? 'Admitted on' : 'Εισαγωγή στις'} ${fmtDay(patient.inpatient.since)}`}><StatusBadge tone="info">{inpatientLabel(patient, en, name => departmentNameLabel(departments, name, en ? 'en' : 'el'))}</StatusBadge></span>}
+</span> }
 
 // --- Σήμερα -----------------------------------------------------------------------------
 export function DialysisToday({ state, en, rights, onMark, onEvent, onOpenPatient, onAddPatient, onImport }: { state: DialysisState, en: boolean, rights: DialysisAccessRights, onMark: (patient: DialysisPatient, date: string, status: 'done' | 'missed') => void, onEvent: (patient: DialysisPatient, kind: DialysisEventKind) => void, onOpenPatient: (patient: DialysisPatient) => void, onAddPatient?: () => void, onImport?: () => void }) {
@@ -66,7 +67,7 @@ export function DialysisToday({ state, en, rights, onMark, onEvent, onOpenPatien
     </FilterBar>
     {!rows.length ? <RegistryEmptyState icon={Droplets} language={en ? 'en' : 'el'} title={en ? 'No sessions on this day.' : 'Καμία συνεδρία αυτή την ημέρα.'} text={state.patients.length ? (en ? 'No patient of the programme dialyses on this day.' : 'Κανένας ασθενής του προγράμματος δεν κάνει αιμοκάθαρση αυτή την ημέρα.') : (en ? 'Add the first patient of the programme.' : 'Προσθέστε τον πρώτο ασθενή του προγράμματος.')}
         action={firstPatient && onAddPatient ? { label: en ? 'New patient' : 'Νέος ασθενής', icon: Plus, onClick: onAddPatient } : null}
-        secondaryAction={firstPatient && onImport ? { label: en ? 'From the unit' : 'Από το τμήμα', icon: ListPlus, onClick: onImport } : null} />
+        secondaryAction={firstPatient && onImport ? { label: en ? 'From the department' : 'Από το τμήμα', icon: ListPlus, onClick: onImport } : null} />
       : <div className="scroll-table" tabIndex={0} role="region" aria-label={en ? 'Sessions' : 'Συνεδρίες'}>
         <RegistryTable bare columns={[
           { key: 'shift', label: en ? 'Shift' : 'Βάρδια' }, { key: 'station', label: en ? 'Station' : 'Θέση' }, { key: 'patient', label: en ? 'Patient' : 'Ασθενής' },
@@ -228,7 +229,7 @@ export function DialysisIndicators({ state, en, rights, onCensus }: { state: Dia
   return <>
     <FilterBar compact end={<>{rights.canRecord && <Button variant="secondary" onClick={() => onCensus(lastCensus && span === '1' ? end : undefined)}><Plus size={15} />{lastCensus && span === '1' ? (en ? 'Correct census' : 'Διόρθωση μέτρησης') : (en ? 'Monthly census' : 'Μηνιαία μέτρηση')}</Button>}<ExportMenu {...reportExports(build)} disabled={!census.length} /></>}>
       <PeriodStepper label={periodLabel} onPrevious={() => setEnd(addMonths(end, -1))} onNext={() => setEnd(addMonths(end, 1))} nextDisabled={end >= thisMonth} />
-      <SegmentedControl ariaLabel={en ? 'Period' : 'Περίοδος'} value={span} onChange={setSpan} options={[{ value: '1', label: en ? 'Month' : 'Μήνας' }, { value: '3', label: en ? '3 months' : 'Τρίμηνο' }, { value: '12', label: en ? '12 months' : 'Έτος' }]} />
+      <SegmentedControl ariaLabel={en ? 'Period' : 'Περίοδος'} value={span} onChange={setSpan} options={[{ value: '1', label: en ? 'Month' : 'Μήνας' }, { value: '3', label: en ? '3 months' : '3 μήνες' }, { value: '12', label: en ? '12 months' : '12 μήνες' }]} />
     </FilterBar>
     {due && <div className="dialysis-notice" role="status"><AlertTriangle size={15} />{en ? `The census of ${monthName(thisMonth, en)} is due (first 2 working days of the month).` : `Εκκρεμεί η μηνιαία μέτρηση: ${capital(monthName(thisMonth, en))} (2 πρώτες εργάσιμες του μήνα).`}<Button onClick={() => onCensus()}>{en ? 'Census' : 'Μέτρηση'}</Button></div>}
     {!census.length ? <RegistryEmptyState icon={Droplets} language={en ? 'en' : 'el'} title={en ? 'No census for this period.' : 'Δεν υπάρχει μέτρηση για αυτή την περίοδο.'} text={en ? 'The rates need the monthly census of patients by access type.' : 'Οι δείκτες χρειάζονται τη μηνιαία μέτρηση ασθενών ανά τύπο προσπέλασης.'} />

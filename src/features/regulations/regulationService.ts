@@ -7,6 +7,7 @@ import type { RegulationContent } from './regulationModel'
 import type { Regulation, RegulationDetail, RegulationDraft, RegulationEdition, RegulationSignature, RegulationTemplate, StoredRegulation } from './regulationTypes'
 import { isDemoDataEnvironment } from '../../core/data/dataEnvironment'
 import { isOwnerPreview } from '../../core/preview/ownerPreview'
+import { isEmptyPreview } from '../../core/preview/emptyPreview'
 import { loadSnapshot, saveSnapshot } from '../../core/data/repository'
 import { REGULATION_TEMPLATES } from './regulationTemplates'
 import { SIGNING_ROLES, contentFromTemplate, newId, nextRegulationCode, validSignatures } from './regulationModel'
@@ -80,7 +81,8 @@ function demoState(): LocalState {
 function local(): LocalState {
   const state = loadSnapshot(KEY, null)
   if (state && !Array.isArray(state) && state.regulations) return state
-  const fresh = demoState()
+  // The empty-hospital preview (?helpEmpty=1) keeps the templates, not the Demo's regulations.
+  const fresh = isEmptyPreview() ? { ...demoState(), regulations: [], drafts: {}, editions: {} } : demoState()
   saveSnapshot(KEY, fresh)
   return fresh
 }

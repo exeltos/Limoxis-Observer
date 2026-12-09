@@ -86,7 +86,7 @@ export function ActiveUsersEmployeeList({ employees, departments, memberNames, p
       <div className="active-users-list-filters">
         <label className="field">
           <span>{tx('Αναζήτηση', 'Search')}</span>
-          <input type="search" value={query} placeholder={tx('Όνομα, ειδικότητα ή email…', 'Name, profession or e-mail…')} onChange={event => setQuery(event.target.value)} />
+          <input type="search" value={query} placeholder={tx('Όνομα, ειδικότητα ή email…', 'Name, profession or email…')} onChange={event => setQuery(event.target.value)} />
         </label>
         <label className="field">
           <span>{tx('Τμήμα', 'Department')}</span>
