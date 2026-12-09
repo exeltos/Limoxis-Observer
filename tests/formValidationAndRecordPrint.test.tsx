@@ -144,7 +144,7 @@ describe('printing a record page', () => {
 
   it('hides the on-screen controls in print and starts each tab on a new page', () => {
     const css = read('src/styles/print.css')
-    for (const control of ['.entity-record-tabs', '.entity-record-back-left', '.entity-record-sequence', '.lo-export-menu', '.lo-overflow-menu', '.registry-pagination', '.button', '.lo-icon-button']) expect(css).toContain(control)
+    for (const control of ['.entity-record-tabs', '.entity-record-back-left', '.lo-export-menu', '.lo-overflow-menu', '.registry-pagination', '.button', '.lo-icon-button']) expect(css).toContain(control)
     expect(css).toContain('.record-print-section{break-before:page}')
     expect(css).toContain('.record-print-header,.record-print-footer{display:none}')
     // The surveillance episode and the laboratory sample print all their tabs.

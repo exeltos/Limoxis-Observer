@@ -13,10 +13,8 @@ describe('indicator committee and training navigation refinements',()=>{
   expect(indicator).not.toContain('Save result')
  })
 
- it('restores previous and next arrows for training records from the stored training sequence',()=>{
-  expect(shell).toContain("location.pathname.startsWith('/training/')?'training-programs':null")
-  expect(shell).toContain('effectiveRecordNavigation')
-  expect(shell).toContain("label={en?'Previous record':'Προηγούμενη εγγραφή'}")
-  expect(shell).toContain("label={en?'Next record':'Επόμενη εγγραφή'}")
+ it('record headers have no previous/next arrows (owner, 09/12/2026)',()=>{
+  expect(shell).not.toContain('effectiveRecordNavigation')
+  expect(shell).not.toContain('Προηγούμενη εγγραφή')
  })
 })
