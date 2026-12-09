@@ -17,9 +17,9 @@ import { navigationFor } from '../../app/navigation'
 import type { HelpBook, HelpNavigationItem } from './helpTypes'
 
 const APP_ORIGIN='https://www.limoxis.com'
-const APP_HOSTS=['www.limoxis.com','limoxis-observer.netlify.app']
 const netlifyPreviewUrl=(path: string,role: string | null,language: string)=>{
- const base=typeof window!=='undefined'&&APP_HOSTS.includes(window.location.hostname)?window.location.origin:APP_ORIGIN
+ // The page's own origin: the preview is the same app, so it works on every host (www, Netlify, deploy previews).
+ const base=typeof window!=='undefined'?window.location.origin:APP_ORIGIN
  const url=new URL(path||'/',base)
  url.searchParams.set('helpPreview','1')
  if(role)url.searchParams.set('helpRole',role)
@@ -46,7 +46,7 @@ const uiText={
   glossaryEyebrow:'ΟΡΟΛΟΓΙΑ',glossaryTitle:'Κλινικοί & λειτουργικοί όροι',glossaryBody:'Οι όροι που χρησιμοποιούνται μέσα στο Limoxis Observer.',
   aboutTitle:'Σχετικά με την εφαρμογή',currentVersion:'ΤΡΕΧΟΥΣΑ ΕΚΔΟΣΗ',access:'ΠΡΟΣΒΑΣΗ',languages:'ΓΛΩΣΣΕΣ',governance:'ΔΙΑΚΥΒΕΡΝΗΣΗ',
   purpose:'Σκοπός',purposeBody:'Το Limoxis Observer οργανώνει την καθημερινή εργασία πρόληψης και ελέγχου λοιμώξεων σε ένα ενιαίο περιβάλλον. Η εμπειρία προσαρμόζεται στον πραγματικό χρήστη: μενού, οθόνες, ενέργειες, ειδοποιήσεις και εγχειρίδιο ακολουθούν τον ίδιο μηχανισμό πρόσβασης.',
-  noResults:'Δεν βρέθηκε ενότητα με αυτόν τον όρο.',searchResults:'ΑΠΟΤΕΛΕΣΜΑΤΑ ΑΝΑΖΗΤΗΣΗΣ',
+  noResults:'Δεν βρέθηκε ενότητα με αυτόν τον όρο.',searchResults:'ΑΠΟΤΕΛΕΣΜΑΤΑ ΑΝΑΖΗΤΗΣΗΣ',inlinePreview:'Ζωντανή προεπισκόπηση · δεδομένα demo',
   aboutTagline:'Πλατφόρμα πρόληψης λοιμώξεων, επιτήρησης και διακυβέρνησης νοσοκομείων.',accessValue:'Ρόλος και εύρος',accessNote:'Δικαιώματα και αναθέσεις',languagesNote:'Ενιαίο περιβάλλον',governanceValue:'Ιχνηλασιμότητα',governanceNote:'Κάθε ενέργεια καταγράφεται'
  },
  en:{
@@ -66,7 +66,7 @@ const uiText={
   glossaryEyebrow:'GLOSSARY',glossaryTitle:'Clinical & operational terminology',glossaryBody:'Terms used throughout Limoxis Observer.',
   aboutTitle:'About the application',currentVersion:'CURRENT VERSION',access:'ACCESS',languages:'LANGUAGES',governance:'GOVERNANCE',
   purpose:'Purpose',purposeBody:'Limoxis Observer organizes day-to-day infection prevention and surveillance work in one environment. Menus, screens, actions, notifications and this guide follow the same role-aware access model.',
-  noResults:'No section matches this search.',searchResults:'SEARCH RESULTS',
+  noResults:'No section matches this search.',searchResults:'SEARCH RESULTS',inlinePreview:'Live preview · demo data',
   aboutTagline:'Hospital infection prevention, surveillance and governance platform.',accessValue:'Role and scope',accessNote:'Permissions and assignments',languagesNote:'Unified interface',governanceValue:'Traceability',governanceNote:'Every action is recorded'
  }
 }
@@ -185,6 +185,8 @@ export function HelpCenter({open,onClose,onResetScreenGuides=null}: HelpCenterPr
       <p className="manual-summary">{current.summary}</p>
       <div className="manual-audience"><ShieldCheck size={15}/><span><b>{tx.forRole}:</b> {current.audience}</span></div>
 
+      {platformMode?<div className="manual-preview-unavailable"><ShieldCheck size={20}/><strong>{tx.platformPreviewTitle}</strong><span>{tx.platformPreviewBody}</span></div>:<button className="manual-inline-preview" onClick={()=>setImageOpen(true)} title={tx.zoom} aria-label={`${tx.zoom}: ${current.title}`}><iframe src={netlifyPreviewUrl(selected,role,language)} title={`${tx.previewFrameTitle} ${current.title}`} tabIndex={-1}/><span>{tx.inlinePreview}</span></button>}
+
       <div className="manual-chapter-tabs" role="tablist" aria-label={current.title}>{current.chapters.map((c,i)=><button role="tab" aria-selected={chapter===i} className={chapter===i?'active':''} key={c[0]} onClick={()=>setChapter(i)}><span>{i+1}</span>{c[0]}</button>)}</div>
 
       <article className="manual-copy manual-copy-v2">
@@ -206,6 +208,8 @@ export function HelpCenter({open,onClose,onResetScreenGuides=null}: HelpCenterPr
 
        <div className="manual-role-note"><ShieldCheck size={17}/><p><b>{tx.roleAware}</b><span>{tx.roleAwareBody}</span></p></div>
 
+       {related.length>0&&<section className="manual-related"><h3>{tx.related}</h3>{related.map(item=>{const Icon=item.icon||BookOpen;return <button key={item.to} onClick={()=>selectModule(item.to)}><Icon size={14}/><span>{item.manual.title}</span><ChevronRight size={13}/></button>})}</section>}
+
        <footer className="manual-chapter-footer">
         <button disabled={chapter===0} onClick={prevChapter}><ChevronLeft size={14}/>{tx.previous}</button>
         <span>{chapter+1} / {current.chapters.length}</span>
@@ -214,12 +218,6 @@ export function HelpCenter({open,onClose,onResetScreenGuides=null}: HelpCenterPr
       </article>
     </main>}
 
-    {mode==='manual'&&!searching&&<aside className="manual-preview-pane real-screen-pane">
-      <header><span>{platformMode?tx.previewLabel:tx.liveScreen}</span><b>{current.title}</b></header>
-      {platformMode?<div className="manual-preview-unavailable"><ShieldCheck size={20}/><strong>{tx.platformPreviewTitle}</strong><span>{tx.platformPreviewBody}</span></div>:<button className="real-screen-thumb netlify-screen-thumb" onClick={()=>setImageOpen(true)} title={tx.zoom} aria-label={`${tx.zoom}: ${current.title}`}><iframe src={netlifyPreviewUrl(selected,role,language)} title={`${tx.previewFrameTitle} ${current.title}`} tabIndex={-1}/></button>}
-      {!platformMode&&<section className="manual-explain"><h3>{tx.realScreen}</h3><div><b>1</b><p><strong>{tx.liveTitle}</strong><span>{tx.liveBody}</span></p></div><div><b>2</b><p><strong>{tx.updatedTitle}</strong><span>{tx.updatedBody}</span></p></div></section>}
-      {related.length>0&&<section className="manual-related"><h3>{tx.related}</h3>{related.map(item=>{const Icon=item.icon||BookOpen;return <button key={item.to} onClick={()=>selectModule(item.to)}><Icon size={14}/><span>{item.manual.title}</span><ChevronRight size={13}/></button>})}</section>}
-    </aside>}
 
     {imageOpen&&!platformMode&&<div className="manual-image-lightbox manual-image-lightbox-floating" onMouseDown={e=>e.target===e.currentTarget&&setImageOpen(false)}>
       <div className="manual-preview-floating-card" onMouseDown={e=>e.stopPropagation()}>
