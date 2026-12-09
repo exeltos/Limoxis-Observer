@@ -18,7 +18,7 @@ export function PlatformSettingsPage(){
   const [settings,setSettings]=useState<PlatformSettings|null>(null)
   const [error,setError]=useState(false)
   useEffect(()=>{let active=true;getPlatformSettings().then(value=>{if(active)setSettings(value)}).catch(()=>{if(active)setError(true)});return()=>{active=false}},[])
-  return <Page title={tx('Ρυθμίσεις πλατφόρμας','Platform settings')} subtitle={tx('Ισχύουν για όλη την εγκατάσταση· κάθε αλλαγή καταγράφεται στο Ιστορικό & υγεία.','They apply to the whole installation; every change is recorded in History & Health.')}>
+  return <Page title={tx('Ρυθμίσεις πλατφόρμας','Platform settings')} subtitle={tx('Ισχύουν για όλη την εγκατάσταση· κάθε αλλαγή καταγράφεται στο Ιστορικό & υγεία.','They apply to the whole installation; every change is recorded in History & health.')}>
     <div className="platform-settings-screen">
       {error?<div className="data-access-state warning"><AlertTriangle size={16}/><span>{tx('Δεν ήταν δυνατή η φόρτωση των ρυθμίσεων.','The settings could not be loaded.')}</span></div>
       :!settings?<div className="inline-empty">{tx('Φόρτωση…','Loading…')}</div>

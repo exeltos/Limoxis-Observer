@@ -151,7 +151,7 @@ export async function loadGlobalExternalReferences(){
 
 export async function saveGlobalExternalReference(item: ExternalReferenceDraft){
   const supabase=requireCloud()
-  const payload={organization_id:null,source_key:(item.sourceKey||item.id) as string,authority:item.authority as string,title:(item.label||item.authority) as string,source_url:item.url||null,version_label:item.version||null,checked_at:new Date().toISOString(),status:item.status||'approved',metadata:{scope:item.scope||'',scope_en:item.scopeEn||item.scope||'',version_en:item.versionEn||item.version||''}}
+  const payload={organization_id:null,source_key:(item.sourceKey||item.id) as string,authority:item.authority as string,title:(item.label||item.authority) as string,source_url:item.url||null,version_label:item.version||null,checked_at:new Date().toISOString(),status:item.status||'approved',metadata:{scope:item.scope||'',scope_en:item.scopeEn||item.scope||'',version_en:item.versionEn||item.version||'',title_en:item.labelEn||''}}
   const existingId=isUuid(item.id)?item.id:null
   const query=existingId?supabase.from('external_reference_versions').update(payload).is('organization_id',null).eq('id',existingId):supabase.from('external_reference_versions').insert(payload)
   const {data,error}=await query.select('id,organization_id,source_key,authority,title,source_url,version_label,checked_at,status,metadata').single()
@@ -197,9 +197,9 @@ export async function deactivateCustomRole(organizationId: string,roleId: string
   const {error}=await supabase.from('custom_roles').update({is_active:false}).eq('organization_id',organizationId).eq('id',roleId);if(error)throw error
 }
 
-const referenceMeta=(row: ExternalReferenceRow)=>row.metadata as {scope?: string,scope_en?: string,version_en?: string}|null
+const referenceMeta=(row: ExternalReferenceRow)=>row.metadata as {scope?: string,scope_en?: string,version_en?: string,title_en?: string}|null
 const toExternalReference=(row: ExternalReferenceRow): ExternalReference=>({
-  id:row.id,label:row.title,authority:row.authority,version:row.version_label||'',versionEn:referenceMeta(row)?.version_en||row.version_label||'',status:row.status||'approved',scope:referenceMeta(row)?.scope||'',scopeEn:referenceMeta(row)?.scope_en||referenceMeta(row)?.scope||'',sourceKey:row.source_key,url:row.source_url||'',checkedAt:row.checked_at||null,isGlobal:row.organization_id==null,organizationId:row.organization_id||null,
+  id:row.id,label:row.title,...(referenceMeta(row)?.title_en?{labelEn:referenceMeta(row)?.title_en}:{}),authority:row.authority,version:row.version_label||'',versionEn:referenceMeta(row)?.version_en||row.version_label||'',status:row.status||'approved',scope:referenceMeta(row)?.scope||'',scopeEn:referenceMeta(row)?.scope_en||referenceMeta(row)?.scope||'',sourceKey:row.source_key,url:row.source_url||'',checkedAt:row.checked_at||null,isGlobal:row.organization_id==null,organizationId:row.organization_id||null,
 })
 
 export async function loadExternalReferences(organizationId: string|null|undefined){
@@ -211,7 +211,7 @@ export async function loadExternalReferences(organizationId: string|null|undefin
 export async function updateExternalReference(organizationId: string,item: ExternalReferenceDraft){
   const supabase=assertCloud(organizationId)
   const targetOrganization=item.isGlobal?null:organizationId
-  const payload={organization_id:targetOrganization,source_key:(item.sourceKey||item.id) as string,authority:item.authority as string,title:(item.label||item.authority) as string,source_url:item.url||null,version_label:item.version||null,checked_at:new Date().toISOString(),status:item.status||'approved',metadata:{scope:item.scope||'',scope_en:item.scopeEn||item.scope||'',version_en:item.versionEn||item.version||''}}
+  const payload={organization_id:targetOrganization,source_key:(item.sourceKey||item.id) as string,authority:item.authority as string,title:(item.label||item.authority) as string,source_url:item.url||null,version_label:item.version||null,checked_at:new Date().toISOString(),status:item.status||'approved',metadata:{scope:item.scope||'',scope_en:item.scopeEn||item.scope||'',version_en:item.versionEn||item.version||'',title_en:item.labelEn||''}}
   const existingId=isUuid(item.id)?item.id:null
   let query
   if(existingId){query=supabase.from('external_reference_versions').update(payload).eq('id',existingId);query=item.isGlobal?query.is('organization_id',null):query.eq('organization_id',organizationId)}

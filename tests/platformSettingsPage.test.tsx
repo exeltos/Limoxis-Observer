@@ -28,9 +28,9 @@ describe('PlatformSettingsPage', () => {
     expect(screen.getByRole('heading', { name: 'Ρυθμίσεις πλατφόρμας' })).toBeInTheDocument()
     expect(screen.queryByRole('tab')).not.toBeInTheDocument()
     expect(await screen.findByLabelText(field('Περίοδος χάριτος διαγραφής'))).toHaveValue(30)
-    expect(screen.getByLabelText(field('Email υποστήριξης'))).toHaveValue('support@example.org')
+    expect(screen.getByLabelText(field('Διεύθυνση email υποστήριξης'))).toHaveValue('support@example.org')
     expect(screen.getByLabelText(field('Διάρκεια νέου Demo'))).toHaveValue(30)
-    for (const label of ['Εταιρεία', 'Email επικοινωνίας', 'Τηλέφωνο', 'Ιστοσελίδα']) expect(screen.getByLabelText(field(label))).toBeInTheDocument()
+    for (const label of ['Εταιρεία', 'Διεύθυνση email επικοινωνίας', 'Τηλέφωνο', 'Ιστοσελίδα']) expect(screen.getByLabelText(field(label))).toBeInTheDocument()
     const saves = () => screen.getAllByRole('button', { name: 'Αποθήκευση' })
     // Nothing changed: every «Αποθήκευση» stays off.
     expect(saves()).toHaveLength(3)
@@ -46,7 +46,7 @@ describe('PlatformSettingsPage', () => {
     await waitFor(() => expect(service.updatePlatformSettings).toHaveBeenCalledWith(expect.objectContaining({ maxDemoUsers: '8', supportEmail: 'support@example.org', publicName: 'Exeltos' })))
     await waitFor(() => expect(notify).toHaveBeenCalledWith('Οι ρυθμίσεις αποθηκεύτηκαν.', 'success', expect.anything()))
 
-    fireEvent.change(screen.getByLabelText(field('Email επικοινωνίας')), { target: { value: 'not-an-email' } })
+    fireEvent.change(screen.getByLabelText(field('Διεύθυνση email επικοινωνίας')), { target: { value: 'not-an-email' } })
     expect(screen.getByText('Μη έγκυρο email.')).toBeInTheDocument()
     expect(saves()[2]).toBeDisabled()
   })

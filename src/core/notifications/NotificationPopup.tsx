@@ -51,7 +51,7 @@ export function NotificationPopup({ userKey, hold }: { userKey: string, hold: bo
   const open = (item: NotificationItem) => { if (!needsAnswer(item)) n.markRead(item.id); remember(fresh); if (item.to) navigate(item.to) }
   const single = fresh.length === 1
   return <ObserverDialog width="compact" className="login-briefing-dialog notification-popup" eyebrow={en ? 'New notification' : 'Νέα ειδοποίηση'} title={single ? String(fresh[0].title || '') : (en ? `${fresh.length} new notifications` : `${fresh.length} νέες ειδοποιήσεις`)} onClose={later}
-    footer={<DialogActions><Button variant="secondary" onClick={later}>{en ? 'I will look later' : 'Θα το δω αργότερα'}</Button><Button onClick={done}>{en ? 'Done' : 'Ολοκληρώθηκε'}</Button></DialogActions>}>
+    footer={<DialogActions><Button variant="secondary" onClick={later}>{en ? 'Remind me later' : 'Θα το δω αργότερα'}</Button><Button onClick={done}>{en ? 'Done' : 'Ολοκληρώθηκε'}</Button></DialogActions>}>
     <div className="notification-popup-list">
       {fresh.map(item => <button key={item.id} type="button" className="briefing-navigation-row" onClick={() => open(item)}>
         <span><strong>{item.title}</strong>{(item.message || item.description) && <small>{String(item.message || item.description)}</small>}</span>{item.count ? <b>{item.count}</b> : null}<ChevronRight size={15} aria-hidden="true" />

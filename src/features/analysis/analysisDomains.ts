@@ -253,13 +253,22 @@ const BUNDLE_LABELS: Record<string, string[]> = { CLABSI: ['Δέσμη CLABSI', 
 const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 1000) / 10 : null)
 const fmtPct = (value: number | null) => (value == null ? '—' : `${String(value).replace('.', ',')}%`)
 
+// One department, one row (owner, 9/12/2026): the Demo's records name a department in Greek and in English, the
+// laboratory only by the Greek name, so the scoreboard groups by the Greek name and translates only when it shows it.
+function departmentNames() {
+  const names = new Map<string, [string, string]>()
+  const add = (el?: string | null, enName?: string | null) => { if (!el || !enName) return; const pair: [string, string] = [el, enName]; if (!names.has(el)) names.set(el, pair); if (!names.has(enName)) names.set(enName, pair) }
+  for (const item of Object.values(clinicalCases) as CaseRow[]) add(item.department, item.departmentEn)
+  try { for (const row of [...(loadHandHygieneLocal() as HandHygieneRow[]), ...(loadBundlesLocal() as BundleRow[])]) add(row.departmentEl, row.departmentEn) } catch { /* no local records (outside the browser): the surveillance names are enough */ }
+  return names
+}
 // One row per department with its surveillance, HAI, cultures, resistant
 // isolates and compliance (hand hygiene, bundles) for the overview.
-function departmentScoreboard(snapshot: AnalysisSnapshot | null | undefined) {
+function departmentScoreboard(snapshot: AnalysisSnapshot | null | undefined, en = false) {
   const d = snapshot?.domains || {}, s = d.surveillance || {}, hh = d.handHygiene || {}, b = d.bundles || {}
   const micro = snapshot?.microbiology || {}
-  const rows = new Map<string, DomainMetrics>()
-  const at = (name: string) => { if (!rows.has(name)) rows.set(name, { name }); return rows.get(name)! }
+  const rows = new Map<string, DomainMetrics>(), names = departmentNames()
+  const at = (shown: string) => { const pair = names.get(shown), name = pair ? pair[0] : shown; if (!rows.has(name)) rows.set(name, { name: pair ? pair[en ? 1 : 0] : shown }); return rows.get(name)! }
   for (const [name, n] of s.byDepartment || []) at(name).episodes = n
   for (const [name, , n] of s.haiByDepartment || []) at(name).hai = (at(name).hai || 0) + n
   for (const [name, n] of micro.byDepartment || []) at(typeof name === 'object' ? name?.name : name).positives = n
@@ -302,7 +311,7 @@ export function buildSectionModel(tab: string, snapshot: AnalysisSnapshot | null
         [tx('Εκπρόθεσμες διορθωτικές ενέργειες', 'Overdue corrective actions'), q.capaOverdue ?? 0, tx(`${q.capaOpen ?? 0} ανοιχτά`, `${q.capaOpen ?? 0} open`), q.capaOverdue ? 'danger' : '', 'now'],
       ],
       charts: [
-        { type: 'scoreboard', wide: true, ...(byHospital ? { title: tx('Σύγκριση νοσοκομείων', 'Hospitals side by side'), subtitle: tx('Οι βασικοί δείκτες κάθε νοσοκομείου για την περίοδο· η απόχρωση δείχνει το υψηλότερο σε κάθε στήλη.', 'Each hospital\'s headline figures for the period; shading marks the highest in each column.'), rowLabel: tx('Νοσοκομείο', 'Hospital'), rows: (snapshot.hospitals || []).map((row: DomainMetrics) => ({ ...row, key: row.organizationId })).sort((a: DomainMetrics, b: DomainMetrics) => b.episodes + b.positives - (a.episodes + a.positives)) } : { title: tx('Σύγκριση τμημάτων', 'Departments side by side'), subtitle: tx('Οι βασικοί δείκτες κάθε τμήματος για την περίοδο· η απόχρωση δείχνει το υψηλότερο σε κάθε στήλη.', 'Each department\'s headline figures for the period; shading marks the highest in each column.'), rows: departmentScoreboard(snapshot) }), columns: [
+        { type: 'scoreboard', wide: true, ...(byHospital ? { title: tx('Σύγκριση νοσοκομείων', 'Hospitals side by side'), subtitle: tx('Οι βασικοί δείκτες κάθε νοσοκομείου για την περίοδο· η απόχρωση δείχνει το υψηλότερο σε κάθε στήλη.', 'Each hospital\'s headline figures for the period; shading marks the highest in each column.'), rowLabel: tx('Νοσοκομείο', 'Hospital'), rows: (snapshot.hospitals || []).map((row: DomainMetrics) => ({ ...row, key: row.organizationId })).sort((a: DomainMetrics, b: DomainMetrics) => b.episodes + b.positives - (a.episodes + a.positives)) } : { title: tx('Σύγκριση τμημάτων', 'Departments side by side'), subtitle: tx('Οι βασικοί δείκτες κάθε τμήματος για την περίοδο· η απόχρωση δείχνει το υψηλότερο σε κάθε στήλη.', 'Each department\'s headline figures for the period; shading marks the highest in each column.'), rows: departmentScoreboard(snapshot, en) }), columns: [
           { key: 'episodes', label: tx('Επιτηρήσεις', 'Surveillance') },
           { key: 'hai', label: tx('ΛΣΦΥ', 'HAI'), tone: 'warn' },
           { key: 'positives', label: tx('Θετικές καλλιέργειες', 'Positive cultures') },

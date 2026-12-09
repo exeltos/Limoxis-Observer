@@ -30,6 +30,7 @@ export type ExternalReferenceRow = Pick<Tables<'external_reference_versions'>, '
 export type ExternalReference = {
   id: string
   label: string
+  labelEn?: string
   authority: string
   version: string
   versionEn: string

@@ -45,7 +45,8 @@ import type { PlatformSettings } from './platformSettingsService'
 // Delete in its «⋯»; a row opens it (no «⋯» on the row). The maintenance message, the band over every screen, is the
 // first, pinned item of the list and opens its own small editor.
 const day = (value: unknown) => (value ? String(value).slice(0, 10) : '')
-const fmt = (value: string | null | undefined) => (value ? new Date(value).toLocaleDateString('el-GR') : '—')
+// dd/mm/yyyy in both languages, in Athens time (owner, 9/12/2026).
+const fmt = (value: string | null | undefined) => (value ? new Date(value).toLocaleDateString('el-GR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Athens' }) : '—')
 // The two shortcuts of the «Where it shows» list: every registered hospital, every demo.
 const ALL_HOSPITALS = '__all_hospitals__'
 const ALL_DEMOS = '__all_demos__'
@@ -204,7 +205,7 @@ export function PlatformAnnouncementsPage() {
           avatar={<Megaphone size={20} />}
           eyebrow={tx('ΑΝΑΚΟΙΝΩΣΗ', 'ANNOUNCEMENT')}
           title={draft.id ? tx('Επεξεργασία ανακοίνωσης', 'Edit announcement') : tx('Νέα ανακοίνωση', 'New announcement')}
-          status={draft.id ? <StatusBadge tone={stopped ? 'neutral' : 'success'}>{stopped ? tx('Σταματημένη', 'Stopped') : tx('Ενεργή', 'Active')}</StatusBadge> : null}
+          status={draft.id ? <StatusBadge tone={stopped ? 'neutral' : 'success'}>{stopped ? tx('Σε παύση', 'Paused') : tx('Ενεργή', 'Active')}</StatusBadge> : null}
           headerActions={actions}
           onBack={() => setDraft(null)}
           backLabel={tx('Πίσω', 'Back')}
@@ -245,7 +246,7 @@ export function PlatformAnnouncementsPage() {
                   tags
                   options={[
                     { value: ALL_HOSPITALS, label: tx('Όλα τα νοσοκομεία (εγγεγραμμένα)', 'Every registered hospital') },
-                    { value: ALL_DEMOS, label: tx('Όλα τα demo', 'Every demo') },
+                    { value: ALL_DEMOS, label: tx('Όλα τα Demo', 'Every Demo') },
                     ...organizations.map(org => ({ value: org.id, label: (org.is_demo || org.mode === 'demo') ? `${org.name} · Demo` : org.name })),
                   ]}
                   selected={everyone(draft) ? [] : [...(draft.allHospitals ? [ALL_HOSPITALS] : []), ...(draft.showInDemo ? [ALL_DEMOS] : []), ...draft.audience]}
@@ -378,7 +379,7 @@ export function PlatformAnnouncementsPage() {
                 <td className="platform-announcement-audience">{audienceSummary(row, orgName, tx)}</td>
                 <td>{row.seenCount}</td>
                 <td>
-                  <StatusBadge tone={row.status === 'active' ? 'success' : 'neutral'}>{row.status === 'active' ? tx('Ενεργή', 'Active') : tx('Σταματημένη', 'Stopped')}</StatusBadge>
+                  <StatusBadge tone={row.status === 'active' ? 'success' : 'neutral'}>{row.status === 'active' ? tx('Ενεργή', 'Active') : tx('Σε παύση', 'Paused')}</StatusBadge>
                 </td>
               </>
             )}

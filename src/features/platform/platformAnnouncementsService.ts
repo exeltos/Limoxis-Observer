@@ -157,7 +157,7 @@ export function audienceSummary(item: Partial<AnnouncementAudience>, nameOf: (id
   const names = (item.audience || []).map(nameOf)
   const hospitals = item.allHospitals ?? !names.length
   if (hospitals && item.showInDemo && !names.length) return tx('Όλα τα νοσοκομεία και τα demo', 'Every hospital and demo')
-  return [hospitals ? tx('Όλα τα νοσοκομεία', 'Every hospital') : '', item.showInDemo ? tx('Όλα τα demo', 'Every demo') : '', ...names].filter(Boolean).join(', ')
+  return [hospitals ? tx('Όλα τα νοσοκομεία', 'Every hospital') : '', item.showInDemo ? tx('Όλα τα Demo', 'Every Demo') : '', ...names].filter(Boolean).join(', ')
 }
 // Pure: an announcement is for a demo hospital when it is for every demo (the old setting) or names this one.
 export const meantForDemo = (item: AnnouncementAudience, organizationId: string | null | undefined) => Boolean(item.showInDemo || (organizationId && item.audience.includes(organizationId)))

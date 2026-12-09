@@ -11,7 +11,7 @@ import { useLanguage } from '../../core/i18n/LanguageContext'
 import { matchesSearch } from '../../core/i18n/searchMatch'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { useTenant } from '../../core/tenant/TenantContext'
-import { demoLibrarySeed,newLocalLibraryItem } from './managementData'
+import { LIBRARY_SOURCE_EL,demoLibrarySeed,newLocalLibraryItem } from './managementData'
 import { loadSnapshot,saveSnapshot } from '../../core/data/repository'
 import { DEPARTMENT_KINDS,createGlobalLibraryItem,createManagementLibraryItem,departmentKindValue,loadGlobalLibraryItems,loadManagementLibraries,removeGlobalLibraryItem,removeManagementLibraryItem,saveJobDescription,updateGlobalLibraryItem,updateManagementLibraryItem } from './managementCloudService'
 import { isHospitalManagedLibraryKey } from './libraryGovernance'
@@ -60,7 +60,7 @@ export function LibrariesPanel({global=false,only=null,exclude=[],leadItems=[],e
  useEffect(()=>{if(global){let mounted=true;setLoading(true);loadGlobalLibraryItems().then(data=>{if(mounted)setRows(data as LibraryMap)}).catch(error=>{if(mounted)notify(error?.message||t('loadFailed'),'error')}).finally(()=>{if(mounted)setLoading(false)});return()=>{mounted=false}}if(isDemo){setRows(loadDemoState());setLoading(false);return}if(!tenant?.id){setRows({});setLoading(false);return}let mounted=true;setLoading(true);loadManagementLibraries(tenant.id).then(data=>{if(mounted)setRows(data)}).catch(error=>{if(mounted)notify(error?.message||t('loadFailed'),'error')}).finally(()=>{if(mounted)setLoading(false)});return()=>{mounted=false}},[global,isDemo,tenant?.id,notify,t])
  const [statusFilter,setStatusFilter]=useState('all')
  // The source as the reader's language names it: the Greek abbreviation for WHO, and the platform's own entries (owner, 09/12/2026).
- const sourceLabel=(source?: string)=>!source||source==='Hospital'?t('libraryHospitalSource'):source==='Limoxis System'?t('librariesPanel.systemSource'):source.replace(/\bWHO\b/g,t('librariesPanel.whoAbbreviation'))
+ const sourceLabel=(source?: string)=>!source||source==='Hospital'?t('libraryHospitalSource'):source==='Limoxis System'?t('librariesPanel.systemSource'):language==='el'&&LIBRARY_SOURCE_EL[source]?LIBRARY_SOURCE_EL[source]:source.replace(/\bWHO\b/g,t('librariesPanel.whoAbbreviation'))
  // Everything the row shows (owner, 19/11/2026: the searches find everything): both names, source and version, type, status.
  const librarySearchParts=(x: LibraryRow)=>{const meta=x[2]||{};const departmentType=active==='departments'?departmentKindValue(meta.departmentType):'general';return [x[0],x[1],sourceLabel(meta.source),meta.version&&meta.version!=='current'?(meta.version==='local'?t('libraryLocalVersion'):meta.version):'',departmentType!=='general'?t(`librariesPanel.departmentType_${departmentType}`):'',meta.active===false?t('librariesPanel.inactiveStatus'):t('librariesPanel.statusActive')]}
  const filtered=useMemo(()=>(rows[active]||[]).filter(x=>(statusFilter==='all'||(statusFilter==='inactive')===(x[2]?.active===false))&&matchesSearch(query,librarySearchParts(x))),[active,query,rows,statusFilter]) // eslint-disable-line react-hooks/exhaustive-deps

@@ -159,7 +159,7 @@ export function PlatformOrganizationRecord({
     },
     { id: 'access', label: tx('Πρόσβαση', 'Access'), icon: ShieldCheck },
     { id: 'diagnostics', label: tx('Δραστηριότητα', 'Activity'), icon: Activity },
-    { id: 'offboarding', label: tx('Αντίγραφο & διαγραφή', 'Export & deletion'), icon: Archive },
+    { id: 'offboarding', label: tx('Αντίγραφο & διαγραφή', 'Copy & deletion'), icon: Archive },
   ]
   const actions = (
     <PlatformRecordActions

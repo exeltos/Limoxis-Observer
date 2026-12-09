@@ -298,6 +298,26 @@ export const demoLibrarySeed: LibrarySeed = {
   ],
 }
 
+// The platform's own sources in the Greek screens (owner, 9/12/2026): stored in English, read in Greek; English keeps them as they are.
+export const LIBRARY_SOURCE_EL: Record<string,string>={
+  'Clinical microbiology core':'Βασική κλινική μικροβιολογία',
+  'Environmental surveillance core':'Βασική περιβαλλοντική επιτήρηση',
+  'IPC clinical core':'Βασική κλινική πρόληψη λοιμώξεων',
+  'IPC emerging pathogen core':'Αναδυόμενα παθογόνα',
+  'Clinical antimicrobial core':'Βασικά κλινικά αντιμικροβιακά',
+  'Hospital stewardship core':'Βασική ορθολογική χρήση αντιμικροβιακών',
+  'ECDC surveillance definitions':'Ορισμοί επιτήρησης ECDC',
+  'QMS documented information core':'Βασική τεκμηρίωση συστήματος ποιότητας',
+  'Limoxis core hospital structure':'Βασική δομή νοσοκομείου',
+  'Limoxis workforce core':'Βασικές κατηγορίες προσωπικού',
+  'Limoxis IPC device core':'Βασικές επεμβατικές συσκευές',
+  'Limoxis controls core':'Βασικοί έλεγχοι',
+  'Limoxis measurement units core':'Βασικές μονάδες μέτρησης',
+  'Limoxis quality core':'Βασικό σύνολο ποιότητας',
+  'Limoxis medicines & supplies core':'Βασικά φάρμακα & υλικά',
+  'Limoxis equipment core':'Βασικός εξοπλισμός',
+}
+
 export function newLocalLibraryItem(el: string,en=el): LibraryTuple{return [el,en,LOCAL()]}
 
 const WARD_EN: Record<string,string>={ΜΕΘ:'ICU',Παθολογική:'Internal Medicine',Χειρουργική:'Surgery',ΤΕΠ:'Emergency Department',Καρδιολογική:'Cardiology','Νεογνολογική / ΜΕΝΝ':'Neonatal / NICU',Ορθοπαιδική:'Orthopaedics',Παιδιατρική:'Paediatrics',Μαιευτική:'Obstetrics'}
@@ -327,16 +347,16 @@ export const demoPatientDayPeriods = (() => {
   return emptyInPreview(rows)
 })()
 export const externalSources: ExternalReferenceDraft[]=[
-  {id:'eody',label:'ΕΟΔΥ — Επιτήρηση λοιμωδών νοσημάτων',authority:'ΕΟΔΥ',version:'Εθνική επιτήρηση και υποχρεωτική δήλωση',versionEn:'National surveillance and mandatory notification',status:'approved',scope:'Δηλούμενα νοσήματα, επιδημιολογική επιτήρηση και εθνικές οδηγίες',scopeEn:'Notifiable diseases, epidemiological surveillance and national guidance'},
-  {id:'eucast',label:'EUCAST — Αντιμικροβιακή ευαισθησία',authority:'EUCAST',version:'Clinical breakpoints / τρέχουσα έκδοση',versionEn:'Clinical breakpoints / current version',status:'approved',scope:'Breakpoints, MIC και ερμηνεία αντιμικροβιακής ευαισθησίας',scopeEn:'Breakpoints, MIC and antimicrobial susceptibility interpretation'},
-  {id:'who',label:'WHO — Infection Prevention & Control',authority:'WHO',version:'IPC Core Components / BPPL / AWaRe',versionEn:'IPC Core Components / BPPL / AWaRe',status:'approved',scope:'IPC, AMR, υγιεινή χεριών και antimicrobial stewardship',scopeEn:'IPC, AMR, hand hygiene and antimicrobial stewardship'},
-  {id:'cdc',label:'CDC — Infection Control',authority:'CDC',version:'Infection Control / Isolation Precautions',versionEn:'Infection Control / Isolation Precautions',status:'approved',scope:'Προφυλάξεις μετάδοσης, απομόνωση, ΛΣΦΥ και πρακτικές πρόληψης',scopeEn:'Transmission precautions, isolation, HAI and prevention practices'},
-  {id:'ecdc',label:'ECDC — Healthcare-associated infections & AMR',authority:'ECDC',version:'HAI-Net / EARS-Net / surveillance guidance',versionEn:'HAI-Net / EARS-Net / surveillance guidance',status:'approved',scope:'Ευρωπαϊκή επιτήρηση ΛΣΦΥ, AMR, PPS και επιδημιολογικοί ορισμοί',scopeEn:'European HAI and AMR surveillance, PPS and epidemiological definitions'},
-  {id:'shea',label:'SHEA — Healthcare Epidemiology',authority:'SHEA',version:'Compendium / practice recommendations',versionEn:'Compendium / practice recommendations',status:'approved',scope:'Πρόληψη ΛΣΦΥ, δέσμες μέτρων και στρατηγικές εφαρμογής',scopeEn:'HAI prevention, bundles and implementation strategies'},
-  {id:'idsa',label:'IDSA — Infectious Diseases',authority:'IDSA',version:'Clinical practice guidelines',versionEn:'Clinical practice guidelines',status:'approved',scope:'Λοιμώξεις, αντιμικροβιακή θεραπεία και ορθολογική χρήση αντιμικροβιακών',scopeEn:'Infectious diseases, antimicrobial treatment and antimicrobial stewardship'},
-  {id:'apic',label:'APIC — Infection Prevention',authority:'APIC',version:'Practice resources / implementation guidance',versionEn:'Practice resources / implementation guidance',status:'approved',scope:'Πρακτικές infection prevention, εκπαίδευση και εφαρμογή προγραμμάτων IPC',scopeEn:'Infection prevention practice, education and IPC programme implementation'},
-  {id:'nice',label:'NICE — Infection prevention & antimicrobial guidance',authority:'NICE',version:'Clinical guidance / quality standards',versionEn:'Clinical guidance / quality standards',status:'approved',scope:'Πρόληψη λοιμώξεων, antimicrobial prescribing και quality standards',scopeEn:'Infection prevention, antimicrobial prescribing and quality standards'},
-  {id:'jci',label:'JCI — Accreditation standards',authority:'JCI',version:'Hospital accreditation standards',versionEn:'Hospital accreditation standards',status:'approved',scope:'PCI, ποιότητα, ασφάλεια ασθενών και οργανωτική διακυβέρνηση',scopeEn:'PCI, quality, patient safety and organizational governance'},
-  {id:'iso',label:'ISO — Healthcare quality & safety standards',authority:'ISO',version:'ISO 9001 / EN 15224 και συναφή πρότυπα',versionEn:'ISO 9001 / EN 15224 and related standards',status:'approved',scope:'Συστήματα ποιότητας, κλινικές διεργασίες, τεκμηρίωση και διακυβέρνηση',scopeEn:'Quality systems, clinical processes, documentation and governance'},
-  {id:'european-commission',label:'Ευρωπαϊκή Επιτροπή — Δημόσια υγεία',authority:'European Commission',version:'EU public-health framework',versionEn:'EU public-health framework',status:'approved',scope:'Ευρωπαϊκή πολιτική δημόσιας υγείας, AMR και κανονιστικό πλαίσιο',scopeEn:'EU public-health policy, AMR and regulatory framework'},
+  {id:'eody',label:'ΕΟΔΥ — Επιτήρηση λοιμωδών νοσημάτων',labelEn:'EODY — Infectious disease surveillance',authority:'ΕΟΔΥ',version:'Εθνική επιτήρηση και υποχρεωτική δήλωση',versionEn:'National surveillance and mandatory notification',status:'approved',scope:'Δηλούμενα νοσήματα, επιδημιολογική επιτήρηση και εθνικές οδηγίες',scopeEn:'Notifiable diseases, epidemiological surveillance and national guidance'},
+  {id:'eucast',label:'EUCAST — Αντιμικροβιακή ευαισθησία',labelEn:'EUCAST — Antimicrobial susceptibility',authority:'EUCAST',version:'Κλινικά όρια ευαισθησίας / τρέχουσα έκδοση',versionEn:'Clinical breakpoints / current version',status:'approved',scope:'Όρια ευαισθησίας, MIC και ερμηνεία αντιμικροβιακής ευαισθησίας',scopeEn:'Breakpoints, MIC and antimicrobial susceptibility interpretation'},
+  {id:'who',label:'WHO — Πρόληψη και έλεγχος λοιμώξεων',labelEn:'WHO — Infection Prevention & Control',authority:'WHO',version:'Βασικές συνιστώσες πρόληψης λοιμώξεων / BPPL / AWaRe',versionEn:'IPC Core Components / BPPL / AWaRe',status:'approved',scope:'Πρόληψη λοιμώξεων, μικροβιακή αντοχή, υγιεινή χεριών και ορθολογική χρήση αντιμικροβιακών',scopeEn:'IPC, AMR, hand hygiene and antimicrobial stewardship'},
+  {id:'cdc',label:'CDC — Έλεγχος λοιμώξεων',labelEn:'CDC — Infection Control',authority:'CDC',version:'Έλεγχος λοιμώξεων / Προφυλάξεις απομόνωσης',versionEn:'Infection Control / Isolation Precautions',status:'approved',scope:'Προφυλάξεις μετάδοσης, απομόνωση, ΛΣΦΥ και πρακτικές πρόληψης',scopeEn:'Transmission precautions, isolation, HAI and prevention practices'},
+  {id:'ecdc',label:'ECDC — Λοιμώξεις σχετιζόμενες με την υγειονομική φροντίδα και μικροβιακή αντοχή',labelEn:'ECDC — Healthcare-associated infections & AMR',authority:'ECDC',version:'HAI-Net / EARS-Net / οδηγίες επιτήρησης',versionEn:'HAI-Net / EARS-Net / surveillance guidance',status:'approved',scope:'Ευρωπαϊκή επιτήρηση ΛΣΦΥ και μικροβιακής αντοχής, μελέτες επιπολασμού και επιδημιολογικοί ορισμοί',scopeEn:'European HAI and AMR surveillance, PPS and epidemiological definitions'},
+  {id:'shea',label:'SHEA — Επιδημιολογία της υγειονομικής φροντίδας',labelEn:'SHEA — Healthcare Epidemiology',authority:'SHEA',version:'Compendium / συστάσεις πρακτικής',versionEn:'Compendium / practice recommendations',status:'approved',scope:'Πρόληψη ΛΣΦΥ, δέσμες μέτρων και στρατηγικές εφαρμογής',scopeEn:'HAI prevention, bundles and implementation strategies'},
+  {id:'idsa',label:'IDSA — Λοιμώδη νοσήματα',labelEn:'IDSA — Infectious Diseases',authority:'IDSA',version:'Κατευθυντήριες οδηγίες κλινικής πράξης',versionEn:'Clinical practice guidelines',status:'approved',scope:'Λοιμώξεις, αντιμικροβιακή θεραπεία και ορθολογική χρήση αντιμικροβιακών',scopeEn:'Infectious diseases, antimicrobial treatment and antimicrobial stewardship'},
+  {id:'apic',label:'APIC — Πρόληψη λοιμώξεων',labelEn:'APIC — Infection Prevention',authority:'APIC',version:'Πρακτικοί οδηγοί / οδηγίες εφαρμογής',versionEn:'Practice resources / implementation guidance',status:'approved',scope:'Πρακτικές πρόληψης λοιμώξεων, εκπαίδευση και εφαρμογή προγραμμάτων πρόληψης και ελέγχου λοιμώξεων',scopeEn:'Infection prevention practice, education and IPC programme implementation'},
+  {id:'nice',label:'NICE — Πρόληψη λοιμώξεων και αντιμικροβιακές οδηγίες',labelEn:'NICE — Infection prevention & antimicrobial guidance',authority:'NICE',version:'Κλινικές οδηγίες / πρότυπα ποιότητας',versionEn:'Clinical guidance / quality standards',status:'approved',scope:'Πρόληψη λοιμώξεων, συνταγογράφηση αντιμικροβιακών και πρότυπα ποιότητας',scopeEn:'Infection prevention, antimicrobial prescribing and quality standards'},
+  {id:'jci',label:'JCI — Πρότυπα διαπίστευσης',labelEn:'JCI — Accreditation standards',authority:'JCI',version:'Πρότυπα διαπίστευσης νοσοκομείων',versionEn:'Hospital accreditation standards',status:'approved',scope:'Πρόληψη και έλεγχος λοιμώξεων, ποιότητα, ασφάλεια ασθενών και οργανωτική διακυβέρνηση',scopeEn:'PCI, quality, patient safety and organizational governance'},
+  {id:'iso',label:'ISO — Πρότυπα ποιότητας και ασφάλειας στην υγεία',labelEn:'ISO — Healthcare quality & safety standards',authority:'ISO',version:'ISO 9001 / EN 15224 και συναφή πρότυπα',versionEn:'ISO 9001 / EN 15224 and related standards',status:'approved',scope:'Συστήματα ποιότητας, κλινικές διεργασίες, τεκμηρίωση και διακυβέρνηση',scopeEn:'Quality systems, clinical processes, documentation and governance'},
+  {id:'european-commission',label:'Ευρωπαϊκή Επιτροπή — Δημόσια υγεία',labelEn:'European Commission — Public health',authority:'European Commission',version:'Πλαίσιο δημόσιας υγείας της ΕΕ',versionEn:'EU public-health framework',status:'approved',scope:'Ευρωπαϊκή πολιτική δημόσιας υγείας, μικροβιακή αντοχή και κανονιστικό πλαίσιο',scopeEn:'EU public-health policy, AMR and regulatory framework'},
 ]

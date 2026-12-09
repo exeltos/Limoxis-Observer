@@ -68,7 +68,8 @@ describe('tablet landscape screens', () => {
   it('register codes never break at their hyphen', () => {
     expect(readSource('src/styles/design-system.css')).toContain('.data-table td.nowrap-cell,.data-table td.code-cell>strong{white-space:nowrap}')
     for (const file of ['src/features/committees/CommitteesPage.tsx', 'src/features/legislation/LegislationPage.tsx', 'src/features/quality/resources/ResourcesPanel.tsx', 'src/features/quality/QualityReportRegister.tsx']) {
-      expect(readSource(file)).toMatch(/<td className="code-cell"><strong>\{(row|item)\.(id|code)\}<\/strong>/)
+      // Legislation shows its code through codeLabel (Greek «ΝΟΜ-», owner 9/12/2026).
+      expect(readSource(file)).toMatch(/<td className="code-cell"><strong>\{((row|item)\.(id|code)|codeLabel\(item\.code, language\))\}<\/strong>/)
       expect(readSource(file)).not.toMatch(/<td><strong>\{(row|item)\.(id|code)\}<\/strong>/)
     }
   })

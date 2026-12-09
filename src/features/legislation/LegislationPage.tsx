@@ -25,7 +25,7 @@ import { matchesSearch } from '../../core/i18n/searchMatch'
 import { exportRegistry, printRegistry } from '../../core/export/registryExports'
 import { useLegislationAccess } from './legislationAccess'
 import { checkSourcesNow, loadCandidates, loadLibrary, loadRegister, loadSources, removeSource, saveSource, setCandidate } from './legislationService'
-import { KINDS, NO_FILTERS, REGISTER_STATES, TOPICS, buildRegister, candidateStatusLabel, candidateStatusTone, filterRegister, hasUnpublished, kindLabel, registerCounts, registerExport, registerStateLabel, registerStateTone, sourceHealth, sourceHealthLabel, sourceHealthTone, textStatusLabel, textStatusTone, unpublishedChanges } from './legislationModel'
+import { KINDS, NO_FILTERS, REGISTER_STATES, TOPICS, buildRegister, candidateStatusLabel, codeLabel, candidateStatusTone, filterRegister, hasUnpublished, kindLabel, registerCounts, registerExport, registerStateLabel, registerStateTone, sourceHealth, sourceHealthLabel, keywordsLabel, sourceHealthTone, textStatusLabel, textStatusTone, unpublishedChanges, versionLabel } from './legislationModel'
 import './legislation.css'
 import type { LegislationCandidate, LegislationRow, LegislationSource, LegislationSourceDraft, LegislationText } from './legislationModel'
 import type { ComplianceSummary, LegislationVersion, RegisterEntry, RegisterFilters } from './legislationModel'
@@ -119,15 +119,15 @@ function RegisterList({ entries, counts = {}, loading, filters, setFilters, lang
       <FilterSelect label={en ? 'Needs attention' : 'Χρειάζεται προσοχή'} value={filters.quick || 'all'} onChange={value => set('quick', value === 'all' ? null : value)}><option value="all">{en ? 'All' : 'Όλα'}</option><option value="new">{en ? `New texts to decide on (${counts.newTexts || 0})` : `Νέα κείμενα προς απόφαση (${counts.newTexts || 0})`}</option><option value="nonCompliant">{en ? `With non-compliance (${counts.nonCompliant || 0})` : `Με μη συμμόρφωση (${counts.nonCompliant || 0})`}</option><option value="reviewLate">{en ? `Review overdue (${counts.reviewLate || 0})` : `Εκπρόθεσμη επανεξέταση (${counts.reviewLate || 0})`}</option></FilterSelect>
       <FilterSelect label={en ? 'Topic' : 'Θέμα'} value={filters.topic} onChange={value => set('topic', value)}><option value="all">{en ? 'All' : 'Όλα'}</option>{TOPICS.map(item => <option key={item.value} value={item.value}>{item.label[en ? 1 : 0]}</option>)}</FilterSelect>
       <FilterSelect label={en ? 'Kind' : 'Είδος'} value={filters.kind} onChange={value => set('kind', value)}><option value="all">{en ? 'All' : 'Όλα'}</option>{KINDS.map(item => <option key={item.value} value={item.value}>{item.label[en ? 1 : 0]}</option>)}</FilterSelect>
-      <FilterSelect label={en ? 'State' : 'Κατάσταση'} value={filters.state} onChange={value => set('state', value)}><option value="all">{en ? 'All' : 'Όλες'}</option>{REGISTER_STATES.map(item => <option key={item.value} value={item.value}>{item.label[en ? 1 : 0]}</option>)}</FilterSelect>
+      <FilterSelect label={en ? 'Status' : 'Κατάσταση'} value={filters.state} onChange={value => set('state', value)}><option value="all">{en ? 'All' : 'Όλες'}</option>{REGISTER_STATES.map(item => <option key={item.value} value={item.value}>{item.label[en ? 1 : 0]}</option>)}</FilterSelect>
     </FilterBar>
     <div className="scroll-table">
       <RegistryTable sortable={false} bare className="quality-table quality-register-table" rows={paging.rows} rowKey={entry => entry.text.id} empty={!loading && !entries.length}
-        columns={[{ key: 'code', label: en ? 'Code' : 'Κωδικός' }, { key: 'text', label: en ? 'Text' : 'Κείμενο' }, { key: 'compliance', label: en ? 'Compliance' : 'Συμμόρφωση' }, { key: 'review', label: en ? 'Next review' : 'Επανεξέταση' }, { key: 'state', label: en ? 'State' : 'Κατάσταση' }]}
+        columns={[{ key: 'code', label: en ? 'Code' : 'Κωδικός' }, { key: 'text', label: en ? 'Text' : 'Κείμενο' }, { key: 'compliance', label: en ? 'Compliance' : 'Συμμόρφωση' }, { key: 'review', label: en ? 'Next review' : 'Επανεξέταση' }, { key: 'state', label: en ? 'Status' : 'Κατάσταση' }]}
         emptyTitle={en ? 'No legislation yet' : 'Δεν υπάρχει ακόμη νομοθεσία'} emptyText={en ? 'Texts appear here when the platform publishes them.' : 'Τα κείμενα εμφανίζονται εδώ όταν τα δημοσιεύει η πλατφόρμα.'}
         rowProps={entry => ({ className: 'registry-row-clickable', onClick: () => onOpen(entry) })}
         renderRow={entry => <>
-          <td><strong>{entry.text.code}</strong><small>v{entry.text.version}</small></td>
+          <td><strong>{codeLabel(entry.text.code, language)}</strong><small>{versionLabel(entry.text.version, language)}</small></td>
           <td>{entry.text.title}<small>{[kindLabel(entry.text.kind, language), entry.text.reference].filter(Boolean).join(' · ')}{entry.text.status !== 'in_force' ? ` · ${textStatusLabel(entry.text.status, language)}` : ''}</small></td>
           <td>{entry.state === 'new' || entry.state === 'not_applicable' ? '—' : <ComplianceBar summary={entry.summary} language={language} />}</td>
           <td className="nowrap-cell">{formatDay(entry.row?.nextReviewOn, language) || '—'}{entry.reviewLate && <small className="quality-overdue-text">{en ? 'Overdue' : 'Εκπρόθεσμη'}</small>}</td>
@@ -152,7 +152,7 @@ function LibraryList({ library, language, onOpen }: { library: LibraryState, lan
   const [query, setQuery] = useState('')
   const history = useMemo(() => { const map = new Map<string, LegislationVersion[]>(); for (const version of library.versions) { const list = map.get(version.textId) || []; list.push(version); map.set(version.textId, list) } return map }, [library.versions])
   // Everything the row shows (owner, 19/11/2026: the searches find everything).
-  const rows = library.texts.filter(item => matchesSearch(query, [item.code, item.title, kindLabel(item.kind, language), item.reference, item.version ? `v${item.version}` : '', item.version ? formatDay(item.publishedAt, language) : (en ? 'Not published' : 'Μη δημοσιευμένο'), textStatusLabel(item.status, language)]))
+  const rows = library.texts.filter(item => matchesSearch(query, [item.code, codeLabel(item.code, language), item.title, kindLabel(item.kind, language), item.reference, item.version ? versionLabel(item.version, language) : '', item.version ? formatDay(item.publishedAt, language) : (en ? 'Not published' : 'Μη δημοσιευμένο'), textStatusLabel(item.status, language)]))
   const paging = usePaging(rows, [query])
   return <>
     <FilterBar query={query} onQueryChange={setQuery} placeholder={en ? 'Search…' : 'Αναζήτηση…'} onClear={() => setQuery('')} />
@@ -162,10 +162,10 @@ function LibraryList({ library, language, onOpen }: { library: LibraryState, lan
         emptyTitle={en ? 'The library is empty' : 'Η βιβλιοθήκη είναι κενή'} emptyText={en ? 'Add the texts that apply to hospitals, or start from what the automatic check found.' : 'Προσθέστε τα κείμενα που αφορούν τα νοσοκομεία, ή ξεκινήστε από όσα βρήκε ο αυτόματος έλεγχος.'}
         rowProps={item => ({ className: 'registry-row-clickable', onClick: () => onOpen(item) })}
         renderRow={item => { const changes = unpublishedChanges(item, history.get(item.id)?.sort((a, b) => a.version - b.version).at(-1)?.snapshot); return <>
-          <td className="code-cell"><strong>{item.code}</strong></td>
+          <td className="code-cell"><strong>{codeLabel(item.code, language)}</strong></td>
           <td>{item.title}<small>{[kindLabel(item.kind, language), item.reference].filter(Boolean).join(' · ')}</small></td>
           <td>{item.requirements.length}</td>
-          <td className="nowrap-cell">{item.version ? `v${item.version} · ${formatDay(item.publishedAt, language)}` : (en ? 'Not published' : 'Μη δημοσιευμένο')}{item.version > 0 && hasUnpublished(changes) && <small className="quality-overdue-text">{en ? 'Unpublished changes' : 'Μη δημοσιευμένες αλλαγές'}</small>}</td>
+          <td className="nowrap-cell">{item.version ? `${versionLabel(item.version, language)} · ${formatDay(item.publishedAt, language)}` : (en ? 'Not published' : 'Μη δημοσιευμένο')}{item.version > 0 && hasUnpublished(changes) && <small className="quality-overdue-text">{en ? 'Unpublished changes' : 'Μη δημοσιευμένες αλλαγές'}</small>}</td>
           <td><StatusBadge tone={textStatusTone(item.status)}>{textStatusLabel(item.status, language)}</StatusBadge></td>
         </> }} />
     </div>
@@ -200,12 +200,12 @@ function ReviewList({ candidates, texts, language, onChanged, base }: { candidat
     </FilterBar>
     <div className="scroll-table">
       <RegistryTable sortable={false} bare className="quality-table quality-register-table" rows={paging.rows} rowKey={item => item.id} empty={!candidates.loading && !rows.length}
-        columns={[{ key: 'found', label: en ? 'Found' : 'Βρέθηκε' }, { key: 'item', label: en ? 'Item' : 'Εύρημα' }, { key: 'keywords', label: en ? 'Matched' : 'Λέξεις' }, { key: 'status', label: en ? 'Status' : 'Κατάσταση' }, { key: 'actions', label: '' }]}
+        columns={[{ key: 'found', label: en ? 'Found' : 'Βρέθηκε' }, { key: 'item', label: en ? 'Item' : 'Εύρημα' }, { key: 'keywords', label: en ? 'Matched (word start)' : 'Λέξεις (αρχή λέξης)' }, { key: 'status', label: en ? 'Status' : 'Κατάσταση' }, { key: 'actions', label: '' }]}
         emptyTitle={status === 'pending' ? (en ? 'Nothing to review' : 'Δεν υπάρχει κάτι προς έλεγχο') : (en ? 'Nothing here' : 'Δεν υπάρχουν εγγραφές')} emptyText={en ? 'New items from the sources appear here.' : 'Τα νέα ευρήματα από τις πηγές εμφανίζονται εδώ.'}
         renderRow={item => <>
           <td className="nowrap-cell">{formatDay(item.detectedAt, language)}<small>{item.sourceName}</small></td>
           <td className="leg-candidate-cell">{item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.title} <ExternalLink size={12} /></a> : item.title}{item.excerpt && <small>{item.excerpt}</small>}</td>
-          <td>{item.matchedKeywords.join(', ')}</td>
+          <td>{keywordsLabel(item.matchedKeywords)}</td>
           <td><StatusBadge tone={candidateStatusTone(item.status)}>{candidateStatusLabel(item.status, language)}</StatusBadge></td>
           <td className="leg-candidate-menu">{candidateMenu(item).length > 0 && <OverflowMenu label={en ? 'Actions' : 'Ενέργειες'} items={candidateMenu(item)} />}</td>
         </>} />
@@ -213,7 +213,7 @@ function ReviewList({ candidates, texts, language, onChanged, base }: { candidat
     {rows.length > 0 && <RegistryPagination language={language} page={paging.page} totalPages={paging.totalPages} totalItems={rows.length} pageSize={paging.pageSize} onPageChange={paging.setPage} onPageSizeChange={paging.setPageSize} />}
     {linking && <ObserverDialog title={en ? 'Update of an existing text' : 'Ενημέρωση υπάρχοντος κειμένου'} subtitle={linking.candidate.title} onClose={() => setLinking(null)}
       footer={<DialogActions onCancel={() => setLinking(null)} onSave={() => navigate(`${base}/library/${linking.textId}`, { state: { candidate: linking.candidate } })} saveLabel={en ? 'Open the text' : 'Άνοιγμα κειμένου'} disabled={!linking.textId} />}>
-      <SearchableSelect label={en ? 'Text of the library' : 'Κείμενο της βιβλιοθήκης'} value={linking.textId} options={texts.map(item => ({ value: item.id, label: `${item.code} · ${item.title}`, description: item.reference, keywords: `${item.code} ${item.title} ${item.reference}` }))} onChange={value => setLinking(current => ({ ...current, textId: value || '' }) as typeof current)} placeholder={en ? 'Search…' : 'Αναζήτηση…'} emptyLabel={en ? 'No match' : 'Δεν βρέθηκε'} clearLabel={en ? 'Clear' : 'Καθαρισμός'} />
+      <SearchableSelect label={en ? 'Text of the library' : 'Κείμενο της βιβλιοθήκης'} value={linking.textId} options={texts.map(item => ({ value: item.id, label: `${codeLabel(item.code, language)} · ${item.title}`, description: item.reference, keywords: `${item.code} ${codeLabel(item.code, language)} ${item.title} ${item.reference}` }))} onChange={value => setLinking(current => ({ ...current, textId: value || '' }) as typeof current)} placeholder={en ? 'Search…' : 'Αναζήτηση…'} emptyLabel={en ? 'No match' : 'Δεν βρέθηκε'} clearLabel={en ? 'Clear' : 'Καθαρισμός'} />
       <p className="leg-note">{en ? 'You change the text there and publish it as a new version; the item is marked as added.' : 'Εκεί αλλάζετε το κείμενο και το δημοσιεύετε ως νέα έκδοση· το εύρημα σημειώνεται ως καταχωρισμένο.'}</p>
     </ObserverDialog>}
   </>
@@ -250,11 +250,11 @@ function SourcesList({ sources, language, onChanged }: { sources: ItemsState<Leg
     </div>
     <div className="scroll-table">
       <RegistryTable sortable={false} bare className="quality-table quality-register-table" rows={paging.rows} rowKey={item => item.id} empty={!sources.loading && !sources.items.length}
-        columns={[{ key: 'source', label: en ? 'Source' : 'Πηγή' }, { key: 'keywords', label: en ? 'Keywords' : 'Λέξεις-κλειδιά' }, { key: 'checked', label: en ? 'Last check' : 'Τελευταίος έλεγχος' }, { key: 'health', label: en ? 'State' : 'Κατάσταση' }, { key: 'actions', label: '' }]}
+        columns={[{ key: 'source', label: en ? 'Source' : 'Πηγή' }, { key: 'keywords', label: en ? 'Keywords (word start)' : 'Λέξεις-κλειδιά (αρχή λέξης)' }, { key: 'checked', label: en ? 'Last check' : 'Τελευταίος έλεγχος' }, { key: 'health', label: en ? 'Status' : 'Κατάσταση' }, { key: 'actions', label: '' }]}
         emptyTitle={en ? 'No sources' : 'Δεν υπάρχουν πηγές'}
         renderRow={item => { const health = sourceHealth(item); return <>
           <td><strong>{item.name}</strong><small><a href={item.url} target="_blank" rel="noreferrer">{item.url}</a> · {item.kind === 'rss' ? 'RSS' : (en ? 'page' : 'σελίδα')}</small></td>
-          <td className="leg-keywords-cell">{item.keywords.join(', ')}</td>
+          <td className="leg-keywords-cell">{keywordsLabel(item.keywords)}</td>
           <td className="nowrap-cell">{item.lastCheckedAt ? new Date(item.lastCheckedAt).toLocaleString(en ? 'en-GB' : 'el-GR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '—'}{item.lastError && <small className="quality-overdue-text">{item.lastError}</small>}</td>
           <td><StatusBadge tone={sourceHealthTone(health)}>{sourceHealthLabel(health, language)}</StatusBadge></td>
           <td><div className="row-actions"><IconButton size="sm" label={en ? 'Edit' : 'Επεξεργασία'} onClick={() => setEditing({ ...item, keywordsText: item.keywords.join(', ') })}><Pencil size={14} /></IconButton><IconButton size="sm" tone="danger" label={en ? 'Delete' : 'Διαγραφή'} onClick={() => remove(item)}><Trash2 size={14} /></IconButton></div></td>

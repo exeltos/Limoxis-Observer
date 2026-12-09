@@ -61,10 +61,10 @@ export function LibraryAdminPage() {
       </div>
       {!state.loading && !rows.length ? <RegistryEmptyState filtered={Boolean(query) || filter !== 'all'} onClearFilters={() => { setQuery(''); setFilter('all') }} title={query || filter !== 'all' ? undefined : L('Η βιβλιοθήκη είναι άδεια', 'The library is empty')} text={query || filter !== 'all' ? undefined : L('Προσθέστε συνδέσμους, οδηγίες, κλινικούς οδηγούς και πηγές νέων.', 'Add links, guidelines, clinical guides and news sources.')} action={{ label: L('Νέα εγγραφή', 'New entry'), icon: Plus, onClick: () => setEditing({ item: null, kind: 'link' }) }} />
         : <><div className="scroll-table"><table className="data-table sticky-table">
-          <thead><tr><th>{L('Εγγραφή', 'Entry')}</th><th>{L('Τύπος', 'Type')}</th><th>{L('Νοσοκομεία', 'Hospitals')}</th><th>{L('Κατάσταση', 'State')}</th><th>{L('Ενημέρωση', 'Updated')}</th></tr></thead>
+          <thead><tr><th>{L('Εγγραφή', 'Entry')}</th><th>{L('Τύπος', 'Type')}</th><th>{L('Νοσοκομεία', 'Hospitals')}</th><th>{L('Κατάσταση', 'Status')}</th><th>{L('Ενημέρωση', 'Updated')}</th></tr></thead>
           <tbody>{visible.map(row => <tr key={row.rowId} tabIndex={0} className="registry-row-clickable" onClick={() => open(row)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(row) } }}>
             <td className="lib-admin-cell"><strong>{row.name}</strong><small>{[row.abbreviation, row.kind === 'link' ? groupLabel(row.group as string, language) : row.organisation, row.kind === 'news_source' ? row.url : ''].filter(Boolean).join(' · ')}</small></td>
-            <td>{kindLabel(row.kind, language)}{row.kind === 'link' && sourceFor(row)?.active && ` + ${L('Νέα', 'News')}`}{row.kind === 'news_source' && <small className="lib-admin-cell">{(row.sourceKind === 'page' ? L('Σελίδα', 'Page') : 'RSS') + ' · ' + intervalLabel(row.intervalHours as number, language)}</small>}</td>
+            <td>{kindLabel(row.kind, language)}{row.kind === 'link' && sourceFor(row)?.active && ` ${L('και νέα', 'and news')}`}{row.kind === 'news_source' && <small className="lib-admin-cell">{(row.sourceKind === 'page' ? L('Σελίδα', 'Page') : 'RSS') + ' · ' + intervalLabel(row.intervalHours as number, language)}</small>}</td>
             <td>{L('Όλα', 'All')}</td>
             <td><RowState row={row} language={language} /></td>
             <td className="nowrap-cell">{formatDay(row.kind === 'news_source' ? row.lastCheckedAt : row.updatedAt, language)}</td>

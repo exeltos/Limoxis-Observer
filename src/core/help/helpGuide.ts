@@ -69,7 +69,7 @@ export const guideContent = {
       steps: [
         l('Στην καρτέλα του οργανισμού βρείτε την ενότητα «Προφίλ λειτουργίας».', 'In the organization record find the “Operating profile” section.'),
         l('Βήμα 1: επιλέξτε το πακέτο. Η λίστα κάθε πακέτου δείχνει με τικ τι περιλαμβάνει και με κλειδί τι όχι.', 'Step 1: choose the package. Each package’s list shows with a tick what it includes and with a lock what it does not.'),
-        l('Στο επιλεγμένο πακέτο, πατήστε το κλειδί μιας ενότητας για να την ξεκλειδώσετε (πορτοκαλί, έντονη γραφή) ή το τικ για να την κλειδώσετε. Το ίδιο ισχύει για τα πρόσθετα (Υγεία εργαζομένων, Φαρμακείο, Μελέτη επιπολασμού, LIRA & AI).', 'In the chosen package, click a module’s lock to unlock it (orange, bold) or its tick to lock it. The same applies to add-ons (Occupational health, Pharmacy, Prevalence survey, LIRA & AI).'),
+        l('Στο επιλεγμένο πακέτο, πατήστε το κλειδί μιας ενότητας για να την ξεκλειδώσετε (πορτοκαλί, έντονη γραφή) ή το τικ για να την κλειδώσετε. Το ίδιο ισχύει για τα πρόσθετα (Υγεία εργαζομένων, Φαρμακείο, Μελέτη επιπολασμού, LIRA & τεχνητή νοημοσύνη).', 'In the chosen package, click a module’s lock to unlock it (orange, bold) or its tick to lock it. The same applies to add-ons (Occupational health, Pharmacy, Prevalence survey, LIRA & AI).'),
         l('Αν εμφανιστεί πορτοκαλί προειδοποίηση («Χρειάζεται και: …»), ξεκλειδώστε και την ενότητα που λείπει. Είναι προειδοποίηση, δεν μπλοκάρει την αποθήκευση.', 'If an orange warning appears (“Also needs: …”), unlock the missing module too. It is a warning; it does not block saving.'),
         l('Βήμα 2: διαβάστε τη «Σύνοψη αλλαγών» και πατήστε «Αποθήκευση». Αν κλείνετε ενότητες, ζητείται επιβεβαίωση.', 'Step 2: read the “Summary of changes” and select “Save”. If you are switching modules off, confirmation is requested.'),
       ],
@@ -380,8 +380,8 @@ export const guideContent = {
       what: l('Ο βοηθός LIRA και οι διερευνήσεις εξάρσεων. Χωρίς πάροχο AI, η LIRA λειτουργεί με τους ενσωματωμένους κανόνες της. Λειτουργεί μόνο πάνω σε δεδομένα που ο χρήστης δικαιούται ήδη να δει.', 'The LIRA assistant and outbreak investigations. Without an AI provider, LIRA works with its built-in rules. It works only on data the user is already entitled to see.'),
       users: l('Ομάδα Ελέγχου Λοιμώξεων, Διαχειριστής Νοσοκομείου (σύνδεση παρόχου).', 'Infection Control team, Hospital Admin (provider connection).'),
       needs: null,
-      analysis: l('Καρτέλα «LIRA & AI»: διερευνήσεις (ενεργές, κλειστές, μέσος χρόνος ολοκλήρωσης), ενεργές συρροές, κατανομή ανά μικροοργανισμό και μήνα.', 'Tab “LIRA & AI”: investigations (active, closed, average time to close), active clusters, distribution per organism and month.'),
-      start: l('Κέντρο Διαχείρισης › LIRA & AI: συνδέστε πάροχο (προαιρετικά). Οι διερευνήσεις γίνονται από Επιτήρηση › Εξάρσεις.', 'Management Centre › LIRA & AI: connect a provider (optional). Investigations are run from Surveillance › Outbreaks.'),
+      analysis: l('Καρτέλα «Διερευνήσεις εξάρσεων»: διερευνήσεις (ενεργές, κλειστές, μέσος χρόνος ολοκλήρωσης), ενεργές συρροές, κατανομή ανά μικροοργανισμό και μήνα.', 'Tab “Outbreak investigations”: investigations (active, closed, average time to close), active clusters, distribution per organism and month.'),
+      start: l('Κέντρο Διαχείρισης › LIRA & τεχνητή νοημοσύνη: συνδέστε πάροχο (προαιρετικά). Οι διερευνήσεις γίνονται από Επιτήρηση › Εξάρσεις.', 'Management Centre › LIRA & AI: connect a provider (optional). Investigations are run from Surveillance › Outbreaks.'),
     },
   },
 
@@ -418,7 +418,7 @@ export const guideContent = {
     { term: l('Προφίλ λειτουργίας', 'Operating profile'), def: l('Η επιλογή του Ιδιοκτήτη πλατφόρμας για το τι χρησιμοποιεί ένα νοσοκομείο: πακέτο, ενότητες και πρόσθετα.', 'The Platform Owner’s choice of what a hospital uses: package, modules and add-ons.') },
     { term: l('Πακέτο', 'Package'), def: l('Έτοιμος συνδυασμός ενοτήτων: Βασική καταγραφή, Εργαστήριο & Επιτήρηση, Πλήρες πρόγραμμα. Είναι συντόμευση, όχι περιορισμός.', 'A ready-made combination of modules: Basic records, Laboratory & surveillance, Full programme. It is a shortcut, not a limit.') },
     { term: l('Ενότητα', 'Module'), def: l('Ένα τμήμα της πλατφόρμας, π.χ. Εργαστήριο ή Έλεγχοι, που ανοίγει ή κλείνει ανεξάρτητα.', 'A part of the platform, e.g. Laboratory or Checks, switched on or off independently.') },
-    { term: l('Πρόσθετο', 'Add-on'), def: l('Ενότητα εκτός πακέτου: Υγεία εργαζομένων, Φαρμακείο, Μελέτη επιπολασμού, LIRA & AI.', 'A module outside the packages: Occupational health, Pharmacy, Prevalence survey, LIRA & AI.') },
+    { term: l('Πρόσθετο', 'Add-on'), def: l('Ενότητα εκτός πακέτου: Υγεία εργαζομένων, Φαρμακείο, Μελέτη επιπολασμού, LIRA & τεχνητή νοημοσύνη.', 'A module outside the packages: Occupational health, Pharmacy, Prevalence survey, LIRA & AI.') },
     { term: l('Κλείδωμα / Ξεκλείδωμα', 'Lock / Unlock'), def: l('Κλειδωμένη ενότητα κρύβεται από όλους τους χρήστες του νοσοκομείου. Τα δεδομένα της διατηρούνται.', 'A locked module is hidden from every user of the hospital. Its data is kept.') },
     { term: l('Προσαρμοσμένο', 'Custom'), def: l('Συνδυασμός ενοτήτων που δεν ταυτίζεται με κανένα πακέτο.', 'A combination of modules that matches no package.') },
     { term: l('Προαπαιτούμενο', 'Prerequisite'), def: l('Ενότητα που χρειάζεται μια άλλη για να έχει νόημα, π.χ. οι Δείκτες χρειάζονται την Επιτήρηση. Η πλατφόρμα προειδοποιεί, δεν μπλοκάρει.', 'A module that needs another to make sense, e.g. Indicators need Surveillance. The platform warns; it does not block.') },

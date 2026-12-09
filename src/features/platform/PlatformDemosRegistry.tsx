@@ -18,7 +18,8 @@ import { hospitalToday } from '../../core/dates/hospitalDate'
 import type { DeletionTarget, DemoEntitlement, DemoInvitationUser } from './platformDemoTypes'
 
 function daysBetween(a: string,b: string){return Math.max(0,Math.ceil((new Date(b).getTime()-new Date(a).getTime())/86400000))}
-const fmtDay=(value: unknown,language: string)=>value?new Intl.DateTimeFormat(language==='en'?'en-GB':'el-GR').format(new Date(`${String(value).slice(0,10)}T12:00:00`)):'—'
+// dd/mm/yyyy in both languages (owner, 9/12/2026).
+const fmtDay=(value: unknown,language: string)=>value?new Intl.DateTimeFormat(language==='en'?'en-GB':'el-GR',{day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(`${String(value).slice(0,10)}T12:00:00`)):'—'
 function demoProgress(item: Pick<DemoEntitlement,'valid_from'|'valid_until'>){const today=hospitalToday(),total=Math.max(1,daysBetween(item.valid_from,item.valid_until)),remaining=daysBetween(today,item.valid_until);return{remaining,pct:Math.max(0,Math.min(100,Math.round((remaining/total)*100)))}}
 // The state a Demo is really in: an "active" entitlement past its end date has expired.
 const DEMO_EXPIRING_DAYS=7
