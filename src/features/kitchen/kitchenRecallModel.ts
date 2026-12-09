@@ -172,5 +172,7 @@ export function recallSummary(state: KitchenStateInput, today = todayKey()) {
   const last = done[0] || null
   let due = ''
   if (last) { const d = new Date(`${dayOf(last.drillDate)}T12:00:00`); d.setMonth(d.getMonth() + months); due = todayKey(d) }
-  return { last, due, months, overdue: !last || due < today, dueSoon: Boolean(last) && due >= today && due <= addDays(today, 30), drafts: (state.recallDrills || []).filter(row => row.status !== 'completed').length }
+  // No drill yet counts as overdue only once the kitchen is in use (receipts or production days), not in a kitchen just set up.
+  const inUse = Boolean((state.receipts || []).length || (state.productions || []).length)
+  return { last, due, months, overdue: last ? due < today : inUse, dueSoon: Boolean(last) && due >= today && due <= addDays(today, 30), drafts: (state.recallDrills || []).filter(row => row.status !== 'completed').length }
 }

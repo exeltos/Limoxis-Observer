@@ -41,6 +41,8 @@ export interface AdminHomeProps {
   matrixStatus: 'loading' | 'ready' | 'error'
   // The departments hidden on the Controls screen: «—» in the map's controls columns.
   hiddenControls?: ReadonlySet<string> | null
+  // The hospital's departments (names): each has a line on the map even with no activity yet.
+  allDepartments?: readonly string[]
   clusters: ClusterLike[] | null
   // Laboratory and surveillance: only for whoever reads clinical data (not the Quality Manager).
   clinical: boolean
@@ -56,7 +58,7 @@ export interface AdminHomeProps {
   onDecision: (item: AdminDecision) => void
 }
 
-export function AdminHome({ language, overview, window, status, moduleEnabled, tiles, departments, departmentColumns, matrix, matrixStatus, hiddenControls = null, clusters, clinical, decisions, decisionsNote, week, calendarOn, announcements, canOpen, onOpen, onDecision }: AdminHomeProps) {
+export function AdminHome({ language, overview, window, status, moduleEnabled, tiles, departments, departmentColumns, matrix, matrixStatus, hiddenControls = null, allDepartments = [], clusters, clinical, decisions, decisionsNote, week, calendarOn, announcements, canOpen, onOpen, onDecision }: AdminHomeProps) {
   const [announcementsOpen, setAnnouncementsOpen] = useState(false)
   const en = language === 'en'
   const tr = (el: string, enText: string) => en ? enText : el
@@ -87,7 +89,7 @@ export function AdminHome({ language, overview, window, status, moduleEnabled, t
     ...(departmentColumns.capa ? ['capa' as const] : []),
     ...(departmentColumns.certificates ? ['certificates' as const] : []),
   ]
-  const mapRows = departmentMap(matrix, departments, { columns, comparing, language, hiddenControls })
+  const mapRows = departmentMap(matrix, departments, { columns, comparing, language, hiddenControls, allDepartments })
   const alerts = homeAlerts({ clusters: clinical ? clusters : [], matrix: shownModule('prevention') ? matrix : null, decisions, canOpen, language })
   const openAlert = (alert: HomeAlert) => {
     const decision = (decisions || []).find(item => item.key === alert.key)

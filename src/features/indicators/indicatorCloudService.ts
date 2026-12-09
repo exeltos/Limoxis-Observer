@@ -105,7 +105,7 @@ const NOT_MEASURED_WHEN_ZERO=new Set(['abhr_litres','antibiotic_ddd_total','awar
 // A count of events only means something when the source was running in the period: no laboratory results, no audits (the source's own
 // count is 0) means «not measured», not «none happened». The source's count is a metric of the same snapshot; when the snapshot does not
 // report it (the demo), nothing is withheld.
-const SOURCE_METRIC=(key: string|null|undefined)=>/^(bacteremia_|mdr_isolation_|mdro_bsi)/.test(key||'')?'microbiology_results_in_period':key==='audit_major_findings'?'audit_answers_applicable':null
+const SOURCE_METRIC=(key: string|null|undefined)=>/^(bacteremia_|mdr_isolation_|mdro_bsi)/.test(key||'')?'microbiology_results_in_period':key==='audit_major_findings'?'audit_answers_applicable':key==='open_high_incidents'?'incidents_recorded':null
 export function calculateCloudDefinition<T extends IndicatorCalculationInput>(def: T,metrics: IndicatorMetrics): CalculatedIndicatorOf<T>{
  const numerator=metricValue(metrics,def.numerator) as number|null,denominator=def.denominator?metricValue(metrics,def.denominator) as number|null:null
  let value: number|null=null

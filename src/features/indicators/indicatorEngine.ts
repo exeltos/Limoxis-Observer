@@ -111,6 +111,8 @@ export function collectIndicatorMetrics(){
   active_staff:activeStaff.length,
   active_staff_with_vaccination:activeStaff.filter(x=>vaccinated.has(x.id)).length,
   open_high_incidents:qualityIncidents.filter(x=>x.severity==='high'&&x.status!=='closed').length,
+  // No incident recorded at all: the incident register is not in use yet (an empty hospital), not «none open».
+  incidents_recorded:qualityIncidents.length,
   mdro_bsi:mdroBsi,
   patient_days:patientDays,
   bacteremia_total:bacteremiaTotal,

@@ -66,14 +66,15 @@ function countCell(value: number | null, before: number | null, comparing: boole
 }
 
 // hiddenControls: the departments the user hid on the Controls screen (controls.hiddenDepartments): «—» in the controls columns.
-export interface MapOptions { columns: MapColumn[], comparing: boolean, language?: string, hiddenControls?: ReadonlySet<string> | null }
+export interface MapOptions { columns: MapColumn[], comparing: boolean, language?: string, hiddenControls?: ReadonlySet<string> | null, allDepartments?: readonly string[] }
 // The departments' lines: the period's figures by department (matrix) with today's overdue corrective actions and expired
 // staff certificates by department name (attention), the ones that need attention first (red ×3, amber ×1), then by name.
-export function departmentMap(matrix: HospitalMatrix | null, attention: DepartmentAttention[] | null, { columns, comparing, language = 'el', hiddenControls = null }: MapOptions): MapRow[] {
+export function departmentMap(matrix: HospitalMatrix | null, attention: DepartmentAttention[] | null, { columns, comparing, language = 'el', hiddenControls = null, allDepartments = [] }: MapOptions): MapRow[] {
   const en = language === 'en'
   const tr = (el: string, enText: string) => en ? enText : el
   const today = new Map((attention || []).map(row => [row.department, row]))
-  const names = [...new Set([...(matrix?.departments || []).map(row => row.department), ...today.keys()])]
+  // The hospital's departments too (allDepartments): a department with no activity yet still has its line.
+  const names = [...new Set([...(matrix?.departments || []).map(row => row.department), ...today.keys(), ...allDepartments.filter(Boolean)])]
   const byName = new Map((matrix?.departments || []).map(row => [row.department, row]))
   const rows = names.map(name => {
     const row = byName.get(name)

@@ -133,7 +133,8 @@ function local(): KitchenState {
   }
   const seed = kitchenDemoState()
   // Empty-hospital preview: the kitchen's settings, limits and HACCP steps, no records.
-  const state = isEmptyPreview() ? Object.fromEntries(Object.entries(seed).map(([key, value]) => [key, Array.isArray(value) && !['limits', 'steps'].includes(key) ? [] : value])) as KitchenState : seed
+  // Not the Demo's HACCP review date or recall team either: the hospital sets them (no review on the calendar until then).
+  const state = isEmptyPreview() ? { ...Object.fromEntries(Object.entries(seed).map(([key, value]) => [key, Array.isArray(value) && !['limits', 'steps'].includes(key) ? [] : value])), settings: { ...seed.settings, haccpLastReviewOn: '', haccpTeam: '', recallLead: '', recallDeputy: '', recallTeam: '' } } as KitchenState : seed
   saveSnapshot(LOCAL_KEY, state)
   return state
 }
