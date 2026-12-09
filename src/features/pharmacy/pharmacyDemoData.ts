@@ -1,13 +1,9 @@
 import { emptyInPreview } from '../../core/preview/emptyPreview'
 import { shiftDemoDatesInPlace } from '../../core/data/demoClock'
 import { DEMO_HISTORY_LEAD, DEMO_HISTORY_MONTHS, lastDayOfMonth, pad2, seededRandom } from '../../core/data/demoSeed'
-export const pharmacyDepartments=[
-  {id:'dep-icu',el:'ΜΕΘ',en:'ICU'},
-  {id:'dep-internal',el:'Παθολογική',en:'Internal Medicine'},
-  {id:'dep-surgery',el:'Χειρουργική',en:'Surgery'},
-  {id:'dep-ed',el:'ΤΕΠ',en:'ED'},
-  {id:'dep-cardio',el:'Καρδιολογική',en:'Cardiology'},
-]
+import { SAMPLE_DEPARTMENTS } from '../../core/tenant/sampleDepartments'
+// The sample hospital's departments (one list with Prevention and the Division Director's figures).
+export const pharmacyDepartments=SAMPLE_DEPARTMENTS.map(item=>({...item}))
 
 export const antibioticLibrary=[
   {id:'abx-cro',code:'ABX-CRO',el:'Κεφτριαξόνη',en:'Ceftriaxone'},
@@ -17,12 +13,15 @@ export const antibioticLibrary=[
   {id:'abx-tzp',code:'ABX-TZP',el:'Πιπερακιλλίνη/Ταζομπακτάμη',en:'Piperacillin/tazobactam'},
   {id:'abx-cfz',code:'ABX-CFZ',el:'Κεφαζολίνη',en:'Cefazolin'},
   {id:'abx-amc',code:'ABX-AMC',el:'Αμοξικιλλίνη/Κλαβουλανικό',en:'Amoxicillin/clavulanic acid'},
+  // WHO AWaRe «Reserve»: the last-line agents the stewardship team approves case by case.
+  {id:'abx-cst',code:'ABX-CST',el:'Κολιστίνη',en:'Colistin'},
+  {id:'abx-lzd',code:'ABX-LZD',el:'Λινεζολίδη',en:'Linezolid'},
 ]
 
 // Ενδεικτικές τιμές DDD (WHO ATC/DDD Index) — μόνο για επίδειξη στο demo
 // περιβάλλον. Σε πραγματικό οργανισμό οι τιμές καταχωρούνται και
 // επαληθεύονται από το φαρμακείο έναντι του τρέχοντος επίσημου δείκτη.
-export const dddReferenceLibrary: Record<string, number>={'ABX-CRO':2,'ABX-MEM':3,'ABX-VAN':2,'ABX-OXA':2,'ABX-TZP':14,'ABX-CFZ':3,'ABX-AMC':3}
+export const dddReferenceLibrary: Record<string, number>={'ABX-CRO':2,'ABX-MEM':3,'ABX-VAN':2,'ABX-OXA':2,'ABX-TZP':14,'ABX-CFZ':3,'ABX-AMC':3,'ABX-CST':0.3,'ABX-LZD':1.2}
 
 interface DemoItem { id: string, el: string, en: string, code?: string }
 
@@ -50,9 +49,11 @@ export const antibioticDispensingRows=[
 // A year of monthly dispensing behind the rows above (authored 2025-09 … 2026-08):
 // each ward's main agents, with ICU carbapenem use slowly falling as the
 // Antimicrobial Stewardship Committee tightens its restriction.
-const [CRO,MEM,VAN,,TZP,CFZ,AMC]=antibioticLibrary
-const [ICU,IM,SURG,ED,CARDIO]=pharmacyDepartments
-const DISPENSING_PLAN: [DemoItem, DemoItem&{code:string}, number, number][]=[[ICU,MEM,900,-9],[ICU,TZP,2100,0],[IM,CRO,1000,0],[SURG,CFZ,690,0],[ED,AMC,600,0],[CARDIO,VAN,380,0]]
+const [CRO,MEM,VAN,OXA,TZP,CFZ,AMC,CST,LZD]=antibioticLibrary
+const [ICU,IM,SURG,ED,CARDIO,NICU,,PAEDS,OBS]=pharmacyDepartments
+// [ward, agent, grams a month, monthly trend]: the NICU, Paediatrics and Obstetrics too, and the Reserve agents of the ICU.
+const DISPENSING_PLAN: [DemoItem, DemoItem&{code:string}, number, number][]=[[ICU,MEM,900,-9],[ICU,TZP,2100,0],[IM,CRO,1000,0],[SURG,CFZ,690,0],[ED,AMC,600,0],[CARDIO,VAN,380,0],
+  [ICU,CST,24,-0.4],[ICU,LZD,110,0],[NICU,OXA,60,0],[PAEDS,CRO,180,0],[OBS,CFZ,420,0]]
 let dispensingReference=300
 DEMO_HISTORY_MONTHS.forEach((month,monthIndex)=>{
   const periodStart=`${month}-01`,periodEnd=`${month}-${pad2(lastDayOfMonth(month))}`

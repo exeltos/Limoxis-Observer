@@ -335,19 +335,24 @@ export async function setRosterRequestStatus(organizationId: string, id: string,
 // the same engine as «Αυτόματη δημιουργία», with a fixed seed per department and period, so the same every time.
 const DEMO_REQUEST_CODE: Record<string, string> = { leave: 'L', sick: 'S', unpaid: 'U', unavailable: 'R' }
 const seedOf = (text: string) => 1 + Math.floor(seededRandom(text)() * 99999)
-const demoRosterCache = new Map<string, Promise<{ previous: Roster, current: Roster } | null>>()
+const demoRosterCache = new Map<string, Promise<{ previous: Roster, current: Roster, older: Roster[] } | null>>()
+// Three earlier periods are published too, so the Demo can be browsed back (each made from the one before it).
+const DEMO_OLDER_PERIODS = [-1, -2, -3]
 
 async function demoSeedRoster(organizationId: OrganizationId, departmentId: string, periodStart: string): Promise<Roster | null> {
   // The screen opens on the next period (the one being prepared): its draft, and the running period published.
   const current = rosterPeriod(new Date(), 1), previous = rosterPeriod(new Date())
-  if (periodStart !== current.start && periodStart !== previous.start) return null
+  const older = DEMO_OLDER_PERIODS.map(offset => rosterPeriod(new Date(), offset))
+  if (periodStart !== current.start && periodStart !== previous.start && !older.some(period => period.start === periodStart)) return null
   const key = `${organizationId}|${departmentId}|${current.start}`
-  if (!demoRosterCache.has(key)) demoRosterCache.set(key, buildDemoRosters(organizationId, departmentId, previous, current).catch(() => null))
+  if (!demoRosterCache.has(key)) demoRosterCache.set(key, buildDemoRosters(organizationId, departmentId, previous, current, older).catch(() => null))
   const made = await demoRosterCache.get(key)
-  return made ? structuredClone(made[periodStart === current.start ? 'current' : 'previous']) : null
+  if (!made) return null
+  const earlier = made.older.find(roster => roster.periodStart === periodStart)
+  return structuredClone(earlier || made[periodStart === current.start ? 'current' : 'previous'])
 }
 
-async function buildDemoRosters(organizationId: OrganizationId, departmentId: string, previous: RosterPeriod, current: RosterPeriod) {
+async function buildDemoRosters(organizationId: OrganizationId, departmentId: string, previous: RosterPeriod, current: RosterPeriod, olderPeriods: RosterPeriod[] = []) {
   const members = headsFirst(await loadDepartmentStaff(organizationId, { id: departmentId, name: departmentId }))
   const regular = members.filter(m => !m.isHead && m.active)
   if (regular.length < 2) return null
@@ -371,10 +376,24 @@ async function buildDemoRosters(organizationId: OrganizationId, departmentId: st
   const engine = (list: RosterMember[]) => list.map(m => ({ id: m.employeeId, name: m.name, active: m.active !== false, fixed: m.fixed || {}, wishes: m.wishes || {}, extra: Boolean(m.isHead) }))
   const make = (period: RosterPeriod, list: RosterMember[], history: RosterHistory) => generateRoster({ days: markHolidays(periodDays(period.start, period.end)), employees: engine(list), demand, rules: {}, history, seed: seedOf(`roster|${departmentId}|${period.start}`), attempts: 1, iterations: 4000 }).assignments
 
+  const lastWeek = (assignments: Assignments, days: { date: string }[]) => {
+    const dates = days.slice(-7).map(day => day.date)
+    return Object.fromEntries(Object.entries(assignments).map(([id, row]) => [id, dates.map(date => row?.[date] || '')]))
+  }
+  // The earlier periods, oldest first, each starting where the one before it ended; published as they stand.
+  const older: Roster[] = []
+  let olderHistory: RosterHistory = {}
+  for (const period of [...olderPeriods].sort((a, b) => a.start.localeCompare(b.start))) {
+    const days = periodDays(period.start, period.end)
+    const assignments = make(period, members, olderHistory)
+    olderHistory = lastWeek(assignments, days)
+    older.push({ id: `demo-${departmentId}-${period.start}`, departmentId, periodStart: period.start, periodEnd: period.end, demand, rules: {}, members, assignments, status: 'published', publishedAt: `${addDays(period.start, -5)}T10:00:00.000Z`, changeLog: [] } as Roster)
+  }
+
   // The previous period: one person on three days of leave, published five days before it began.
   const previousDays = periodDays(previous.start, previous.end)
   const previousMembers = members.map(m => (m.employeeId === regular[regular.length - 1].employeeId ? { ...m, fixed: Object.fromEntries(previousDays.slice(9, 12).map(day => [day.date, 'L'])) } : m))
-  const previousAssignments = make(previous, previousMembers, {})
+  const previousAssignments = make(previous, previousMembers, olderHistory)
   const changed = regular[0].employeeId, changedDate = previousDays[14].date
   const publishedAt = `${addDays(previous.start, -5)}T10:00:00.000Z`
   const previousRoster = {
@@ -386,7 +405,7 @@ async function buildDemoRosters(organizationId: OrganizationId, departmentId: st
   const history = Object.fromEntries(Object.entries(previousAssignments).map(([id, row]) => [id, last.map(date => row?.[date] || '')]))
   const currentMembers = withRequests(members, periodDays(current.start, current.end))
   const currentRoster = { id: `demo-${departmentId}-${current.start}`, departmentId, periodStart: current.start, periodEnd: current.end, demand, rules: {}, members: currentMembers, assignments: make(current, currentMembers, history), status: 'draft', publishedAt: null, changeLog: [] }
-  return { previous: previousRoster, current: currentRoster }
+  return { previous: previousRoster, current: currentRoster, older }
 }
 
 // A few requests in the three largest departments: leave approved, a wish and a swap waiting, one refused.

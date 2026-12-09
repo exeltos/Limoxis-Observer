@@ -562,7 +562,7 @@ const HH_OBSERVERS = [
   'Μαρία Κωνσταντίνου',
   'Δήμητρα Σταθάτου',
 ]
-const WARD_COMPLIANCE = [0.02, -0.04, 0, -0.06, 0.03, 0.05, -0.02]
+const WARD_COMPLIANCE = [0.02, -0.04, 0, -0.06, 0.03, 0.05, -0.02, 0.04, 0.01, -0.01]
 const NURSING_CATEGORIES = [
   'Νοσηλευτής/τρια',
   'Νοσηλευτής/τρια',
@@ -573,18 +573,17 @@ const NURSING_CATEGORIES = [
 const MEDICAL_CATEGORIES = ['Ιατρός', 'Ιατρός', 'Ιατρός', 'Φυσικοθεραπευτής', 'Τεχνολόγος']
 const MOMENTS = ['moment1', 'moment1', 'moment2', 'moment3', 'moment4', 'moment4', 'moment5']
 
+// One observation session a month in every department (no month without data in any ward).
 DEMO_HISTORY_MONTHS.forEach((month, monthIndex) => {
-  const sessions = month === '2026-08' ? 1 : 3
-  for (let slot = 0; slot < sessions; slot++) {
-    const rand = seededRandom(`hh|${month}|${slot}`)
-    const wardIndex = (monthIndex * 3 + slot) % preventionDepartments.length
-    const profession = (monthIndex + slot) % 3 === 2 ? 'medical' : 'nursing'
+  preventionDepartments.forEach((department, wardIndex) => {
+    const rand = seededRandom(`hh|${month}|${department.id}`)
+    const profession = (monthIndex + wardIndex) % 3 === 2 ? 'medical' : 'nursing'
     const count = between(rand, 8, 14)
     const rate = Math.min(
       0.93,
       Math.max(
         0.66,
-        0.71 + (monthIndex - DEMO_HISTORY_LEAD) * 0.014 + WARD_COMPLIANCE[wardIndex] + (rand() - 0.5) * 0.06,
+        0.71 + (monthIndex - DEMO_HISTORY_LEAD) * 0.014 + WARD_COMPLIANCE[wardIndex % WARD_COMPLIANCE.length] + (rand() - 0.5) * 0.06,
       ),
     )
     const compliantCount = Math.round(count * rate)
@@ -603,17 +602,17 @@ DEMO_HISTORY_MONTHS.forEach((month, monthIndex) => {
     const hour = between(rand, 8, 13)
     handHygieneRows.push(
       handHygieneRow({
-        id: `HH-${month.replace('-', '').slice(2)}-${slot + 1}`,
-        date: dayInMonth(month, 3 + slot * 9 + between(rand, 0, 4)),
-        department: preventionDepartments[wardIndex],
+        id: `HH-${month.replace('-', '').slice(2)}-${wardIndex + 1}`,
+        date: dayInMonth(month, 2 + wardIndex * 2 + between(rand, 0, 2)),
+        department,
         profession,
-        observer: HH_OBSERVERS[(monthIndex + slot) % HH_OBSERVERS.length],
+        observer: HH_OBSERVERS[(monthIndex + wardIndex) % HH_OBSERVERS.length],
         startTime: `${pad2(hour)}:00`,
         endTime: `${pad2(hour)}:40`,
         items,
       }),
     )
-  }
+  })
 })
 
 const monthPeriod = (month: string) => [`${month}-01`, `${month}-${pad2(lastDayOfMonth(month))}`]
@@ -627,6 +626,8 @@ DEMO_HISTORY_MONTHS.forEach(month => {
   const [periodStart, periodEnd] = monthPeriod(month)
   preventionDepartments.forEach((department, wardIndex) => {
     const patientDays = demoMonthlyPatientDays(department.el, month)
+    // Per-1,000-patient-day figures: the dialysis unit (sessions, no patient days) has none.
+    if (patientDays == null) return
     const types = ['dep-icu', 'dep-surgery', 'dep-ed'].includes(department.id)
       ? [wasteTypeLibrary[0], wasteTypeLibrary[1]]
       : [wasteTypeLibrary[0]]
@@ -663,6 +664,7 @@ DEMO_HISTORY_MONTHS.forEach((month, monthIndex) => {
   const [periodStart, periodEnd] = monthPeriod(month)
   preventionDepartments.forEach((department, wardIndex) => {
     const patientDays = demoMonthlyPatientDays(department.el, month)
+    if (patientDays == null) return
     const products = ['dep-surgery', 'dep-ortho'].includes(department.id)
       ? antisepticLibrary
       : [antisepticLibrary[0]]
@@ -699,11 +701,14 @@ const BUNDLE_PLAN: [BundleTemplate, string, string, number][] = [
   [cauti, 'dep-icu', 'Ουροκαθετήρας', 17],
   [cauti, 'dep-internal', 'Ουροκαθετήρας', 20],
   [ssi, 'dep-surgery', 'Χειρουργική επέμβαση', 9],
+  // Orthopaedics and the NICU every month too, so the bundles are not all from the ICU.
+  [ssi, 'dep-ortho', 'Χειρουργική επέμβαση', 14],
+  [clabsi, 'dep-nicu', 'Κεντρικός φλεβικός καθετήρας', 11],
 ]
 const BUNDLE_EXTRA: [BundleTemplate, string, string, number][] = [
   [clabsi, 'dep-surgery', 'Κεντρικός φλεβικός καθετήρας', 23],
-  [ssi, 'dep-ortho', 'Χειρουργική επέμβαση', 14],
-  [clabsi, 'dep-nicu', 'Κεντρικός φλεβικός καθετήρας', 25],
+  [cauti, 'dep-ortho', 'Ουροκαθετήρας', 16],
+  [vae, 'dep-nicu', 'Μηχανικός αερισμός', 19],
 ]
 DEMO_HISTORY_MONTHS.forEach((month, monthIndex) => {
   const plan = [...BUNDLE_PLAN, BUNDLE_EXTRA[monthIndex % BUNDLE_EXTRA.length]]

@@ -16,7 +16,7 @@ describe('Interviews model', () => {
     expect(counts.rejected).toBe(5)
     expect(filterCandidates(candidates, { status: 'open' }).every(item => !['hired', 'rejected', 'withdrawn'].includes(item.status))).toBe(true)
     expect(filterCandidates(candidates, { position: 'ΤΕ Νοσηλευτική' }).length).toBe(7)
-    expect(filterCandidates(candidates, { query: 'μιχαηλιδου' }).map(item => item.code)).toEqual(['ΥΠ-0003'])
+    expect(filterCandidates(candidates, { query: 'υποψηφια α-03' }).map(item => item.code)).toEqual(['ΥΠ-0003'])
     expect(positionsOf(candidates)).toContain('Μάγειρας')
     expect(statusLabel('interview_scheduled', 'en')).toBe('Interview scheduled')
   })

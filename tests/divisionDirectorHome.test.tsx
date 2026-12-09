@@ -159,13 +159,13 @@ describe('division model and sample data', () => {
     expect(service.nextMonthOf('2026-11-12')).toBe('2026-12')
   })
 
-  it('the sample hospital shows eight departments of the Nursing Service with realistic figures', async () => {
+  it('the sample hospital shows the ten departments of the Nursing Service with realistic figures', async () => {
     configureDataEnvironment({ mode: 'demo', organizationId: 'demo-hospital' })
     try {
       const data = await service.loadDivisionOverview('demo-hospital', null)
       expect(data.division.name).toBe('Νοσηλευτική Υπηρεσία')
-      expect(data.departments.map(item => item.name)).toEqual(['ΜΕΘ', 'Παθολογική', 'Χειρουργική', 'Καρδιολογική', 'Ορθοπαιδική', 'Παιδιατρική', 'ΜΕΝΝ', 'Νεφρολογική'])
-      expect(data.totals.staff).toBe(226)
+      expect(data.departments.map(item => item.name)).toEqual(['ΜΕΘ', 'Παθολογική', 'Χειρουργική', 'ΤΕΠ', 'Καρδιολογική', 'Νεογνολογική / ΜΕΝΝ', 'Ορθοπαιδική', 'Παιδιατρική', 'Μαιευτική', 'Μονάδα αιμοκάθαρσης'])
+      expect(data.totals.staff).toBe(281)
       expect(data.totals.trainingPct).toBeGreaterThan(80)
     } finally {
       configureDataEnvironment({ mode: 'production', organizationId: null })
@@ -185,10 +185,10 @@ describe('role preview: the division picker', () => {
     await waitFor(() => expect(api.isDemo).toBe(true))
     act(() => { api.startRolePreview('division_director') })
     // the first sample division until another is chosen
-    expect(api.membership.departmentIds).toHaveLength(8)
+    expect(api.membership.departmentIds).toHaveLength(10)
     expect(api.membership.divisionId).toBe('demo-div-1')
     expect(api.canAccessRecord({ department: 'Παθολογική' })).toBe(true)
-    expect(api.canAccessRecord({ department: 'ΤΕΠ' })).toBe(false)
+    expect(api.canAccessRecord({ department: 'Κουζίνα' })).toBe(false)
     act(() => { api.updateRolePreviewDivision('demo-div-2', 'Διεύθυνση Λειτουργιών', ['Κουζίνα', 'Αποστείρωση']) })
     expect(api.membership.departmentIds).toEqual(['Κουζίνα', 'Αποστείρωση'])
     expect(api.divisionId).toBe('demo-div-2')

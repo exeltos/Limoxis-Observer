@@ -159,7 +159,8 @@ describe('Suppliers on templates', () => {
     const rows = withSupplierStatus(state.suppliers, [], undefined, state.templates)
     const events = buildCalendarEvents({ suppliers: rows }, { today: TODAY })
     const supplierEvents = events.filter(event => event.kind === 'suppliers')
-    expect(supplierEvents.length).toBe(rows.filter(row => row.nextEvaluation).length)
+    // A suspended (inactive) supplier is not evaluated, so it has no date on the calendar.
+    expect(supplierEvents.length).toBe(rows.filter(row => row.nextEvaluation && row.status !== 'inactive').length)
     expect(supplierEvents[0].detail).toMatch(/^Αξιολόγηση προμηθευτή/)
   })
 

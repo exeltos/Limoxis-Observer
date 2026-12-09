@@ -6,7 +6,8 @@ import type { Json } from '../../core/supabase/database.types'
 // The quiz of a pocket card (owner, 06/12/2026). The questions and their scoring live in the database
 // (20261231648500_pocket_card_quizzes.sql): the browser gets the questions and options in random order, never which
 // option is correct, and the database scores the answers and writes the attempt as a completed training assignment
-// (with a 12-month certificate on a pass). The browser-only sample hospital has no database: no quiz there.
+// (with a 12-month certificate on a pass). The browser-only sample hospital has no database: there the same catalogue
+// is scored in memory (pocketQuizDemo.ts), loaded only in the demo.
 const supabase = configuredSupabase as Cloud
 
 export interface PocketQuizOption { id: string, text: string, textEn: string }
@@ -18,15 +19,17 @@ export interface PocketQuizHistory { attempts: PocketQuizAttempt[], certificate:
 export interface PocketQuizStart extends PocketQuizHistory { programKey: string | null, passScore: number, questions: PocketQuizQuestion[] }
 export interface PocketQuizResult extends PocketQuizHistory { score: number, passed: boolean, correct: number, total: number, results: Record<string, boolean> }
 
-export const pocketQuizAvailable = () => !isDemoDataEnvironment() && hasSupabaseConfig && Boolean(supabase)
+export const pocketQuizAvailable = () => isDemoDataEnvironment() || (hasSupabaseConfig && Boolean(supabase))
 
 export async function startPocketQuiz(organizationId: string, cardKey: string): Promise<PocketQuizStart> {
+  if (isDemoDataEnvironment()) return (await import('./pocketQuizDemo')).startDemoPocketQuiz(cardKey)
   const { data, error } = await supabase.rpc('pocket_card_quiz_start', { p_organization_id: organizationId, p_card_key: cardKey })
   if (error) throw error
   return data as unknown as PocketQuizStart
 }
 
 export async function submitPocketQuiz(organizationId: string, cardKey: string, answers: Record<string, string>): Promise<PocketQuizResult> {
+  if (isDemoDataEnvironment()) return (await import('./pocketQuizDemo')).submitDemoPocketQuiz(cardKey, answers)
   const { data, error } = await supabase.rpc('pocket_card_quiz_submit', { p_organization_id: organizationId, p_card_key: cardKey, p_answers: answers as Json })
   if (error) throw error
   return data as unknown as PocketQuizResult

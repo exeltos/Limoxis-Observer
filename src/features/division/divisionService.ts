@@ -7,7 +7,11 @@ import { isDemoDataEnvironment } from '../../core/data/dataEnvironment'
 import { isOwnerPreview } from '../../core/preview/ownerPreview'
 import { isEmptyPreview } from '../../core/preview/emptyPreview'
 import { hospitalDate, hospitalToday } from '../../core/dates/hospitalDate'
-import { SAMPLE_DEFAULT_DIVISION, SAMPLE_DIVISION_DEPARTMENTS } from '../../core/tenant/sampleDepartments'
+import { DEMO_AUTHORED_ON, demoOffsetDays, shiftDemoDate } from '../../core/data/demoClock'
+import { SAMPLE_DEFAULT_DIVISION, SAMPLE_DIALYSIS_UNIT, SAMPLE_DIVISION_DEPARTMENTS } from '../../core/tenant/sampleDepartments'
+import { handHygieneRows } from '../prevention/preventionDemoData'
+import { qualityIncidents } from '../quality/qualityDemoData'
+import { employeeRows, employeeVaccinations } from '../employees/employeeDemoData'
 import { loadDivisionCandidates, loadDivisions } from '../interviews/interviewsService'
 
 const isSample = () => isDemoDataEnvironment() || isOwnerPreview()
@@ -50,15 +54,18 @@ export function totalsOf(departments: DivisionDepartment[] = []): DivisionTotals
 // [name, staff, on leave, new 30d, roster, uncovered nights, requests, waiting > 3 days, training %, expiring 30d, flu %, hand hygiene %, falls, pressure ulcers, open incidents]
 type SampleRow = [string, number, number, number, string, number, number, number, number, number, number, number | null, number, number, number]
 const SAMPLE_ROWS: Record<string, SampleRow[]> = {
+  // The departments of SAMPLE_DEPARTMENTS (the same names as Prevention, Pharmacy and the dialysis unit).
   'demo-div-1': [
     ['ΜΕΘ', 38, 3, 2, 'published', 0, 2, 0, 94, 2, 71, 88, 0, 2, 1],
     ['Παθολογική', 42, 4, 1, 'draft', 3, 5, 2, 86, 4, 58, 79, 3, 1, 2],
     ['Χειρουργική', 36, 2, 1, 'published', 0, 1, 0, 91, 1, 64, 84, 1, 0, 0],
+    ['ΤΕΠ', 34, 2, 2, 'draft', 2, 4, 1, 84, 3, 52, 74, 0, 0, 2],
     ['Καρδιολογική', 28, 1, 0, 'draft', 1, 3, 1, 88, 3, 62, 81, 1, 1, 1],
+    ['Νεογνολογική / ΜΕΝΝ', 19, 1, 0, 'published', 0, 0, 0, 98, 1, 82, 93, 0, 0, 0],
     ['Ορθοπαιδική', 24, 2, 0, 'missing', 0, 0, 0, 79, 5, 49, 76, 2, 0, 1],
     ['Παιδιατρική', 22, 1, 1, 'published', 0, 2, 0, 96, 0, 77, 91, 0, 0, 0],
-    ['ΜΕΝΝ', 19, 1, 0, 'published', 0, 0, 0, 98, 1, 82, 93, 0, 0, 0],
-    ['Νεφρολογική', 17, 0, 1, 'missing', 0, 1, 1, 83, 2, 55, null, 0, 0, 0],
+    ['Μαιευτική', 21, 1, 0, 'published', 0, 1, 0, 93, 1, 74, 86, 0, 0, 0],
+    [SAMPLE_DIALYSIS_UNIT, 17, 0, 1, 'missing', 0, 1, 1, 83, 2, 55, 85, 0, 0, 0],
   ],
   'demo-div-2': [
     ['Κουζίνα', 21, 2, 1, 'published', 0, 1, 0, 90, 1, 44, null, 0, 0, 0],
@@ -70,8 +77,25 @@ const SAMPLE_DIVISIONS: Array<{ id: string, name: string, categories: string[] }
   { id: 'demo-div-1', name: 'Νοσηλευτική Υπηρεσία', categories: ['nursing'] },
   { id: 'demo-div-2', name: 'Διεύθυνση Λειτουργιών', categories: ['technical', 'support', 'administrative'] },
 ]
+// Hand hygiene, falls and flu vaccination come from the Demo's own records, as the other screens show them:
+// the observations of the last 90 days (Prevention), the falls reported in the last 30 days (Quality) and the
+// staff with a flu vaccination in the last 12 months (Occupational health). A department without staff in the
+// sample records keeps its written flu figure; one without observations shows «—».
+// Counted back from the sample records' own today (the authored day moved by the demo clock, as the records are).
+const daysAgo = (days: number) => String(shiftDemoDate(DEMO_AUTHORED_ON, demoOffsetDays() - days))
+const isFall = (row: { title?: unknown, fall?: { injurySubcategory?: string } | null }) => row.fall?.injurySubcategory === 'fall' || /^Πτώση/.test(String(row.title || ''))
+function recordFigures(name: string, writtenFlu: number): Pick<DivisionDepartment, 'handHygienePct' | 'falls30' | 'fluPct'> {
+  const observed = handHygieneRows.filter(row => row.departmentEl === name && row.date >= daysAgo(90))
+  const opportunities = observed.reduce((sum, row) => sum + (Number(row.observations) || 0), 0)
+  const compliant = observed.reduce((sum, row) => sum + (Number(row.compliant) || 0), 0)
+  const falls30 = qualityIncidents.filter(row => row.department === name && String(row.date || '') >= daysAgo(30) && isFall(row as { title?: unknown, fall?: { injurySubcategory?: string } | null })).length
+  const staff = employeeRows.filter(row => row.department === name && row.employmentStatus !== 'inactive')
+  const yearAgo = daysAgo(365)
+  const vaccinated = staff.filter(person => employeeVaccinations.some(row => row.employeeId === person.id && String(row.vaccine).startsWith('Γρίπη') && String(row.date) >= yearAgo)).length
+  return { handHygienePct: opportunities ? Math.round(compliant / opportunities * 100) : null, falls30, fluPct: staff.length ? Math.round(vaccinated / staff.length * 100) : writtenFlu }
+}
 const sampleRow = ([name, staff, staffOnLeave, staffNew30, rosterNextMonth, uncoveredNights, pendingRequests, pendingRequestsOver3Days, trainingPct, trainingExpiring30, fluPct, handHygienePct, falls30, pressureUlcers30, incidentsOpen]: SampleRow): DivisionDepartment =>
-  ({ id: name, name, staff, staffOnLeave, staffNew30, rosterNextMonth, uncoveredNights, pendingRequests, pendingRequestsOver3Days, trainingPct, trainingExpiring30, fluPct, handHygienePct, falls30, pressureUlcers30, incidentsOpen })
+  ({ id: name, name, staff, staffOnLeave, staffNew30, rosterNextMonth, uncoveredNights, pendingRequests, pendingRequestsOver3Days, trainingPct, trainingExpiring30, fluPct, handHygienePct, falls30, pressureUlcers30, incidentsOpen, ...recordFigures(name, fluPct) })
 
 // One sample department's figures by name (the Department Manager's home in the Demo reads the same row); none in the empty preview.
 export function sampleDepartmentFigures(name: string | null | undefined): DivisionDepartment | null {

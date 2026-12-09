@@ -29,6 +29,11 @@ const OUTCOME_NOTES: Record<string, string[]> = {
   deceased: ['Κατέληξε παρά την αγωγή.', 'Died despite treatment.'],
 }
 const LAST_DOSE_DAY = '2026-08-28'
+// Requests the Antimicrobial Stewardship team rejected: [agent, dose, why it was asked for].
+const REJECTED_REQUESTS: Record<string, [string, string, string]> = {
+  'SUR-260864': ['Meropenem', '20 mg/kg', 'ESBL στο αίμα· απορρίφθηκε: ευαίσθητο στην ερταπενέμη, χωρίς σηπτική καταπληξία'],
+  'SUR-260865': ['Colistin', '9 MU', 'Κλεμπσιέλλα PDR· απορρίφθηκε: ανθεκτική στην κολιστίνη στο αντιβιόγραμμα'],
+}
 for (const item of historyCases) {
   const done = item.status === 'completed'
   const number = item.id.slice(-3)
@@ -72,7 +77,8 @@ for (const item of historyCases) {
       administrations,
     },
   ]
-  if (!done)
+  // The vancomycin of an open episode is being changed (kidneys); the stewardship team turned down two requests.
+  if (!done && antimicrobial === 'Vancomycin')
     therapy.push({
       id: `${therapyId}2`,
       antimicrobial: 'Daptomycin',
@@ -83,6 +89,21 @@ for (const item of historyCases) {
       status: 'active',
       indication: 'Αποκλιμάκωση από βανκομυκίνη (νεφροτοξικότητα)',
       approvalStatus: 'pending',
+      administrations: [],
+    })
+  const rejected = REJECTED_REQUESTS[item.id]
+  if (rejected)
+    therapy.push({
+      id: `${therapyId}R`,
+      antimicrobial: rejected[0],
+      dose: rejected[1],
+      route: 'IV',
+      startedAt: resultDay,
+      plannedEnd: resultDay,
+      endedAt: resultDay,
+      status: 'completed',
+      indication: rejected[2],
+      approvalStatus: 'rejected',
       administrations: [],
     })
   clinicalCases[item.id] = {

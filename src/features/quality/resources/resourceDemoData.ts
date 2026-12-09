@@ -53,6 +53,11 @@ export function demoResources(): ResourceState {
       certifications: [],
       evaluations: [onTemplate(templates, 'kitchen', 'e8', -40, [3, 3, 2, 3, 3, 4, 3, 4], { notes: 'Λαχανικά χωρίς επισήμανση προέλευσης σε δύο παραδόσεις.' })],
       nonconformities: [] },
+    // A supplier the hospital suspended: rejected at its last evaluation after repeated nonconformities.
+    { id: 'sup-demo-10', code: 'SUP-010', name: 'Ιματισμός & Πλυντήρια Πηνειού Ο.Ε.', category: 'laundry', criticality: 'medium', status: 'inactive', taxId: '099999010', contactName: 'Πωλήσεις', phone: '2410 000010', email: 'linen@example.com', address: 'Λάρισα', website: '', products: 'Πλύσιμο και απολύμανση ιματισμού θαλάμων και χειρουργείων', contractEndsOn: day(-25), notes: 'Η συνεργασία ανεστάλη με απόφαση της Διοίκησης έως την επανααξιολόγηση (καλλιέργειες ιματισμού εκτός ορίων).',
+      certifications: [{ id: 'c10', type: 'ISO 9001', number: 'QM-1010', issuer: 'Φορέας πιστοποίησης', expiresOn: day(-50) }],
+      evaluations: [{ id: 'e10', evaluatedOn: day(-28), evaluator: 'Υπεύθυνος Ποιότητας', scores: scores(2, 2, 1, 2, 2, 3), notes: 'Δύο θετικές καλλιέργειες καθαρού ιματισμού σε τρεις μήνες· καθυστερήσεις παράδοσης.' }],
+      nonconformities: [{ id: 'n10', date: day(-35), description: 'Θετική καλλιέργεια σε καθαρό ιματισμό χειρουργείου (Bacillus spp.).', severity: 'major', status: 'open', capaCode: '', closedOn: '' }] },
   ].map(item => ({ city: '', country: '', legalName: '', approvalStatus: '', evaluationMonths: '', contacts: [], ...item }))
 
   const device = (id: string, code: string, name: string, equipmentType: string, departmentId: string, extra: Partial<Equipment> = {}) => ({ id, code, name, equipmentType, departmentId, location: '', manufacturer: '', model: '', serialNumber: '', inventoryNumber: '', supplierId: 'sup-demo-1', criticality: 'medium', status: 'in_service', installedOn: day(-1400), warrantyEndsOn: '', maintenanceMonths: 12, calibrationMonths: '', safetyMonths: 12, notes: '', ...extra })

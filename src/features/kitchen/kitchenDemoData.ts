@@ -2,17 +2,18 @@
 // pureeing, with dates set from today, so the screens always show today's work, an
 // entry out of limits, a batch close to expiry and days waiting for the HACCP sign-off.
 // The same picture is seeded in the Demo organizations of the database
-// (20261123110200_kitchen_demo.sql). Names are made up.
+// (20261123110200_kitchen_demo.sql). The staff are named by their role.
 import { demoResources } from '../quality/resources/resourceDemoData'
 import { seededRandom } from '../../core/data/demoSeed'
+import { hospitalToday } from '../../core/dates/hospitalDate'
 import { DEFAULT_LIMITS } from './kitchenLimits'
 import { drillFindings, recallTrace } from './kitchenRecallModel'
 import { newRecall, recallFindings } from './kitchenLiveRecallModel'
 import type { KitchenDefrost, KitchenOrder, KitchenMenu, KitchenProduct, KitchenProduction, KitchenPureeing, KitchenReceipt, KitchenReceiptItem, KitchenState, KitchenStateInput, KitchenSupplier, KitchenThermal, KitchenUsage } from './kitchenTypes'
 
-const day = (offset: number) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const day = (offset: number) => { const d = new Date(`${hospitalToday()}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10) }
 const at = (offset: number, time: string) => new Date(`${day(offset)}T${time}:00`).toISOString()
-const COOK = 'Μαρία Παπαδοπούλου', CHEF = 'Γιώργος Νικολάου', MANAGER = 'Ελένη Γεωργίου'
+const COOK = 'Μάγειρας Α', CHEF = 'Σεφ', MANAGER = 'Υπεύθυνος κουζίνας'
 
 // The HACCP plan's process steps, the same as the database's defaults (kitchen_seed_defaults).
 // A step: key, name, hazards [biological, chemical, physical, allergen], hazards text, CCP, then the plan's texts.
@@ -55,6 +56,23 @@ const products = ([
   ['kp-8', 'Ντομάτες', 'vegetables', 'ambient', 'kg', 'sup-demo-8', ''],
   ['kp-9', 'Μήλα', 'fruit', 'ambient', 'kg', 'sup-demo-8', ''],
   ['kp-10', 'Πατάτες', 'vegetables', 'ambient', 'kg', 'sup-demo-8', ''],
+  // The rest of the catalogue: ordered now and then, not used in this week's records.
+  ['kp-11', 'Μοσχάρι νουά', 'meat', 'chilled', 'kg', 'sup-demo-9', 5],
+  ['kp-12', 'Κιμάς κοτόπουλου', 'poultry', 'chilled', 'kg', 'sup-demo-9', ''],
+  ['kp-13', 'Μπακαλιάρος φιλέτο κατεψυγμένος', 'fish', 'frozen', 'kg', 'sup-demo-9', 8],
+  ['kp-14', 'Αυγά μεσαία', 'eggs', 'chilled', 'pcs', 'sup-demo-7', 120],
+  ['kp-15', 'Τυρί φέτα', 'dairy', 'chilled', 'kg', 'sup-demo-7', 4],
+  ['kp-16', 'Τυρί κασέρι', 'dairy', 'chilled', 'kg', 'sup-demo-7', ''],
+  ['kp-17', 'Βούτυρο', 'dairy', 'chilled', 'kg', 'sup-demo-7', 2],
+  ['kp-18', 'Κρεμμύδια ξερά', 'vegetables', 'ambient', 'sack', 'sup-demo-8', 1],
+  ['kp-19', 'Καρότα', 'vegetables', 'ambient', 'kg', 'sup-demo-8', 10],
+  ['kp-20', 'Μαρούλια', 'vegetables', 'chilled', 'pcs', 'sup-demo-8', 20],
+  ['kp-21', 'Λάχανο', 'vegetables', 'ambient', 'kg', 'sup-demo-8', ''],
+  ['kp-22', 'Πορτοκάλια', 'fruit', 'ambient', 'crate', 'sup-demo-8', 2],
+  ['kp-23', 'Μπανάνες', 'fruit', 'ambient', 'kg', 'sup-demo-8', ''],
+  ['kp-24', 'Ρύζι γλασέ', 'dry', 'ambient', 'kg', '', 10],
+  ['kp-25', 'Κριθαράκι', 'dry', 'ambient', 'kg', '', 5],
+  ['kp-26', 'Ελαιόλαδο', 'dry', 'ambient', 'l', '', 20],
 ] as [string, string, string, string, string, string, number | string][]).map(([id, name, category, storage, unit, supplierId, lowStockQuantity]) => ({ id, name, category, storage, unit, supplierId, supplierCode: '', lowStockQuantity, active: true, notes: '', source: 'demo' }))
 const product = (id: string) => products.find(item => item.id === id) as KitchenProduct
 
@@ -114,6 +132,8 @@ export function kitchenDemoState(): KitchenState {
     [-4, 'kri-6', 6, 'Ψάρι φιλέτο φούρνου'], [-4, 'kri-3', 6, 'Πουρές'], [-3, 'kri-1', 7, 'Κεφτεδάκια κοτόπουλο'], [-3, 'kri-10', 0, ''], [-3, 'kri-9', 12, 'Πουρές'],
     [-2, 'kri-10', 9, 'Χοιρινή μπριζόλα σχάρας'], [-2, 'kri-7', 6, 'Σαλάτα εποχής'], [-1, 'kri-5', 12, 'Κοτόπουλο φούρνου με πατάτες'], [-1, 'kri-9', 15, 'Κοτόπουλο φούρνου με πατάτες'], [-1, 'kri-3', 8, 'Ρυζόγαλο'],
     [0, 'kri-11', 10, 'Μοσχάρι λεμονάτο με πουρέ'], [0, 'kri-9', 8, 'Πουρές'], [0, 'kri-12', 6, 'Γιαούρτι'],
+    // The yoghurt of the open recall (ANA-0002): some of it was served before the supplier's notice.
+    [-3, 'kri-4', 18, 'Γιαούρτι'], [-1, 'kri-4', 20, 'Γιαούρτι'],
   ] as [number, string, number, string][]).filter(([, , quantity]) => quantity > 0).map(([offset, receiptItemId, quantity, dishName], index) => {
     const found = receipts.flatMap(receipt => receipt.items).find(row => row.id === receiptItemId) as KitchenReceiptItem
     return { id: `ku-${index + 1}`, productionId: dayId(offset), receiptItemId, productId: found.productId, productName: found.productName, lotLabel: found.batchCode, dishName, usedOn: day(offset), quantity: String(quantity), unit: found.unit, notes: '', recordedByName: COOK, source: 'demo' }
@@ -137,8 +157,8 @@ export function kitchenDemoState(): KitchenState {
   const writeoffs = [{ id: 'kw-1', receiptItemId: 'kri-2', writtenOffOn: day(-2), quantity: '1', reason: 'expired', notes: 'Το υπόλοιπο έληξε· απορρίφθηκε.', recordedByName: CHEF }]
   addKitchenHistory({ receipts, productions, usage, thermal, pureeing, defrosting, menus, suppliers, weekday })
   const state = {
-    settings: { expiryWarningDays: 2, haccpReviewMonths: 12, haccpLastReviewOn: day(-340), haccpDocumentId: '', haccpTeam: `${MANAGER} (υπεύθυνη κουζίνας), Υπεύθυνος Ποιότητας, Νοσηλευτής/τρια Επιτήρησης Λοιμώξεων`, recallDrillMonths: 12,
-      recallLead: `${MANAGER} (υπεύθυνη κουζίνας)`, recallDeputy: `${CHEF} (αρχιμάγειρας)`, recallTeam: 'Υπεύθυνος Ποιότητας, Νοσηλευτής/τρια Επιτήρησης Λοιμώξεων, Αποθηκάριος', recallTriggers: '', recallSteps: '', recallContacts: [], notes: '' },
+    settings: { expiryWarningDays: 2, haccpReviewMonths: 12, haccpLastReviewOn: day(-340), haccpDocumentId: '', haccpTeam: `${MANAGER}, Υπεύθυνος Ποιότητας, Νοσηλευτής/τρια Επιτήρησης Λοιμώξεων`, recallDrillMonths: 12,
+      recallLead: MANAGER, recallDeputy: CHEF, recallTeam: 'Υπεύθυνος Ποιότητας, Νοσηλευτής/τρια Επιτήρησης Λοιμώξεων, Αποθηκάριος', recallTriggers: '', recallSteps: '', recallContacts: [], notes: '' },
     limits: DEFAULT_LIMITS.map(item => ({ limitKey: item.limitKey, minValue: item.minValue, maxValue: item.maxValue, withinMinutes: item.withinMinutes, active: true })),
     steps: DEFAULT_HACCP_STEPS.map(step => ({ ...step })),
     products, menus, receipts, orders: demoOrders(receipts), writeoffs, productions, usage, thermal, pureeing, defrosting, suppliers,
@@ -146,8 +166,9 @@ export function kitchenDemoState(): KitchenState {
   return { ...state, recallDrills: recallDemoDrills(state), recalls: recallDemoRecalls(state) }
 }
 
-// Three orders of the Demo (owner, 27/11/2026, Κουζίνα › Παραγγελίες): one fully received (PAR-0005), one partly
-// (PAR-0006 brought the milk, not the yoghurt) and one still a draft. The receipts point back at their order.
+// The orders of the Demo (owner, 27/11/2026, Κουζίνα › Παραγγελίες): one fully received (PAR-0005), one partly
+// (PAR-0006 brought the milk, not the yoghurt), one still a draft and one cancelled; before them, the orders of the
+// last ten weeks' deliveries, each received in full. The receipts point back at their order.
 export function demoOrders(receipts: KitchenReceipt[]): KitchenOrder[] {
   const line = (id: string, productId: string, quantity: number) => { const p = product(productId); return { id, productId, productName: p.name, quantity: String(quantity), unit: p.unit, notes: '' } }
   const orders: KitchenOrder[] = [
@@ -157,8 +178,20 @@ export function demoOrders(receipts: KitchenReceipt[]): KitchenOrder[] {
       items: [line('koi-3', 'kp-6', 30), line('koi-4', 'kp-7', 40)] },
     { id: 'ko-3', code: 'PRG-0003', orderedOn: day(0), supplierId: 'sup-demo-8', supplierName: '', status: 'draft', sentVia: '', sentAt: '', sentByName: '', expectedOn: day(1), notes: 'Για τη Δευτέρα.', source: 'demo',
       items: [line('koi-5', 'kp-8', 15), line('koi-6', 'kp-10', 40)] },
+    { id: 'ko-4', code: 'PRG-0004', orderedOn: day(-9), supplierId: 'sup-demo-9', supplierName: 'Κρεατεμπορική Θεσσαλίας Α.Ε.', status: 'cancelled', sentVia: 'phone', sentAt: `${day(-9)}T11:40:00`, sentByName: MANAGER, expectedOn: day(-7), notes: 'Ακυρώθηκε: άλλαξε το μενού της εβδομάδας (ψάρι αντί για μοσχάρι).', source: 'demo',
+      items: [line('koi-7', 'kp-11', 12), line('koi-8', 'kp-3', 6)] },
   ]
   for (const [receiptId, orderId] of [['kr-5', 'ko-1'], ['kr-6', 'ko-2']]) { const receipt = receipts.find(row => row.id === receiptId); if (receipt) { receipt.orderId = orderId; receipt.orderReference = orderId === 'ko-1' ? 'PRG-0001' : 'PRG-0002' } }
+  // The weekly deliveries of the last ten weeks came from an order sent two days before.
+  const history = receipts.filter(row => /^kr-h\d+$/.test(String(row.id))).slice(-10)
+  history.forEach((receipt, index) => {
+    const id = `ko-h${index + 1}`, code = `PRG-H${String(index + 1).padStart(3, '0')}`, orderedOn = String(receipt.receivedOn).slice(0, 10)
+    const sentOn = new Date(Date.parse(`${orderedOn}T12:00:00Z`) - 2 * 86400000).toISOString().slice(0, 10)
+    orders.unshift({ id, code, orderedOn: sentOn, supplierId: receipt.supplierId || '', supplierName: receipt.supplierName || '', status: 'sent', sentVia: index % 2 ? 'phone' : 'email', sentAt: `${sentOn}T10:30:00`, sentByName: MANAGER, expectedOn: orderedOn, notes: '', source: 'demo',
+      items: (receipt.items || []).map((row, line) => ({ id: `koi-h${index + 1}-${line + 1}`, productId: row.productId, productName: row.productName, quantity: row.quantity, unit: row.unit, notes: '' })) })
+    receipt.orderId = id
+    receipt.orderReference = code
+  })
   return orders
 }
 
@@ -230,7 +263,7 @@ function recallDemoDrills(state: KitchenStateInput) {
   ].map(drill => ({ ...drill, conductedByEmployeeId: '', ...drillFindings(drill, recallTrace(state, drill)) }))
 }
 
-// One real recall, closed (owner, 06/12/2026): the supplier recalled a lot of minced beef (Salmonella) after the
+// A real recall, closed (owner, 06/12/2026): the supplier recalled a lot of minced beef (Salmonella) after the
 // kitchen had used all of it; the wards watched patients for 72 hours and no case appeared.
 function recallDemoRecalls(state: KitchenStateInput) {
   const lot = (state.receipts || []).filter(row => String(row.id).startsWith('kr-h')).flatMap(row => row.items || []).filter(row => row.productId === 'kp-3').pop()
@@ -247,5 +280,22 @@ function recallDemoRecalls(state: KitchenStateInput) {
     { at: at(-3, '15:30'), text: 'Ο ΕΦΕΤ ενημερώθηκε γραπτά με την «Ενημέρωση για ανάκληση τροφίμου».', byName: MANAGER },
   ]
   const trace = recallTrace(state, recall)
-  return [{ ...recall, ...recallFindings(recall, trace) }]
+  return [{ ...recall, ...recallFindings(recall, trace) }, openDemoRecall(state)]
+}
+
+// One recall still open (owner, 09/12/2026): this morning the dairy recalled the yoghurt lot Y-3307 (Listeria). Part of
+// it was served; the rest is held (KITCHEN_BATCH_HELD: it is not offered for use) until it goes back to the supplier.
+// The supplier and the management were told; the food authority and infection control are still to be notified.
+function openDemoRecall(state: KitchenStateInput) {
+  const recall = newRecall(state.settings, 'el', new Date(at(0, '08:40')), {
+    id: 'krc-2', code: 'ANA-0002', scenario: 'supplier_lot', receiptItemId: 'kri-4', productId: 'kp-7', productName: product('kp-7').name,
+    source: 'supplier', reason: 'Ο προμηθευτής ανακαλεί την παρτίδα Y-3307: Listeria monocytogenes σε δείγμα του εργοστασίου.', hazard: 'Listeria monocytogenes', leadName: MANAGER,
+  })
+  recall.notifications = (recall.notifications || []).map((notice, index) => (index < 2 ? { ...notice, at: at(0, ['08:50', '09:05'][index]), byName: MANAGER } : notice))
+  recall.log = [
+    { at: at(0, '08:45'), text: 'Η παρτίδα απομονώθηκε στον θάλαμο ψύξης με σήμανση «Σε δέσμευση».', byName: CHEF },
+    { at: at(0, '09:00'), text: 'Η ιχνηλάτηση δείχνει ότι μέρος της σερβιρίστηκε σε δύο ημέρες· το υπόλοιπο είναι στην αποθήκη.', byName: MANAGER },
+  ]
+  const trace = recallTrace(state, recall)
+  return { ...recall, ...recallFindings(recall, trace) }
 }

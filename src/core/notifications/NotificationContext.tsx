@@ -7,6 +7,7 @@ import { loadSnapshot, saveSnapshot } from '../data/repository'
 import { processNotificationOutboxAsync } from './notificationEmailService'
 import { useDataRefreshTick } from './useDataRefreshTick'
 import { hospitalDate, hospitalToday } from '../dates/hospitalDate'
+import { shiftDemoDatesInPlace } from '../data/demoClock'
 import type { NotificationContextValue, NotificationItem } from './notificationTypes'
 // The committee services (and their workflow module) load only when a real
 // hospital session asks for its pending committee items, not with the app shell.
@@ -50,7 +51,8 @@ type ExpiryLib = typeof import('../../features/controls/controlExpiry')
 type LooseCall<F> = F extends (...args: never[]) => infer R ? (...args: unknown[]) => R : never
 const CLUSTER_ALERT_ROLES=['hospital_admin','infection_control_lead','infection_control_member','laboratory','doctor_reviewer']
 
-const demoAnnouncements: NotificationItem[]=[
+// Written on DEMO_AUTHORED_ON and moved with today (the latest is today's).
+const demoAnnouncements: NotificationItem[]=shiftDemoDatesInPlace([
  {id:'ANN-001',title:'Ενημέρωση επιτήρησης',message:'Παρακαλούμε να ολοκληρωθούν οι εκκρεμείς επανεκτιμήσεις απομόνωσης.',priority:'high',audienceType:'all',audienceValues:[],createdBy:'Υπεύθυνος Λοιμώξεων',createdAt:'2026-08-29T07:30:00',requiresAck:true,startAt:'',endAt:''},
  {id:'ANN-002',title:'Υπενθύμιση εκπαίδευσης',message:'Η νέα ενότητα πρόληψης λοιμώξεων είναι διαθέσιμη στο Κέντρο Εκπαίδευσης.',priority:'normal',audienceType:'all',audienceValues:[],createdBy:'Διαχειριστής',createdAt:'2026-08-28T12:00:00',requiresAck:false,startAt:'',endAt:''},
  // Earlier announcements of 2025–2026, shown for a while and then ended (owner, 9/11/2026: the Demo shows the whole of 2025).
@@ -59,7 +61,7 @@ const demoAnnouncements: NotificationItem[]=[
  {id:'ANN-005',title:'Αντιγριπικός εμβολιασμός 2025/26',message:'Ο εμβολιασμός του προσωπικού γίνεται στο Ιατρείο Εργασίας, καθημερινά 08:00–14:00.',priority:'high',audienceType:'all',audienceValues:[],createdBy:'Ιατρείο Εργασίας',createdAt:'2025-10-06T08:30:00',requiresAck:false,startAt:'2025-10-06T08:30:00',endAt:'2025-12-31T23:59:00'},
  {id:'ANN-006',title:'Επιθεώρηση πιστοποίησης ISO 9001',message:'Η επιθεώρηση επαναπιστοποίησης γίνεται 16–18 Μαρτίου· οι κλινικές να έχουν ενημερωμένα τα αρχεία τους.',priority:'normal',audienceType:'all',audienceValues:[],createdBy:'Γραφείο Ποιότητας',createdAt:'2026-02-23T09:00:00',requiresAck:true,startAt:'2026-02-23T09:00:00',endAt:'2026-03-18T23:59:00'},
  {id:'ANN-007',title:'Καύσωνας: ψυγεία και τρόφιμα',message:'Ελέγχετε δύο φορές την ημέρα τη θερμοκρασία των ψυγείων φαρμάκων και τροφίμων και καταγράψτε κάθε απόκλιση.',priority:'high',audienceType:'all',audienceValues:[],createdBy:'Υπεύθυνος Λοιμώξεων',createdAt:'2026-07-08T08:00:00',requiresAck:false,startAt:'2026-07-08T08:00:00',endAt:'2026-07-31T23:59:00'},
-]
+])
 function valuesFor(a: NotificationItem): string[] {return Array.isArray(a.audienceValues)?a.audienceValues:(a.audienceValue?[a.audienceValue]:[])}
 function applies(a: NotificationItem,{role,membership,user,profile}: NotificationItem){const vals=valuesFor(a);if(a.audienceType==='all')return true;if(a.audienceType==='role')return vals.includes(role);if(a.audienceType==='department'){const own=[...(membership?.departmentIds||[]),membership?.previewDepartment].filter(Boolean);return vals.some(v=>own.includes(v))}if(a.audienceType==='user')return vals.some(v=>[user?.id,user?.email,profile?.id,profile?.email].filter(Boolean).includes(v));return false}
 function withinWindow(a: NotificationItem,now=Date.now()){const start=a.startAt?new Date(a.startAt).getTime():null,end=a.endAt?new Date(a.endAt).getTime():null;return (!start||Number.isNaN(start)||now>=start)&&(!end||Number.isNaN(end)||now<=end)}

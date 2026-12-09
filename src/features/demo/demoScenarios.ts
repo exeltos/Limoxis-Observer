@@ -128,6 +128,38 @@ export const DEMO_ROLE_EXTRA_SCENARIOS: readonly DemoScenario[] = Object.freeze(
 // Every scenario the guide knows: the six above and the other roles'.
 export const DEMO_ALL_SCENARIOS: readonly DemoScenario[] = Object.freeze([...DEMO_SCENARIOS, ...DEMO_ROLE_EXTRA_SCENARIOS])
 
+// The scenarios of the newer modules (Kitchen, Dialysis, Registers), with their data in the Demo. Their keys are not
+// yet among those demo_evaluation_progress accepts (20261028120000_demo_role_guidance.sql), so until a migration adds
+// them only the Platform Owner's trial, which stores nothing, lists them (`modules`).
+export const DEMO_MODULE_SCENARIOS: readonly DemoScenario[] = Object.freeze([
+  { key: 'kitchen_recall', to: '/kitchen?tab=safety&view=recalls',
+    titleEl: 'Κουζίνα: ανάκληση και επαλήθευση', titleEn: 'Kitchen: recall and verification',
+    textEl: 'Στην Κουζίνα, «Ασφάλεια › Ανακλήσεις», ανοίξτε την ανοιχτή ανάκληση και δείτε την παρτίδα σε δέσμευση και τις ειδοποιήσεις· μετά επαληθεύστε μια ημέρα παραγωγής.',
+    textEn: 'In the Kitchen, "Safety › Recalls", open the open recall and review the batch on hold and the notices; then verify a production day.',
+    steps: [
+      { id: 'receipt', route: RECORD('kitchen/receipts'), labelEl: 'Ανοίξτε την παραλαβή της παρτίδας σε δέσμευση', labelEn: 'Open the receipt of the batch on hold' },
+      { id: 'day', route: RECORD('kitchen/days'), labelEl: 'Ανοίξτε μια ημέρα παραγωγής προς επαλήθευση', labelEn: 'Open a production day to verify' },
+    ] },
+  { key: 'dialysis_blood_culture', to: '/dialysis?tab=events',
+    titleEl: 'Αιμοκάθαρση: αιμοκαλλιέργεια και μηνιαία απογραφή', titleEn: 'Dialysis: blood culture and monthly census',
+    textEl: 'Στη Μονάδα αιμοκάθαρσης, καρτέλα «Συμβάντα», επιβεβαιώστε μια προτεινόμενη θετική αιμοκαλλιέργεια· μετά, στους «Δείκτες», καταχωρίστε την απογραφή του μήνα.',
+    textEn: 'In the Dialysis unit, Events tab, confirm a suggested positive blood culture; then, in Indicators, record the month\'s census.' },
+  { key: 'register_indicators', to: '/registers',
+    titleEl: 'Μητρώα: δείκτες ΜΕΘ και ΜΕΝΝ', titleEn: 'Registers: ICU and NICU indicators',
+    textEl: 'Στα Μητρώα τμημάτων ανοίξτε το μητρώο της ΜΕΘ και της ΜΕΝΝ και δείτε τους δείκτες με τους στόχους, την τάση και τον ίδιο μήνα πέρσι.',
+    textEn: 'In Department registers open the ICU and the NICU register and review the indicators with their targets, trend and the same month last year.',
+    steps: [{ id: 'open', route: RECORD('registers'), labelEl: 'Ανοίξτε ένα μητρώο', labelEn: 'Open a register' }] },
+])
+export const DEMO_MODULE_ROLE_SCENARIOS: Readonly<Record<string, string[]>> = Object.freeze({
+  infection_control_lead: ['dialysis_blood_culture'],
+  infection_control_member: ['dialysis_blood_culture'],
+  quality_manager: ['kitchen_recall', 'register_indicators'],
+  department_manager: ['kitchen_recall', 'dialysis_blood_culture', 'register_indicators'],
+  hospital_director: ['register_indicators'],
+})
+// A scenario by its key, among every list above.
+export const findDemoScenario = (key: string | null | undefined): DemoScenario | null => [...DEMO_ALL_SCENARIOS, ...DEMO_MODULE_SCENARIOS].find((scenario) => scenario.key === key) || null
+
 // The per-role guide (docs/ROLE_MENU_AND_DEMO_GUIDANCE_DESIGN.md): each role
 // sees the scenarios of its own daily work. Roles not listed see all six.
 export const DEMO_ROLE_SCENARIOS: Readonly<Record<string, string[]>> = Object.freeze({
@@ -151,10 +183,12 @@ export const DEMO_ROLE_SCENARIOS: Readonly<Record<string, string[]>> = Object.fr
 // keeps only its original scenarios, or all six when it has none.
 export const ORIGINAL_SCENARIO_KEYS = new Set(['patient_admission', 'clabsi_classification', 'microbiology_mdro', 'hand_hygiene', 'incident_capa', 'analysis_export'])
 
-export function demoScenariosForRole(role: string | null | undefined, { extended = false }: { extended?: boolean | null } = {}): readonly DemoScenario[] {
+export function demoScenariosForRole(role: string | null | undefined, { extended = false, modules = false }: { extended?: boolean | null, modules?: boolean | null } = {}): readonly DemoScenario[] {
   const keys = (DEMO_ROLE_SCENARIOS[role || ''] || []).filter((key) => extended || ORIGINAL_SCENARIO_KEYS.has(key))
   const all = extended ? DEMO_ALL_SCENARIOS : DEMO_SCENARIOS
-  return keys.length ? keys.map((key) => all.find((scenario) => scenario.key === key)).filter(Boolean) : DEMO_SCENARIOS
+  const base = keys.length ? keys.map((key) => all.find((scenario) => scenario.key === key)).filter(Boolean) : DEMO_SCENARIOS
+  const extra = modules ? (DEMO_MODULE_ROLE_SCENARIOS[role || ''] || []).map((key) => DEMO_MODULE_SCENARIOS.find((scenario) => scenario.key === key)).filter(Boolean) as DemoScenario[] : []
+  return extra.length ? [...base, ...extra] : base
 }
 
 // The scenarios to list for an evaluator in the Platform Owner's panel, from

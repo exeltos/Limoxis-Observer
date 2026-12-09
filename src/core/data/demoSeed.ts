@@ -69,6 +69,8 @@ const WARD_PATIENT_DAYS: Record<string, number> = {
   Καρδιολογική: 430,
   'Νεογνολογική / ΜΕΝΝ': 215,
   Ορθοπαιδική: 345,
+  Παιδιατρική: 260,
+  Μαιευτική: 290,
 }
 export const DEMO_WARDS = Object.keys(WARD_PATIENT_DAYS)
 export function demoMonthlyPatientDays(department: string, month: string): number | null {

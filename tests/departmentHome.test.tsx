@@ -131,7 +131,8 @@ describe('the Demo department home', () => {
     expect(icu.lateControls).toBeGreaterThanOrEqual(0)
     expect(icu.compare.positives).toBeGreaterThanOrEqual(0)
     expect(JSON.stringify(icu)).not.toMatch(/"patient"|sampleCode/)
-    expect(icu).toMatchObject({ pendingRosterRequests: 2, trainingPct: 94, fluPct: 71 })
+    // Flu coverage is counted from the staff's vaccination records (Employees), as the division figures are.
+    expect(icu).toMatchObject({ pendingRosterRequests: 2, trainingPct: 94, fluPct: 48 })
     // A year against the year before: the same records, counted by month.
     const year = collectDemoDepartmentHome({ department: 'ΜΕΘ', now, window: departmentHomeWindow('year', '2026-08-29', 'lastYear') })
     expect(year.positivesSeries).toHaveLength(12)

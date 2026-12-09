@@ -101,12 +101,37 @@ LAB_ONLY_POSITIVES.forEach(([date,department,site,organism,resistance,critical],
 // Negative cultures: most of the laboratory's daily work.
 const NEGATIVE_SITES=['peripheral','peripheral','centralLine','midstream','urinaryCatheter','sputum','trachealAspirate','woundSwab']
 const NEGATIVE_WARDS=Object.keys(WARD_EN)
-DEMO_HISTORY_MONTHS.forEach((month,monthIndex)=>{
- const rand=seededRandom(`lab-negatives|${month}`),count=between(rand,4,6)
+// About fourteen a month, from every ward (Paediatrics, Obstetrics and the dialysis unit too). They take their
+// patients from the pool on their own count, so the positive isolates further down keep theirs (one first isolate
+// per patient, organism and year, as the resistance figures count them).
+let negativeIndex=0
+const negativePatient=()=>{const slot=(negativeIndex*7+3)%PATIENT_POOL.length,[patient,patientEn]=PATIENT_POOL[slot];negativeIndex+=1;return {patient,patientEn,patientId:`PT-2530${pad2(slot+1)}`}}
+DEMO_HISTORY_MONTHS.forEach(month=>{
+ const rand=seededRandom(`lab-negatives|${month}`),count=between(rand,12,16)
  for(let index=0;index<count;index++){
-  const date=dayInMonth(month,2+index*5+between(rand,0,3)),site=pick(rand,NEGATIVE_SITES)
-  laboratorySamples.push(historySample({id:`LAB-${date.replace(/-/g,'').slice(2)}-1${pad2(monthIndex*6+index)}`,...nextPatient(),department:pick(rand,NEGATIVE_WARDS),site,date,hour:between(rand,6,15)}))
+  const date=dayInMonth(month,1+Math.floor(index*26/count)+between(rand,0,1)),site=pick(rand,NEGATIVE_SITES)
+  laboratorySamples.push(historySample({id:`LAB-${date.replace(/-/g,'').slice(2)}-1${pad2(index)}`,...negativePatient(),department:NEGATIVE_WARDS[index%NEGATIVE_WARDS.length],site,date,hour:between(rand,6,15)}))
  }
+})
+// Samples the laboratory rejected on receipt, with the reason, and two results amended after validation.
+const REJECTED: [string,string,string,string][]=[
+ ['2026-08-18','Παθολογική','midstream','Ούρα σε μη αποστειρωμένο δοχείο.'],
+ ['2026-07-30','Μαιευτική','woundSwab','Δείγμα χωρίς σήμανση ασθενούς.'],
+ ['2026-06-11','Μονάδα αιμοκάθαρσης','peripheral','Παραλαβή μετά από 26 ώρες σε θερμοκρασία δωματίου.'],
+]
+REJECTED.forEach(([date,department,site,reason],index)=>{
+ const sample=historySample({id:`LAB-${date.replace(/-/g,'').slice(2)}-7${pad2(index)}`,...nextPatient(),department,site,date,hour:9+index,status:'received'})
+ laboratorySamples.push({...sample,status:'rejected',rejectionReason:reason,rejectedAt:at(date,11+index,15)} as LabSample)
+})
+// (the previous result stays in the history as R1).
+const AMENDED: [string,string,string,string,string|null][]=[
+ ['2026-08-10','ΜΕΘ','trachealAspirate','Klebsiella pneumoniae','ESBL'],
+ ['2026-07-16','Παιδιατρική','midstream','Escherichia coli',null],
+]
+AMENDED.forEach(([date,department,site,organism,resistance],index)=>{
+ const sample=historySample({id:`LAB-${date.replace(/-/g,'').slice(2)}-8${pad2(index)}`,...nextPatient(),department,site,date,hour:8+index,organism,resistance})
+ const amendedAt=at(addDays(date,3),10,30)
+ laboratorySamples.push({...sample,resultStatus:'amended',amendedFrom:`${sample.id}-R1`,timeline:[{at:amendedAt,type:'resultAmended',actor:sample.validatedBy},...(sample.timeline||[])],surveillanceReviewStatus:'no_surveillance_needed',surveillanceReviewReason:resistance?'colonization':'contamination',surveillanceReviewNote:'',surveillanceReviewedBy:'Ομάδα ελέγχου λοιμώξεων'} as LabSample)
 })
 // Still in the laboratory.
 laboratorySamples.push(

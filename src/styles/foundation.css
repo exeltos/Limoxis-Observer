@@ -1668,9 +1668,9 @@ select.announcement-control,.announcement-field select{
   align-items:center!important;
   gap:6px!important;
   margin:0 0 8px!important;
-  color:var(--text-brand-306-2)!important;
+  color:var(--help-ink,var(--text-brand-306-2))!important;
 }
-.manual-check-section li svg{margin-top:1px!important;color:var(--text-brand-365-3)!important}
+.manual-check-section li svg{margin-top:1px!important;color:var(--help-accent,var(--text-brand-365-3))!important}
 .manual-check-section li span{font-size:10px!important;line-height:1.48!important;color:var(--text-neutral-398-4)!important}
 .manual-good-practice{
   display:grid!important;
@@ -1680,7 +1680,7 @@ select.announcement-control,.announcement-field select{
   padding:11px 12px!important;
   border-radius:9px!important;
   background:var(--surface-neutral-973-6)!important;
-  color:var(--text-brand-349-3)!important;
+  color:var(--help-accent,var(--text-brand-349-3))!important;
 }
 .manual-good-practice p{display:grid!important;gap:3px!important;margin:0!important}
 .manual-good-practice b{font-size:9.5px!important}

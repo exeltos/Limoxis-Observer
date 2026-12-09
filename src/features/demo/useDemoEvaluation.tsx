@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type Compo
 import { useLocation } from 'react-router-dom'
 import { readSessionJson, readSessionValue, removeSessionValue, writeSessionJson, writeSessionValue } from '../../core/storage/browserStorage'
 import { lazyPage, type LazyPage } from '../../core/errors/chunkRecovery'
-import { DEMO_ALL_SCENARIOS, demoScenarioDoneCount, demoScenariosForRole, demoStepsComplete, type DemoScenario } from './demoScenarios'
+import { demoScenarioDoneCount, findDemoScenario, demoScenariosForRole, demoStepsComplete, type DemoScenario } from './demoScenarios'
 import { DEMO_SCENARIO_EVENT, DEMO_STEP_EVENT, demoScenarioForPath, nextDemoScenario } from './demoScenarioSignals'
 import { hasExtendedDemoSchema, loadMyDemoApplicationRequests, loadMyDemoProgress, loadMyDemoRatings, rateDemoEvaluationStep, requestDemoApplication, setDemoEvaluationStep, submitDemoScenarioFeedback, type DemoRating } from './demoEvaluationService'
 
@@ -22,7 +22,7 @@ const DemoStepSpotlight=alone<ComponentProps<typeof import('./DemoStepSpotlight'
 const DemoGuidedTour=alone<ComponentProps<typeof import('./DemoGuidedTour')['DemoGuidedTour']>>(lazyPage(()=>import('./DemoGuidedTour'),'DemoGuidedTour'))
 const DemoWelcome=alone<ComponentProps<typeof import('./DemoWelcome')['DemoWelcome']>>(lazyPage(()=>import('./DemoWelcome'),'DemoWelcome'))
 const OVERALL='guide_opened' // as OVERALL_RATING in DemoGuideDialog
-const scenarioByKey=(key: string|null|undefined): DemoScenario|null=>DEMO_ALL_SCENARIOS.find(scenario=>scenario.key===key)||null
+const scenarioByKey=(key: string|null|undefined): DemoScenario|null=>findDemoScenario(key)
 
 const errorText=(error: unknown,en: boolean)=>/Too many requests/i.test(String((error as {message?: string}|null)?.message||''))
   ?(en?'You have already sent several requests today. We will contact you shortly.':'Έχετε ήδη στείλει αρκετά αιτήματα σήμερα. Θα επικοινωνήσουμε μαζί σας σύντομα.')
@@ -72,7 +72,7 @@ export function useDemoEvaluation({enabled,organizationId,organizationName,userI
   // Every role's scenarios once the database accepts their keys; the Platform
   // Owner's trial stores nothing, so it always sees them.
   const [extended,setExtended]=useState(false)
-  const scenarios=useMemo(()=>demoScenariosForRole(role,{extended:extended||trial}),[role,extended,trial])
+  const scenarios=useMemo(()=>demoScenariosForRole(role,{extended:extended||trial,modules:trial}),[role,extended,trial])
   const {pathname}=useLocation()
   const state=useRef({progress,ratings,loaded,activeKey,stepsDone,scenarios});state.current={progress,ratings,loaded,activeKey,stepsDone,scenarios}
   // The first visit opens the welcome, after the sign-in briefing has closed.

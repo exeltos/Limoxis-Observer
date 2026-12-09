@@ -1,5 +1,6 @@
 import { loadSnapshot, saveSnapshot } from '../../core/data/repository'
 import type { DocumentRecord } from './documentTypes'
+import { shiftDemoDatesInPlace } from '../../core/data/demoClock'
 
 const seed: DocumentRecord[]=[
   {
@@ -209,7 +210,10 @@ const seed: DocumentRecord[]=[
   }
 ]
 
-export function loadDocuments(): DocumentRecord[]{const rows=loadSnapshot('documents',structuredClone(seed));return Array.isArray(rows)?rows:structuredClone(seed)}
+// The seed was written on DEMO_AUTHORED_ON: its dates move with today, so the
+// reviews that are due, overdue or far away stay that way.
+const currentSeed=()=>shiftDemoDatesInPlace(structuredClone(seed))
+export function loadDocuments(): DocumentRecord[]{const rows=loadSnapshot('documents',currentSeed());return Array.isArray(rows)?rows:currentSeed()}
 export function saveDocuments(rows: DocumentRecord[]){return saveSnapshot('documents',rows)}
 export function nextDocumentId(rows: DocumentRecord[]){
   const max=rows.reduce((m,x)=>Math.max(m,Number(String(x.id||'').match(/DOC-(\d+)/)?.[1]||0)),0)

@@ -1,3 +1,5 @@
+import { hospitalToday } from '../dates/hospitalDate'
+
 // The Demo data was written as if today were DEMO_AUTHORED_ON. Shifting every date
 // in it by the days since then keeps the story current: what was "due in 3 days"
 // is due in 3 days from today, instead of looking weeks overdue.
@@ -15,6 +17,12 @@ export function demoOffsetDays(today = new Date()): number {
   const authored = Date.UTC(authoredYear, authoredMonth, authoredDay)
   const now = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
   return Math.max(0, Math.round((now - authored) / DAY_MS))
+}
+
+// A Demo day counted from today ('YYYY-MM-DD'): fixtures written relative to now,
+// e.g. demoDay(-3) three days ago, demoDay(10) in ten days.
+export function demoDay(offset: number, today: string = hospitalToday()): string {
+  return new Date(Date.parse(`${today}T12:00:00Z`) + offset * DAY_MS).toISOString().slice(0, 10)
 }
 
 export function shiftDemoDate<T>(value: T, days: number): T | string {

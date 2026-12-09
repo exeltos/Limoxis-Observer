@@ -300,7 +300,7 @@ export const demoLibrarySeed: LibrarySeed = {
 
 export function newLocalLibraryItem(el: string,en=el): LibraryTuple{return [el,en,LOCAL()]}
 
-const WARD_EN: Record<string,string>={ΜΕΘ:'ICU',Παθολογική:'Internal Medicine',Χειρουργική:'Surgery',ΤΕΠ:'Emergency Department',Καρδιολογική:'Cardiology','Νεογνολογική / ΜΕΝΝ':'Neonatal / NICU',Ορθοπαιδική:'Orthopaedics'}
+const WARD_EN: Record<string,string>={ΜΕΘ:'ICU',Παθολογική:'Internal Medicine',Χειρουργική:'Surgery',ΤΕΠ:'Emergency Department',Καρδιολογική:'Cardiology','Νεογνολογική / ΜΕΝΝ':'Neonatal / NICU',Ορθοπαιδική:'Orthopaedics',Παιδιατρική:'Paediatrics',Μαιευτική:'Obstetrics'}
 // Monthly patient-days of every Demo ward for the last twelve months and the
 // current month (to date), plus the hospital total, so per-1,000-patient-day
 // rates exist for every month. Values come from the same table Prevention uses.

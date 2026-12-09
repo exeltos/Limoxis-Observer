@@ -12,6 +12,9 @@ export const WARD_EN: Record<string, string> = {
   Καρδιολογική: 'Cardiology',
   'Νεογνολογική / ΜΕΝΝ': 'Neonatal / NICU',
   Ορθοπαιδική: 'Orthopedics',
+  Παιδιατρική: 'Paediatrics',
+  Μαιευτική: 'Obstetrics',
+  'Μονάδα αιμοκάθαρσης': 'Dialysis unit',
 }
 const ROOM_PREFIX: Record<string, string> = {
   ΜΕΘ: 'ICU',
@@ -21,6 +24,9 @@ const ROOM_PREFIX: Record<string, string> = {
   Καρδιολογική: 'CA',
   'Νεογνολογική / ΜΕΝΝ': 'ΜΕΝΝ',
   Ορθοπαιδική: 'OR',
+  Παιδιατρική: 'PE',
+  Μαιευτική: 'OB',
+  'Μονάδα αιμοκάθαρσης': 'HD',
 }
 
 // Where each culture comes from: sample type, the laboratory source and the
@@ -71,6 +77,14 @@ const AST_PROFILES: Record<string, (string | number)[][]> = {
     ['Ceftazidime/avibactam', 'S', '2'],
     ['Colistin', 'S', '≤0.5'],
     ['Amikacin', 'I', '16'],
+  ],
+  // Pan-drug-resistant: resistant to every agent tested, colistin too.
+  'Klebsiella pneumoniae|PDR': [
+    ['Meropenem', 'R', '>16'],
+    ['Ceftazidime/avibactam', 'R', '>8'],
+    ['Colistin', 'R', '>4'],
+    ['Amikacin', 'R', '>32'],
+    ['Tigecycline', 'R', '>2'],
   ],
   'Klebsiella pneumoniae|ESBL': [
     ['Meropenem', 'S', '≤0.25'],
@@ -215,6 +229,16 @@ const CASES: any[][] = [
   ['SUR-260026', 'LAB-260701-004', 'PT-252019', 'Βασιλεία Ντόκου', 'Vasileia Ntokou', '1941-04-02', 'Παθολογική', 6, 1, '2026-07-01', 'Klebsiella pneumoniae', 'ESBL', 'midstream', ['notHai', 'urinaryTractInfection'], null, ['Meropenem', '1 g', 'IV', 7, 'approved'], 'discharged', false],
   ['SUR-260030', 'LAB-260727-009', 'PT-252020', 'Λεωνίδας Φραγκιαδάκης', 'Leonidas Fragkiadakis', '1956-11-15', 'Ορθοπαιδική', 2, 8, '2026-07-27', 'Proteus mirabilis', null, 'woundSwab', ['probable', 'surgicalSiteInfection'], null, ['Ceftriaxone', '2 g', 'IV', 7, 'not_required'], 'resolved', false],
   ['SUR-260034', 'LAB-260819-012', 'PT-252021', 'Χρυσάνθη Μανουσάκη', 'Chrysanthi Manousaki', '1948-07-07', 'Καρδιολογική', 10, 5, '2026-08-19', 'Staphylococcus aureus', 'MRSA', 'peripheral', ['confirmed', 'bloodstreamInfection'], 'pvc', ['Vancomycin', '1 g', 'IV', 14, 'approved'], null, true],
+  // Paediatrics, Obstetrics and the dialysis unit, and the episodes still open. The patients are named by a code.
+  ['SUR-260861', 'LAB-251110-601', 'PT-252061', 'Ασθενής ΠΑΙ-861', 'Patient PAE-861', '2019-04-12', 'Παιδιατρική', 5, 3, '2025-11-10', 'Escherichia coli', null, 'midstream', ['notHai', 'urinaryTractInfection'], null, ['Ceftriaxone', '50 mg/kg', 'IV', 5, 'not_required'], 'discharged', false],
+  ['SUR-260862', 'LAB-260212-602', 'PT-252062', 'Ασθενής ΜΑΙ-862', 'Patient OBS-862', '1991-06-03', 'Μαιευτική', 4, 5, '2026-02-12', 'Staphylococcus aureus', null, 'woundSwab', ['confirmed', 'surgicalSiteInfection'], null, ['Cefazolin', '2 g', 'IV', 7, 'not_required'], 'resolved', false],
+  ['SUR-260863', 'LAB-260408-603', 'PT-252063', 'Ασθενής ΜΤΝ-863', 'Patient HD-863', '1952-02-14', 'Μονάδα αιμοκάθαρσης', 2, 0, '2026-04-08', 'Staphylococcus aureus', 'MRSA', 'centralLine', ['confirmed', 'bloodstreamInfection'], 'cvc', ['Vancomycin', '1 g', 'IV', 14, 'approved'], 'resolved', true],
+  ['SUR-260864', 'LAB-260610-604', 'PT-252064', 'Ασθενής ΠΑΙ-864', 'Patient PAE-864', '2021-09-30', 'Παιδιατρική', 3, 4, '2026-06-10', 'Klebsiella pneumoniae', 'ESBL', 'peripheral', ['probable', 'bloodstreamInfection'], 'pvc', ['Ertapenem', '15 mg/kg', 'IV', 10, 'not_required'], 'resolved', false],
+  ['SUR-260865', 'LAB-260822-605', 'PT-252065', 'Ασθενής ΜΕΘ-865', 'Patient ICU-865', '1954-10-21', 'ΜΕΘ', 6, 12, '2026-08-22', 'Klebsiella pneumoniae', 'PDR', 'centralLine', ['confirmed', 'bloodstreamInfection'], 'cvc', ['Ceftazidime/avibactam + Aztreonam', '2.5 g + 2 g', 'IV', 14, 'approved'], null, true],
+  ['SUR-260866', 'LAB-260824-606', 'PT-252066', 'Ασθενής ΠΑΙ-866', 'Patient PAE-866', '2023-02-17', 'Παιδιατρική', 7, 2, '2026-08-24', 'Escherichia coli', 'ESBL', 'midstream', ['notHai', 'urinaryTractInfection'], null, ['Ertapenem', '15 mg/kg', 'IV', 7, 'not_required'], null, false],
+  ['SUR-260867', 'LAB-260825-607', 'PT-252067', 'Ασθενής ΜΑΙ-867', 'Patient OBS-867', '1988-12-05', 'Μαιευτική', 2, 6, '2026-08-25', 'Escherichia coli', null, 'woundSwab', ['probable', 'surgicalSiteInfection'], null, ['Amoxicillin/clavulanic acid', '1.2 g', 'IV', 7, 'not_required'], null, false],
+  ['SUR-260868', 'LAB-260826-608', 'PT-252068', 'Ασθενής ΜΤΝ-868', 'Patient HD-868', '1949-07-19', 'Μονάδα αιμοκάθαρσης', 4, 0, '2026-08-26', 'Staphylococcus aureus', null, 'centralLine', ['confirmed', 'bloodstreamInfection'], 'cvc', ['Cefazolin', '2 g', 'IV', 14, 'not_required'], null, true],
+  ['SUR-260869', 'LAB-260823-609', 'PT-252069', 'Ασθενής ΠΑΘ-869', 'Patient IM-869', '1940-01-08', 'Παθολογική', 9, 8, '2026-08-23', 'Clostridioides difficile', null, 'stool', null, null, ['Fidaxomicin', '200 mg', 'PO', 10, 'approved'], null, false],
 ]
 
 const FEMALE = new Set([
@@ -228,6 +252,9 @@ const FEMALE = new Set([
   'PT-252016',
   'PT-252019',
   'PT-252021',
+  'PT-252062',
+  'PT-252064',
+  'PT-252067',
 ])
 
 // The months before 2025-09 (back to the first history month, so the Demo shows the whole
