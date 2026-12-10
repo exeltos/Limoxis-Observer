@@ -74,6 +74,7 @@ export function OrganizationNetworkAccessPanel({ organizationId, users, language
       <CheckboxField label={tx('Μόνο από τα δίκτυα του νοσοκομείου', 'Only from the hospital networks')} checked={shown.enforceNetworks} disabled={!editing} onChange={checked => setDraft(value => ({ ...value, enforceNetworks: checked }))}/>
       {editing && networksProblem && <small className="field-error">{networksProblem}</small>}
       {loading ? <p className="network-access-empty">{tx('Φόρτωση…', 'Loading…')}</p> : !rows.length && !editing ? <p className="network-access-empty">{tx('Δεν έχουν οριστεί δίκτυα.', 'No networks set.')}</p> : <div className="network-access-rows">
+        {editing && rows.length > 0 && <div className="network-access-head" aria-hidden="true"><span>{tx('Διεύθυνση IP', 'IP address')}</span><span>{tx('Περιγραφή', 'Description')}</span></div>}
         {rows.map((row, index) => <div key={index} className="network-access-row">
           {editing ? <>
             <input aria-label={tx('Διεύθυνση IP', 'IP address')} value={row.network} placeholder="94.64.59.134" aria-invalid={Boolean(row.network.trim()) && !isNetwork(row.network)} onChange={e => setRow(index, { network: e.target.value })}/>
