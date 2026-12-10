@@ -12,7 +12,8 @@ const ROLE_UX_POLICY = Object.freeze({
   [ROLES.DEPARTMENT_MANAGER]: { scope: SCOPES.DEPARTMENT, sensitiveEmployeeHealth: false, label: 'Department Manager' },
   [ROLES.DEPARTMENT_USER]: { scope: SCOPES.DEPARTMENT, sensitiveEmployeeHealth: false, label: 'Department User' },
   [ROLES.LABORATORY]: { scope: SCOPES.ORGANIZATION, sensitiveEmployeeHealth: false, label: 'Laboratory staff' },
-  [ROLES.LABORATORY_HEAD]: { scope: SCOPES.ORGANIZATION, sensitiveEmployeeHealth: false, label: 'Laboratory head' },
+  // The laboratory's records are the hospital's; its staff («Εργαζόμενοι») only the own department's (owner 10/12/2026).
+  [ROLES.LABORATORY_HEAD]: { scope: SCOPES.ORGANIZATION, staffScope: SCOPES.DEPARTMENT, sensitiveEmployeeHealth: false, label: 'Laboratory head' },
   [ROLES.COMMITTEE_SECRETARIAT]: { scope: SCOPES.ORGANIZATION, sensitiveEmployeeHealth: false, label: 'Committee Secretariat' },
   [ROLES.HR_OFFICE]: { scope: SCOPES.ORGANIZATION, sensitiveEmployeeHealth: false, label: 'HR Office' },
   [ROLES.PHARMACY]: { scope: SCOPES.ORGANIZATION, sensitiveEmployeeHealth: false, label: 'Pharmacy' },
@@ -26,6 +27,8 @@ const ROLE_UX_POLICY = Object.freeze({
 
 export interface RoleUxPolicy {
   scope: string
+  // The scope of the staff records (employees), where it is narrower than the role's.
+  staffScope?: string
   sensitiveEmployeeHealth: boolean
   label: string
 }
@@ -36,13 +39,24 @@ export function uxPolicyFor(role: string|null|undefined): RoleUxPolicy{ return (
 type LooseRow = Record<string, any>
 
 export function recordWithinRoleScope({role, membership, userId, record}:{role?: string|null, membership?: LooseRow|null, userId?: string|null, record?: LooseRow|null}={}): boolean{
-  if(!record) return true
+  return withinScope(uxPolicyFor(role).scope, {membership, userId, record})
+}
+
+// An employee record: the role's staff scope (the Laboratory head: the own department), else its scope.
+// In the sample data the head's department is membership.previewStaffDepartment.
+export function employeeWithinRoleScope({role, membership, userId, record}:{role?: string|null, membership?: LooseRow|null, userId?: string|null, record?: LooseRow|null}={}): boolean{
   const policy=uxPolicyFor(role)
-  if(policy.scope===SCOPES.PLATFORM) return true
+  const narrowed=Boolean(policy.staffScope && policy.staffScope!==policy.scope)
+  return withinScope(policy.staffScope ?? policy.scope, {membership: narrowed && membership?.previewStaffDepartment ? {...membership, previewDepartment: membership.previewStaffDepartment} : membership, userId, record})
+}
+
+function withinScope(scope: string, {membership, userId, record}:{membership?: LooseRow|null, userId?: string|null, record?: LooseRow|null}): boolean{
+  if(!record) return true
+  if(scope===SCOPES.PLATFORM) return true
   const orgId=membership?.organization?.id ?? membership?.organization_id ?? membership?.organizationId
   if(record.organizationId && orgId && record.organizationId!==orgId) return false
-  if(policy.scope===SCOPES.ORGANIZATION) return true
-  if(policy.scope===SCOPES.DEPARTMENT){
+  if(scope===SCOPES.ORGANIZATION) return true
+  if(scope===SCOPES.DEPARTMENT){
     const allowed=[...(membership?.departmentIds??[]), membership?.departmentId].filter(Boolean)
     const recordDepartment=record.departmentId ?? null
     const previewDepartment=membership?.previewDepartment ?? null

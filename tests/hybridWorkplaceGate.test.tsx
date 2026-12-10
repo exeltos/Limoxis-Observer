@@ -69,4 +69,16 @@ describe('user menu: «Χώρος εργασίας: Αιμοδοσία · Αλλ
     expect(shell).toContain('{!platformMode&&<WorkplaceGate helpPreview={helpPreviewMode}/>}')
     expect(shell).toContain('workplace={workplace?.applies&&!platformMode?')
   })
+  it('changes the place as many times as the user wants: every change is a new entry, nothing locks it', () => {
+    const service = readSource('src/core/workplace/workplaceService.ts')
+    expect(service).toContain("cloud().rpc('choose_my_workplace'")
+    expect(service).not.toMatch(/choices\.length\s*>=|MAX_|maxChanges/)
+  })
+  it('nobody sees who works today (owner 10/12/2026): no «Σήμερα εργάζονται» and no call to workplace_on_duty', () => {
+    expect(readSource('src/features/controls/ControlsPage.tsx')).not.toContain('WorkplaceOnDutyStrip')
+    const panel = readSource('src/features/workplace/BloodBankSettingPanel.tsx')
+    expect(panel).not.toContain('WorkplaceOnDutyStrip')
+    expect(panel).not.toContain('Σήμερα εργάζονται')
+    expect(readSource('src/core/workplace/workplaceService.ts')).not.toContain("rpc('workplace_on_duty'")
+  })
 })

@@ -38,6 +38,11 @@ describe('recycle bin (Demo, local)', () => {
     expect(canUseRecycleBin(null)).toBe(false)
   })
 
+  it('leaves the bin out of the Laboratory worker\'s menu; the Laboratory head keeps it', () => {
+    expect(canUseRecycleBin('laboratory')).toBe(false)
+    expect(canUseRecycleBin('laboratory_head')).toBe(true)
+  })
+
   it('lets the Owner, the Hospital Admin and the Infection Control Lead delete any record, anyone else only their own', () => {
     for (const role of ['hospital_admin', 'infection_control_lead']) expect(canDeleteRecord({ role, userId: 'u1', createdBy: 'u2' })).toBe(true)
     expect(canDeleteRecord({ role: 'infection_control_member', actualRole: 'platform_owner', userId: 'u1', createdBy: 'u2' })).toBe(true)

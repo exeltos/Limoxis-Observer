@@ -36,6 +36,8 @@ export interface Membership {
   dialysisUnit?: boolean
   // Το τμήμα (όνομα) της προεπισκόπησης στο νοσοκομείο-δείγμα.
   previewDepartment?: string | null
+  // Προϊστάμενος εργαστηρίου στο δείγμα: το τμήμα (όνομα) του προσωπικού του («Εργαζόμενοι»).
+  previewStaffDepartment?: string | null
   // Διευθυντής Διεύθυνσης: η Διεύθυνση (hr_divisions) και, στο δείγμα, τα τμήματά της με το όνομά τους.
   divisionId?: string | null
   divisionName?: string
@@ -94,6 +96,9 @@ export interface TenantContextValue {
   uxPolicy: RoleUxPolicy
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- εγγραφή οποιασδήποτε ενότητας
   canAccessRecord: (record: Record<string, any> | null | undefined) => boolean
+  // Εργαζόμενος (καρτέλα «Εργαζόμενοι»): το εύρος προσωπικού του ρόλου (ο Προϊστάμενος εργαστηρίου: μόνο το τμήμα του).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- εγγραφή εργαζομένου
+  canAccessEmployee: (record: Record<string, any> | null | undefined) => boolean
   canSeeSensitiveEmployeeHealth: boolean
   // Υβριδικό προσωπικό (Κεντρικά εργαστήρια και Αιμοδοσία): ο χώρος εργασίας της ημέρας και η αλλαγή του.
   workplace?: HybridWorkplace

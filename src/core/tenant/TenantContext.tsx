@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ROLES, configureProfileAccess, isPreviewableRole } from '../permissions/roles'
 import { MODULES, disabledCapabilitiesFor, moduleEnabled as organizationModuleEnabled, normalizeProfile } from '../organization/operatingProfile'
-import { uxPolicyFor, recordWithinRoleScope, canSeeSensitiveEmployeeHealth } from '../permissions/roleUxPolicy'
+import { uxPolicyFor, recordWithinRoleScope, employeeWithinRoleScope, canSeeSensitiveEmployeeHealth } from '../permissions/roleUxPolicy'
 import { SCOPES } from '../permissions/accessModel'
 import { kitchenDepartmentCapabilities } from '../permissions/kitchenDepartment'
 import { dialysisDepartmentCapabilities } from '../permissions/dialysisDepartment'
@@ -13,7 +13,7 @@ import { configureDataEnvironment } from '../data/dataEnvironment'
 import { readSessionJson, removeSessionValue, writeSessionJson } from '../storage/browserStorage'
 import { useHybridWorkplace } from '../workplace/useHybridWorkplace'
 
-import { SAMPLE_DEFAULT_DEPARTMENT, SAMPLE_DEFAULT_DIVISION, SAMPLE_DIVISION_DEPARTMENTS } from './sampleDepartments'
+import { SAMPLE_DEFAULT_DEPARTMENT, SAMPLE_DEFAULT_DIVISION, SAMPLE_DIVISION_DEPARTMENTS, SAMPLE_LABORATORY_DEPARTMENT } from './sampleDepartments'
 import type { Membership, RolePreview, Tenant, TenantContextValue } from './tenantTypes'
 
 export const TenantContext = createContext<TenantContextValue | null>(null)
@@ -214,7 +214,9 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
     if (tenant?.mode !== 'demo' && !platformDemoMode) return {...preview, departmentIds: [], previewDepartment: null}
     // Sample data: a department-scoped role without a chosen department is in the ICU.
     const ownDepartment = rolePreview.department || (uxPolicyFor(rolePreview.role).scope === SCOPES.DEPARTMENT ? SAMPLE_DEFAULT_DEPARTMENT : null)
-    return {...preview, previewDepartment: ownDepartment}
+    // The Laboratory head reads the staff of the laboratory only.
+    const staffDepartment = uxPolicyFor(rolePreview.role).staffScope === SCOPES.DEPARTMENT ? SAMPLE_LABORATORY_DEPARTMENT : null
+    return {...preview, previewDepartment: ownDepartment, previewStaffDepartment: staffDepartment}
   }
 
   // Υβριδικό προσωπικό (Κεντρικά εργαστήρια και Αιμοδοσία): ο ρόλος και το εύρος του χώρου εργασίας της ημέρας.
@@ -297,6 +299,7 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
     stopRolePreview: () => setRolePreview(null),
     uxPolicy: uxPolicyFor(workplaceScope.role),
     canAccessRecord: (record) => recordWithinRoleScope({role: workplaceScope.role, membership: workplaceScope.membership, userId:user?.id, record}),
+    canAccessEmployee: (record) => employeeWithinRoleScope({role: workplaceScope.role, membership: workplaceScope.membership, userId:user?.id, record}),
     canSeeSensitiveEmployeeHealth: canSeeSensitiveEmployeeHealth(workplaceScope.role,workplaceScope.membership?.capabilities,workplaceScope.membership?.customCapabilities),
   }), [tenant, membership, workplaceScope, workplace, memberships, activeMembershipId, actualRole, rolePreview, selectedDivision, tenantLoading, canRolePreview, setTenantByMembership, enterPlatformDemo, enterSampleDemo, enterDemoOrganization, returnToPlatform, reloadMemberships, user?.id, isDemoSession, platformDemoMode])
 

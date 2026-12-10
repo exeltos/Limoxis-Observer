@@ -52,7 +52,11 @@ const TASKS: Record<string, Task[]> = {
       '/laboratory',
     ],
   ],
+  // The worker cannot record the communication: the critical results are the head's (owner 10/12/2026).
   laboratory: [
+    ['pendingSamples', 'Εκκρεμή δείγματα', 'Pending samples', '/laboratory'],
+  ],
+  laboratory_head: [
     ['pendingSamples', 'Εκκρεμή δείγματα', 'Pending samples', '/laboratory'],
     [
       'criticalUncommunicated',

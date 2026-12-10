@@ -1,7 +1,7 @@
 // Υβριδικό προσωπικό (Κεντρικά εργαστήρια και Αιμοδοσία): ανάγνωση και εγγραφή.
 // Νοσοκομείο: organizations.blood_bank_department_id, organization_members.is_hybrid, member_workplace_choices και
-// τα RPC set_organization_blood_bank_department / set_member_hybrid / hybrid_members / choose_my_workplace /
-// workplace_on_duty (20261231670000). Demo (νοσοκομείο-δείγμα του browser): στη μνήμη της καρτέλας, ποτέ στη βάση.
+// τα RPC set_organization_blood_bank_department / set_member_hybrid / hybrid_members / choose_my_workplace
+// (20261231670000· το workplace_on_duty δεν καλείται: κανείς δεν βλέπει ποιος εργάζεται σήμερα, ιδιοκτήτης 10/12/2026). Demo (νοσοκομείο-δείγμα του browser): στη μνήμη της καρτέλας, ποτέ στη βάση.
 // Οι πίνακες και τα RPC είναι νεότερα από τους παραγόμενους τύπους: ο client χωρίς τύπους.
 // Πριν εφαρμοστεί η μετάβαση, κάθε ανάγνωση της κατάστασης απαντά «όχι υβριδικός» και η εφαρμογή δουλεύει όπως πριν.
 import { supabase } from '../supabase/client'
@@ -40,8 +40,6 @@ function demoSeed(): DemoStore {
     choices: [
       row('demo-wp-1', DEMO_HYBRID_USER, 'Εργαστήριο Demo', 'laboratory', yesterday, '07:02'),
       row('demo-wp-2', DEMO_HYBRID_USER, 'Εργαστήριο Demo', 'blood_bank', yesterday, '11:30'),
-      row('demo-wp-3', 'demo-user-lab-2', 'Μαρία Παπαδοπούλου', 'laboratory', today, '07:05'),
-      row('demo-wp-4', 'demo-user-lab-3', 'Γιώργος Νικολάου', 'blood_bank', today, '07:12'),
       row('demo-wp-5', DEMO_HYBRID_USER, 'Εργαστήριο Demo', 'laboratory', today, '07:04'),
     ],
   }
@@ -108,15 +106,6 @@ export async function chooseWorkplace(organizationId: string | null | undefined,
   const choice = choiceFromRow(data as ChoiceRow)
   if (!choice) throw new Error('WORKPLACE_NOT_SAVED')
   return choice
-}
-
-// Ποιος εργάζεται σήμερα (η τελευταία επιλογή κάθε χρήστη, με το όνομά του).
-export async function loadOnDuty(organizationId: string | null | undefined, { isDemo = false } = {}): Promise<WorkplaceChoice[]> {
-  if (isDemo) return demoStore().choices.filter(item => item.workDate === hospitalToday())
-  if (!organizationId || !supabase) return []
-  const { data, error } = await cloud().rpc('workplace_on_duty', { p_organization_id: organizationId })
-  if (error) throw error
-  return ((data || []) as ChoiceRow[]).map(row => choiceFromRow({ ...row, id: `${row.user_id}:${row.chosen_at}`, work_date: hospitalDate(row.chosen_at) })).filter((row): row is WorkplaceChoice => Boolean(row))
 }
 
 // Οι χώροι εργασίας ενός χρήστη, νεότεροι πρώτοι (καρτέλα χρήστη «Χώροι εργασίας»).

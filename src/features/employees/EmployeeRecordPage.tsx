@@ -62,8 +62,10 @@ export function EmployeeRecordPage({ selfMode = false }) {
   const { goBack, restored } = useContextualNavigation('/employees')
   const { t, language, locale } = useLanguage()
   const { confirm, notify } = useFeedback()
-  const { role, membership, canAccessRecord, canSeeSensitiveEmployeeHealth, isDemo, tenant } =
+  const { role, membership, canAccessRecord: canAccessAnyRecord, canAccessEmployee, canSeeSensitiveEmployeeHealth, isDemo, tenant } =
     useTenant()
+  // The role's staff scope (the Laboratory head: the own department only).
+  const canAccessRecord = canAccessEmployee ?? canAccessAnyRecord
   const { user, profile } = useAuth()
   const {
     data: employeeRows,

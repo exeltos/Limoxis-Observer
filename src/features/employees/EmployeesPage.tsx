@@ -33,7 +33,9 @@ import { loadDepartments } from '../management/departmentsService'
 import type { Employee, OccupationalVisit } from './employeeTypes'
 
 export function EmployeesPage(){
-  const {t,language}=useLanguage(); const navigate=useNavigate(); const {canAccessRecord,role,membership,tenant,isDemo}=useTenant()
+  const {t,language}=useLanguage(); const navigate=useNavigate(); const {canAccessRecord:canAccessAnyRecord,canAccessEmployee,role,membership,tenant,isDemo}=useTenant()
+  // The role's staff scope (the Laboratory head: the own department only).
+  const canAccessRecord=canAccessEmployee??canAccessAnyRecord
   const {data:employeeRows,loading,error,reload}=useEmployeesData()
   const registry=useRegistryMemory('employees')
   const {notify}=useFeedback()

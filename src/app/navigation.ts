@@ -162,8 +162,9 @@ const roleMenuPolicy: Readonly<Record<string, ListPolicy | GroupedPolicy>>=Objec
     ['indicators','training','documents','library'],
     ['pharmacy','occupationalHealth','management'],
   ),
+  // No «Εργαζόμενοι» for the worker: the head reads the staff of the own department (owner 10/12/2026).
   [ROLES.LABORATORY]:policy(
-    ['dashboard','laboratory','employees','controls','calendar'],
+    ['dashboard','laboratory','controls','calendar'],
     ['documents','library'],
     ['management','pharmacy','occupationalHealth'],
   ),

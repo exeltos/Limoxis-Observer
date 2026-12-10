@@ -4,6 +4,8 @@
 // places a Demo evaluator (demo_switch_my_role).
 export const SAMPLE_PREVIEW_DEPARTMENTS = Object.freeze([['', 'previewAllHospital'], ['ΜΕΘ', 'previewIcu'], ['Χειρουργική', 'previewSurgery'], ['Παθολογική', 'previewInternalMedicine']])
 export const SAMPLE_DEFAULT_DEPARTMENT = 'ΜΕΘ'
+// The Laboratory head's own department in the sample data (its staff, «Εργαζόμενοι»).
+export const SAMPLE_LABORATORY_DEPARTMENT = 'Εργαστήριο'
 // The sample Demo's clinical departments: one list for Prevention, Pharmacy and the
 // Division Director's figures, so the same ward has the same name everywhere. The
 // dialysis unit is the department of Αιμοκάθαρση (dialysisService: 'dialysis-unit').

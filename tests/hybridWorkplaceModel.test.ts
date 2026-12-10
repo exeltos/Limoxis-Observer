@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyWorkplace, currentWorkplace, isLabRole, needsWorkplaceChoice, onDutyByWorkplace, readsWorkplaces, todayChoice, workplaceLabel, workplaceOfViewer, type WorkplaceChoice, type WorkplaceState } from '../src/core/workplace/workplaceModel'
+import { applyWorkplace, currentWorkplace, isLabRole, needsWorkplaceChoice, todayChoice, workplaceLabel, type WorkplaceChoice, type WorkplaceState } from '../src/core/workplace/workplaceModel'
 import { CAPABILITIES, ROLES, can } from '../src/core/permissions/roles'
 import { uxPolicyFor } from '../src/core/permissions/roleUxPolicy'
 import { SCOPES } from '../src/core/permissions/accessModel'
@@ -57,6 +57,20 @@ describe('hybrid staff: effective scope', () => {
     expect(can(role, CAPABILITIES.MANAGE_LAB_SAMPLES)).toBe(false)
     expect(can(role, CAPABILITIES.VALIDATE_LAB_RESULTS)).toBe(false)
   })
+  it('the Laboratory head works in the Blood bank as its Department Manager (owner 10/12/2026)', () => {
+    const { role, membership: scoped } = applyWorkplace({ ...membership, role: ROLES.LABORATORY_HEAD }, ROLES.LABORATORY_HEAD, 'blood_bank', bloodBank)
+    expect(role).toBe(ROLES.DEPARTMENT_MANAGER)
+    expect(scoped?.role).toBe(ROLES.DEPARTMENT_MANAGER)
+    expect(scoped?.departmentIds).toEqual([bloodBank.id])
+    expect(uxPolicyFor(role).scope).toBe(SCOPES.DEPARTMENT)
+    // The department's checks to define and void, its staff, and no laboratory work.
+    expect(can(role, CAPABILITIES.EDIT_CONTROL_DEFINITION)).toBe(true)
+    expect(can(role, CAPABILITIES.VOID_CONTROL_EXECUTION)).toBe(true)
+    expect(can(role, CAPABILITIES.VIEW_STAFF)).toBe(true)
+    expect(can(role, CAPABILITIES.MANAGE_LAB_SAMPLES)).toBe(false)
+    // In Central laboratories the head keeps the head's role.
+    expect(applyWorkplace({ ...membership, role: ROLES.LABORATORY_HEAD }, ROLES.LABORATORY_HEAD, 'laboratory', bloodBank).role).toBe(ROLES.LABORATORY_HEAD)
+  })
   it('in the sample hospital the Blood bank is the department by name', () => {
     const { membership: scoped } = applyWorkplace({ ...membership, departmentIds: [] }, ROLES.LABORATORY, 'blood_bank', { id: 'Αιμοδοσία', name: 'Αιμοδοσία' }, { sample: true })
     expect(scoped?.previewDepartment).toBe('Αιμοδοσία')
@@ -76,27 +90,7 @@ describe('hybrid staff: effective scope', () => {
   })
 })
 
-describe('hybrid staff: on duty today', () => {
-  it('lists each user once, in the place of their latest choice today', () => {
-    const rows = [
-      choice('laboratory', TODAY, `${TODAY}T05:00:00.000Z`, 'u1', 'Άννα'),
-      choice('blood_bank', TODAY, `${TODAY}T09:00:00.000Z`, 'u1', 'Άννα'),
-      choice('laboratory', TODAY, `${TODAY}T05:10:00.000Z`, 'u2', 'Βασίλης'),
-      choice('blood_bank', '2026-12-09', '2026-12-09T05:00:00.000Z', 'u3', 'Γιώργος'),
-    ]
-    const onDuty = onDutyByWorkplace(rows, TODAY)
-    expect(onDuty.blood_bank.map(row => row.name)).toEqual(['Άννα'])
-    expect(onDuty.laboratory.map(row => row.name)).toEqual(['Βασίλης'])
-  })
-  it('shows each viewer their own place, the management both', () => {
-    expect(workplaceOfViewer({ departmentIds: [bloodBank.id], departmentNames: [] }, ROLES.DEPARTMENT_MANAGER, bloodBank)).toBe('blood_bank')
-    expect(workplaceOfViewer({ departmentIds: [], departmentNames: [] }, ROLES.LABORATORY, bloodBank)).toBe('laboratory')
-    expect(workplaceOfViewer({ departmentIds: [], departmentNames: [], workplace: 'blood_bank' }, ROLES.DEPARTMENT_USER, bloodBank)).toBe('blood_bank')
-    expect(workplaceOfViewer({ departmentIds: ['dep-icu'], departmentNames: [] }, ROLES.HOSPITAL_ADMIN, bloodBank)).toBe(null)
-    expect(readsWorkplaces(ROLES.HOSPITAL_ADMIN)).toBe(true)
-    expect(readsWorkplaces('laboratory_head')).toBe(true)
-    expect(readsWorkplaces(ROLES.DEPARTMENT_USER)).toBe(false)
-  })
+describe('hybrid staff: places', () => {
   it('names the two places in Greek and English', () => {
     expect(workplaceLabel('laboratory', false)).toBe('Κεντρικά εργαστήρια')
     expect(workplaceLabel('blood_bank', false)).toBe('Αιμοδοσία')
