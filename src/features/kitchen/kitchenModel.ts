@@ -1,5 +1,6 @@
 // The kitchen (HACCP) model: vocabularies, new entries, stock per received batch,
 // FIFO, traceability, the verification queue and the overview. Pure functions.
+import { hospitalDate } from '../../core/dates/hospitalDate'
 import { defrostStatus, itemStatus, pureeingStatus, receiptStatus, resolveLimits, thermalStatuses } from './kitchenLimits'
 import type { KitchenBatch, KitchenBatchBalance, KitchenDayRecords, KitchenDefrost, KitchenFifoRow, KitchenLabel, KitchenListKey, KitchenOption, KitchenProduct, KitchenProduction, KitchenProductionInput, KitchenReceiptCheck, KitchenReceiptInput, KitchenRows, KitchenSelectOption, KitchenSettings, KitchenStateInput, KitchenStockRow, KitchenWriteoffSource } from './kitchenTypes'
 
@@ -94,7 +95,9 @@ export const options = (list: readonly KitchenOption[], language: string): Kitch
 
 // --- Dates --------------------------------------------------------------------------------
 const pad = (n: number) => String(n).padStart(2, '0')
-export const todayKey = (now = new Date()) => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+// The day in the hospital's clock (Europe/Athens), not the device's: after midnight in
+// Athens the UTC or a foreign clock still shows yesterday.
+export const todayKey = (now = new Date()) => hospitalDate(now)
 export const nowTime = (now = new Date()) => `${pad(now.getHours())}:${pad(now.getMinutes())}`
 export const dayOf = (value: unknown) => {
   if (!value) return ''
@@ -103,7 +106,10 @@ export const dayOf = (value: unknown) => {
   const date = new Date(text)
   return Number.isNaN(date.getTime()) ? '' : todayKey(date)
 }
-export const addDays = (day: string, days: number) => { const d = new Date(`${day}T12:00:00`); d.setDate(d.getDate() + days); return todayKey(d) }
+// Calendar arithmetic on 'YYYY-MM-DD' in UTC, so the device's time zone cannot shift the day.
+const utcDay = (d: Date) => d.toISOString().slice(0, 10)
+export const addDays = (day: string, days: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + days); return utcDay(d) }
+export const addMonths = (day: string, months: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + months); return utcDay(d) }
 export const daysBetween = (from: string, to: string) => Math.round((new Date(`${to}T12:00:00`).getTime() - new Date(`${from}T12:00:00`).getTime()) / 86400000)
 // A date and an HH:MM time as an ISO timestamp (local time).
 export const combine = (day: string | undefined, time: string | undefined) => (day ? new Date(`${day}T${time || '00:00'}:00`).toISOString() : '')
@@ -397,9 +403,7 @@ export function kitchenCalendarItems<S extends KitchenStateInput>(state: S, { to
 }
 export function haccpReviewDue(settings: Partial<KitchenSettings> | null | undefined) {
   if (!settings?.haccpLastReviewOn) return ''
-  const d = new Date(`${settings.haccpLastReviewOn}T12:00:00`)
-  d.setMonth(d.getMonth() + (Number(settings.haccpReviewMonths) || 12))
-  return todayKey(d)
+  return addMonths(settings.haccpLastReviewOn, Number(settings.haccpReviewMonths) || 12)
 }
 
 // --- Checks before saving ------------------------------------------------------------------

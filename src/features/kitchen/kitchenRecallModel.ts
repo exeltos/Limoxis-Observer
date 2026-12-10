@@ -3,7 +3,7 @@
 // portions) and backward (which batches a dish was made from), checks the mass balance
 // (received = used + in stock + written off) and the time it took against the target.
 // Pure functions; the trace is plain data so it can be kept with the drill.
-import { addDays, dayOf, normalize, stockRows, todayKey, traceBatch, traceDish } from './kitchenModel'
+import { addDays, addMonths, dayOf, normalize, stockRows, todayKey, traceBatch, traceDish } from './kitchenModel'
 import type { KitchenOption, KitchenProductionInput, KitchenRecallBackward, KitchenRecallBatch, KitchenRecallDrill, KitchenRecallFindings, KitchenRecallMeal, KitchenRecallTotals, KitchenRecallTrace, KitchenRecallUse, KitchenRecallWriteoff, KitchenStateInput, KitchenStockRow } from './kitchenTypes'
 
 const L = (el: string, en: string) => [el, en]
@@ -171,7 +171,7 @@ export function recallSummary(state: KitchenStateInput, today = todayKey()) {
   const done = (state.recallDrills || []).filter(row => row.status === 'completed').sort((a, b) => String(b.drillDate).localeCompare(String(a.drillDate)))
   const last = done[0] || null
   let due = ''
-  if (last) { const d = new Date(`${dayOf(last.drillDate)}T12:00:00`); d.setMonth(d.getMonth() + months); due = todayKey(d) }
+  if (last) due = addMonths(dayOf(last.drillDate), months)
   // No drill yet counts as overdue only once the kitchen is in use (receipts or production days), not in a kitchen just set up.
   const inUse = Boolean((state.receipts || []).length || (state.productions || []).length)
   return { last, due, months, overdue: last ? due < today : inUse, dueSoon: Boolean(last) && due >= today && due <= addDays(today, 30), drafts: (state.recallDrills || []).filter(row => row.status !== 'completed').length }
