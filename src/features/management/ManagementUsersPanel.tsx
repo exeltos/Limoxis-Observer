@@ -7,6 +7,7 @@ import { SaveButton } from '../../design-system/SaveButton'
 import { RegistryTable } from '../../design-system/RegistryTable'
 import { EntityRecordShell } from '../../design-system/EntityRecordShell'
 import { RecordTabPanel } from '../../design-system/RecordTabPanel'
+import { DetailList,DetailTicks } from '../../design-system/DetailList'
 import { ObserverDialog,DialogActions } from '../../design-system/ObserverDialog'
 import { useAuth } from '../../core/auth/AuthContext'
 import { useLanguage } from '../../core/i18n/LanguageContext'
@@ -185,7 +186,7 @@ function CreatedUserDialog({data,onClose}: {data: CreatedUser,onClose: ()=>void}
 // one «Save»; the account actions (invitation link, password reset, suspension, deletion) in the «…».
 // The card opens locked (owner 10/12/2026): «⋯ › Επεξεργασία» unlocks every field and tick, «Ακύρωση» restores
 // them and locks again; the ticks (hybrid staff, renewal requests) are saved with the rest by «Αποθήκευση».
-function UserAccessView({user,departments=[],t,busy,readOnly=false,selfProtected=false,previewProtected=false,organizationId,ownerTools=false,addons=[],canEditAddons=false,onSaveAddons,onBack,onAction}: {addons?: string[],canEditAddons?: boolean,onSaveAddons?: (next: string[])=>Promise<void>,user: UserRow,departments?: LibraryDepartment[],t: T,busy: boolean,readOnly?: boolean,selfProtected?: boolean,previewProtected?: boolean,organizationId?: string,ownerTools?: boolean,onBack: ()=>void,onAction: (action: string,payload?: UserActionPayload)=>unknown}){const tx=useTx(),{language}=useLanguage(),{isDemo}=useTenant(),{notify}=useFeedback()
+export function UserAccessView({user,departments=[],t,busy,readOnly=false,selfProtected=false,previewProtected=false,organizationId,ownerTools=false,addons=[],canEditAddons=false,onSaveAddons,onBack,onAction}: {addons?: string[],canEditAddons?: boolean,onSaveAddons?: (next: string[])=>Promise<void>,user: UserRow,departments?: LibraryDepartment[],t: T,busy: boolean,readOnly?: boolean,selfProtected?: boolean,previewProtected?: boolean,organizationId?: string,ownerTools?: boolean,onBack: ()=>void,onAction: (action: string,payload?: UserActionPayload)=>unknown}){const tx=useTx(),{language}=useLanguage(),{isDemo}=useTenant(),{notify}=useFeedback()
  const [editing,setEditing]=useState(false),[saving,setSaving]=useState(false),hybridTick=useTickDraft(),renewalTick=useTickDraft(),locked=!editing||busy||saving
  const [role,setRole]=useState(user.role),[departmentId,setDepartmentId]=useState(user.departmentId||''),[guides,setGuides]=useState(user.screenGuides||'default')
  const scoped=needsDepartment(role),active=user.status==='active',rightsLocked=readOnly||selfProtected
@@ -217,6 +218,12 @@ function UserAccessView({user,departments=[],t,busy,readOnly=false,selfProtected
    footer={!readOnly&&editing&&<div className="inline-edit-footer"><Button variant="secondary" disabled={saving} onClick={cancel}>{tx('Ακύρωση','Cancel')}</Button><SaveButton disabled={busy||saving||!(roleChanged&&!rightsLocked||guidesChanged||addonsChanged&&addonsEditable||hybridChanged||renewalChanged)||(scoped&&!departmentId)} onClick={save}>{tx('Αποθήκευση','Save')}</SaveButton></div>}>
    <div className="management-user-body">
     {(readOnly||selfProtected)&&<div className="management-user-preserve-note"><ShieldCheck size={15}/><span>{previewProtected?tx('Βλέπετε την εφαρμογή ως Διαχειριστής Νοσοκομείου. Ο λογαριασμός του Διαχειριστή είναι μόνο για προβολή στην προεπισκόπηση ρόλου.','You are viewing the app as Hospital Administrator. The administrator account is view-only in the role preview.'):tx('Ο δικός σας ρόλος και τα δικαιώματα πρόσβασης είναι κλειδωμένα. Μπορούν να αλλάξουν μόνο από άλλον εξουσιοδοτημένο διαχειριστή ή τον Ιδιοκτήτη πλατφόρμας.','Your own role and access rights are locked. Only another authorized administrator or the Platform Owner can change them.')}</span></div>}
+    {!editing?<DetailList stacked sections={[{key:'access',items:[
+     {key:'role',label:t('roleLabel'),value:t(managementRoleNames[role]??role)},
+     scoped&&{key:'department',label:tx('Τμήμα','Department'),value:departmentText(departments,departmentId,user.departmentName,language)},
+     !readOnly&&{key:'guides',label:tx('Οδηγοί οθονών','Screen guides'),value:screenGuideText(guides,tx)},
+     (canEditAddons||addons.length>0)&&{key:'addons',label:tx('Επιπλέον ρόλοι','Extra roles'),value:<DetailTicks items={MEMBER_ADDONS.filter(addon=>extra.includes(addon)).map(addon=>addonText(addon,tx).label)} none={tx('Κανένας','None')}/>},
+    ]}]}/>:<>
     <div className="entry-form-grid">
      <label className="field"><span>{t('roleLabel')}</span><select value={role} disabled={locked||rightsLocked} onChange={e=>setRole(e.target.value)}>{creatableManagementRoles.map(r=><option key={r} value={r}>{t(managementRoleNames[r]??r)}</option>)}</select></label>
      {scoped&&<DepartmentField departments={departments} value={departmentId} disabled={locked||rightsLocked} onChange={setDepartmentId}/>}
@@ -227,14 +234,18 @@ function UserAccessView({user,departments=[],t,busy,readOnly=false,selfProtected
      <p>{tx('Πάνω από τον ρόλο του, στο τμήμα του. Τους δίνουν ο Διαχειριστής νοσοκομείου και ο Ιδιοκτήτης.','On top of their role, in their department. Given by the Hospital Admin and the Platform Owner.')}</p>
      <div className="management-addon-grid">{MEMBER_ADDONS.map(addon=>{const text=addonText(addon,tx);return <CheckboxField key={addon} label={text.label} hint={text.hint} checked={extra.includes(addon)} disabled={locked||!addonsEditable} onChange={(on: boolean)=>setExtra(current=>on?[...new Set([...current,addon])]:current.filter(item=>item!==addon))}/>})}</div>
     </div>}
-    {ownerTools&&<SupplierRenewalSenderField organizationId={organizationId} membershipId={user.id} userId={user.userId} disabled={locked} value={renewalTick.value} onChange={renewalTick.onChange} onLoaded={renewalTick.onLoaded} reloadKey={renewalTick.reloadKey}/>}
-    <HybridStaffField organizationId={organizationId} membershipId={user.id} userId={user.userId} role={user.role} disabled={locked||rightsLocked} value={hybridTick.value} onChange={hybridTick.onChange} onLoaded={hybridTick.onLoaded} reloadKey={hybridTick.reloadKey}/>
+    </>}
+    {ownerTools&&<SupplierRenewalSenderField organizationId={organizationId} membershipId={user.id} userId={user.userId} view={!editing} disabled={locked} value={renewalTick.value} onChange={renewalTick.onChange} onLoaded={renewalTick.onLoaded} reloadKey={renewalTick.reloadKey}/>}
+    <HybridStaffField organizationId={organizationId} membershipId={user.id} userId={user.userId} role={user.role} view={!editing} disabled={locked||rightsLocked} value={hybridTick.value} onChange={hybridTick.onChange} onLoaded={hybridTick.onLoaded} reloadKey={hybridTick.reloadKey}/>
    </div>
   </RecordTabPanel>
  </EntityRecordShell>
 }
 // Screen guides for this user in this hospital: as the hospital, or on / off.
 function ScreenGuideField({value,onChange,disabled=false}: {value: string,onChange: (value: string)=>void,disabled?: boolean}){const tx=useTx();return <label className="field"><span>{tx('Οδηγοί οθονών','Screen guides')}</span><select value={value} disabled={disabled} onChange={e=>onChange(e.target.value)}><option value="default">{tx('Όπως το νοσοκομείο','As the hospital')}</option><option value="on">{tx('Ναι, να εμφανίζονται','Yes, show them')}</option><option value="off">{tx('Όχι','No')}</option></select></label>}
+// The locked card shows the values as text (owner 10/12/2026): the chosen screen guides and the department's name.
+function screenGuideText(choice: string,tx: (el: string,en: string)=>string){return choice==='on'?tx('Ναι, να εμφανίζονται','Yes, show them'):choice==='off'?tx('Όχι','No'):tx('Όπως το νοσοκομείο','As the hospital')}
+function departmentText(departments: LibraryDepartment[],departmentId: string,savedName: string|undefined,language: string){const found=departments.find(d=>d.id===departmentId);return found?(language==='en'?found.nameEn||found.name:found.name):departmentNameLabel(departments,savedName,language)}
 
 // The extra roles' names and what each adds (owner 01/12/2026).
 function addonText(addon: MemberAddon,tx: (el: string,en: string)=>string){

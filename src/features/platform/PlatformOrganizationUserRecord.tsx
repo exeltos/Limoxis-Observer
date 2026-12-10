@@ -327,13 +327,14 @@ export function PlatformOrganizationUserRecord({ ctx }: { ctx: OrganizationUserC
               organizationId={organization.id}
               membershipId={selectedUser.id}
               userId={selectedUser.userId}
+              view={!userEditing}
               disabled={working || tickSaving || !userEditing}
               value={renewalTick.value}
               onChange={renewalTick.onChange}
               onLoaded={renewalTick.onLoaded}
               reloadKey={renewalTick.reloadKey}
             />
-            <HybridStaffField className="platform-user-inline" organizationId={organization.id} membershipId={selectedUser.id} userId={selectedUser.userId} role={selectedUser.role} isDemo={false} disabled={working || tickSaving || !userEditing} value={hybridTick.value} onChange={hybridTick.onChange} onLoaded={hybridTick.onLoaded} reloadKey={hybridTick.reloadKey} />
+            <HybridStaffField className="platform-user-inline" organizationId={organization.id} membershipId={selectedUser.id} userId={selectedUser.userId} role={selectedUser.role} isDemo={false} view={!userEditing} disabled={working || tickSaving || !userEditing} value={hybridTick.value} onChange={hybridTick.onChange} onLoaded={hybridTick.onLoaded} reloadKey={hybridTick.reloadKey} />
             <section className="platform-user-security" aria-label={tx('Ασφάλεια', 'Security')}>
               <h4 className="lo-detail-heading">{tx('Ασφάλεια', 'Security')}</h4>
               <dl className="platform-user-security-list">

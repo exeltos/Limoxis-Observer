@@ -12,8 +12,18 @@ vi.mock('../src/core/workplace/workplaceService', () => ({
   loadWorkplaceHistory: vi.fn(async () => []),
   setMemberHybrid: service.setMemberHybrid,
 }))
+vi.mock('../src/features/quality/resources/supplierRenewalService', () => ({
+  loadSupplierRenewalSender: vi.fn(async () => true),
+  setSupplierRenewalSender: vi.fn(async () => {}),
+}))
 
 import { HybridStaffField, saveMemberHybrid } from '../src/features/workplace/HybridStaffField'
+import { SupplierRenewalSenderField } from '../src/features/quality/resources/SupplierRenewalSenderField'
+import { UserAccessView } from '../src/features/management/ManagementUsersPanel'
+import { useLanguage } from '../src/core/i18n/LanguageContext'
+import { TenantContext } from '../src/core/tenant/TenantContext'
+import { FeedbackProvider } from '../src/core/feedback/FeedbackContext'
+import { MemoryRouter } from 'react-router-dom'
 import { useTickDraft } from '../src/features/management/useTickDraft'
 
 afterEach(() => { cleanup(); service.setMemberHybrid.mockClear(); service.hybrid = new Set() })
@@ -37,6 +47,21 @@ describe('«Υβριδικός εργαζόμενος» is part of the card’s 
     await waitFor(() => expect(onLoaded).toHaveBeenCalled())
     expect(box()).toBeDisabled()
     expect(box()).toBeChecked()
+  })
+  it('in view the value is text: «✓ Υβριδικός εργαζόμενος…» or «Όχι», without a tick box', async () => {
+    service.hybrid = new Set(['M1'])
+    field({ view: true, onChange: vi.fn() })
+    expect(await screen.findByText('Υβριδικός εργαζόμενος: Κεντρικά εργαστήρια και Αιμοδοσία')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    cleanup(); service.hybrid = new Set()
+    field({ view: true, onChange: vi.fn() })
+    expect(await screen.findByText('Όχι')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+  it('«Μπορεί να στέλνει αιτήματα ανανέωσης» in view is text too', async () => {
+    render(<LanguageProvider><SupplierRenewalSenderField membershipId="M1" view onChange={vi.fn()}/></LanguageProvider>)
+    expect(await screen.findByText('Μπορεί να στέλνει αιτήματα ανανέωσης')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).toBeNull()
   })
   it('the Laboratory head works in the Blood bank as Head of the department', async () => {
     field({ role: 'laboratory_head', onChange: vi.fn() })
@@ -69,6 +94,36 @@ describe('useTickDraft', () => {
   })
 })
 
+function AccessCard(props: { addons?: string[] }) {
+  const { t } = useLanguage()
+  return <UserAccessView user={{ id: 'M1', userId: 'U1', role: 'laboratory_head', status: 'active', name: 'Εργαστήριο Demo', username: 'demo.lab', screenGuides: 'off' }} t={t} busy={false} organizationId="ORG" canEditAddons addons={props.addons ?? ['infection_link']} onBack={() => {}} onAction={async () => {}} />
+}
+const card = (addons?: string[]) => render(<MemoryRouter><LanguageProvider><FeedbackProvider><TenantContext.Provider value={{ isDemo: false } as unknown as NonNullable<Parameters<typeof TenantContext.Provider>[0]['value']>}><AccessCard addons={addons} /></TenantContext.Provider></FeedbackProvider></LanguageProvider></MemoryRouter>)
+
+describe('the locked «Πρόσβαση» card shows its values as text (owner 10/12/2026)', () => {
+  it('role, screen guides and the ticked extra roles as text; no select, no tick box', async () => {
+    card()
+    expect(await screen.findByText('Όχι', { selector: 'dd' })).toBeInTheDocument()
+    expect(screen.getByText('Προϊστάμενος εργαστηρίου')).toBeInTheDocument()
+    expect(screen.getByText('Σύνδεσμος λοιμώξεων')).toBeInTheDocument()
+    expect(screen.queryByText('Σύνδεσμος ποιότητας')).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('checkbox')).toBeNull())
+  })
+  it('no extra role reads «Κανένας»', () => {
+    card([])
+    expect(screen.getByText('Κανένας')).toBeInTheDocument()
+  })
+  it('«Επεξεργασία» brings back the select and the tick boxes', async () => {
+    card()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Ενέργειες εγγραφής' })[0])
+    fireEvent.click(screen.getByRole('menuitem', { name: /Επεξεργασία/ }))
+    expect(screen.getAllByRole('combobox').length).toBeGreaterThan(0)
+    expect(screen.getByRole('checkbox', { name: /Σύνδεσμος λοιμώξεων/ })).toBeChecked()
+    expect(await screen.findByRole('checkbox', { name: /Υβριδικός εργαζόμενος/ })).toBeInTheDocument()
+  })
+})
+
 describe('the user’s «Πρόσβαση» card opens locked', () => {
   it('Management › Users: «⋯ › Επεξεργασία», then «Ακύρωση»/«Αποθήκευση»; the ticks are saved with the rest', () => {
     const panel = readSource('src/features/management/ManagementUsersPanel.tsx')
@@ -84,6 +139,7 @@ describe('the user’s «Πρόσβαση» card opens locked', () => {
     const record = readSource('src/features/platform/PlatformOrganizationUserRecord.tsx')
     expect(record).toContain("id: 'edit',")
     expect(record).toContain('disabled={working || tickSaving || !userEditing}')
+    expect(record).toContain('view={!userEditing}')
     expect(record).toContain('await saveMemberHybrid(')
     expect(record).toContain('await saveSupplierRenewalSender(')
     expect(record).not.toContain('<Button variant="secondary" onClick={() => setUserEditing(true)}>')

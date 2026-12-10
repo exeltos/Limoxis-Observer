@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { MapPin } from 'lucide-react'
 import { CheckboxField } from '../../design-system/CheckboxField'
+import { DetailList, DetailTicks } from '../../design-system/DetailList'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { TenantContext } from '../../core/tenant/TenantContext'
 import { athensDateTime } from '../platform/platformOverviewShared'
@@ -14,7 +15,8 @@ import './workplace.css'
 // Χρειάζεται ορισμένο Τμήμα Αιμοδοσίας και ρόλο εργαστηρίου· αλλιώς είναι ανενεργό με οδηγία.
 // Μέρος της φόρμας της κάρτας (ιδιοκτήτης 10/12/2026): το κουτάκι αλλάζει μόνο το πρόχειρο (value/onChange)
 // και η αλλαγή αποθηκεύεται με το «Αποθήκευση» της κάρτας (saveMemberHybrid). onLoaded: η αποθηκευμένη τιμή.
-export function HybridStaffField({ organizationId, membershipId, userId, role, isDemo: demoProp, disabled = false, className = 'management-user-section', value, onChange, onLoaded, reloadKey = 0 }: { organizationId: string | null | undefined, membershipId: string, userId?: string | null, role?: string | null, isDemo?: boolean, disabled?: boolean, className?: string, value?: boolean | null, onChange?: (next: boolean) => void, onLoaded?: (saved: boolean) => void, reloadKey?: number }) {
+// view: η κλειδωμένη κάρτα δείχνει την τιμή ως κείμενο («✓ Υβριδικός εργαζόμενος…» ή «Όχι»), χωρίς κουτάκι.
+export function HybridStaffField({ organizationId, membershipId, userId, role, isDemo: demoProp, disabled = false, view = false, className = 'management-user-section', value, onChange, onLoaded, reloadKey = 0 }: { organizationId: string | null | undefined, membershipId: string, userId?: string | null, role?: string | null, isDemo?: boolean, disabled?: boolean, view?: boolean, className?: string, value?: boolean | null, onChange?: (next: boolean) => void, onLoaded?: (saved: boolean) => void, reloadKey?: number }) {
   const { language } = useLanguage()
   const en = language === 'en'
   const tenantDemo = Boolean(useContext(TenantContext)?.isDemo)
@@ -47,9 +49,12 @@ export function HybridStaffField({ organizationId, membershipId, userId, role, i
     : !labRole ? (en ? 'Only for users with a laboratory role.' : 'Μόνο για χρήστες με ρόλο εργαστηρίου.')
     : asHead ? (en ? `On sign-in they choose where they work today; in the Blood bank they work as Head of the department «${bloodBank.name}».` : `Με τη σύνδεση δηλώνει πού εργάζεται σήμερα· στην Αιμοδοσία δουλεύει ως Προϊστάμενος του τμήματος «${bloodBank.name}».`)
     : (en ? `On sign-in they choose where they work today; in the Blood bank they work as a user of «${bloodBank.name}».` : `Με τη σύνδεση δηλώνει πού εργάζεται σήμερα· στην Αιμοδοσία δουλεύει ως χρήστης του τμήματος «${bloodBank.name}».`)
+  const label = en ? 'Hybrid staff: Central laboratories and Blood bank' : 'Υβριδικός εργαζόμενος: Κεντρικά εργαστήρια και Αιμοδοσία'
   return <div className={`${className} workplace-hybrid`}>
+    {view ? <DetailList stacked sections={[{ key: 'hybrid', items: [{ key: 'hybrid', label: en ? 'Hybrid staff' : 'Υβριδικό προσωπικό', value: loading ? null : <DetailTicks items={checked ? [label] : []} none={en ? 'No' : 'Όχι'} /> }] }]} /> : <>
     <div><strong><MapPin size={15} aria-hidden="true" /> {en ? 'Hybrid staff' : 'Υβριδικό προσωπικό'}</strong></div>
-    <CheckboxField label={en ? 'Hybrid staff: Central laboratories and Blood bank' : 'Υβριδικός εργαζόμενος: Κεντρικά εργαστήρια και Αιμοδοσία'} hint={hint} checked={checked} disabled={disabled || loading || !onChange || (!hybrid && !checked && (!bloodBank || !labRole))} onChange={next => onChange?.(next)} />
+    <CheckboxField label={label} hint={hint} checked={checked} disabled={disabled || loading || !onChange || (!hybrid && !checked && (!bloodBank || !labRole))} onChange={next => onChange?.(next)} />
+    </>}
     {(checked || history.length > 0) && <div className="workplace-history">
       <strong>{en ? 'Workplaces' : 'Χώροι εργασίας'}</strong>
       {history.length ? <ul className="workplace-history-list">{history.map(row => <li key={row.id}><time dateTime={row.chosenAt}>{athensDateTime(row.chosenAt)}</time><span>{row.workplace === 'blood_bank' && bloodBank?.name && bloodBank.name !== workplaceLabel(row.workplace, en) ? `${workplaceLabel(row.workplace, en)} · ${bloodBank.name}` : workplaceLabel(row.workplace, en)}</span></li>)}</ul> : <p className="workplace-hint">{en ? 'No workplace choice yet.' : 'Δεν έχει γίνει ακόμη επιλογή χώρου εργασίας.'}</p>}

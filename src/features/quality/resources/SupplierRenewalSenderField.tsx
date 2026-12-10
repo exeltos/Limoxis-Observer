@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MailCheck } from 'lucide-react'
 import { CheckboxField } from '../../../design-system/CheckboxField'
+import { DetailList, DetailTicks } from '../../../design-system/DetailList'
 import { useLanguage } from '../../../core/i18n/LanguageContext'
 import { loadSupplierRenewalSender, setSupplierRenewalSender } from './supplierRenewalService'
 import './resources.css'
@@ -10,7 +11,8 @@ import './resources.css'
 // sees and changes it (Management → Users, and the organization record of the platform).
 // Part of the card's form (owner 10/12/2026): the tick changes only the draft (value/onChange) and is
 // saved by the card's «Αποθήκευση» (saveSupplierRenewalSender). onLoaded: the saved value.
-export function SupplierRenewalSenderField({ membershipId, disabled = false, className = 'management-user-section', value, onChange, onLoaded, reloadKey = 0 }: { organizationId?: string | null, membershipId: string, userId?: string | null, disabled?: boolean, className?: string, value?: boolean | null, onChange?: (next: boolean) => void, onLoaded?: (saved: boolean) => void, reloadKey?: number }) {
+// view: the locked card shows the value as text («✓ Μπορεί να στέλνει…» or «Όχι»), without the tick box.
+export function SupplierRenewalSenderField({ membershipId, disabled = false, view = false, className = 'management-user-section', value, onChange, onLoaded, reloadKey = 0 }: { organizationId?: string | null, membershipId: string, userId?: string | null, disabled?: boolean, view?: boolean, className?: string, value?: boolean | null, onChange?: (next: boolean) => void, onLoaded?: (saved: boolean) => void, reloadKey?: number }) {
   const { language } = useLanguage()
   const en = language === 'en'
   const [enabled, setEnabled] = useState(false)
@@ -23,9 +25,13 @@ export function SupplierRenewalSenderField({ membershipId, disabled = false, cla
     loadSupplierRenewalSender(membershipId).then(saved => { if (alive) { setEnabled(Boolean(saved)); loaded.current?.(Boolean(saved)) } }).catch(error => console.error(error)).finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
   }, [membershipId, reloadKey])
+  const label = en ? 'May send renewal requests' : 'Μπορεί να στέλνει αιτήματα ανανέωσης'
+  if (view) return <div className={`${className} supplier-renewal-sender`}>
+    <DetailList stacked sections={[{ key: 'renewal', items: [{ key: 'renewal', label: en ? 'Supplier certificate renewals' : 'Ανανέωση πιστοποιητικών προμηθευτών', value: loading ? null : <DetailTicks items={(value ?? enabled) ? [label] : []} none={en ? 'No' : 'Όχι'} /> }] }]} />
+  </div>
   return <div className={`${className} supplier-renewal-sender`}>
     <div><strong><MailCheck size={15} /> {en ? 'Supplier certificate renewals' : 'Ανανέωση πιστοποιητικών προμηθευτών'}</strong><p>{en ? 'May approve, send, resend and remind the emails to suppliers for their expired certificates. Set only by the Platform Owner.' : 'Εγκρίνει, στέλνει, ξαναστέλνει και υπενθυμίζει τα email προς τους προμηθευτές για τα ληγμένα πιστοποιητικά τους. Ορίζεται μόνο από τον Ιδιοκτήτη πλατφόρμας.'}</p></div>
-    <CheckboxField label={en ? 'May send renewal requests' : 'Μπορεί να στέλνει αιτήματα ανανέωσης'} checked={value ?? enabled} disabled={disabled || loading || !onChange} onChange={next => onChange?.(next)} />
+    <CheckboxField label={label} checked={value ?? enabled} disabled={disabled || loading || !onChange} onChange={next => onChange?.(next)} />
   </div>
 }
 
