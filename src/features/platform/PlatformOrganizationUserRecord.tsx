@@ -11,6 +11,7 @@ import { RecordTabPanel } from '../../design-system/RecordTabPanel'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { roleLabel } from '../../core/permissions/roleLabels'
 import { SupplierRenewalSenderField } from '../quality/resources/SupplierRenewalSenderField'
+import { HybridStaffField } from '../workplace/HybridStaffField'
 import { InvitationLinkDialog } from './InvitationLinkDialog'
 import { ReissuePasswordDialog } from './ReissuePasswordDialog'
 import { PlatformRecordActions } from './PlatformRecordActions'
@@ -305,6 +306,7 @@ export function PlatformOrganizationUserRecord({ ctx }: { ctx: OrganizationUserC
               userId={selectedUser.userId}
               disabled={working}
             />
+            <HybridStaffField className="platform-user-inline" organizationId={organization.id} membershipId={selectedUser.id} userId={selectedUser.userId} role={selectedUser.role} isDemo={false} disabled={working} />
             <section className="platform-user-security" aria-label={tx('Ασφάλεια', 'Security')}>
               <h4 className="lo-detail-heading">{tx('Ασφάλεια', 'Security')}</h4>
               <dl className="platform-user-security-list">

@@ -20,6 +20,7 @@ import { screenGuideChoice,screenGuideValue } from '../demo/screenGuideSettings'
 import { signalDemoStep } from '../demo/demoScenarioSignals'
 import { InvitationLinkDialog } from '../platform/InvitationLinkDialog'
 import { SupplierRenewalSenderField } from '../quality/resources/SupplierRenewalSenderField'
+import { HybridStaffField } from '../workplace/HybridStaffField'
 import { needsDepartment } from '../platform/bulkAccountsModel'
 import { departmentNameLabel,useDepartments } from './useLibraries'
 import { BulkAccountsPanel } from '../platform/BulkAccountsPanel'
@@ -210,6 +211,7 @@ function UserAccessView({user,departments=[],t,busy,readOnly=false,selfProtected
      <div className="management-addon-grid">{MEMBER_ADDONS.map(addon=>{const text=addonText(addon,tx);return <CheckboxField key={addon} label={text.label} hint={text.hint} checked={extra.includes(addon)} disabled={busy||!addonsEditable} onChange={(on: boolean)=>setExtra(current=>on?[...new Set([...current,addon])]:current.filter(item=>item!==addon))}/>})}</div>
     </div>}
     {ownerTools&&<SupplierRenewalSenderField organizationId={organizationId} membershipId={user.id} userId={user.userId} disabled={busy}/>}
+    <HybridStaffField organizationId={organizationId} membershipId={user.id} userId={user.userId} role={user.role} disabled={busy||rightsLocked}/>
    </div>
   </RecordTabPanel>
  </EntityRecordShell>
