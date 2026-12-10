@@ -20,12 +20,14 @@
 .platform-demo-create-dialog .platform-form-shell>.platform-form-section:last-child{margin-bottom:0!important}
 .platform-user-record-shell{width:100%;max-width:none}
 .platform-user-record-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
-.platform-user-record-link-row{display:grid;grid-template-columns:minmax(260px,1fr) auto;gap:10px;align-items:center}
+.platform-user-record-link-row{display:grid;grid-template-columns:minmax(260px,1fr) auto;gap:10px;align-items:end;margin-top:14px}
 .platform-invitation-link-note{margin:0 0 10px;font-size:12.5px;line-height:1.5;color:var(--lo-color-muted)}
 .platform-invitation-link{width:100%;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--lo-color-text);background:var(--surface-neutral-969)}
 @media(max-width:760px){.platform-user-record-grid{grid-template-columns:1fr}.platform-user-record-link-row{grid-template-columns:1fr}}
 .platform-settings-page .platform-settings-duration-control{align-items:center;border:1px solid var(--lo-color-border);border-radius:var(--lo-radius-control);overflow:hidden;background:var(--lo-color-surface)}
 .platform-demo-record-form .platform-form-shell{max-width:none}
+.platform-demo-record-form>.platform-record-edit-fieldset,.platform-demo-record-form>.operating-profile{padding-bottom:14px;border-bottom:1px solid var(--lo-color-border)}
+.platform-demo-record-form>.operating-profile{margin:14px 0}
 .platform-demo-access-grid{display:grid;grid-template-columns:minmax(230px,1.25fr) minmax(300px,1.55fr) minmax(160px,.8fr) minmax(160px,.8fr);gap:11px 13px;align-items:start}
 @media(max-width:1180px){.platform-demo-access-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.platform-demo-access-grid{grid-template-columns:1fr}}

@@ -45,6 +45,7 @@
 .progressive-surveillance-scroll{padding:16px 20px 22px}
 .flow-patient-selector{max-width:520px;margin-bottom:10px}
 .surveillance-patient-entry{display:flex;flex-direction:column;gap:10px;max-width:none}
+.surveillance-sample-choice{margin-bottom:14px}
 .employee-surveillance-entry{max-width:760px}
 .bulk-surveillance-controls{padding:14px 0}
 .bulk-screening-types{padding-bottom:12px}

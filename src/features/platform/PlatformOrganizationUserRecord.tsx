@@ -280,7 +280,6 @@ export function PlatformOrganizationUserRecord({ ctx }: { ctx: OrganizationUserC
                   <SearchableSelect
                     className="platform-role-select"
                     label={tx('Καρτέλα εργαζομένου', 'Employee record')}
-                    hideLabel
                     value={employeeLinkDrafts[selectedUser.userId] || ''}
                     options={employeePickerOptions}
                     limit={50}
