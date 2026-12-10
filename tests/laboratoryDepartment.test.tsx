@@ -114,9 +114,10 @@ describe('the user’s card: role, department and «Εργάζεται και σ
 describe('«Τμήμα εργαστηρίου» setting', () => {
   const sql = readSource('supabase/migrations/20261231670400_laboratory_department_setting.sql')
   const body = (name: string) => { const start = sql.indexOf(`function ${name}(`); return sql.slice(start, sql.indexOf('$function$;', start)) }
-  it('adds the column and the RPC modelled on the Blood bank one, without drop, revoke or alter policy', () => {
+  it('adds the column and the RPC modelled on the Blood bank one, without drop or alter policy; revokes only in the owner-run section', () => {
     expect(sql).toContain('alter table public.organizations add column if not exists laboratory_department_id uuid references public.departments(id) on delete set null')
-    expect(sql).not.toMatch(/^\s*(drop|revoke|alter policy)\b/im)
+    expect(sql).not.toMatch(/^\s*(drop|alter policy)\b/im)
+    expect(sql.split('-- 5. Δικαιώματα εκτέλεσης')[0]).not.toMatch(/^\s*revoke\b/im)
     const rpc = body('public.set_organization_laboratory_department')
     expect(rpc).toContain("language plpgsql security definer set search_path = ''")
     expect(rpc).toMatch(/current_user_is_platform_owner\(\) or public\.is_org_admin\(p_organization_id\)/)
