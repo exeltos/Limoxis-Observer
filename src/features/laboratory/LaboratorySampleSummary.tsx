@@ -48,7 +48,7 @@ export function resultSummarySections(sample: LabSample, t: LabelLookup, languag
     { key: 'outcome', label: t('result'), value: (sample.subjectType && sample.subjectType !== 'patient' && environmentalResultWord(sample.microbiologyResults?.[0], language)) || t(sample.result as string) },
     (sample.organism || sample.result === 'positive') && { key: 'organism', label: t('organism'), value: sample.organism || t('laboratoryRecords.organismNotRecorded') },
     sample.cfuCount != null && { key: 'cfu', label: 'CFU', value: sample.cfuLimit != null ? `${sample.cfuCount} / ${sample.cfuLimit}` : String(sample.cfuCount) },
-    sample.critical && { key: 'critical', label: t('criticalResult'), value: communicated ? t('communicated') : t('laboratoryRecords.uncommunicatedCritical') },
+    sample.critical && { key: 'critical', label: t('criticalResult'), value: communicated ? t('communicated') : t('laboratoryRecords.criticalNotCommunicatedYet') },
   ].filter(Boolean)
   return [{ key: 'result', title: t('result'), items }]
 }

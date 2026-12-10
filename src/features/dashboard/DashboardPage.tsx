@@ -44,6 +44,10 @@ import { RouteLoading } from '../../design-system/RouteLoading'
 import type { NotificationItem } from '../../core/notifications/notificationTypes'
 import { DepartmentPocketCards } from '../training/DepartmentPocketCards'
 import { useDepartments } from '../management/useLibraries'
+import './departmentHome.css'
+import { PeriodTiles } from './homePeriodTiles'
+import { labHeadTiles, type LabHeadFigures } from './labHeadHomeModel'
+import { loadLabHeadFigures } from './labHeadHomeService'
 
 // The Division Director's home (its departments, rosters and interviews): its own chunk.
 const DivisionHome=lazyPage(()=>import('../division/DivisionHome'),'DivisionHome')
@@ -79,7 +83,7 @@ function roleKpiRows(role: string | null,m: Metrics,english: boolean,unread: num
       return [[tr('Ενεργοί χρήστες','Active users'),n(m.activeUsers),undefined,'activeUsers'],[tr('Ενεργά τμήματα','Active departments'),n(m.activeDepartments),undefined,'activeDepartments'],[tr('Εκκρεμείς ενέργειες','Pending actions'),pending,undefined,'pendingActions'],[tr('Μη αναγνωσμένες ειδοποιήσεις','Unread notifications'),n(unread),undefined,'unread']]
     }
     case ROLES.INFECTION_CONTROL_LEAD:
-      return [[tr('Νέα MDR/XDR/PDR','New MDR/XDR/PDR'),n(m.recentMdro),undefined,'recentMdro'],[tr('Επανεκτιμήσεις απομόνωσης','Isolation reviews'),n(m.isolationReviewsDue),CAPABILITIES.VIEW_SURVEILLANCE,'isolationReviewsDue'],[tr('Εκπρόθεσμοι έλεγχοι','Overdue checks'),n(m.overdueControls),CAPABILITIES.VIEW_CONTROLS,'overdueControls'],[tr('Κρίσιμα εργαστηρίου','Critical lab alerts'),n(m.criticalUncommunicated),undefined,'criticalUncommunicated']]
+      return [[tr('Νέα MDR/XDR/PDR','New MDR/XDR/PDR'),n(m.recentMdro),undefined,'recentMdro'],[tr('Επανεκτιμήσεις απομόνωσης','Isolation reviews'),n(m.isolationReviewsDue),CAPABILITIES.VIEW_SURVEILLANCE,'isolationReviewsDue'],[tr('Εκπρόθεσμοι έλεγχοι','Overdue checks'),n(m.overdueControls),CAPABILITIES.VIEW_CONTROLS,'overdueControls'],[tr('Κρίσιμα αποτελέσματα χωρίς επικοινωνία','Critical results not communicated'),n(m.criticalUncommunicated),undefined,'criticalUncommunicated']]
     case ROLES.INFECTION_CONTROL_MEMBER:
       return [[tr('Ενεργές επιτηρήσεις','Active surveillance'),n(m.activeSurveillance),CAPABILITIES.VIEW_SURVEILLANCE,'activeSurveillance'],[tr('Θετικά εργαστηρίου','Positive laboratory results'),n(m.positiveLab),undefined,'positiveLab'],[tr('Επανεκτιμήσεις απομόνωσης','Isolation reviews'),n(m.isolationReviewsDue),CAPABILITIES.VIEW_SURVEILLANCE,'isolationReviewsDue'],[tr('Εκπρόθεσμοι έλεγχοι','Overdue checks'),n(m.overdueControls),CAPABILITIES.VIEW_CONTROLS,'overdueControls']]
     case ROLES.DEPARTMENT_MANAGER:
@@ -88,9 +92,9 @@ function roleKpiRows(role: string | null,m: Metrics,english: boolean,unread: num
       return [[tr('Έλεγχοι για σήμερα','Checks due today'),n(m.controlsDueToday),CAPABILITIES.VIEW_CONTROLS,'controlsDueToday'],[tr('Εκπρόθεσμοι έλεγχοι','Overdue checks'),n(m.overdueControls),CAPABILITIES.VIEW_CONTROLS,'overdueControls'],[tr('Ενεργές επιτηρήσεις','Active surveillance'),n(m.activeSurveillance),CAPABILITIES.VIEW_SURVEILLANCE,'activeSurveillance'],[tr('Επανεκτιμήσεις απομόνωσης','Isolation reviews'),n(m.isolationReviewsDue),CAPABILITIES.VIEW_SURVEILLANCE,'isolationReviewsDue']]
     // The critical results waiting for communication only for the head, who records it (owner 10/12/2026).
     case ROLES.LABORATORY:
-      return [[tr('Νέα δείγματα σήμερα','New samples today'),n(m.newSamplesToday),undefined,'newSamplesToday'],[tr('Εκκρεμή δείγματα','Pending samples'),n(m.pendingSamples),undefined,'pendingSamples'],[tr('Θετικά αποτελέσματα','Positive results'),n(m.positiveLab),undefined,'positiveLab'],[tr('Προτάσεις σε εκκρεμότητα','Proposals pending'),n(m.pendingProposals),undefined,'pendingProposals']]
+      return [[tr('Νέα δείγματα σήμερα','New samples today'),n(m.newSamplesToday),undefined,'newSamplesToday'],[tr('Εκκρεμή δείγματα','Pending samples'),n(m.pendingSamples),undefined,'pendingSamples'],[tr('Θετικά αποτελέσματα','Positive results'),n(m.positiveLab),undefined,'positiveLab'],[tr('Προτάσεις σε αναμονή','Proposals waiting'),n(m.pendingProposals),undefined,'pendingProposals']]
     case ROLES.LABORATORY_HEAD:
-      return [[tr('Νέα δείγματα σήμερα','New samples today'),n(m.newSamplesToday),undefined,'newSamplesToday'],[tr('Εκκρεμή δείγματα','Pending samples'),n(m.pendingSamples),undefined,'pendingSamples'],[tr('Θετικά αποτελέσματα','Positive results'),n(m.positiveLab),undefined,'positiveLab'],[tr('Κρίσιμα αποτελέσματα χωρίς επικοινωνία','Critical results not communicated'),n(m.criticalUncommunicated),undefined,'criticalUncommunicated'],[tr('Προτάσεις σε εκκρεμότητα','Proposals pending'),n(m.pendingProposals),undefined,'pendingProposals']]
+      return [[tr('Νέα δείγματα σήμερα','New samples today'),n(m.newSamplesToday),undefined,'newSamplesToday'],[tr('Εκκρεμή δείγματα','Pending samples'),n(m.pendingSamples),undefined,'pendingSamples'],[tr('Θετικά αποτελέσματα','Positive results'),n(m.positiveLab),undefined,'positiveLab'],[tr('Κρίσιμα αποτελέσματα χωρίς επικοινωνία','Critical results not communicated'),n(m.criticalUncommunicated),undefined,'criticalUncommunicated'],[tr('Προτάσεις σε αναμονή','Proposals waiting'),n(m.pendingProposals),undefined,'pendingProposals']]
     case ROLES.COMMITTEE_SECRETARIAT:
       return [[tr('Επόμενες συνεδριάσεις','Upcoming meetings'),n(m.upcomingMeetings),CAPABILITIES.VIEW_COMMITTEES,'upcomingMeetings'],[tr('Πρακτικά εκκρεμή','Minutes pending'),n(m.pendingMinutes),CAPABILITIES.VIEW_COMMITTEES,'pendingMinutes'],[tr('Αποφάσεις ανοικτές','Open decisions'),n(m.openDecisions),CAPABILITIES.VIEW_COMMITTEES,'openDecisions']]
     case ROLES.HR_OFFICE:
@@ -233,6 +237,20 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
     labProposals.notForDepartment.length>0&&{key:'labProposalsNotForDepartment',title:tr('Θετικά εργαστηρίου που «δεν αφορούν το τμήμα»','Laboratory positives «not for the department»'),count:labProposals.notForDepartment.length,to:'/laboratory?tab=proposals&status=not_for_department',urgent:false},
   ].filter(Boolean) as {key: string,title: string,count: number,to: string,urgent: boolean}[]
   const values: Metrics=useMemo(()=>({...(demo?demo.metrics:metrics),pendingProposals}),[demo,metrics,pendingProposals])
+  // The Laboratory head's four figures above «Για μένα σήμερα» (owner 10/12/2026): the samples of today and the positives
+  // of the week (the database counts them; the Demo its sample records), the proposals waiting and the critical results.
+  const labHeadHome=role===ROLES.LABORATORY_HEAD&&showKpis&&!department&&moduleEnabled('laboratory')
+  const [labHeadCounts,setLabHeadCounts]=useState<Pick<LabHeadFigures,'samplesToday'|'positivesWeek'>>({})
+  useEffect(()=>{
+    let active=true
+    setLabHeadCounts({})
+    if(!labHeadHome||isDemo)return()=>{active=false}
+    loadLabHeadFigures(tenant?.id).then(counts=>{if(active)setLabHeadCounts(counts)}).catch(()=>{if(active)setLabHeadCounts({samplesToday:null,positivesWeek:null})})
+    return()=>{active=false}
+  },[labHeadHome,isDemo,tenant?.id])
+  const labHeadFigures: LabHeadFigures={...(isDemo?{samplesToday:values.labSamplesToday??0,positivesWeek:values.labPositivesWeek??0}:labHeadCounts),
+    pendingProposals:labProposals.canPropose?(labProposals.loaded?pendingProposals:undefined):null,
+    criticalUncommunicated:metricsState==='loading'?undefined:(values.criticalUncommunicated??null)}
   const roleRows=useMemo(()=>roleKpis(role,values,english,nctx.unreadCount),[role,values,english,nctx.unreadCount])
   // «Προς έλεγχο (N)»: new positive samples with no episode and no decision, for the infection-control roles.
   const reviewCard=showKpis&&!department&&canReviewSamples(role)&&menuPaths.has('/surveillance')
@@ -378,6 +396,7 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
   }
   return <Page fill className="dashboard-page" title={title||tr('Αρχική','Home')} subtitle={subtitle||tr('Τι χρειάζεται σήμερα','What needs doing today')}>
     <FirstStepsCard steps={setupSteps} language={language} onOpen={navigate} storageKey={tenant?.id?`limoxis.firstSteps.closed.${tenant.id}`:null}/>
+    {labHeadHome&&<PeriodTiles tiles={labHeadTiles(labHeadFigures,language)} loading={false} comparing={false} language={language} compareText="" canOpen={canOpen} onOpen={navigate}/>}
     <div className="dashboard-home">
       {todoCard}
       <div className="dashboard-side">

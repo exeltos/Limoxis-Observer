@@ -47,8 +47,8 @@ const TASKS: Record<string, Task[]> = {
     ['overdueControls', 'Εκπρόθεσμοι έλεγχοι', 'Overdue checks', '/controls'],
     [
       'criticalUncommunicated',
-      'Κρίσιμα εργαστηριακά αποτελέσματα',
-      'Critical laboratory results',
+      'Κρίσιμα αποτελέσματα χωρίς επικοινωνία',
+      'Critical results not communicated',
       '/laboratory',
     ],
   ],

@@ -56,3 +56,45 @@ describe('hybrid workplaces migration', () => {
     expect(choose).not.toMatch(/p_chosen_at|p_work_date/)
   })
 })
+
+describe('hybrid laboratory head in the Blood bank acts as department manager (20261231670100)', () => {
+  const head = readSource('supabase/migrations/20261231670100_lab_head_blood_bank_manager.sql')
+  const access = readSource('supabase/migrations/20261231659910_laboratory_head_access.sql')
+  const fn = (name: string, src = head) => { const start = src.indexOf(`create or replace function ${name}(`); return src.slice(start, src.indexOf('$function$;', start)) }
+  const gate = 'private.current_user_acts_as_blood_bank_manager(target_org)'
+
+  it('only creates or replaces: no drop, revoke or alter policy', () => {
+    expect(head).not.toMatch(/^\s*(drop|revoke|alter policy)\b/im)
+    expect(head).toContain('grant execute on function private.current_user_acts_as_blood_bank_manager(uuid) to authenticated')
+  })
+  it('checks a hybrid laboratory head whose latest choice of today (Athens) is the Blood bank', () => {
+    const check = fn('private.current_user_acts_as_blood_bank_manager')
+    expect(check).toContain("language sql stable security definer set search_path = ''")
+    expect(check).toContain('om.user_id = auth.uid()')
+    expect(check).toContain("om.role::text = 'laboratory_head'")
+    expect(check).toContain('om.is_hybrid')
+    expect(check).toContain("c.work_date = (now() at time zone 'Europe/Athens')::date")
+    expect(check).toMatch(/order by c\.chosen_at desc[\s\S]*limit 1\s*\) = 'blood_bank'/)
+  })
+  it('the role helpers keep the network block, the password gate and the laboratory mapping', () => {
+    const role = fn('public.current_user_has_org_role'), has = fn('public.has_org_role')
+    expect(role).toContain('private.network_access_block() is null and exists (')
+    expect(has).toContain('not private.password_change_pending() and exists(')
+    for (const body of [role, has]) {
+      expect(body).toContain("'laboratory'::public.app_role = any(allowed_roles)")
+      expect(body).toContain("'department_manager'::public.app_role = any(allowed_roles) and")
+      expect(body).toContain(gate)
+    }
+  })
+  it('the capability functions keep the body of 20261231659910 and add only the Blood bank branch', () => {
+    for (const name of ['public.current_user_has_capability', 'public.current_user_has_governance_capability']) {
+      const before = fn(name, access).split('\n'), after = fn(name).split('\n')
+      const added = after.filter(line => !before.includes(line))
+      expect(added, name).toHaveLength(1)
+      expect(added[0]).toContain(gate)
+      expect(after.filter(line => before.includes(line))).toHaveLength(before.length)
+    }
+    expect(fn('public.current_user_has_capability')).toContain("capability_key in ('view_training','view_indicators') and " + gate)
+    expect(fn('public.current_user_has_governance_capability')).toContain("requested_capability in ('edit_control_definition','void_control_execution') and " + gate)
+  })
+})

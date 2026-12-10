@@ -52,6 +52,7 @@
 /* The home: «For me today» on the left; announcements and the next 7 days on the right. */
 .dashboard-home{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:stretch}
 .dashboard-page.page-fill>.dashboard-home{flex:1 1 0;min-height:240px}
+.dashboard-page.page-fill>.dephome-tiles{flex:none}
 .dashboard-home>.dashboard-card,.dashboard-side>.dashboard-card{display:flex;flex-direction:column;min-height:0;margin-bottom:0}
 .dashboard-home .task-list,.dashboard-home .dashboard-announcements,.dashboard-week-list{flex:1 1 auto;min-height:0;overflow:auto;align-content:start;justify-content:flex-start}
 .dashboard-side{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:14px;min-height:0}

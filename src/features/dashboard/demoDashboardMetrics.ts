@@ -31,6 +31,7 @@ import { sampleDepartmentFigures } from '../division/divisionService'
 import { needsSurveillanceReview } from '../laboratory/sampleReviewModel'
 import { isContaminationNote } from '../surveillance/skinFloraOrganisms'
 import type { HospitalMatrix } from './hospitalMatrixModel'
+import { labHeadDemoFigures } from './labHeadHomeModel'
 import { DEFAULT_HAND_HYGIENE_TARGET, bucketedPositives, departmentHomeWindow, handHygieneMonthCount, isMdrClass, monthlyHandHygieneSeries, normalizeDepartmentHome, organismSummary, type DepartmentHomeOverview, type DepartmentHomeWindow } from './departmentHomeModel'
 
 // What the counts read of the Demo records of the other modules.
@@ -101,6 +102,8 @@ export function collectDemoDashboardMetrics({ department = null, now = new Date(
     controlsDueToday,
     pendingSamples,
     newSamplesToday: s.dashboard?.newSamplesToday ?? 0,
+    // The Laboratory head's home: the samples of today and the positives of the last 7 days, from the same records.
+    ...(() => { const lab = labHeadDemoFigures(laboratorySamples, today); return { labSamplesToday: lab.samplesToday ?? 0, labPositivesWeek: lab.positivesWeek ?? 0 } })(),
     positiveLab: m.totalPositive,
     criticalUncommunicated: laboratorySamples.filter(
       row => inDepartment(row) && row.critical && row.result === 'positive' && !isCommunicated(row as CommunicatedSample),
