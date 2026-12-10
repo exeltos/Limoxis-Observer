@@ -47,8 +47,9 @@ describe('demo employee record tabs', () => {
       expect(ev.overallScore).toBeGreaterThan(0)
     }
   })
+  // Someone on leave is still on the staff (owner 10/12/2026: «σε άδεια» is its own count): only «inactive» has nothing current.
   it('an inactive employee has no current-season vaccination or training', () => {
-    const inactive = employeeRows.filter(e => e.employmentStatus !== 'active').map(e => e.id)
+    const inactive = employeeRows.filter(e => e.employmentStatus === 'inactive').map(e => e.id)
     expect(employeeVaccinations.some(x => inactive.includes(x.employeeId) && x.dose === '2025/26')).toBe(false)
     expect(trainingDemoState.assignments.some(x => inactive.includes(x.employeeId))).toBe(false)
   })

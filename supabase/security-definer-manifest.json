@@ -767,6 +767,11 @@
       "authenticated": true,
       "reason": "Surveillance › «Προς έλεγχο»: which of the hospital's samples are a NICU neonate's positive blood culture taken 72 hours or more after admission (sample id and hours only; no name, nothing of the register), for the «Πιθανή όψιμη λοίμωξη · ΜΕΝΝ» tag. Callers: the Platform Owner or the roles that read every laboratory sample of the organisation (Hospital Admin, IPC Lead/Member, Doctor Reviewer, Laboratory); nothing when the laboratory module is locked."
     },
+    "set_organization_laboratory_department": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Laboratory department setting: sets which active department of the organisation is the Laboratory (not the Blood bank) and moves the laboratory-role members' department scope to it; Platform Owner or organisation admin, audit logged."
+    },
     "set_organization_blood_bank_department": {
       "category": "rpc",
       "authenticated": true,

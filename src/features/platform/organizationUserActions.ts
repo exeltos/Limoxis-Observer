@@ -32,11 +32,12 @@ export type OrganizationUserActionsContext = {
 // Split out of PlatformOrganizationRecord (24/11/2026); the record hands over its state and setters (ctx).
 export function organizationUserActions(ctx: OrganizationUserActionsContext) {
   const { record, employees, working, setWorking, setInvitationLink, employeeLinkDrafts, setSelectedUserId, setUserEditing, userDraft, setCreateUserOpen, createUserDraft, setCreateUserDraft, loadUsers, selectedUser, createUserValid, notify, notifyError, confirm, tx } = ctx
-  async function createOrganizationMember() {
+  // assignment: the role and department of the dialog («Προϊστάμενος/Χρήστης Τμήματος» of the Laboratory department is the laboratory role).
+  async function createOrganizationMember(assignment?: { role: string, departmentId: string | null }) {
     if (!createUserValid || working) return
     const fullName = createUserDraft.fullName.trim(),
       email = createUserDraft.email.trim().toLowerCase(),
-      role = createUserDraft.role
+      role = assignment?.role || createUserDraft.role
     setWorking(true)
     try {
       const result = await createOrganizationUser({
@@ -44,6 +45,7 @@ export function organizationUserActions(ctx: OrganizationUserActionsContext) {
         fullName,
         role,
         email,
+        ...(assignment ? { departmentId: assignment.departmentId } : {}),
       })
       const rows = await loadUsers()
       const created = rows.find(user => String(user.email || '').toLowerCase() === email)
@@ -174,7 +176,9 @@ export function organizationUserActions(ctx: OrganizationUserActionsContext) {
       setWorking(false)
     }
   }
-  async function saveSelectedUser() {
+  // assignment: the role and department the record chose («Προϊστάμενος/Χρήστης Τμήματος» of the Laboratory
+  // department is the laboratory role, labDepartmentModel); without it the role of the draft, the department kept.
+  async function saveSelectedUser(assignment?: { role: string, departmentId: string | null }) {
     if (!selectedUser || working) return
     const fullName = userDraft.fullName.trim(),
       email = userDraft.email.trim().toLowerCase()
@@ -195,7 +199,8 @@ export function organizationUserActions(ctx: OrganizationUserActionsContext) {
         email,
         phone: userDraft.phone.trim() || null,
         jobTitle: userDraft.jobTitle.trim() || null,
-        role: userDraft.role || selectedUser.role,
+        role: assignment?.role || userDraft.role || selectedUser.role,
+        ...(assignment ? { departmentId: assignment.departmentId } : {}),
       })
       await loadUsers()
       setUserEditing(false)

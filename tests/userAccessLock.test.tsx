@@ -8,6 +8,7 @@ import { readSource } from './helpers/readSource'
 const service = vi.hoisted(() => ({ setMemberHybrid: vi.fn(async () => {}), hybrid: new Set<string>() }))
 vi.mock('../src/core/workplace/workplaceService', () => ({
   loadBloodBankDepartment: vi.fn(async () => ({ id: 'BB', name: 'Αιμοδοσία' })),
+  loadLaboratoryDepartment: vi.fn(async () => ({ id: 'LAB', name: 'Εργαστήριο' })),
   loadHybridMembers: vi.fn(async () => service.hybrid),
   loadWorkplaceHistory: vi.fn(async () => []),
   setMemberHybrid: service.setMemberHybrid,
@@ -29,9 +30,9 @@ import { useTickDraft } from '../src/features/management/useTickDraft'
 afterEach(() => { cleanup(); service.setMemberHybrid.mockClear(); service.hybrid = new Set() })
 
 const field = (props: Partial<Parameters<typeof HybridStaffField>[0]> = {}) => render(<LanguageProvider><HybridStaffField organizationId="ORG" membershipId="M1" userId="U1" role="laboratory" isDemo={false} {...props}/></LanguageProvider>)
-const box = () => screen.getByRole('checkbox', { name: /Υβριδικός εργαζόμενος/ })
+const box = () => screen.getByRole('checkbox', { name: /Εργάζεται και στην Αιμοδοσία/ })
 
-describe('«Υβριδικός εργαζόμενος» is part of the card’s form (owner 10/12/2026)', () => {
+describe('«Εργάζεται και στην Αιμοδοσία» is part of the card’s form (owner 10/12/2026)', () => {
   it('the tick changes only the draft: nothing is saved until «Αποθήκευση»', async () => {
     const onChange = vi.fn(), onLoaded = vi.fn()
     field({ onChange, onLoaded })
@@ -48,10 +49,10 @@ describe('«Υβριδικός εργαζόμενος» is part of the card’s 
     expect(box()).toBeDisabled()
     expect(box()).toBeChecked()
   })
-  it('in view the value is text: «✓ Υβριδικός εργαζόμενος…» or «Όχι», without a tick box', async () => {
+  it('in view the value is text: «✓ Εργάζεται και στην Αιμοδοσία» or «Όχι», without a tick box', async () => {
     service.hybrid = new Set(['M1'])
     field({ view: true, onChange: vi.fn() })
-    expect(await screen.findByText('Υβριδικός εργαζόμενος: Κεντρικά εργαστήρια και Αιμοδοσία')).toBeInTheDocument()
+    expect(await screen.findByText('Εργάζεται και στην Αιμοδοσία')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).toBeNull()
     cleanup(); service.hybrid = new Set()
     field({ view: true, onChange: vi.fn() })
@@ -74,7 +75,7 @@ describe('«Υβριδικός εργαζόμενος» is part of the card’s 
     await saveMemberHybrid('ORG', 'M1', true)
     expect(service.setMemberHybrid).toHaveBeenCalledWith('ORG', 'M1', true, { isDemo: false })
     service.setMemberHybrid.mockRejectedValueOnce(new Error('NOT_LABORATORY_ROLE'))
-    await expect(saveMemberHybrid('ORG', 'M1', true)).rejects.toThrow('Υβριδικοί μπορούν να είναι μόνο χρήστες με ρόλο εργαστηρίου.')
+    await expect(saveMemberHybrid('ORG', 'M1', true)).rejects.toThrow('Στην Αιμοδοσία μπορεί να εργάζεται μόνο προσωπικό του Τμήματος εργαστηρίου.')
   })
 })
 
@@ -104,7 +105,9 @@ describe('the locked «Πρόσβαση» card shows its values as text (owner 1
   it('role, screen guides and the ticked extra roles as text; no select, no tick box', async () => {
     card()
     expect(await screen.findByText('Όχι', { selector: 'dd' })).toBeInTheDocument()
-    expect(screen.getByText('Προϊστάμενος εργαστηρίου')).toBeInTheDocument()
+    // The Laboratory head shows as «Προϊστάμενος Τμήματος» of the Laboratory department (owner 10/12/2026).
+    expect(screen.getByText('Προϊστάμενος Τμήματος')).toBeInTheDocument()
+    expect(screen.queryByText('Προϊστάμενος εργαστηρίου')).toBeNull()
     expect(screen.getByText('Σύνδεσμος λοιμώξεων')).toBeInTheDocument()
     expect(screen.queryByText('Σύνδεσμος ποιότητας')).toBeNull()
     expect(screen.queryByRole('combobox')).toBeNull()
@@ -120,7 +123,7 @@ describe('the locked «Πρόσβαση» card shows its values as text (owner 1
     fireEvent.click(screen.getByRole('menuitem', { name: /Επεξεργασία/ }))
     expect(screen.getAllByRole('combobox').length).toBeGreaterThan(0)
     expect(screen.getByRole('checkbox', { name: /Σύνδεσμος λοιμώξεων/ })).toBeChecked()
-    expect(await screen.findByRole('checkbox', { name: /Υβριδικός εργαζόμενος/ })).toBeInTheDocument()
+    expect(await screen.findByRole('checkbox', { name: /Εργάζεται και στην Αιμοδοσία/ })).toBeInTheDocument()
   })
 })
 

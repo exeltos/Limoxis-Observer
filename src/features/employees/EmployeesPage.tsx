@@ -104,6 +104,7 @@ export function EmployeesPage(){
     {key:'all',always:true,value:rows.length,label:t('employeesRecords.totalPeople')},
     {key:'active',value:rows.filter(x=>x.employmentStatus==='active').length,label:t('employeesRecords.totalActive'),active:status==='active',onClick:()=>toggleStatus('active')},
     {key:'inactive',value:rows.filter(x=>x.employmentStatus==='inactive').length,label:t('employeesRecords.totalInactive'),active:status==='inactive',onClick:()=>toggleStatus('inactive')},
+    {key:'leave',value:rows.filter(x=>x.employmentStatus==='leave').length,label:t('employeesRecords.totalLeave'),active:status==='leave',onClick:()=>toggleStatus('leave')},
     {key:'new',value:rows.filter(isNewHire).length,label:t('employeesRecords.totalNew'),active:status==='new',onClick:()=>toggleStatus('new')},
     {key:'physician',value:rows.filter(x=>staffCategoryOf(x)==='physician').length,label:t('employeesRecords.totalPhysicians'),active:category==='physician',onClick:()=>toggleCategory('physician')},
     {key:'external',value:rows.filter(x=>staffCategoryOf(x)==='external').length,label:t('employeesRecords.totalExternal'),active:category==='external',onClick:()=>toggleCategory('external')},
@@ -114,7 +115,7 @@ export function EmployeesPage(){
     <section className="surface registry-workspace workspace-column workspace-fill employee-registry-shell">
       <FilterBar query={query} onQueryChange={setQuery} placeholder={t('searchEmployees')} end={totals} activeAdvancedCount={(department!=='all'?1:0)+(status!=='all'?1:0)+(category!=='all'?1:0)} onClear={clearFilters}>
         <FilterSelect label={t('department')} value={department} onChange={setDepartment}><option value="all">{t('allDepartments')}</option>{departments.map(x=><option key={x}>{x}</option>)}</FilterSelect>
-        <FilterSelect label={t('status')} value={status} onChange={setStatus}><option value="all">{t('all')}</option><option value="active">{t('active')}</option><option value="inactive">{t('inactive')}</option><option value="new">{t('employeesRecords.newHires')}</option></FilterSelect>
+        <FilterSelect label={t('status')} value={status} onChange={setStatus}><option value="all">{t('all')}</option><option value="active">{t('active')}</option><option value="inactive">{t('inactive')}</option><option value="leave">{t('leave')}</option><option value="new">{t('employeesRecords.newHires')}</option></FilterSelect>
         <FilterSelect label={t('employeesRecords.staffCategory')} value={category} onChange={setCategory}><option value="all">{t('all')}</option>{STAFF_CATEGORIES.map(item=><option key={item.value} value={item.value}>{staffCategoryLabel(item.value,language)}</option>)}</FilterSelect>
       </FilterBar>
       <div className="scroll-table" ref={registry.scrollRef as RefObject<HTMLDivElement>}>

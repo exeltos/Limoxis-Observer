@@ -4,6 +4,8 @@
 // rows, gives each a role (required, empty at first, never suggested) and, for the
 // department roles, a department; nothing is written before the confirmation.
 
+import { assignableRoles, roleAssignment } from '../../core/workplace/labDepartmentModel'
+
 // The roles that need a department (organization_member_scopes).
 export const DEPARTMENT_ROLES = Object.freeze(['department_manager', 'link_nurse', 'department_user'])
 // The roles offered in bulk, in the order of the design. The Hospital Admin is
@@ -26,6 +28,9 @@ export const BULK_ROLES = Object.freeze([
   'division_director',
   'staff_user',
 ])
+// The roles the screen offers (owner 10/12/2026): no laboratory role; «Προϊστάμενος/Χρήστης Τμήματος» of the
+// Laboratory department is created as the Laboratory head / staff (buildItems, labDepartmentModel).
+export const BULK_ROLE_CHOICES = Object.freeze(assignableRoles(BULK_ROLES))
 export const MAX_RUN = 200
 // The server takes at most 25 people per call: the screen sends the run in chunks.
 export const CHUNK_SIZE = 25
@@ -271,8 +276,12 @@ export function selectionSummary(selectedIds: Iterable<string>, drafts: RoleDraf
 }
 
 // Only for a ready selection (selectionSummary): every selected row has a role.
-export function buildItems(selectedIds: Iterable<string>, drafts: RoleDrafts): BulkItem[] {
-  return [...selectedIds].map(id => ({ employeeId: id, role: drafts[id]!.role as string, departmentId: needsDepartment(drafts[id]!.role) ? drafts[id]!.departmentId || null : null }))
+export function buildItems(selectedIds: Iterable<string>, drafts: RoleDrafts, labDepartmentId: string | null = null): BulkItem[] {
+  return [...selectedIds].map(id => {
+    const draft = drafts[id]!
+    const departmentId = needsDepartment(draft.role) ? draft.departmentId || null : null
+    return { employeeId: id, ...roleAssignment(draft.role, departmentId, labDepartmentId) }
+  })
 }
 
 export function chunk<T>(list: T[], size: number): T[][] {

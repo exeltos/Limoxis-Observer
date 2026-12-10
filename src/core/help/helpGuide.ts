@@ -234,7 +234,7 @@ export const guideContent = {
       when: l('Όταν το νοσοκομείο θέλει εργαστήριο, μικροβιολογία/AMR και αναφορές ΕΟΔΥ & EARS-Net, αλλά όχι επιτήρηση λοιμώξεων.', 'When the hospital wants the laboratory, microbiology/AMR and EODY & EARS-Net reports, but not infection surveillance.'),
       steps: [
         l('Ιδιοκτήτης πλατφόρμας: επιλέξτε «Βασική καταγραφή» και ξεκλειδώστε «Εργαστήριο & μικροβιολογία/AMR» και «Αναφορές ΕΟΔΥ & EARS-Net». Η κάρτα εμφανίζει «Προσαρμοσμένο». Αποθηκεύστε.', 'Platform Owner: choose “Basic records” and unlock “Laboratory & microbiology/AMR” and “EODY notifications & EARS-Net”. The card shows “Custom”. Save.'),
-        l('Διαχειριστής: δημιουργήστε τα τμήματα και χρήστες με ρόλο Προϊστάμενος εργαστηρίου (επικύρωση) και Εργαζόμενος εργαστηρίου.', 'Admin: create the departments and users with the Laboratory head role (validation) and the Laboratory staff role.'),
+        l('Διαχειριστής: ορίστε το Τμήμα εργαστηρίου (Κέντρο Διαχείρισης › Νοσοκομείο › Υβριδικό προσωπικό) και δώστε στο προσωπικό «Προϊστάμενος Τμήματος» (επικύρωση) ή «Χρήστης Τμήματος» με αυτό το τμήμα.', 'Admin: set the Laboratory department (Management Centre › Hospital › Hybrid staff) and give the staff “Department Manager” (validation) or “Department User” with that department.'),
         l('Εργαστήριο: ουρά εκκρεμών → δείγμα → αποτέλεσμα και AST → κρίσιμη επικοινωνία όπου χρειάζεται.', 'Laboratory: pending queue → sample → result and AST → critical communication where needed.'),
         l('Αναλύσεις: Μικροβιολογία & AMR και Αναφορές & ποιότητα δεδομένων (ποιότητα δεδομένων, ειδοποιήσεις ΕΟΔΥ, εξαγωγή EARS-Net).', 'Analysis: Microbiology & AMR and Reporting & data quality (data quality, EODY notifications, EARS-Net export).'),
       ],

@@ -25,6 +25,11 @@ import { deviceLabel, durationText, sessionStatus } from './loginSessionsModel'
 import { useEndLoginSessions } from './useEndLoginSessions'
 import { SearchableSelect } from '../../design-system/SearchableSelect'
 import { ROLES } from './platformOrganizationShared'
+import { loadDepartments } from '../management/departmentsService'
+import { useLaboratoryDepartment } from '../../core/workplace/useLaboratoryDepartment'
+import { LAB_DEPARTMENT_PLACEHOLDER, assignableRoles, displayDepartmentOf, displayRoleOf, labPlaceholderLabel, roleAssignment } from '../../core/workplace/labDepartmentModel'
+import { isLabRole } from '../../core/workplace/workplaceModel'
+import { needsDepartment } from './bulkAccountsModel'
 import './platformDashboard.css'
 import './loginSessions.css'
 import type { LoginAttempts, LoginSession, AuditEvent, UserRef } from './platformTypes'
@@ -49,18 +54,42 @@ export function PlatformOrganizationUserRecord({ ctx }: { ctx: OrganizationUserC
   const renewalTick = useTickDraft()
   const hybridTick = useTickDraft()
   const [tickSaving, setTickSaving] = useState(false)
+  // Role and department (owner 10/12/2026): no laboratory role in the list; «Προϊστάμενος/Χρήστης Τμήματος» with the
+  // Laboratory department is saved as the Laboratory head / staff, and a member of the laboratory shows that way.
+  const labDepartment = useLaboratoryDepartment(organization.id, { isDemo: false }).department
+  const labDepartmentId = labDepartment?.id || null
+  const [departments, setDepartments] = useState<{ id: string, name: string }[]>([])
+  useEffect(() => {
+    let alive = true
+    loadDepartments(organization.id).then(rows => { if (alive) setDepartments((rows || []).filter(row => row.is_active !== false).map(row => ({ id: row.id, name: row.name }))) }).catch(() => { if (alive) setDepartments([]) })
+    return () => { alive = false }
+  }, [organization.id])
+  const savedDepartment = displayDepartmentOf(selectedUser.role, selectedUser.departmentId, labDepartmentId)
+  const [departmentDraft, setDepartmentDraft] = useState<string | null>(null)
+  const draftRole = displayRoleOf(userDraft.role || selectedUser.role)
+  const draftDepartment = departmentDraft ?? savedDepartment
+  const draftScoped = needsDepartment(draftRole)
+  const assigned = roleAssignment(draftRole, draftScoped ? draftDepartment : null, labDepartmentId)
+  const departmentLabel = (id: string) => id === LAB_DEPARTMENT_PLACEHOLDER ? labPlaceholderLabel(en) : departments.find(item => item.id === id)?.name || (id === labDepartmentId ? labDepartment?.name || '' : '')
   async function saveUser() {
     setTickSaving(true)
+    const roleChanged = assigned.role !== selectedUser.role || (draftScoped && draftDepartment !== savedDepartment)
+    // Without a chosen department the server keeps the member's own (as before).
+    const toSend = draftScoped && draftDepartment ? assigned : undefined
+    const hybridChanged = hybridTick.changed && isLabRole(assigned.role)
     try {
       if (renewalTick.changed) { await saveSupplierRenewalSender(organization.id, { membershipId: selectedUser.id, userId: selectedUser.userId }, Boolean(renewalTick.value), { en }); renewalTick.reload() }
-      if (hybridTick.changed) { await saveMemberHybrid(organization.id, selectedUser.id, Boolean(hybridTick.value), { isDemo: false, en }); hybridTick.reload() }
+      // A new laboratory role first: «Εργάζεται και στην Αιμοδοσία» needs it (set_member_hybrid).
+      if (hybridChanged && roleChanged) await saveSelectedUser(toSend)
+      if (hybridChanged) { await saveMemberHybrid(organization.id, selectedUser.id, Boolean(hybridTick.value), { isDemo: false, en }); hybridTick.reload() }
     } catch (error) {
       notify((error as Error)?.message || tx('Η αλλαγή δεν αποθηκεύτηκε.', 'The change was not saved.'), 'error')
       return
     } finally {
       setTickSaving(false)
     }
-    await saveSelectedUser()
+    if (!(hybridChanged && roleChanged)) await saveSelectedUser(toSend)
+    setDepartmentDraft(null)
   }
   const [reissueOpen, setReissueOpen] = useState(false)
   const [signIns, setSignIns] = useState<LoginAttempts>({ attempts: [], locks: [] })
@@ -231,7 +260,8 @@ export function PlatformOrganizationUserRecord({ ctx }: { ctx: OrganizationUserC
                     { key: 'email', label: 'Email', value: selectedUser.email },
                     { key: 'phone', label: tx('Τηλέφωνο', 'Phone'), value: selectedUser.phone },
                     { key: 'job', label: tx('Θέση / Ιδιότητα', 'Job title'), value: selectedUser.jobTitle },
-                    { key: 'role', label: tx('Ρόλος', 'Role'), value: roleLabel(selectedUser.role, language) },
+                    { key: 'role', label: tx('Ρόλος', 'Role'), value: roleLabel(displayRoleOf(selectedUser.role), language) },
+                    ...(needsDepartment(displayRoleOf(selectedUser.role)) ? [{ key: 'department', label: tx('Τμήμα', 'Department'), value: departmentLabel(savedDepartment) || selectedUser.departmentName || '' }] : []),
                     { key: 'organization', label: tx('Οργανισμός', 'Organization'), value: organization.name },
                     { key: 'employee', label: tx('Καρτέλα εργαζομένου', 'Employee record'), value: employeeText },
                     { key: 'created', label: tx('Δημιουργία', 'Created'), value: selectedUser.createdAt ? new Intl.DateTimeFormat(en ? 'en-GB' : 'el-GR').format(new Date(selectedUser.createdAt)) : '' },
@@ -254,6 +284,7 @@ export function PlatformOrganizationUserRecord({ ctx }: { ctx: OrganizationUserC
                           jobTitle: selectedUser.jobTitle || '',
                           role: selectedUser.role || '',
                         })
+                        setDepartmentDraft(null)
                         renewalTick.reset()
                         hybridTick.reset()
                         setUserEditing(false)
@@ -291,14 +322,29 @@ export function PlatformOrganizationUserRecord({ ctx }: { ctx: OrganizationUserC
                   </label>
                   <label className="field">
                     <span>{tx('Ρόλος', 'Role')}</span>
-                    <select value={userDraft.role || selectedUser.role} onChange={e => setUserDraft(x => ({ ...x, role: e.target.value }))}>
-                      {ROLES.map(role => (
+                    <select value={draftRole} onChange={e => setUserDraft(x => ({ ...x, role: e.target.value }))}>
+                      {assignableRoles(ROLES).map(role => (
                         <option key={role} value={role}>
                           {roleLabel(role, language)}
                         </option>
                       ))}
                     </select>
                   </label>
+                  {draftScoped && (
+                    <label className="field">
+                      <span>{tx('Τμήμα', 'Department')}</span>
+                      <select value={draftDepartment} onChange={e => setDepartmentDraft(e.target.value)}>
+                        <option value="">{tx('Επιλέξτε τμήμα…', 'Choose a department…')}</option>
+                        {draftDepartment === LAB_DEPARTMENT_PLACEHOLDER && <option value={LAB_DEPARTMENT_PLACEHOLDER}>{labPlaceholderLabel(en)}</option>}
+                        {departments.map(item => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                      {!labDepartmentId && <small className="workplace-hint">{tx('Για το προσωπικό του εργαστηρίου ορίστε πρώτα το Τμήμα εργαστηρίου (Κέντρο Διαχείρισης › Νοσοκομείο › Υβριδικό προσωπικό).', 'For laboratory staff, first set the Laboratory department (Management Centre › Hospital › Hybrid staff).')}</small>}
+                    </label>
+                  )}
                 </div>
                 <div className="platform-user-record-link-row">
                   <SearchableSelect
@@ -334,7 +380,7 @@ export function PlatformOrganizationUserRecord({ ctx }: { ctx: OrganizationUserC
               onLoaded={renewalTick.onLoaded}
               reloadKey={renewalTick.reloadKey}
             />
-            <HybridStaffField className="platform-user-inline" organizationId={organization.id} membershipId={selectedUser.id} userId={selectedUser.userId} role={selectedUser.role} isDemo={false} view={!userEditing} disabled={working || tickSaving || !userEditing} value={hybridTick.value} onChange={hybridTick.onChange} onLoaded={hybridTick.onLoaded} reloadKey={hybridTick.reloadKey} />
+            <HybridStaffField className="platform-user-inline" organizationId={organization.id} membershipId={selectedUser.id} userId={selectedUser.userId} role={userEditing ? assigned.role : selectedUser.role} isDemo={false} view={!userEditing} disabled={working || tickSaving || !userEditing} value={hybridTick.value} onChange={hybridTick.onChange} onLoaded={hybridTick.onLoaded} reloadKey={hybridTick.reloadKey} />
             <section className="platform-user-security" aria-label={tx('Ασφάλεια', 'Security')}>
               <h4 className="lo-detail-heading">{tx('Ασφάλεια', 'Security')}</h4>
               <dl className="platform-user-security-list">

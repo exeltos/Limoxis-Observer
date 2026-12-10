@@ -146,8 +146,8 @@ export async function createPlatformOrganization({ name, code, type = 'hospital'
   return data
 }
 
-export async function createOrganizationUser({ organizationId, fullName, role, email = null }: { organizationId: string; fullName: string; role: string; email?: string | null }) {
-  return invokeAuthenticatedFunction('create-organization-user', { organizationId, fullName: fullName.trim(), role, email })
+export async function createOrganizationUser({ organizationId, fullName, role, email = null, departmentId }: { organizationId: string; fullName: string; role: string; email?: string | null; departmentId?: string | null }) {
+  return invokeAuthenticatedFunction('create-organization-user', { organizationId, fullName: fullName.trim(), role, email, ...(departmentId !== undefined ? { departmentId } : {}) })
 }
 
 export async function listPlatformOrganizationMembers() {

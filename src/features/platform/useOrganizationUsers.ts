@@ -48,7 +48,8 @@ export function useOrganizationUsers({ organizationId, language, initialTab, sel
       ])
       // «Τμήμα»: the department of a department role, else that of the linked employee record.
       const scopeOf = new Map<string, string>(scopes.map((row: { membership_id: string, department_name: string }) => [row.membership_id, row.department_name]))
-      const rows: OrganizationMember[] = memberRows.map(row => ({ ...row, access: access.get(row.userId) || null, departmentName: scopeOf.get(row.id) || (employeeRows as OrganizationEmployee[]).find(employee => employee.userId === row.userId)?.department || '' }))
+      const scopeIdOf = new Map<string, string>(scopes.map((row: { membership_id: string, department_id?: string | null }) => [row.membership_id, row.department_id || '']))
+      const rows: OrganizationMember[] = memberRows.map(row => ({ ...row, access: access.get(row.userId) || null, departmentId: scopeIdOf.get(row.id) || '', departmentName: scopeOf.get(row.id) || (employeeRows as OrganizationEmployee[]).find(employee => employee.userId === row.userId)?.department || '' }))
       setUsers(rows)
       setEmployees(employeeRows as OrganizationEmployee[])
       setEmployeeLinkDrafts(

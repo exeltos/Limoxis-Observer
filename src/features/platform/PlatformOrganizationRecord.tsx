@@ -21,12 +21,16 @@ import { PlatformOrganizationDetailsTab } from './PlatformOrganizationDetailsTab
 import { PlatformOrganizationUsersTab } from './PlatformOrganizationUsersTab'
 import { PlatformOrganizationUserRecord } from './PlatformOrganizationUserRecord'
 import { ROLES, toDraft } from './platformOrganizationShared'
+import { loadDepartments } from '../management/departmentsService'
+import { useLaboratoryDepartment } from '../../core/workplace/useLaboratoryDepartment'
+import { assignableRoles, roleAssignment } from '../../core/workplace/labDepartmentModel'
+import { needsDepartment } from './bulkAccountsModel'
 
 import { useOrganizationUsers } from './useOrganizationUsers'
 import { organizationActions } from './organizationRecordActions'
 import { organizationUserActions } from './organizationUserActions'
 import './activeUsers.css'
-import type { InvitationLinkView, NewAdminDraft, OrganizationRecordRow, OrganizationUserDraft } from './platformOrganizationShared'
+import type { CreateUserDraft, InvitationLinkView, NewAdminDraft, OrganizationRecordRow, OrganizationUserDraft } from './platformOrganizationShared'
 
 export function PlatformOrganizationRecord({
   organization,
@@ -90,7 +94,7 @@ export function PlatformOrganizationRecord({
   useEffect(() => {
     if (initialNew) onNewHandled?.()
   }, [initialNew]) // eslint-disable-line react-hooks/exhaustive-deps
-  const [createUserDraft, setCreateUserDraft] = useState({
+  const [createUserDraft, setCreateUserDraft] = useState<CreateUserDraft>({
     fullName: '',
     email: '',
     role: 'department_user',
@@ -122,10 +126,23 @@ export function PlatformOrganizationRecord({
     [employees, selectedUser],
   )
   const canSave = Boolean(draft.name.trim() && draft.code.trim())
+  // «Νέος χρήστης»: a department role needs its department; «Προϊστάμενος/Χρήστης Τμήματος» of the Laboratory
+  // department is created as the Laboratory head / staff (owner 10/12/2026, labDepartmentModel).
+  const createLabDepartmentId = useLaboratoryDepartment(createUserOpen ? organization.id : null, { isDemo: false }).department?.id || null
+  const [createDepartments, setCreateDepartments] = useState<{ id: string, name: string }[]>([])
+  useEffect(() => {
+    let alive = true
+    if (!createUserOpen) return () => { alive = false }
+    loadDepartments(organization.id).then(rows => { if (alive) setCreateDepartments((rows || []).filter(row => row.is_active !== false).map(row => ({ id: row.id, name: row.name }))) }).catch(() => { if (alive) setCreateDepartments([]) })
+    return () => { alive = false }
+  }, [createUserOpen, organization.id])
+  const createScoped = needsDepartment(createUserDraft.role)
+  const createAssignment = roleAssignment(createUserDraft.role, createScoped ? createUserDraft.departmentId || '' : null, createLabDepartmentId)
   const createUserValid = Boolean(
     createUserDraft.fullName.trim().length >= 2 &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(createUserDraft.email.trim()) &&
-    createUserDraft.role,
+    createUserDraft.role &&
+    (!createScoped || createUserDraft.departmentId),
   )
 
   useEffect(() => {
@@ -283,7 +300,7 @@ export function PlatformOrganizationRecord({
           footer={
             <DialogActions
               onCancel={() => setCreateUserOpen(false)}
-              onSave={createOrganizationMember}
+              onSave={() => createOrganizationMember(createAssignment)}
               saveLabel={
                 working
                   ? tx('Αποστολή…', 'Sending…')
@@ -317,13 +334,27 @@ export function PlatformOrganizationRecord({
                   value={createUserDraft.role}
                   onChange={e => setCreateUserDraft(x => ({ ...x, role: e.target.value }))}
                 >
-                  {ROLES.map(role => (
+                  {assignableRoles(ROLES).map(role => (
                     <option key={role} value={role}>
                       {roleLabel(role, language)}
                     </option>
                   ))}
                 </select>
               </label>
+              {createScoped && (
+                <label className="field user-form-wide">
+                  <span>{tx('Τμήμα', 'Department')} *</span>
+                  <select value={createUserDraft.departmentId || ''} onChange={e => setCreateUserDraft(x => ({ ...x, departmentId: e.target.value }))}>
+                    <option value="">{tx('Επιλέξτε τμήμα…', 'Choose a department…')}</option>
+                    {createDepartments.map(item => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                  {!createLabDepartmentId && <small>{tx('Για το προσωπικό του εργαστηρίου ορίστε πρώτα το Τμήμα εργαστηρίου (Κέντρο Διαχείρισης › Νοσοκομείο › Υβριδικό προσωπικό).', 'For laboratory staff, first set the Laboratory department (Management Centre › Hospital › Hybrid staff).')}</small>}
+                </label>
+              )}
             </div>
           </div>
         </ObserverDialog>

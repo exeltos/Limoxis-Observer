@@ -15,6 +15,8 @@ const cloud = () => { if (!supabase) throw new Error('Supabase is not configured
 // ---- Demo -------------------------------------------------------------------------------------------------
 // Το τμήμα της Αιμοδοσίας του δείγματος (τα τμήματα του δείγματος έχουν ως id το όνομά τους).
 export const DEMO_BLOOD_BANK: BloodBankDepartment = Object.freeze({ id: 'Αιμοδοσία', name: 'Αιμοδοσία' })
+// Το Τμήμα εργαστηρίου του δείγματος (ρύθμιση «Τμήμα εργαστηρίου»).
+export const DEMO_LABORATORY: BloodBankDepartment = Object.freeze({ id: 'Εργαστήριο', name: 'Εργαστήριο' })
 // Ο χρήστης εργαστηρίου του δείγματος στη λίστα «Χρήστες» (DEMO-MEMBER-003) είναι υβριδικός.
 export const DEMO_HYBRID_MEMBER = 'DEMO-MEMBER-003'
 export const DEMO_HYBRID_USER = 'DEMO-USER-003'
@@ -22,7 +24,7 @@ export const DEMO_HYBRID_USER = 'DEMO-USER-003'
 export const DEMO_SELF = 'demo-self'
 const DEMO_KEY = 'limoxis.demo-workplaces'
 
-interface DemoStore { bloodBank: string | null, hybrid: string[], choices: WorkplaceChoice[] }
+interface DemoStore { bloodBank: string | null, laboratory?: string | null, hybrid: string[], choices: WorkplaceChoice[] }
 
 const athensAt = (day: string, time: string) => {
   // Η στιγμή «ημέρα, ώρα» της Αθήνας (χειμώνας +02:00, καλοκαίρι +03:00): δοκιμάζει και τα δύο.
@@ -36,6 +38,7 @@ function demoSeed(): DemoStore {
   const row = (id: string, userId: string, name: string, workplace: Workplace, day: string, time: string): WorkplaceChoice => ({ id, userId, name, workplace, departmentId: workplace === 'blood_bank' ? DEMO_BLOOD_BANK.id : 'Εργαστήριο', chosenAt: athensAt(day, time), workDate: day })
   return {
     bloodBank: DEMO_BLOOD_BANK.id,
+    laboratory: DEMO_LABORATORY.id,
     hybrid: [DEMO_HYBRID_MEMBER],
     choices: [
       row('demo-wp-1', DEMO_HYBRID_USER, 'Εργαστήριο Demo', 'laboratory', yesterday, '07:02'),
@@ -55,6 +58,11 @@ function demoStore(): DemoStore {
 }
 const saveDemo = (store: DemoStore) => { writeSessionJson(DEMO_KEY, store) }
 const demoBloodBank = (store: DemoStore): BloodBankDepartment | null => store.bloodBank ? { id: store.bloodBank, name: store.bloodBank } : null
+// Ένα δείγμα αποθηκευμένο πριν από τη ρύθμιση έχει το Εργαστήριο του δείγματος.
+const demoLaboratory = (store: DemoStore): BloodBankDepartment | null => {
+  const id = store.laboratory === undefined ? DEMO_LABORATORY.id : store.laboratory
+  return id ? { id, name: id } : null
+}
 
 // ---- Ανάγνωση της βάσης ----------------------------------------------------------------------------------
 type ChoiceRow = { id: string, user_id: string, workplace: string, department_id: string | null, chosen_at: string, work_date: string, full_name?: string | null }
@@ -70,6 +78,17 @@ export async function loadBloodBankDepartment(organizationId: string | null | un
   if (error || !data?.blood_bank_department_id) return null
   const { data: department } = await cloud().from('departments').select('id,name').eq('id', data.blood_bank_department_id).maybeSingle()
   return { id: String(data.blood_bank_department_id), name: String(department?.name || '') }
+}
+
+// Το Τμήμα εργαστηρίου του νοσοκομείου (organizations.laboratory_department_id, 20261231670400): οι Προϊστάμενοι και
+// οι Χρήστες αυτού του τμήματος είναι το προσωπικό του εργαστηρίου. null: δεν έχει οριστεί, ή η μετάβαση δεν έχει εφαρμοστεί.
+export async function loadLaboratoryDepartment(organizationId: string | null | undefined, { isDemo = false } = {}): Promise<BloodBankDepartment | null> {
+  if (isDemo) return demoLaboratory(demoStore())
+  if (!organizationId || !supabase) return null
+  const { data, error } = await cloud().from('organizations').select('laboratory_department_id').eq('id', organizationId).maybeSingle()
+  if (error || !data?.laboratory_department_id) return null
+  const { data: department } = await cloud().from('departments').select('id,name').eq('id', data.laboratory_department_id).maybeSingle()
+  return { id: String(data.laboratory_department_id), name: String(department?.name || '') }
 }
 
 // Η κατάσταση του συνδεδεμένου χρήστη. Δείγμα: υβριδικός όποιος βλέπει την εφαρμογή ως ρόλος εργαστηρίου.
@@ -141,5 +160,12 @@ export async function setBloodBankDepartment(organizationId: string | null | und
   if (isDemo) { saveDemo({ ...demoStore(), bloodBank: departmentId || null }); return }
   if (!organizationId) throw new Error('Organization is required.')
   const { error } = await cloud().rpc('set_organization_blood_bank_department', { p_organization_id: organizationId, p_department_id: departmentId || null })
+  if (error) throw error
+}
+
+export async function setLaboratoryDepartment(organizationId: string | null | undefined, departmentId: string | null, { isDemo = false } = {}): Promise<void> {
+  if (isDemo) { saveDemo({ ...demoStore(), laboratory: departmentId || null }); return }
+  if (!organizationId) throw new Error('Organization is required.')
+  const { error } = await cloud().rpc('set_organization_laboratory_department', { p_organization_id: organizationId, p_department_id: departmentId || null })
   if (error) throw error
 }

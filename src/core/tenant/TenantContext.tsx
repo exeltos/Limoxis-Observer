@@ -12,6 +12,7 @@ import { isOwnerPreview } from '../preview/ownerPreview'
 import { configureDataEnvironment } from '../data/dataEnvironment'
 import { readSessionJson, removeSessionValue, writeSessionJson } from '../storage/browserStorage'
 import { useHybridWorkplace } from '../workplace/useHybridWorkplace'
+import { isLabRole } from '../workplace/workplaceModel'
 
 import { SAMPLE_DEFAULT_DEPARTMENT, SAMPLE_DEFAULT_DIVISION, SAMPLE_DIVISION_DEPARTMENTS, SAMPLE_LABORATORY_DEPARTMENT } from './sampleDepartments'
 import type { Membership, RolePreview, Tenant, TenantContextValue } from './tenantTypes'
@@ -213,7 +214,8 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
     }
     if (tenant?.mode !== 'demo' && !platformDemoMode) return {...preview, departmentIds: [], previewDepartment: null}
     // Sample data: a department-scoped role without a chosen department is in the ICU.
-    const ownDepartment = rolePreview.department || (uxPolicyFor(rolePreview.role).scope === SCOPES.DEPARTMENT ? SAMPLE_DEFAULT_DEPARTMENT : null)
+    // A laboratory role is previewed with the sample «Εργαστήριο» chosen as its department: the role reads the whole hospital, as before.
+    const ownDepartment = (isLabRole(rolePreview.role) ? '' : rolePreview.department) || (uxPolicyFor(rolePreview.role).scope === SCOPES.DEPARTMENT ? SAMPLE_DEFAULT_DEPARTMENT : null)
     // The Laboratory head reads the staff of the laboratory only.
     const staffDepartment = uxPolicyFor(rolePreview.role).staffScope === SCOPES.DEPARTMENT ? SAMPLE_LABORATORY_DEPARTMENT : null
     return {...preview, previewDepartment: ownDepartment, previewStaffDepartment: staffDepartment}

@@ -50,6 +50,7 @@ export type OrganizationMember = {
   createdAt: string | null
   // Temporary or own password, lock (organization_member_access) and the department, added by the record.
   access?: MemberAccess | null
+  departmentId?: string
   departmentName?: string
 }
 
@@ -66,7 +67,7 @@ export type OrganizationEmployee = {
 // The form of a user of the organization, of a new Hospital Admin, and the activation link shown.
 export type OrganizationUserDraft = { fullName: string, email: string, phone: string, jobTitle: string, role: string }
 export type NewAdminDraft = { name: string, email: string }
-export type CreateUserDraft = { fullName: string, email: string, role: string }
+export type CreateUserDraft = { fullName: string, email: string, role: string, departmentId?: string }
 export type InvitationLinkView = { link: string, name: string }
 
 // What the organization record (PlatformOrganizationRecord) hands its tabs: its state and actions, read as the
@@ -140,7 +141,7 @@ export type OrganizationUserContext = {
   linkUserEmployee: (user: OrganizationMember) => unknown
   organization: OrganizationRecordRow
   resetUserAccess: (user: OrganizationMember) => unknown
-  saveSelectedUser: () => unknown
+  saveSelectedUser: (assignment?: { role: string, departmentId: string | null }) => unknown
   selectedEmployee: OrganizationEmployee | null
   selectedUser: OrganizationMember
   setEmployeeLinkDrafts: Setter<Record<string, string>>
