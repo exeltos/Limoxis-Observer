@@ -10,8 +10,8 @@ function revealActive(nav: HTMLElement){
 }
 
 // A tab bar that is one sideways-scrolling line (tablets, phones): keeps the active tab in view and
-// marks the edges that hide more tabs (tab-strip-more-start / tab-strip-more-end), where the stylesheet shows
-// the fading arrows of TabStripArrows (--tab-strip-scroll keeps them at the bar's edges while it scrolls).
+// marks the edges that hide more tabs (tab-strip-more-start / tab-strip-more-end). No arrows are drawn beside
+// the tabs (owner 10/12/2026).
 export function useTabStrip(activeKey: unknown): RefObject<HTMLElement>{
   const ref=useRef<HTMLElement>(null)
   useEffect(()=>{

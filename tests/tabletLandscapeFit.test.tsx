@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Tablet landscape (1024×768): tab bars show an arrow where they hide tabs, and the screens that were cut or wrapped
+// Tablet landscape (1024×768): tab bars scroll sideways without arrows, and the screens that were cut or wrapped
 // (Αρχική, Πρόγραμμα επιθεωρήσεων, Δείκτες, καρτέλα ασθενούς, κωδικοί μητρώων) keep to one line or fewer rows.
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
@@ -11,27 +11,13 @@ import { readSource } from './helpers/readSource'
 afterEach(cleanup)
 
 describe('tab bar arrows', () => {
-  it('adds two arrows that stay out of the tablist semantics and the Tab order', () => {
+  it('no arrows beside the tabs (owner 10/12/2026): a tablist holds only its tabs', () => {
     const { container } = render(<LanguageProvider><ModuleTabs tabs={[{ id: 'a', label: 'Σύνοψη' }, { id: 'b', label: 'Τμήματα' }]} activeId="a" ariaLabel="Ενότητες" /></LanguageProvider>)
-    // A tablist owns tabs only: the arrows are hidden from assistive technology.
     expect(screen.getAllByRole('tab')).toHaveLength(2)
-    const wrap = container.querySelector('nav[role="tablist"]>.tab-strip-arrows')
-    expect(wrap).toHaveAttribute('aria-hidden', 'true')
-    const arrows = [...container.querySelectorAll<HTMLButtonElement>('.tab-strip-arrow')]
-    expect(arrows.map(arrow => arrow.getAttribute('aria-label'))).toEqual(['Προηγούμενες καρτέλες', 'Περισσότερες καρτέλες'])
-    expect(arrows.every(arrow => arrow.tabIndex === -1 && arrow.type === 'button')).toBe(true)
-  })
-
-  it('is in every shared tab bar and shown only for an edge that hides tabs', () => {
-    for (const file of ['src/design-system/CanonicalTabs.tsx', 'src/design-system/ModuleTabs.tsx', 'src/design-system/EntityRecordShell.tsx']) expect(readSource(file)).toContain('<TabStripArrows/>')
-    const css = readSource('src/design-system/TabStripArrows.css')
-    expect(css).toContain('.tab-strip-arrow{display:none}')
-    expect(css).toContain('.tab-strip-more-start>.tab-strip-arrows>.tab-strip-arrow.is-start,.tab-strip-more-end>.tab-strip-arrows>.tab-strip-arrow.is-end{display:grid}')
-    // The arrows draw the fade: the bar is no longer masked (a mask would hide the arrows too).
+    expect(container.querySelector('.tab-strip-arrows,.tab-strip-arrow')).toBeNull()
+    for (const file of ['src/design-system/CanonicalTabs.tsx', 'src/design-system/ModuleTabs.tsx', 'src/design-system/EntityRecordShell.tsx']) expect(readSource(file)).not.toContain('TabStripArrows')
     expect(readSource('src/styles/responsive.css')).not.toMatch(/tab-strip-more-(start|end)\{[^}]*mask-image/)
-    const hook = readSource('src/design-system/useTabStrip.ts')
-    expect(hook).toContain("nav.style.setProperty('--tab-strip-scroll',`${nav.scrollLeft}px`)")
-    expect(hook).toContain('new MutationObserver(()=>{revealActive(nav);mark()})')
+    expect(readSource('src/design-system/useTabStrip.ts')).toContain('new MutationObserver(()=>{revealActive(nav);mark()})')
   })
 })
 

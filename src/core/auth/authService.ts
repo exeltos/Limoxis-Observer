@@ -38,6 +38,21 @@ export async function currentAccessBlock(): Promise<AccessBlock | null> {
   return accessBlockFrom(data)
 }
 
+// Before sign-in, on the hospital's own address: may this address open from this network? Asked once per page
+// load; null = could not tell (no client or an error), and then the sign-in page shows as usual.
+let addressCheck: Promise<boolean | null> | null = null
+export function appAddressNetworkAllowed(): Promise<boolean | null> {
+  if (!supabase) return Promise.resolve(null)
+  const client = supabase
+  addressCheck ??= (async () => {
+    try {
+      const { data, error } = await client.rpc('app_address_network_allowed')
+      return error ? null : data !== false
+    } catch { return null }
+  })()
+  return addressCheck
+}
+
 export async function signOut(): Promise<void> {
   if (!supabase) return
   const { error } = await supabase.auth.signOut()

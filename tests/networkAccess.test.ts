@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { blockedReply, ipInNetwork, networkBlock, type NetworkPolicy } from '../supabase/functions/_shared/networkAccess.ts'
-import { accessBlockFrom, readAccessBlock, rememberAccessBlock } from '../src/core/auth/networkAccess'
+import { createElement } from 'react'
+import { render, screen } from '@testing-library/react'
+import { accessBlockFrom, OutsideNetworkNotice, outsideRedirectUrl, readAccessBlock, readOutsideHost, rememberAccessBlock, shouldRedirectOutside } from '../src/core/auth/networkAccess'
 import { isAppOrigin, isNetwork, networkAccessFrom } from '../src/features/platform/networkAccessService'
 import { readSource } from './helpers/readSource'
 
@@ -25,7 +27,9 @@ describe('hospital address and network lock · rule', () => {
     expect(networkBlock({ policies: [IASO], ip: inside, origin: 'https://www.limoxis.com', isPlatformOwner: false })).toBe('origin')
     expect(networkBlock({ policies: [IASO], ip: outside, origin: own, isPlatformOwner: false })).toBe('network')
     expect(networkBlock({ policies: [{ ...IASO, exempt: true }], ip: outside, origin: own, isPlatformOwner: false })).toBeNull()
-    expect(networkBlock({ policies: [{ ...IASO, exempt: true }], ip: outside, origin: 'https://www.limoxis.com', isPlatformOwner: false })).toBe('origin')
+    // «Access from anywhere» lifts both locks: any network and the main address too.
+    expect(networkBlock({ policies: [{ ...IASO, exempt: true }], ip: outside, origin: 'https://www.limoxis.com', isPlatformOwner: false })).toBeNull()
+    expect(networkBlock({ policies: [{ ...IASO, exempt: true }], ip: inside, origin: 'https://www.limoxis.com', isPlatformOwner: false })).toBeNull()
     expect(networkBlock({ policies: [IASO], ip: outside, origin: 'https://www.limoxis.com', isPlatformOwner: true })).toBeNull()
     expect(networkBlock({ policies: [], ip: outside, origin: 'https://www.limoxis.com', isPlatformOwner: false })).toBeNull()
     expect(blockedReply('origin', [IASO])).toEqual({ error: 'ORIGIN_BLOCKED', app_origin: own })
@@ -37,6 +41,26 @@ describe('hospital address and network lock · rule', () => {
     expect(accessBlockFrom(null)).toBeNull()
     rememberAccessBlock({ kind: 'origin', appOrigin: 'https://isowise-iaso.limoxis.gr' })
     expect(readAccessBlock()).toEqual({ kind: 'origin', appOrigin: 'https://isowise-iaso.limoxis.gr' })
+  })
+
+  it('sends the hospital address outside its networks to the main sign-in, only on a clear no', () => {
+    expect(shouldRedirectOutside('isowise', false)).toBe(true)
+    expect(shouldRedirectOutside('isowise', true)).toBe(false)
+    expect(shouldRedirectOutside('isowise', null)).toBe(false)
+    expect(shouldRedirectOutside('limoxis', false)).toBe(false)
+    expect(outsideRedirectUrl('isowise-iaso.limoxis.gr')).toBe('https://www.limoxis.com/login?outside=isowise-iaso.limoxis.gr')
+    expect(readOutsideHost('?outside=isowise-iaso.limoxis.gr')).toBe('isowise-iaso.limoxis.gr')
+    expect(readOutsideHost('?outside=%3Cscript%3E')).toBeNull()
+    expect(readOutsideHost('')).toBeNull()
+  })
+
+  it('tells the visitor on the main address why they are there', () => {
+    const { unmount } = render(createElement(OutsideNetworkNotice, { greek: true }))
+    expect(screen.getByRole('status').textContent).toContain('Είστε εκτός δικτύου του νοσοκομείου σας.')
+    expect(screen.getByRole('status').textContent).toContain('Αν έχετε «Πρόσβαση από παντού», συνδεθείτε εδώ.')
+    unmount()
+    render(createElement(OutsideNetworkNotice, { greek: false }))
+    expect(screen.getByRole('status').textContent).toContain('If you have “Access from anywhere”, sign in here.')
   })
 
   it('checks what the Platform Owner types', () => {
@@ -60,6 +84,25 @@ describe('hospital address and network lock · where it lives', () => {
     expect(gate).toContain("as restrictive for all to authenticated using ((select private.network_access_block()) is null)")
     expect(gate).toContain('create policy objects_network_gate on storage.objects as restrictive')
     expect(gate).toContain('private.network_access_block() is null and exists')
+  })
+
+  it('exempts «Access from anywhere» from the address too, and answers the address check before sign-in', () => {
+    const sql = readSource('supabase/migrations/20261231659600_network_access_exempt_origin.sql')
+    expect(sql).toContain('create or replace function private.network_access_block()')
+    expect(sql).toContain('if v_policy.enforce_origin and not v_policy.exempt and v_policy.app_origin')
+    expect(sql).toContain('if v_policy.enforce_networks and not v_policy.exempt and not exists')
+    expect(sql).toMatch(/create or replace function public\.app_address_network_allowed\(\)\s+returns boolean language plpgsql stable security definer set search_path = ''/)
+    expect(sql).toContain('private.inet_or_null(v_headers ->> \'x-forwarded-for\')')
+    expect(sql).toContain('revoke all on function public.app_address_network_allowed() from public;')
+    expect(sql).toContain('grant execute on function public.app_address_network_allowed() to anon, authenticated;')
+    const manifest = JSON.parse(readSource('supabase/security-definer-manifest.json'))
+    expect(manifest.functions.app_address_network_allowed).toMatchObject({ category: 'public-token', anon: true, authenticated: true })
+    const login = readSource('src/features/auth/LoginPage.tsx')
+    expect(login).toContain('appAddressNetworkAllowed().then(allowed=>{')
+    expect(login).toContain('window.location.replace(outsideRedirectUrl(window.location.hostname))')
+    expect(login).toContain('(!isAuthenticated && !addressChecked)')
+    expect(login).toContain('{outsideHost&&<OutsideNetworkNotice greek={greek}/>}')
+    expect(readSource('src/core/auth/authService.ts')).toContain("client.rpc('app_address_network_allowed')")
   })
 
   it('refuses the sign-in itself and signs out an open app', () => {

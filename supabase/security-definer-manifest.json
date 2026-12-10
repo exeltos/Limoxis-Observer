@@ -695,6 +695,13 @@
       "authenticated": true,
       "reason": "Hospital Admin of the organisation (is_org_admin, Platform Owner included) links one legacy FileMaker name text to an employee of the same organisation: updates only the employee link columns of the whitelisted tables, never the text, and writes system_audit_log."
     },
+    "app_address_network_allowed": {
+      "category": "public-token",
+      "anon": true,
+      "authenticated": true,
+      "noCallerCheck": true,
+      "reason": "Before sign-in, on a hospital's own app address: true unless that address belongs to a hospital with the network lock and the request IP is outside all its networks, so the app sends the visitor to the main address instead of a sign-in form. Returns only this boolean (no hospital, no networks); missing headers answer true. Only a convenience: the lock itself is private.network_access_block() and username-login."
+    },
     "current_network_access": {
       "category": "rpc",
       "authenticated": true,

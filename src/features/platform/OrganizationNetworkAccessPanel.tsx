@@ -9,7 +9,7 @@ import { FormSection, type OrganizationMember } from './platformOrganizationShar
 import { EMPTY_NETWORK_ACCESS, isAppOrigin, isNetwork, loadNetworkAccess, saveNetworkAccess, setNetworkExemption, type NetworkAccess } from './networkAccessService'
 
 // Platform Owner › organization › «Πρόσβαση» (ΙΑΣΩ, owner 9/12/2026): the hospital opens only from its own
-// address and only from its own networks; «Πρόσβαση από παντού» frees one user from the networks (not the address).
+// address and only from its own networks; «Πρόσβαση από παντού» frees one user from both (networks and address).
 // The database enforces both on every table; a user outside them is signed out within 2 minutes.
 export function OrganizationNetworkAccessPanel({ organizationId, users, language = 'el' }: { organizationId: string, users: OrganizationMember[], language?: string }) {
   const en = language === 'en', tx = (el: string, enText: string) => en ? enText : el
@@ -86,7 +86,7 @@ export function OrganizationNetworkAccessPanel({ organizationId, users, language
       {editing && <Button variant="secondary" onClick={() => setDraft(value => ({ ...value, networks: [...value.networks, { network: '', label: '' }] }))}><Plus size={15}/>{tx('Προσθήκη δικτύου', 'Add network')}</Button>}
     </FormSection>
 
-    <FormSection title={<><ShieldCheck size={15} aria-hidden="true"/>{tx('Πρόσβαση από παντού', 'Access from anywhere')}</>} subtitle={tx('Οι χρήστες που μπαίνουν και εκτός δικτύου του νοσοκομείου (π.χ. από το σπίτι). Πάντα από τη διεύθυνση του νοσοκομείου.', 'Users who may also sign in outside the hospital network (e.g. from home). Always from the hospital’s address.')}>
+    <FormSection title={<><ShieldCheck size={15} aria-hidden="true"/>{tx('Πρόσβαση από παντού', 'Access from anywhere')}</>} subtitle={tx('Οι χρήστες που μπαίνουν και εκτός δικτύου του νοσοκομείου (π.χ. από το σπίτι), και από την κύρια διεύθυνση.', 'Users who may also sign in outside the hospital network (e.g. from home), and from the main address.')}>
       {!people.length ? <p className="network-access-empty">{tx('Δεν υπάρχουν χρήστες.', 'No users.')}</p> : <ul className="network-access-people">
         {people.map(user => <li key={user.userId}>
           <CheckboxField label={<><strong>{user.name || user.email}</strong><small>{roleLabel(user.role, language)}</small></>} checked={exempt.has(user.userId)} disabled={busyUser === user.userId} onChange={checked => void toggleExempt(user.userId, checked)}/>

@@ -7,6 +7,8 @@ import { Button } from '../../design-system/Button'
 import { FilterBar,FilterSelect } from '../../design-system/FilterBar'
 import { RegistryTotals } from '../../design-system/RegistryTotals'
 import { RegistryPagination } from '../../design-system/RegistryPagination'
+import { RegistryTable } from '../../design-system/RegistryTable'
+import { useSortedPaging } from '../quality/useSortedPaging'
 import { OverflowMenu } from '../../design-system/OverflowMenu'
 import { SegmentedControl } from '../../design-system/SegmentedControl'
 import { ExportMenu } from '../../design-system/ExportMenu'
@@ -44,8 +46,6 @@ export function PlatformLoginSessionsView({language='el',tabs=null}: {language?:
   const [query,setQuery]=useState('')
   const [status,setStatus]=useState('all')
   const [result,setResult]=useState('all')
-  const [page,setPage]=useState(1)
-  const [pageSize,setPageSize]=useState(15)
   const [now,setNow]=useState(()=>Date.now())
   // A name opens that user's record (not the Platform Owner, who has none); Back returns here, in the same view.
   const users=usePlatformUsers()
@@ -62,7 +62,6 @@ export function PlatformLoginSessionsView({language='el',tabs=null}: {language?:
   },[])
   useEffect(()=>{void load()},[load])
   useEffect(()=>{const id=window.setInterval(()=>void load(),60000);return()=>window.clearInterval(id)},[load])
-  useEffect(()=>setPage(1),[mode,query,status,result,pageSize])
 
   const activeLocks=locks.filter(lock=>!lock.releasedAt&&new Date(lock.lockedUntil).getTime()>now)
   const online=sessions.filter(row=>row.online).length
@@ -84,7 +83,9 @@ export function PlatformLoginSessionsView({language='el',tabs=null}: {language?:
     return matches([short(row.createdAt),row.identifier,row.ip,deviceLabel(row.userAgent,en),resultLabel(row)])
   }),[attempts,result,query,en]) // eslint-disable-line react-hooks/exhaustive-deps
   const list=mode==='sessions'?filteredSessions:filteredAttempts
-  const totalPages=Math.max(1,Math.ceil(list.length/pageSize)),safePage=Math.min(page,totalPages),paged=list.slice((safePage-1)*pageSize,safePage*pageSize)
+  // Pages of 15, the headers sort the whole list (owner, 10/12/2026: the same table on every owner screen); newest first until a header is clicked.
+  const sessionPaging=useSortedPaging(filteredSessions,`${query}|${status}`,{user:(row: LoginSession)=>row.fullName||row.username,ip:(row: LoginSession)=>row.ip,device:(row: LoginSession)=>deviceLabel(row.userAgent,en),start:(row: LoginSession)=>row.startedAt,last:(row: LoginSession)=>row.endedAt||row.lastSeenAt,duration:(row: LoginSession)=>{const value=new Date(row.endedAt||(row.online?now:row.lastSeenAt)).getTime()-new Date(row.startedAt).getTime();return Number.isFinite(value)?value:null},status:(row: LoginSession)=>sessionStatus(row,en).label})
+  const attemptPaging=useSortedPaging(filteredAttempts,`${query}|${result}`,{date:(row: LoginAttempt)=>row.createdAt,identifier:(row: LoginAttempt)=>row.identifier,ip:(row: LoginAttempt)=>row.ip,device:(row: LoginAttempt)=>deviceLabel(row.userAgent,en),result:(row: LoginAttempt)=>resultLabel(row)})
 
   const {menuItems:sessionMenuItems}=useEndLoginSessions({tx,en,onDone:load})
   async function unlock(lock: LoginLock){
@@ -127,9 +128,8 @@ export function PlatformLoginSessionsView({language='el',tabs=null}: {language?:
           :<FilterSelect label={tx('Αποτέλεσμα','Result')} value={result} onChange={setResult}><option value="all">{tx('Όλα','All')}</option><option value="failed">{tx('Αποτυχίες','Failures')}</option><option value="success">{tx('Επιτυχίες','Successes')}</option></FilterSelect>}
       </FilterBar>
       {loading&&!list.length?<div className="inline-empty">{tx('Φόρτωση συνδέσεων…','Loading sign-ins…')}</div>:list.length?<>
-        <div className="table-wrap scroll-table diagnostics-table-wrap">{mode==='sessions'
-          ?<table className="data-table sticky-table diagnostics-table login-sessions-table"><thead><tr><th>{tx('Χρήστης','User')}</th><th>IP</th><th>{tx('Συσκευή','Device')}</th><th>{tx('Έναρξη','Start')}</th><th>{tx('Τελευταία δραστηριότητα','Last activity')}</th><th>{tx('Διάρκεια','Duration')}</th><th>{tx('Κατάσταση','Status')}</th><th><span className="lo-visually-hidden">{tx('Ενέργειες','Actions')}</span></th></tr></thead>
-            <tbody>{(paged as LoginSession[]).map(row=>{const state=sessionStatus(row,en);return <tr key={row.sessionId}>
+        {mode==='sessions'
+          ?<RegistryTable wrapperClassName="table-wrap scroll-table diagnostics-table-wrap" className="diagnostics-table login-sessions-table" columns={[{key:'user',label:tx('Χρήστης','User'),sortable:true},{key:'ip',label:'IP',sortable:true},{key:'device',label:tx('Συσκευή','Device'),sortable:true},{key:'start',label:tx('Έναρξη','Start'),sortable:true},{key:'last',label:tx('Τελευταία κίνηση','Last seen'),sortable:true},{key:'duration',label:tx('Διάρκεια','Duration'),sortable:true},{key:'status',label:tx('Κατάσταση','Status'),sortable:true,className:'login-status-col'},{key:'actions',label:<span className="lo-visually-hidden">{tx('Ενέργειες','Actions')}</span>,className:'login-actions'}]} rows={sessionPaging.rows} sort={sessionPaging.sort} onSort={sessionPaging.onSort} rowKey={(row: LoginSession)=>row.sessionId} renderRow={(row: LoginSession)=>{const state=sessionStatus(row,en);return <>
               <td><strong>{row.isPlatformOwner?(row.fullName||row.username||'—'):userLink({userId:row.userId},row.fullName||row.username||'—')}</strong><small>{row.isPlatformOwner?tx('Ιδιοκτήτης πλατφόρμας','Platform Owner'):(row.organizations||row.username||'—')}</small></td>
               <td><span className="login-ip">{row.ip||'—'}</span>{row.lastIp&&row.lastIp!==row.ip&&<small>{tx('τώρα','now')} {row.lastIp}</small>}</td>
               <td>{deviceLabel(row.userAgent,en)}</td>
@@ -138,11 +138,9 @@ export function PlatformLoginSessionsView({language='el',tabs=null}: {language?:
               <td className="login-when">{durationText(row,now,en)}</td>
               <td><span className={`login-status is-${state.tone}`}>{state.label}</span></td>
               <td className="login-actions">{row.active&&<OverflowMenu label={tx('Ενέργειες σύνδεσης','Session actions')} items={sessionMenuItems(row)}/>}</td>
-            </tr>})}</tbody></table>
-          :<table className="data-table sticky-table diagnostics-table"><thead><tr><th>{tx('Ημερομηνία / ώρα','Date / time')}</th><th>{tx('Όνομα χρήστη / email','Username / email')}</th><th>IP</th><th>{tx('Συσκευή','Device')}</th><th>{tx('Αποτέλεσμα','Result')}</th></tr></thead>
-            <tbody>{(paged as LoginAttempt[]).map(row=><tr key={row.id}><td className="login-when"><strong>{short(row.createdAt)}</strong></td><td>{userLink({identifier:row.identifier},row.identifier)}</td><td><span className="login-ip">{row.ip||'—'}</span></td><td>{deviceLabel(row.userAgent,en)}</td><td><span className={`login-status is-${row.success?'good':row.reason==='locked'?'danger':'warning'}`}>{resultLabel(row)}</span></td></tr>)}</tbody></table>}
-        </div>
-        <RegistryPagination language={language} page={safePage} totalPages={totalPages} totalItems={list.length} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize}/>
+            </>}}/>
+          :<RegistryTable wrapperClassName="table-wrap scroll-table diagnostics-table-wrap" className="diagnostics-table" columns={[{key:'date',label:tx('Ημερομηνία / ώρα','Date / time'),sortable:true},{key:'identifier',label:tx('Όνομα χρήστη / email','Username / email'),sortable:true},{key:'ip',label:'IP',sortable:true},{key:'device',label:tx('Συσκευή','Device'),sortable:true},{key:'result',label:tx('Αποτέλεσμα','Result'),sortable:true}]} rows={attemptPaging.rows} sort={attemptPaging.sort} onSort={attemptPaging.onSort} rowKey={(row: LoginAttempt)=>row.id} renderRow={(row: LoginAttempt)=><><td className="login-when"><strong>{short(row.createdAt)}</strong></td><td>{userLink({identifier:row.identifier},row.identifier)}</td><td><span className="login-ip">{row.ip||'—'}</span></td><td>{deviceLabel(row.userAgent,en)}</td><td><span className={`login-status is-${row.success?'good':row.reason==='locked'?'danger':'warning'}`}>{resultLabel(row)}</span></td></>}/>}
+        <RegistryPagination language={language} {...(mode==='sessions'?sessionPaging:attemptPaging).props}/>
       </>:error?null:<div className="registry-empty-state"><strong>{mode==='sessions'?tx('Δεν υπάρχουν συνδέσεις για τα επιλεγμένα φίλτρα.','No sessions match the selected filters.'):tx('Δεν υπάρχουν προσπάθειες σύνδεσης για τα επιλεγμένα φίλτρα.','No sign-in attempts match the selected filters.')}</strong></div>}
       {Boolean(error)&&!loading&&<div className="data-access-state warning" role="status"><AlertTriangle size={16}/><span>{tx('Δεν ήταν δυνατή η φόρτωση των συνδέσεων.','Sign-ins could not be loaded.')}</span></div>}
       <p className="login-sessions-note">{tx('Μετά από 5 λάθος κωδικούς σε 15 λεπτά ο λογαριασμός κλειδώνει για 15 λεπτά· μετά από 20 λάθη από την ίδια IP κλειδώνει η IP. Ο τερματισμός μιας σύνδεσης ισχύει μέσα σε 1–2 λεπτά.','After 5 wrong passwords in 15 minutes the account is locked for 15 minutes; after 20 from one IP, the IP is locked. Ending a session takes effect within 1–2 minutes.')}</p>

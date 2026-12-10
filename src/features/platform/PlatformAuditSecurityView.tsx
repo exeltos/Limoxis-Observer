@@ -6,6 +6,8 @@ import { RegistryTotals } from '../../design-system/RegistryTotals'
 import { Page } from '../../design-system/Page'
 import { FilterBar,FilterSelect } from '../../design-system/FilterBar'
 import { RegistryPagination } from '../../design-system/RegistryPagination'
+import { RegistryTable } from '../../design-system/RegistryTable'
+import { useSortedPaging } from '../quality/useSortedPaging'
 import { ExportMenu } from '../../design-system/ExportMenu'
 import { exportRegistry } from '../../core/export/registryExports'
 import { roleLabel } from '../../core/permissions/roleLabels'
@@ -15,7 +17,7 @@ import { athensDateTime } from './platformOverviewShared'
 import { describeAuditGroup,entityLabel,eventLabel,groupAuditEvents } from './auditTrailModel'
 import { RecordLink } from './RecordLink'
 import { useRecordLinks,usePlatformUsers } from './useRecordLinks'
-import type { AuditEvent,PlatformOrganization,UserRef } from './platformTypes'
+import type { AuditEvent,AuditGroup,PlatformOrganization,UserRef } from './platformTypes'
 
 // dd/mm/yyyy, hh:mm in Athens time, as on every owner list.
 export const fmtDate=athensDateTime
@@ -31,8 +33,6 @@ export function PlatformAuditSecurityView({organizations=[],language='el',tabs=n
   const [query,setQuery]=useState('')
   const [organizationId,setOrganizationId]=useState('all')
   const [eventType,setEventType]=useState('all')
-  const [page,setPage]=useState(1)
-  const [pageSize,setPageSize]=useState(15)
   const organizationMap=useMemo(()=>new Map(organizations.map(org=>[org.id,org])),[organizations])
   // The person who acted, the organization and the user or organization an action was about open their records; Back returns here.
   const users=usePlatformUsers()
@@ -61,9 +61,8 @@ export function PlatformAuditSecurityView({organizations=[],language='el',tabs=n
   }),[rows,organizationId,eventType,query,organizationMap,en,language])
   // Identical consecutive actions of one person within 15 minutes are one row with a count.
   const groups=useMemo(()=>groupAuditEvents([...filtered].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))),[filtered])
-  const totalPages=Math.max(1,Math.ceil(groups.length/pageSize)),safePage=Math.min(page,totalPages),pagedRows=groups.slice((safePage-1)*pageSize,safePage*pageSize)
-  useEffect(()=>setPage(1),[query,organizationId,eventType,pageSize])
-  useEffect(()=>{if(page>totalPages)setPage(totalPages)},[page,totalPages])
+  // Pages of 15, the headers sort the whole list (owner, 10/12/2026: the same table on every owner screen); newest first until a header is clicked.
+  const paging=useSortedPaging(groups,`${query}|${organizationId}|${eventType}`,{date:(group: AuditGroup)=>group.to,organization:(group: AuditGroup)=>organizationMap.get(group.organizationId)?.name||group.metadata?.organization_name||tx('Επίπεδο πλατφόρμας','Platform level'),user:(group: AuditGroup)=>group.actorName,role:(group: AuditGroup)=>group.actorRole?roleLabel(group.actorRole,language):'',action:(group: AuditGroup)=>describeAuditGroup(group,{en,names}).action,entity:(group: AuditGroup)=>describeAuditGroup(group,{en,names}).entity})
 
   const ownerActions=rows.filter(row=>row.actorRole==='platform_owner').length
   const destructive=rows.filter(row=>/delete|purge|remove|revoke/i.test(row.eventType)).length
@@ -76,7 +75,7 @@ export function PlatformAuditSecurityView({organizations=[],language='el',tabs=n
         <FilterSelect label={tx('Οργανισμός','Organization')} value={organizationId} onChange={setOrganizationId}><option value="all">{tx('Όλοι','All')}</option><option value="platform">{tx('Επίπεδο πλατφόρμας','Platform level')}</option>{organizations.map(org=><option key={org.id} value={org.id}>{org.name||org.code}</option>)}</FilterSelect>
         <FilterSelect label={tx('Ενέργεια','Action')} value={eventType} onChange={setEventType}><option value="all">{tx('Όλες','All')}</option>{eventTypes.map(value=><option key={value} value={value}>{eventLabel(value,en)}</option>)}</FilterSelect>
       </FilterBar>
-      {loading?<div className="inline-empty">{tx('Φόρτωση ιστορικού ενεργειών…','Loading audit trail…')}</div>:filtered.length?<><div className="table-wrap scroll-table diagnostics-table-wrap"><table className="data-table sticky-table diagnostics-table"><thead><tr><th>{tx('Ημερομηνία / ώρα','Date / time')}</th><th>{tx('Οργανισμός','Organization')}</th><th>{tx('Χρήστης','User')}</th><th>{tx('Ρόλος','Role')}</th><th>{tx('Ενέργεια','Action')}</th><th>{tx('Αντικείμενο','Entity')}</th></tr></thead><tbody>{pagedRows.map(group=>{const row=group.rows[0],org=organizationMap.get(group.organizationId),text=describeAuditGroup(group,{en,names});return <tr key={group.id}><td><strong>{fmtDate(group.to)}</strong>{text.when&&<small>{text.when}</small>}</td><td><strong>{organizationLink(group.organizationId,org?.name||group.metadata?.organization_name||tx('Επίπεδο πλατφόρμας','Platform level'))}</strong><small>{org?.code||group.metadata?.organization_code||'—'}</small></td><td>{group.actorRole==='platform_owner'?(group.actorName||'—'):userLink({userId:group.actorId},group.actorName||'—')}</td><td>{group.actorRole?roleLabel(group.actorRole,language):'—'}</td><td><strong>{text.action}</strong></td><td title={text.technical||undefined}>{group.count===1?entityLink(row,text.entity):text.entity}{text.name&&<small>{text.name}</small>}</td></tr>})}</tbody></table></div><RegistryPagination language={language} page={safePage} totalPages={totalPages} totalItems={groups.length} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize}/></>:<div className="registry-empty-state"><strong>{tx('Δεν υπάρχουν εγγραφές για τα επιλεγμένα φίλτρα.','No audit records match the selected filters.')}</strong></div>}
+      {loading?<div className="inline-empty">{tx('Φόρτωση ιστορικού ενεργειών…','Loading audit trail…')}</div>:filtered.length?<><RegistryTable wrapperClassName="table-wrap scroll-table diagnostics-table-wrap" className="diagnostics-table" columns={[{key:'date',label:tx('Ημερομηνία / ώρα','Date / time'),sortable:true},{key:'organization',label:tx('Οργανισμός','Organization'),sortable:true},{key:'user',label:tx('Χρήστης','User'),sortable:true},{key:'role',label:tx('Ρόλος','Role'),sortable:true},{key:'action',label:tx('Ενέργεια','Action'),sortable:true},{key:'entity',label:tx('Αντικείμενο','Entity'),sortable:true}]} rows={paging.rows} sort={paging.sort} onSort={paging.onSort} rowKey={(group: AuditGroup)=>group.id} renderRow={(group: AuditGroup)=>{const row=group.rows[0],org=organizationMap.get(group.organizationId),text=describeAuditGroup(group,{en,names});return <><td><strong>{fmtDate(group.to)}</strong>{text.when&&<small>{text.when}</small>}</td><td><strong>{organizationLink(group.organizationId,org?.name||group.metadata?.organization_name||tx('Επίπεδο πλατφόρμας','Platform level'))}</strong><small>{org?.code||group.metadata?.organization_code||'—'}</small></td><td>{group.actorRole==='platform_owner'?(group.actorName||'—'):userLink({userId:group.actorId},group.actorName||'—')}</td><td>{group.actorRole?roleLabel(group.actorRole,language):'—'}</td><td><strong>{text.action}</strong></td><td title={text.technical||undefined}>{group.count===1?entityLink(row,text.entity):text.entity}{text.name&&<small>{text.name}</small>}</td></>}}/><RegistryPagination language={language} {...paging.props}/></>:<div className="registry-empty-state"><strong>{tx('Δεν υπάρχουν εγγραφές για τα επιλεγμένα φίλτρα.','No audit records match the selected filters.')}</strong></div>}
       {Boolean(error)&&!loading&&<div className="data-access-state warning" role="status"><AlertTriangle size={16}/><span>{tx('Δεν ήταν δυνατή η φόρτωση του ιστορικού ενεργειών.','The audit trail could not be loaded.')}</span></div>}
     </div>
   </Page>

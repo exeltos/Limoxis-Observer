@@ -18836,6 +18836,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      app_address_network_allowed: { Args: never; Returns: boolean }
       approve_lira_knowledge_source: {
         Args: { p_review_notes?: string; p_source_id: string }
         Returns: {

@@ -39,14 +39,16 @@ export function normalizeOrigin(value: string | null | undefined): string | null
 }
 
 // The same order as the database: the wrong address first, then the network. The Platform Owner is never blocked;
-// a request without Origin (not a browser) is not judged on the address.
+// a request without Origin (not a browser) is not judged on the address. «Access from anywhere» (exempt)
+// lifts both locks: the user signs in from any network and from the main address too.
 export function networkBlock({ policies, ip, origin, isPlatformOwner }: { policies: NetworkPolicy[], ip: string | null, origin: string | null, isPlatformOwner: boolean }): NetworkBlock {
   if (isPlatformOwner) return null
   const callerOrigin = normalizeOrigin(origin)
   for (const policy of policies) {
+    if (policy.exempt) continue
     const appOrigin = normalizeOrigin(policy.appOrigin)
     if (policy.enforceOrigin && appOrigin && callerOrigin && callerOrigin !== appOrigin) return 'origin'
-    if (policy.enforceNetworks && !policy.exempt && !policy.networks.some(network => ipInNetwork(ip, network))) return 'network'
+    if (policy.enforceNetworks && !policy.networks.some(network => ipInNetwork(ip, network))) return 'network'
   }
   return null
 }

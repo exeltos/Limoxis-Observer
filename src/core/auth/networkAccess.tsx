@@ -1,4 +1,5 @@
 import { ShieldAlert } from 'lucide-react'
+import type { BrandId } from '../brand/brand'
 
 // A hospital that opens only from its own address and its own networks (Platform Owner › organization › Access).
 // The database refuses everything outside them; here only what the user is told and where to go.
@@ -48,4 +49,23 @@ export function AccessBlockNotice({ block, greek }: { block: AccessBlock, greek:
     ? (greek ? 'Το νοσοκομείο σας ανοίγει μόνο από τη δική του διεύθυνση.' : 'Your hospital opens only from its own address.')
     : (greek ? 'Συνδεθείτε από υπολογιστή μέσα στο νοσοκομείο. Για πρόσβαση από αλλού, απευθυνθείτε στον υπεύθυνο της πλατφόρμας.' : 'Sign in from a computer inside the hospital. For access from elsewhere, contact the platform administrator.')
   return <div className="login-notice" role="alert" data-access-block={block.kind}><ShieldAlert size={16}/><div><strong>{title}</strong><p>{text}{address&&block.kind==='origin'&&<> <a href={block.appOrigin || undefined}>{address}</a></>}</p></div></div>
+}
+
+// The hospital's own address opened outside its networks: no sign-in form there, straight to the main address.
+// Only that address and only on a clear «no» (allowed === false); an error or no answer shows the sign-in.
+export const MAIN_LOGIN_URL = 'https://www.limoxis.com/login'
+export function shouldRedirectOutside(brand: BrandId, allowed: boolean | null): boolean {
+  return brand === 'isowise' && allowed === false
+}
+export function outsideRedirectUrl(hostname: string): string {
+  return `${MAIN_LOGIN_URL}?outside=${encodeURIComponent(String(hostname || '').toLowerCase())}`
+}
+// On the main address: «?outside=isowise-iaso.limoxis.gr» → the host the visitor came from.
+export function readOutsideHost(search: string): string | null {
+  const host = String(new URLSearchParams(search || '').get('outside') || '').trim().toLowerCase()
+  return /^[a-z0-9.-]{1,253}$/.test(host) ? host : null
+}
+
+export function OutsideNetworkNotice({ greek }: { greek: boolean }) {
+  return <div className="login-notice" role="status" data-access-block="outside"><ShieldAlert size={16}/><div><strong>{greek ? 'Είστε εκτός δικτύου του νοσοκομείου σας.' : 'You are outside your hospital’s network.'}</strong><p>{greek ? 'Αν έχετε «Πρόσβαση από παντού», συνδεθείτε εδώ.' : 'If you have “Access from anywhere”, sign in here.'}</p></div></div>
 }

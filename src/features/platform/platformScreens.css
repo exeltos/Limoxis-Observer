@@ -32,6 +32,15 @@
 .diagnostics-table-wrap{margin-top:12px}
 .diagnostics-table thead th{white-space:nowrap;vertical-align:middle}
 .diagnostics-table tbody td{vertical-align:middle}
+/* Δραστηριότητα › Συμβάντα & σφάλματα (owner, 10/12/2026): organization, area and user keep room for their text; the description takes the rest. */
+.platform-events-table th.platform-events-date{width:130px}
+.platform-events-table th.platform-events-organization{min-width:280px}
+.platform-events-table th.platform-events-status{width:130px}
+.platform-events-table th.platform-events-area{min-width:150px}
+.platform-events-table th.platform-events-user{min-width:150px}
+.platform-events-table th.platform-events-description{min-width:240px}
+@media (max-width:1200px){.platform-events-table th:is(.platform-events-organization,.platform-events-area,.platform-events-user){min-width:130px}}
+.platform-events-table td:first-child strong,.platform-events-table .status-badge{white-space:nowrap}
 .platform-form-section-actions{display:flex;gap:6px;align-items:center}
 .platform-settings-duration-control{display:flex;align-items:center;gap:8px}
 .platform-settings-duration-control input{max-width:150px}

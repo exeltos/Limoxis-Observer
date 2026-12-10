@@ -10,7 +10,8 @@ import { APP_VERSION } from '../../core/version'
 import { BrandMark, BrandName } from '../../design-system/BrandMark'
 import { currentBrand } from '../../core/brand/brand'
 import { loadLoginNotice, type LoginNotice } from './loginNoticeService'
-import { AccessBlockedError, AccessBlockNotice, clearAccessBlock, readAccessBlock, type AccessBlock } from '../../core/auth/networkAccess'
+import { AccessBlockedError, AccessBlockNotice, clearAccessBlock, OutsideNetworkNotice, outsideRedirectUrl, readAccessBlock, readOutsideHost, shouldRedirectOutside, type AccessBlock } from '../../core/auth/networkAccess'
+import { appAddressNetworkAllowed } from '../../core/auth/authService'
 
 // Decorative product preview for the brand panel (pure CSS/SVG, hidden from assistive technology).
 // Set by AuthContext when the Platform Owner ended the session; cleared on the next sign-in.
@@ -49,19 +50,35 @@ export function LoginPage() {
   // Outside the hospital's address/network: from the last attempt, or from the app that signed the user out.
   const [accessBlock,setAccessBlock]=useState<AccessBlock|null>(()=>readAccessBlock())
   useEffect(()=>{let live=true;loadLoginNotice().then(value=>{if(live)setNotice(value)});return()=>{live=false}},[])
+  // The hospital's own address outside its networks: no form here, straight to the main address (boot screen meanwhile).
+  const ownAddress=currentBrand().id==='isowise'
+  const [addressChecked,setAddressChecked]=useState(!ownAddress)
+  useEffect(()=>{
+    if(addressChecked||authLoading)return
+    if(isAuthenticated){setAddressChecked(true);return}
+    let live=true
+    appAddressNetworkAllowed().then(allowed=>{
+      if(!live)return
+      if(shouldRedirectOutside(currentBrand().id,allowed)){window.location.replace(outsideRedirectUrl(window.location.hostname));return}
+      setAddressChecked(true)
+    })
+    return()=>{live=false}
+  },[addressChecked,authLoading,isAuthenticated])
   const [identifier,setIdentifier]=useState(''),[password,setPassword]=useState(''),[showPassword,setShowPassword]=useState(false),[capsLock,setCapsLock]=useState(false),[error,setError]=useState(''),[submitting,setSubmitting]=useState(false)
   const requestedReturnTo = typeof location.state?.from === 'string' && location.state.from.startsWith('/') && !location.state.from.startsWith('//')
     ? location.state.from
     : '/'
   const returnTo = requestedReturnTo.startsWith('/platform') ? '/platform' : requestedReturnTo
 
-  if (authLoading || (isAuthenticated && tenantLoading)) {
+  if (authLoading || (isAuthenticated && tenantLoading) || (!isAuthenticated && !addressChecked)) {
     return <div className="boot-screen" role="status" aria-live="polite"><BrandMark size={50}/><span>{currentBrand().name}</span></div>
   }
   if (isAuthenticated) return <Navigate to={returnTo} replace />
 
   const greek=language==='el'
   const sessionEnded=!accessBlock&&readSessionEnded()
+  // Sent here from a hospital's own address outside its networks (main address only).
+  const outsideHost=!ownAddress&&!accessBlock?readOutsideHost(location.search):null
   const maintenance=notice?(greek?(notice.noticeEl||notice.noticeEn):(notice.noticeEn||notice.noticeEl)):null
   const passwordDescribedBy=[capsLock&&'login-caps-lock',error&&'login-error'].filter(Boolean).join(' ')||undefined
   async function handleSubmit(event: FormEvent<HTMLFormElement>){
@@ -112,6 +129,7 @@ export function LoginPage() {
         <div className="auth-form-column">
         <Link className="auth-mobile-brand" to="/" title={greek?'Σελίδα παρουσίασης':'Presentation page'}><BrandMark size={34}/><BrandName tone="light"/></Link>
         {accessBlock&&<AccessBlockNotice block={accessBlock} greek={greek}/>}
+        {outsideHost&&<OutsideNetworkNotice greek={greek}/>}
         {sessionEnded&&<div className="login-notice" role="status"><Info size={16}/><div><strong>{greek?'Η σύνδεσή σας τερματίστηκε':'Your session was ended'}</strong><p>{greek?'Για λόγους ασφαλείας η σύνδεση τερματίστηκε από τον Ιδιοκτήτη πλατφόρμας ή έληξε. Συνδεθείτε ξανά.':'For security reasons the session was ended by the Platform Owner or expired. Please sign in again.'}</p></div></div>}
         {maintenance&&<div className="login-notice" role="status"><Info size={16}/><div><strong>{greek?'Ανακοίνωση':'Notice'}</strong><p>{maintenance}</p></div></div>}
         <form className="login-card" onSubmit={handleSubmit} aria-labelledby="login-title">

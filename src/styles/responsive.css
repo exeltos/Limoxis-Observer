@@ -422,9 +422,8 @@ html:not(#lo-return) body .surveillance-registry-row.registry-row-returned{backg
 }
 /* Tablets and phones: a tab bar stays one line and scrolls sideways instead of
    wrapping into two or three rows (Analysis keeps its own wrapped layout). The
-   active tab is scrolled into view and an edge that hides more tabs shows a
-   fading arrow (useTabStrip sets tab-strip-more-start / tab-strip-more-end;
-   TabStripArrows.css draws the arrows, so the bar itself is not masked). */
+   active tab is scrolled into view (useTabStrip). No arrows beside the tabs
+   (owner 10/12/2026): the bar is swiped. */
 @media (max-width:1100px){
   html:not(#lo-unified-tabs):not(#lo-phone-tabs) body :is(nav.canonical-module-tabs,nav.canonical-tabs,.entity-record-tabs):not(.analysis-tabs){flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   html:not(#lo-unified-tabs):not(#lo-phone-tabs) body :is(nav.canonical-module-tabs,nav.canonical-tabs,.entity-record-tabs):not(.analysis-tabs)::-webkit-scrollbar{display:none}
