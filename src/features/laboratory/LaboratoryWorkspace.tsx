@@ -14,10 +14,9 @@ import { ReportingPanel } from '../reporting/ReportingPanel'
 import { OverflowMenu } from '../../design-system/OverflowMenu'
 import { ObserverDialog } from '../../design-system/ObserverDialog'
 import { PlatesPanel } from './PlatesPanel'
-import { canSeeNotifiable } from '../surveillance/forms/sections/notifiableSection'
+import { labCanExport, labNewChoices, labNewLabel, labShowsNotifiableTab } from './labRolePolicy'
 import { Page } from '../../design-system/Page'
 import { EntityRecordShell } from '../../design-system/EntityRecordShell'
-import { RecordActions } from '../../design-system/RecordActions'
 import { FormSubmit, useFormValidation } from '../../design-system/FormValidation'
 import { FilterBar, FilterSelect } from '../../design-system/FilterBar'
 import { RegistryPagination } from '../../design-system/RegistryPagination'
@@ -116,9 +115,12 @@ export function LaboratoryWorkspace() {
   const [patients, setPatients] = useState<Patient[]>([])
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(15)
-  // Two categories: the samples and the notifiable diseases (only for the roles that see notifications).
+  // Two categories: the samples and the notifiable diseases (only for the roles that see notifications;
+  // not for the laboratory worker, owner 10/12/2026: the tab and its ?tab=notifiable link open «Δείγματα»).
   const [searchParams, setSearchParams] = useSearchParams()
-  const showNotifiable = canSeeNotifiable({ role: role || actualRole })
+  const showNotifiable = labShowsNotifiableTab(role || actualRole)
+  // «Εξαγωγή» of every tab: not for the laboratory worker (owner 10/12/2026).
+  const canExport = labCanExport(role || actualRole)
   const requestedTab = searchParams.get('tab')
   // «Προτάσεις θετικών» (owner 10/12/2026): the laboratory proposes positives to the departments; it no longer registers
   // patients. The laboratory sees what it sent; Infection Control and the administrator answer what was left.
@@ -247,7 +249,7 @@ export function LaboratoryWorkspace() {
     if (!current) return
     registryMenu(current.build, { language, kind: current.kind, title: current.title, onBlocked: () => notify(language === 'el' ? 'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.' : 'Allow pop-ups to print.', 'error') })[key]()
   }
-  const tabExportMenu = <ExportMenu onPrint={tabExportRun('onPrint')} onPdf={tabExportRun('onPdf')} onExcel={tabExportRun('onExcel')} />
+  const tabExportMenu = canExport && <ExportMenu onPrint={tabExportRun('onPrint')} onPdf={tabExportRun('onPdf')} onExcel={tabExportRun('onExcel')} />
   const tabs = <CanonicalTabs items={[{ value: 'samples', label: t('labNotifiable.samplesTab'), icon: FlaskConical }, { value: 'plates', label: t('labPlates.tab'), icon: PackageCheck }, ...(showNotifiable ? [{ value: 'notifiable', label: t('labNotifiable.tab'), icon: Megaphone }] : []), ...(showProposals ? [{ value: 'proposals', label: language === 'en' ? 'Positive proposals' : 'Προτάσεις θετικών', icon: Send }] : [])]} value={tab} onChange={setTab} ariaLabel={t('labNotifiable.tabsLabel')} />
   const proposeButton = labProposals.canPropose && <Button onClick={() => setProposalOpen(true)}><Send size={14} aria-hidden="true" />{language === 'en' ? 'Propose a positive' : 'Πρόταση θετικού'}</Button>
   if (proposalOpen) return <LabProposalForm onClose={() => setProposalOpen(false)} onSaved={() => setTab('proposals')} />
@@ -321,7 +323,7 @@ export function LaboratoryWorkspace() {
     if (!printReportLater(build, { language, onError: failed })) notify(en ? 'Allow pop-ups to print.' : 'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.', 'error')
   }
   const periodFrom = period !== 'all' && period !== 'older' && Number(period) > 0 ? (() => { const day = new Date(`${hospitalToday()}T00:00:00Z`); day.setUTCDate(day.getUTCDate() - Number(period) + 1); return day.toISOString().slice(0, 10) })() : ''
-  const exportActions = <ExportMenu {...registryMenu(exportSamples, { language, kind: language === 'el' ? 'Εργαστήριο' : 'Laboratory', title: language === 'el' ? 'Δείγματα εργαστηρίου' : 'Laboratory samples', onBlocked: () => notify(language === 'el' ? 'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.' : 'Allow pop-ups to print.', 'error') })} disabled={!sortedRows.length && !repositoryRows.length} items={[{ id: 'infection-report', kind: 'print', label: language === 'en' ? 'Infection report' : 'Αναφορά λοιμώξεων', onClick: () => setInfectionPrint(true) }]} />
+  const exportActions = canExport && <ExportMenu {...registryMenu(exportSamples, { language, kind: language === 'el' ? 'Εργαστήριο' : 'Laboratory', title: language === 'el' ? 'Δείγματα εργαστηρίου' : 'Laboratory samples', onBlocked: () => notify(language === 'el' ? 'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.' : 'Allow pop-ups to print.', 'error') })} disabled={!sortedRows.length && !repositoryRows.length} items={[{ id: 'infection-report', kind: 'print', label: language === 'en' ? 'Infection report' : 'Αναφορά λοιμώξεων', onClick: () => setInfectionPrint(true) }]} />
   // The totals beside the search (owner, 8/11/2026: no cards): each one filters the list, a second click clears it;
   // short words in the line, the full name in the tooltip.
   const LAB_SHORT: Record<string, [string, string]> = { today: ['σήμερα', 'today'], pending: ['εκκρεμή', 'pending'], positive: ['θετικά 30 ημ.', 'positive 30 d'], critical: ['κρίσιμα', 'critical'] }
@@ -331,7 +333,15 @@ export function LaboratoryWorkspace() {
       { key: 'positive', icon: Microscope, label: t('laboratoryRecords.positiveResults30'), value: k.positive30, active: result === 'positive' && period === '30', onToggle: () => { const on = !(result === 'positive' && period === '30'); setResult(on ? 'positive' : 'all'); setPeriod(on ? '30' : 'all') } },
       { key: 'critical', icon: AlertTriangle, label: t('laboratoryRecords.uncommunicatedCritical'), value: k.critical, tone: k.critical > 0 ? 'danger' : '', active: result === 'critical', onToggle: () => setResult(result === 'critical' ? 'all' : 'critical') },
     ].map(item => ({ key: item.key, value: item.value, label: LAB_SHORT[item.key]?.[language === 'en' ? 1 : 0] || item.label, title: item.label, active: item.active, onClick: item.onToggle }))} />
-  return <Page fill title={t('laboratory')} actions={<>{exportActions}{labProposer && proposeButton}<RecordActions actions={[UI_ACTIONS.CREATE]} actionCapabilities={{ [UI_ACTIONS.CREATE]: canRequestOnly ? CAPABILITIES.REQUEST_LAB_SAMPLES : CAPABILITIES.MANAGE_LAB_SAMPLES }} actionLabels={{ [UI_ACTIONS.CREATE]: registerLabel }} onAction={action => action === UI_ACTIONS.CREATE && setNewOpen(true)} /></>}>
+  // «+ Νέο» (owner 10/12/2026): one primary button for «Καταχώριση δείγματος» and «Πρόταση θετικού», with a small menu;
+  // only the choices the user is allowed, and with a single one the button carries that action's own name.
+  const newChoices = labNewChoices({ canCreate, canPropose: labProposer, en: language === 'en' })
+  const newAction = (id: string) => id === 'proposal' ? setProposalOpen(true) : setNewOpen(true)
+  const newIcon = (id: string) => id === 'proposal' ? Send : Plus
+  const newButton = newChoices.length > 1
+    ? <OverflowMenu className="lab-new-menu" label={labNewLabel(language === 'en')} triggerTone="primary" width={240} trigger={<><Plus size={16} aria-hidden="true" />{labNewLabel(language === 'en')}</>} items={newChoices.map(choice => ({ id: choice.id, label: choice.label, icon: newIcon(choice.id), onClick: () => newAction(choice.id) }))} />
+    : newChoices.length === 1 ? <Button variant="primary" onClick={() => newAction(newChoices[0].id)}>{(Icon => <Icon size={14} aria-hidden="true" />)(newIcon(newChoices[0].id))}{newChoices[0].label}</Button> : null
+  return <Page fill title={t('laboratory')} actions={<>{exportActions}{newButton}</>}>
     {tabs}
     <section className="surface workspace-fill registry-workspace workspace-column canonical-paginated-registry laboratory-registry">
       <FilterBar query={query} onQueryChange={setQuery} placeholder={t('laboratoryRecords.searchLab')} activeAdvancedCount={(status !== 'all' ? 1 : 0) + (department !== 'all' ? 1 : 0) + (result !== 'all' ? 1 : 0) + (period !== 'all' ? 1 : 0) + (scope !== LAB_RESULT_SCOPES.ALL ? 1 : 0)} end={labTotals} activeFilters={[scope !== LAB_RESULT_SCOPES.ALL && { key: 'scope', label: language === 'en' ? 'Positive only' : 'Μόνο θετικά', onRemove: () => setScope(LAB_RESULT_SCOPES.ALL) }, department !== 'all' && { key: 'department', label: `${t('department')}: ${department}`, onRemove: () => setDepartment('all') }, status !== 'all' && { key: 'status', label: `${t('status')}: ${labStatusLabel(status, language)}`, onRemove: () => setStatus('all') }, result !== 'all' && { key: 'result', label: `${t('result')}: ${result === 'critical' ? t('criticalResult') : t(result)}`, onRemove: () => setResult('all') }, period !== 'all' && { key: 'period', label: `${t('svPeriod')}: ${period === 'older' ? t('laboratoryRecords.periodEverything') : t(`svPeriod${period}`)}`, onRemove: () => setPeriod('all') }].filter(Boolean)} onClear={clearFilters} advanced={<>

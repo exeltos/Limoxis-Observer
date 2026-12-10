@@ -44,6 +44,7 @@ import { ResultDialog, AstDialog, AmrDialog, CommunicationDialog } from './Labor
 import { buildLaboratorySampleReport } from './laboratorySampleReport'
 import { signalDemoStep } from '../demo/demoScenarioSignals'
 import { canReviewSamples, maskStaffSamples, reviewTag, sampleEpisodeTarget } from './sampleReviewModel'
+import { labCanExport, labCommunicationNoteTone, labResultLockedFor } from './labRolePolicy'
 import type { AmrClassification, AstResult, EnvironmentalStandard, LabResult, LabSample, SampleExtras } from './laboratoryTypes'
 import type { Admission } from '../patients/patientTypes'
 import type { RecordNavigation } from '../../design-system/EntityRecordShell'
@@ -160,7 +161,10 @@ export function LaboratorySampleRecordFunctionalView() {
       documentsReviewed,
       readyToFinalize,
     } = sampleProgress(sample),
-    canManageActive = canManage && !locked
+    canManageActive = canManage && !locked,
+    // A validated result is not changed by the laboratory worker (owner 10/12/2026; the database too:
+    // 20261231670300_lab_validated_result_lock.sql): no «Επεξεργασία αποτελέσματος», AST or AMR on it.
+    canChangeResult = canManageActive && !labResultLockedFor(role, resultValidated)
   const tabs = useMemo(
     () => [
       { id: 'sample', label: t('laboratoryRecords.sample'), icon: FlaskConical },
@@ -253,7 +257,7 @@ export function LaboratorySampleRecordFunctionalView() {
             .join(' · ')
         : '',
       hint: tx('hintResult'),
-      action: canManageActive
+      action: canChangeResult
         ? {
             label: result ? tx('editResult') : tx('enterResult'),
             icon: Pencil,
@@ -268,7 +272,7 @@ export function LaboratorySampleRecordFunctionalView() {
       na: !astRequired,
       meta: astRequired ? `${astDone}/${organisms.length}` : '',
       hint: firstMissingAst ? `${tx('hintAst')} · ${firstMissingAst}` : tx('hintAst'),
-      action: canManageActive
+      action: canChangeResult
         ? { label: tx('addAst'), icon: Microscope, onClick: () => openAst(firstMissingAst) }
         : null,
     },
@@ -335,7 +339,7 @@ export function LaboratorySampleRecordFunctionalView() {
         onClick: startProcessing,
       },
     // «Edit result» is the visible next-step button while the result is the next step: not repeated in this menu.
-    canManageActive &&
+    canChangeResult &&
       received &&
       steps.find(step => step.state === 'next')?.id !== 'result' && {
         id: 'result',
@@ -407,10 +411,12 @@ export function LaboratorySampleRecordFunctionalView() {
             standard={standard}
             emptyState={resultEmptyState}
             menu={
+              // One «⋯» for the whole result (owner 10/12/2026): the result, every organism's AST and AMR
+              // (the organism's name under each one), the critical-result communication and the correction.
               <OverflowMenu
                 items={[
                   // With no result yet «Καταχώριση αποτελέσματος» is the button of the empty state: not repeated here.
-                  canManageActive &&
+                  canChangeResult &&
                     received &&
                     !resultEmpty && {
                       id: 'result',
@@ -418,19 +424,35 @@ export function LaboratorySampleRecordFunctionalView() {
                       icon: Pencil,
                       onClick: openResult,
                     },
-                  canManageActive &&
-                    astRequired && {
-                      id: 'ast',
-                      label: tx('addAst'),
-                      icon: Microscope,
-                      onClick: () => openAst(firstMissingAst),
-                    },
+                  ...(canChangeResult && astRequired
+                    ? organisms.flatMap((name, index) => {
+                        const classified = amr.some((row: AmrClassification) => row.organism === name)
+                        return [
+                          {
+                            id: `ast:${name}`,
+                            label: tx('addAst'),
+                            description: name,
+                            icon: Microscope,
+                            separatorBefore: index === 0,
+                            onClick: () => openAst(name),
+                          },
+                          {
+                            id: `amr:${name}`,
+                            label: classified ? tx('changeAmr') : tx('classifyAmr'),
+                            description: name,
+                            icon: ShieldAlert,
+                            onClick: () => setDialog(`amr:${name}`),
+                          },
+                        ]
+                      })
+                    : []),
                   canCommunicate &&
                     !locked &&
                     communicationRequired && {
                       id: 'communication',
                       label: tx('addCommunication'),
                       icon: PhoneCall,
+                      separatorBefore: true,
                       onClick: openCommunication,
                     },
                   finalized &&
@@ -464,26 +486,9 @@ export function LaboratorySampleRecordFunctionalView() {
                           <h3>{name}</h3>
                         </div>
                       </div>
+                      {/* The organism's actions are in the result card's one «⋯», named after it. */}
                       <div className="record-section-actions">
                         {current && <StatusBadge tone="danger">{current.classification}</StatusBadge>}
-                        {canManageActive && (
-                          <OverflowMenu
-                            items={[
-                              {
-                                id: 'add-ast',
-                                label: tx('addAst'),
-                                icon: Microscope,
-                                onClick: () => openAst(name),
-                              },
-                              {
-                                id: 'classify-amr',
-                                label: current ? tx('changeAmr') : tx('classifyAmr'),
-                                icon: ShieldAlert,
-                                onClick: () => setDialog(`amr:${name}`),
-                              },
-                            ]}
-                          />
-                        )}
                       </div>
                     </div>
                     {current && (
@@ -544,18 +549,6 @@ export function LaboratorySampleRecordFunctionalView() {
               <SectionHeader
                 title={tx('communicationTitle')}
                 subtitle={communicationComplete ? null : t('laboratoryRecords.criticalCommunicationRequired')}
-                actions={canCommunicate && !locked && (
-                  <OverflowMenu
-                    items={[
-                      {
-                        id: 'add-communication',
-                        label: tx('addCommunication'),
-                        icon: PhoneCall,
-                        onClick: openCommunication,
-                      },
-                    ]}
-                  />
-                )}
               />
               {communications.length ? (
                 <div className="lab-communication-list">
@@ -581,6 +574,9 @@ export function LaboratorySampleRecordFunctionalView() {
                     </article>
                   ))}
                 </div>
+              ) : labCommunicationNoteTone(role) === 'note' ? (
+                // The laboratory worker does not record the communication: a plain grey note, not a warning.
+                <div className="lab-inline-note">{tx('noCommunication')}</div>
               ) : (
                 <div className="lab-inline-warning">
                   <AlertTriangle size={16} />
@@ -694,7 +690,8 @@ export function LaboratorySampleRecordFunctionalView() {
               <PlayCircle size={15} />{language === 'en' ? 'Open episode' : 'Άνοιγμα επεισοδίου'}
             </Button>
           )}
-          <ExportMenu onPrint={sample.environmentalPlate ? printPlateDocument([sample]) : () => window.print()} onPdf={sample.environmentalPlate ? printPlateDocument([sample], true) : undefined} ownPrint={Boolean(sample.environmentalPlate)} items={[...(plateSamples.length > 1 ? [{ id: 'plate-print', kind: 'print', label: language === 'en' ? `Print plate (${plateSamples.length})` : `Εκτύπωση τρυβλίου (${plateSamples.length})`, onClick: printPlateDocument(plateSamples) }] : []), { id: 'json', kind: 'data', label: 'JSON', onClick: () => downloadRecordJson(sample, { filename: sample.id }) }]} />
+          {/* «Εξαγωγή»: not for the laboratory worker (owner 10/12/2026). */}
+          {labCanExport(role) && <ExportMenu onPrint={sample.environmentalPlate ? printPlateDocument([sample]) : () => window.print()} onPdf={sample.environmentalPlate ? printPlateDocument([sample], true) : undefined} ownPrint={Boolean(sample.environmentalPlate)} items={[...(plateSamples.length > 1 ? [{ id: 'plate-print', kind: 'print', label: language === 'en' ? `Print plate (${plateSamples.length})` : `Εκτύπωση τρυβλίου (${plateSamples.length})`, onClick: printPlateDocument(plateSamples) }] : []), { id: 'json', kind: 'data', label: 'JSON', onClick: () => downloadRecordJson(sample, { filename: sample.id }) }]} />}
         </>}
         onBack={goBack}
         backLabel={inSurveillance ? t('clinicalRecords.backToSurveillance') : t('backToLaboratory')}
