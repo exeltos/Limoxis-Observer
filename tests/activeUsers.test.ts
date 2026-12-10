@@ -164,7 +164,7 @@ describe('screen model', () => {
     expect(errorText('UNKNOWN', true)).toBe('The account could not be created')
     const sheet = resultsSheet([{ fullName: 'Α', username: 'AA12345', temporaryPassword: 'Xy#7abcdEFGhjk', role: 'laboratory', status: 'created' }])
     expect(sheet.headers).toContain('Προσωρινός κωδικός')
-    expect(sheet.rows[0]).toEqual(['Α', 'AA12345', 'Xy#7abcdEFGhjk', '', 'Εργαστήριο', '', '', '', 'Δημιουργήθηκε · ενεργός'])
+    expect(sheet.rows[0]).toEqual(['Α', 'AA12345', 'Xy#7abcdEFGhjk', '', 'Εργαζόμενος εργαστηρίου', '', '', '', 'Δημιουργήθηκε · ενεργός'])
   })
 })
 

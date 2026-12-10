@@ -112,8 +112,10 @@ export function resolveRole(value: unknown) {
   if (!text) return null
   if (SYSTEM_ROLE_KEYS.includes(text)) return text
   const folded = fold(text)
-  return SYSTEM_ROLE_KEYS.find(role => fold(role) === folded || fold(ROLE_NAMES[role]?.el) === folded || fold(ROLE_NAMES[role]?.en) === folded) || null
+  return SYSTEM_ROLE_KEYS.find(role => fold(role) === folded || fold(ROLE_NAMES[role]?.el) === folded || fold(ROLE_NAMES[role]?.en) === folded) || LEGACY_ROLE_NAMES[folded] || null
 }
+// Names a file may still use after a role was renamed: «Εργαστήριο» is now «Εργαζόμενος εργαστηρίου» (10/12/2026).
+const LEGACY_ROLE_NAMES: Record<string, string> = { [fold('Εργαστήριο')]: 'laboratory', [fold('Laboratory')]: 'laboratory' }
 
 // departments: [{id, name, nameEn?}] — by Greek or English name.
 export function matchDepartment(departments: DepartmentChoice[] = [], name: string) {

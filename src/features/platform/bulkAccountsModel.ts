@@ -15,6 +15,7 @@ export const BULK_ROLES = Object.freeze([
   'infection_control_member',
   'infection_control_lead',
   'laboratory',
+  'laboratory_head',
   'pharmacy',
   'doctor_reviewer',
   'occupational_physician',

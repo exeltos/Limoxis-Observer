@@ -167,6 +167,11 @@ const roleMenuPolicy: Readonly<Record<string, ListPolicy | GroupedPolicy>>=Objec
     ['documents','library'],
     ['management','pharmacy','occupationalHealth'],
   ),
+  [ROLES.LABORATORY_HEAD]:policy(
+    ['dashboard','laboratory','employees','controls','calendar'],
+    ['documents','library'],
+    ['management','pharmacy','occupationalHealth'],
+  ),
   [ROLES.DEPARTMENT_MANAGER]:policy(
     ['myDepartment','departmentPatients','dialysis','departmentCalendar','departmentMeetings','rosters','controls','departmentRegisters','departmentSuppliers','departmentSelfAssessment','employees','calendar'],
     ['training','documents','library'],

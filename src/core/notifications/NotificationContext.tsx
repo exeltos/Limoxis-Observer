@@ -23,6 +23,9 @@ import { collectDemoOrganismClusters,loadActiveClustersAsync } from '../../featu
 import { clusterAlertId } from '../../features/surveillance/clusterDetection'
 import { loadPlatformAttentionItems } from '../../features/platform/platformAttentionService'
 import { useOptionalFeedback } from '../feedback/FeedbackContext'
+// The laboratory's positive proposals: the department's pending ones and Infection Control's 24-hour reminder.
+import { useLabProposals } from '../../features/laboratory/proposals/LabProposalContext'
+import { labProposalBellItems } from '../../features/laboratory/proposals/labProposalBell'
 // A training request's answer (a personal announcement) in the user's language.
 import { localizeTrainingDecisionNotice } from '../../features/training/trainingDecisionNotice'
 // The control programme loads only to work out the expiry alerts.
@@ -49,7 +52,7 @@ const NotificationContext=createContext<NotificationContextValue | null>(null)
 type ExpiryLib = typeof import('../../features/controls/controlExpiry')
 // JS helpers whose options default to null or {}: TypeScript reads those defaults as the only values they take.
 type LooseCall<F> = F extends (...args: never[]) => infer R ? (...args: unknown[]) => R : never
-const CLUSTER_ALERT_ROLES=['hospital_admin','infection_control_lead','infection_control_member','laboratory','doctor_reviewer']
+const CLUSTER_ALERT_ROLES=['hospital_admin','infection_control_lead','infection_control_member','laboratory','laboratory_head','doctor_reviewer']
 
 // Written on DEMO_AUTHORED_ON and moved with today (the latest is today's).
 const demoAnnouncements: NotificationItem[]=shiftDemoDatesInPlace([
@@ -134,7 +137,9 @@ const hospitalRole=role==='platform_owner'?'hospital_admin':role;try{const metri
  const clusterItems=useMemo(()=>{const en=language==='en';return clusterAlerts.map(cluster=>{const id=clusterAlertId(cluster);return {id,type:'cluster',title:en?'Possible infection cluster':'Πιθανή συρροή λοίμωξης',message:`${cluster.organism} · ${cluster.department} · ${cluster.count} ${en?'patients in':'ασθενείς σε'} ${cluster.windowDays} ${en?'days':'ημέρες'}${cluster.resistanceLabels?.length?` · ${cluster.resistanceLabels.join(', ')}`:''}`,to:'/laboratory',read:Boolean(reads[id])}})},[clusterAlerts,language,reads])
  const expiryItemsForBell=useMemo(()=>!expiryLib?[]:(expiryLib.expiryAlerts as LooseCall<ExpiryLib['expiryAlerts']>)(expiryProgramme,{language,now:new Date(clock),canSee:(record: NotificationItem,dep: string)=>canAccessRecord?canAccessRecord({department:dep,departmentId:record.departmentIdByName?.[dep]||null}):true}).map(item=>({...item,read:Boolean(reads[item.id])})),[expiryLib,expiryProgramme,language,clock,canAccessRecord,reads])
  const staleReportItems=useMemo(()=>{if(!staleReportCount)return[];const en=language==='en',id=`reports-waiting:${hospitalDate(new Date(clock))}:${staleReportCount}`;return[{id,type:'quality',title:en?'Reports waiting for classification':'Αναφορές που περιμένουν ταξινόμηση',message:en?`${staleReportCount} ${staleReportCount===1?'report has':'reports have'} waited over ${REPORT_WAIT_DAYS} days`:`${staleReportCount} ${staleReportCount===1?'αναφορά περιμένει':'αναφορές περιμένουν'} πάνω από ${REPORT_WAIT_DAYS} ημέρες`,to:'/quality?tab=reports',read:Boolean(reads[id])}]},[staleReportCount,language,clock,reads])
- const notificationItems=useMemo<NotificationItem[]>(()=>[...minutesApprovalItems,...membershipItems,...staleReportItems,...clusterItems,...expiryItemsForBell,...legislationItems.map(item=>({...item,read:Boolean(reads[item.id])})),...visibleAnnouncements.map(a=>({...a,type:'announcement',read:a.requiresAck?!a.acknowledged?false:true:Boolean(reads[a.id]),to:a.linkPath||'/'})),...operational.map(o=>({...o,read:Boolean(reads[o.id])}))],[minutesApprovalItems,membershipItems,staleReportItems,clusterItems,expiryItemsForBell,legislationItems,visibleAnnouncements,operational,reads])
+ const labProposals=useLabProposals()
+ const labProposalItems=useMemo(()=>labProposalBellItems(labProposals,language).map(item=>({...item,read:item.type==='lab_proposal'?false:Boolean(reads[item.id])})),[labProposals,language,reads])
+ const notificationItems=useMemo<NotificationItem[]>(()=>[...labProposalItems,...minutesApprovalItems,...membershipItems,...staleReportItems,...clusterItems,...expiryItemsForBell,...legislationItems.map(item=>({...item,read:Boolean(reads[item.id])})),...visibleAnnouncements.map(a=>({...a,type:'announcement',read:a.requiresAck?!a.acknowledged?false:true:Boolean(reads[a.id]),to:a.linkPath||'/'})),...operational.map(o=>({...o,read:Boolean(reads[o.id])}))],[minutesApprovalItems,membershipItems,staleReportItems,clusterItems,expiryItemsForBell,legislationItems,visibleAnnouncements,operational,reads,labProposalItems])
  const unreadItems=useMemo(()=>notificationItems.filter(x=>!x.read),[notificationItems]),unreadCount=unreadItems.length
  const ready=bellSourcesReady(loadedFor,sourceKey,expiryProgramme.length>0&&!expiryLib&&!expiryLibFailed)
  const requiredAckIds=useMemo(()=>new Set(visibleAnnouncements.filter(a=>a.requiresAck&&!a.acknowledged).map(a=>a.id)),[visibleAnnouncements])

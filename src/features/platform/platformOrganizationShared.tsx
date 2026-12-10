@@ -189,6 +189,7 @@ export const ROLES = [
   'department_manager',
   'department_user',
   'laboratory',
+  'laboratory_head',
   'committee_secretariat',
   'hr_office',
   'pharmacy',

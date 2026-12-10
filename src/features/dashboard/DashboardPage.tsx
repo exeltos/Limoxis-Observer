@@ -1,7 +1,7 @@
 import './dashboardScreens.css'
 import { SECTION_TABS,sectionTabsFor } from '../../core/navigation/sectionTabs'
 import { Suspense,useEffect,useMemo,useState,type ReactNode } from 'react'
-import { type LucideIcon, Activity, ArrowRight, Award, Beaker, BedDouble, Bell, Building2, CalendarDays, CheckCheck, ClipboardCheck, Clock, FileText, FlaskConical, ListChecks, Megaphone, Pill, ShieldAlert, Stethoscope, Syringe, TestTube, TriangleAlert, UserPlus, Users } from 'lucide-react'
+import { type LucideIcon, Activity, ArrowRight, Award, Beaker, BedDouble, Bell, Send, Building2, CalendarDays, CheckCheck, ClipboardCheck, Clock, FileText, FlaskConical, ListChecks, Megaphone, Pill, ShieldAlert, Stethoscope, Syringe, TestTube, TriangleAlert, UserPlus, Users } from 'lucide-react'
 import { Card, CardHeader } from '../../design-system/Card'
 import { Page } from '../../design-system/Page'
 import { navigationFor } from '../../app/navigation'
@@ -9,6 +9,7 @@ import { useTenant } from '../../core/tenant/TenantContext'
 import { useOptionalAuth } from '../../core/auth/AuthContext'
 import { useViewPreference } from '../../core/preferences/viewPreferences'
 import { useNotifications } from '../../core/notifications/NotificationContext'
+import { useLabProposals } from '../laboratory/proposals/LabProposalContext'
 import { CAPABILITIES, ROLES, can, isProfileDisabled } from '../../core/permissions/roles'
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../core/i18n/LanguageContext'
@@ -86,7 +87,8 @@ function roleKpiRows(role: string | null,m: Metrics,english: boolean,unread: num
     case ROLES.LINK_NURSE:
       return [[tr('Έλεγχοι για σήμερα','Checks due today'),n(m.controlsDueToday),CAPABILITIES.VIEW_CONTROLS,'controlsDueToday'],[tr('Εκπρόθεσμοι έλεγχοι','Overdue checks'),n(m.overdueControls),CAPABILITIES.VIEW_CONTROLS,'overdueControls'],[tr('Ενεργές επιτηρήσεις','Active surveillance'),n(m.activeSurveillance),CAPABILITIES.VIEW_SURVEILLANCE,'activeSurveillance'],[tr('Επανεκτιμήσεις απομόνωσης','Isolation reviews'),n(m.isolationReviewsDue),CAPABILITIES.VIEW_SURVEILLANCE,'isolationReviewsDue']]
     case ROLES.LABORATORY:
-      return [[tr('Νέα δείγματα σήμερα','New samples today'),n(m.newSamplesToday),undefined,'newSamplesToday'],[tr('Εκκρεμή δείγματα','Pending samples'),n(m.pendingSamples),undefined,'pendingSamples'],[tr('Θετικά αποτελέσματα','Positive results'),n(m.positiveLab),undefined,'positiveLab'],[tr('Κρίσιμα μη επικοινωνημένα','Critical uncommunicated'),n(m.criticalUncommunicated),undefined,'criticalUncommunicated']]
+    case ROLES.LABORATORY_HEAD:
+      return [[tr('Νέα δείγματα σήμερα','New samples today'),n(m.newSamplesToday),undefined,'newSamplesToday'],[tr('Εκκρεμή δείγματα','Pending samples'),n(m.pendingSamples),undefined,'pendingSamples'],[tr('Θετικά αποτελέσματα','Positive results'),n(m.positiveLab),undefined,'positiveLab'],[tr('Κρίσιμα μη επικοινωνημένα','Critical uncommunicated'),n(m.criticalUncommunicated),undefined,'criticalUncommunicated'],[tr('Προτάσεις σε εκκρεμότητα','Proposals pending'),n(m.pendingProposals),undefined,'pendingProposals']]
     case ROLES.COMMITTEE_SECRETARIAT:
       return [[tr('Επόμενες συνεδριάσεις','Upcoming meetings'),n(m.upcomingMeetings),CAPABILITIES.VIEW_COMMITTEES,'upcomingMeetings'],[tr('Πρακτικά εκκρεμή','Minutes pending'),n(m.pendingMinutes),CAPABILITIES.VIEW_COMMITTEES,'pendingMinutes'],[tr('Αποφάσεις ανοικτές','Open decisions'),n(m.openDecisions),CAPABILITIES.VIEW_COMMITTEES,'openDecisions']]
     case ROLES.HR_OFFICE:
@@ -116,13 +118,14 @@ const TILES: Record<string, [LucideIcon, string?]>={
   ohFollowupsDue:[Clock,'/occupational-health'],vaccinationsDue:[Syringe,'/occupational-health'],upcomingMeetings:[CalendarDays,'/meetings'],
   pendingMinutes:[FileText,'/meetings'],openDecisions:[ListChecks,'/meetings'],openIncidents:[Award,'/quality'],
   severeOpenIncidents:[TriangleAlert,'/quality'],overdueCapa:[Clock,'/quality'],controlsDueToday:[CalendarDays,'/controls?due=today'],
+  pendingProposals:[Send,'/laboratory?tab=proposals&status=pending'],
 }
 // A role that reaches the same records from another screen: the Doctor Reviewer approves therapies in the patient's surveillance.
 const ROLE_TILE_SCREENS: Record<string, Record<string, string>>={[ROLES.DOCTOR_REVIEWER]:{pendingApprovals:'/surveillance',antimicrobialTherapies:'/surveillance'}}
 
 // How a tile's count reads against its target: work that should be at zero
 // (danger: off target while above it; warning: needs attention), and the period it counts.
-const TILE_TARGETS: Record<string, Tone>={overdueControls:'danger',criticalUncommunicated:'danger',overdueCapa:'danger',severeOpenIncidents:'danger',isolationReviewsDue:'warning',employeesWithoutDepartment:'warning',pendingApprovals:'warning',pendingMinutes:'warning',ohFollowupsDue:'warning',vaccinationsDue:'warning',pendingActions:'warning'}
+const TILE_TARGETS: Record<string, Tone>={overdueControls:'danger',criticalUncommunicated:'danger',overdueCapa:'danger',severeOpenIncidents:'danger',isolationReviewsDue:'warning',employeesWithoutDepartment:'warning',pendingApprovals:'warning',pendingMinutes:'warning',ohFollowupsDue:'warning',vaccinationsDue:'warning',pendingActions:'warning',pendingProposals:'warning'}
 
 
 
@@ -219,7 +222,15 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
   },[clustersOn,tenant?.id])
   const overview=demoOverview||departmentOverview.data
   const overviewStatus=demoOverview?'ready':departmentOverview.status
-  const values: Metrics=demo?demo.metrics:metrics
+  // The laboratory's positives still waiting in a department (owner 10/12/2026), and Infection Control's reminders.
+  const labProposals=useLabProposals()
+  const pendingProposals=labProposals.canPropose?labProposals.proposals.filter(item=>item.status==='pending').length:undefined
+  // «Επισημάνσεις» of the hospital's home: positives that a department left for more than a day, and «not for the department».
+  const labProposalDecisions=[
+    labProposals.overdue.length>0&&{key:'labProposalsOverdue',title:tr('Θετικά εργαστηρίου αναπάντητα πάνω από 24 ώρες','Laboratory positives unanswered for over 24 hours'),count:labProposals.overdue.length,to:'/laboratory?tab=proposals&status=pending',urgent:true},
+    labProposals.notForDepartment.length>0&&{key:'labProposalsNotForDepartment',title:tr('Θετικά εργαστηρίου που «δεν αφορούν το τμήμα»','Laboratory positives «not for the department»'),count:labProposals.notForDepartment.length,to:'/laboratory?tab=proposals&status=not_for_department',urgent:false},
+  ].filter(Boolean) as {key: string,title: string,count: number,to: string,urgent: boolean}[]
+  const values: Metrics=useMemo(()=>({...(demo?demo.metrics:metrics),pendingProposals}),[demo,metrics,pendingProposals])
   const roleRows=useMemo(()=>roleKpis(role,values,english,nctx.unreadCount),[role,values,english,nctx.unreadCount])
   // «Προς έλεγχο (N)»: new positive samples with no episode and no decision, for the infection-control roles.
   const reviewCard=showKpis&&!department&&canReviewSamples(role)&&menuPaths.has('/surveillance')
@@ -297,6 +308,8 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
     if(overview.pendingRosterRequests>0)add({key:'rosterRequests',title:tr('Αιτήματα βαρδιών σε αναμονή','Roster requests waiting'),count:overview.pendingRosterRequests,to:canOpen('/rosters')?'/rosters':null,tone:'warning'})
     if(Number(overview.trainingExpiring30)>0)add({key:'trainingExpiring',title:tr('Εκπαιδεύσεις που λήγουν σε 30 ημέρες','Training due within 30 days'),count:Number(overview.trainingExpiring30),to:canOpen('/training')?'/training':null,tone:'info'})
    }
+   if(labProposals.overdue.length)add({key:'labProposalsOverdue',title:tr('Θετικά εργαστηρίου αναπάντητα πάνω από 24 ώρες','Laboratory positives unanswered for over 24 hours'),count:labProposals.overdue.length,to:canOpen('/laboratory')?'/laboratory?tab=proposals&status=pending':null,tone:'danger'})
+   if(labProposals.notForDepartment.length)add({key:'labProposalsNotForDepartment',title:tr('Θετικά εργαστηρίου που «δεν αφορούν το τμήμα»','Laboratory positives «not for the department»'),count:labProposals.notForDepartment.length,to:canOpen('/laboratory')?'/laboratory?tab=proposals&status=not_for_department':null,tone:'warning'})
    if(missedObjectives>0)add({key:'objectives',title:tr('Στόχοι που δεν επιτυγχάνονται','Objectives not met'),count:missedObjectives,to:'/quality/measures',tone:'warning'})
    const rank: Record<Tone, number>={danger:0,warning:1,info:2}
    return items.sort((a,b)=>rank[a.tone]-rank[b.tone])
@@ -356,7 +369,7 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
       <Suspense fallback={<RouteLoading/>}><AdminHome language={language} overview={overview} window={periodWindow} status={overviewStatus} moduleEnabled={moduleEnabled} tiles={capaTiles}
         matrix={demoMatrix||hospitalMatrix.data} matrixStatus={demoMatrix?'ready':hospitalMatrix.status} hiddenControls={hiddenControls} allDepartments={hospitalDepartmentNames} clusters={clusters} clinical={clinicalHome}
         departments={adminCountEvents?departmentsNeedingAttention(adminCountEvents,calendarSources?.training,Number.POSITIVE_INFINITY,adminNow):null} departmentColumns={{controls:moduleEnabled('controls')&&allowedKinds.includes('controls'),capa:moduleEnabled('quality')&&allowedKinds.includes('capa'),certificates:certificatesOn}}
-        decisions={metricsState==='loading'?null:otherDecisionItems(decisionMetrics,{moduleEnabled,canOpen,language})} decisionsNote={metricsState==='error'?tr('Κάποιες εκκρεμότητες δεν φορτώθηκαν.','Some pending items did not load.'):null} onDecision={openDecision}
+        decisions={metricsState==='loading'?null:[...labProposalDecisions.filter(item=>canOpen(item.to)),...otherDecisionItems(decisionMetrics,{moduleEnabled,canOpen,language})]} decisionsNote={metricsState==='error'?tr('Κάποιες εκκρεμότητες δεν φορτώθηκαν.','Some pending items did not load.'):null} onDecision={openDecision}
         week={adminEvents?weekSummary(adminEvents,homeToday,language):null} calendarOn={calendarOn}
         announcements={{unread:nctx.unreadCount,latest:latest?.title||null,items:nctx.visibleAnnouncements.slice(0,6).map(item=>({id:String(item.id),title:String(item.title||''),message:String(item.message||'')})),onMarkAll:nctx.markAllRead,onOpen:()=>window.dispatchEvent(new CustomEvent('limoxis:open-notifications'))}} canOpen={canOpen} onOpen={navigate}/></Suspense>
     </Page>

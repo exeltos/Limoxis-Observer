@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTableSort } from '../../design-system/useTableSort'
 import { EpiMiniQuestions, useEpiMini } from '../surveillance/epiQuestionnaire/EpiQuestionnaireViews'
 import { isCultureSampleType } from '../surveillance/epiQuestionnaire/epiQuestionnaireModel'
-import { AlertTriangle, Clock3, FlaskConical, Megaphone, Microscope, PackageCheck, Plus, UserPlus, UserRound, UsersRound, Building2 } from 'lucide-react'
+import { AlertTriangle, Clock3, FlaskConical, Megaphone, Microscope, PackageCheck, Plus, Send, UserPlus, UserRound, UsersRound, Building2 } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CanonicalTabs } from '../../design-system/CanonicalTabs'
 import { Button } from '../../design-system/Button'
@@ -53,6 +53,8 @@ import { environmentalPlateText } from '../surveillance/environmentalSamplingShe
 import { LAB_RESULT_SCOPES, defaultLabScope, matchesLabScope, maskStaffSamples, reviewTag } from './sampleReviewModel'
 import { SampleReviewTag } from '../surveillance/SampleReviewWorklist'
 import './LaboratoryWorkspace.css'
+import { useLabProposals } from './proposals/LabProposalContext'
+import { LabProposalForm, LabProposalsPanel } from './proposals/LabProposalViews'
 import { hospitalToday } from '../../core/dates/hospitalDate'
 import { InfectionReportDialog } from '../surveillance/InfectionReportDialog'
 import type { InfectionPrintChoice } from '../surveillance/InfectionReportDialog'
@@ -118,8 +120,14 @@ export function LaboratoryWorkspace() {
   const [searchParams, setSearchParams] = useSearchParams()
   const showNotifiable = canSeeNotifiable({ role: role || actualRole })
   const requestedTab = searchParams.get('tab')
-  const tab = requestedTab === 'plates' || (showNotifiable && requestedTab === 'notifiable') ? requestedTab : 'samples'
-  const setTab = (value: string) => setSearchParams(current => { const next = new URLSearchParams(current); if (value === 'samples') next.delete('tab'); else next.set('tab', value); return next }, { replace: true })
+  // «Προτάσεις θετικών» (owner 10/12/2026): the laboratory proposes positives to the departments; it no longer registers
+  // patients. The laboratory sees what it sent; Infection Control and the administrator answer what was left.
+  const labProposals = useLabProposals()
+  const labProposer = labProposals.canPropose && !labProposals.canResolve
+  const showProposals = labProposals.canPropose || (labProposals.canResolve && !labProposals.departmentScoped)
+  const [proposalOpen, setProposalOpen] = useState(() => new URLSearchParams(window.location.search).get('propose') === '1')
+  const tab = requestedTab === 'plates' || (showNotifiable && requestedTab === 'notifiable') || (showProposals && requestedTab === 'proposals') ? requestedTab : 'samples'
+  const setTab = (value: string) => setSearchParams(current => { const next = new URLSearchParams(current); if (value === 'samples') next.delete('tab'); else next.set('tab', value); next.delete('status'); return next }, { replace: true })
   const [notifiableNew, setNotifiableNew] = useState(false)
   // The data checks and the EARS-Net export (formerly «Reporting & data quality» of the hospital overview), from «⋯».
   const [reportingPart, setReportingPart] = useState('')
@@ -240,7 +248,13 @@ export function LaboratoryWorkspace() {
     registryMenu(current.build, { language, kind: current.kind, title: current.title, onBlocked: () => notify(language === 'el' ? 'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.' : 'Allow pop-ups to print.', 'error') })[key]()
   }
   const tabExportMenu = <ExportMenu onPrint={tabExportRun('onPrint')} onPdf={tabExportRun('onPdf')} onExcel={tabExportRun('onExcel')} />
-  const tabs = <CanonicalTabs items={[{ value: 'samples', label: t('labNotifiable.samplesTab'), icon: FlaskConical }, { value: 'plates', label: t('labPlates.tab'), icon: PackageCheck }, ...(showNotifiable ? [{ value: 'notifiable', label: t('labNotifiable.tab'), icon: Megaphone }] : [])]} value={tab} onChange={setTab} ariaLabel={t('labNotifiable.tabsLabel')} />
+  const tabs = <CanonicalTabs items={[{ value: 'samples', label: t('labNotifiable.samplesTab'), icon: FlaskConical }, { value: 'plates', label: t('labPlates.tab'), icon: PackageCheck }, ...(showNotifiable ? [{ value: 'notifiable', label: t('labNotifiable.tab'), icon: Megaphone }] : []), ...(showProposals ? [{ value: 'proposals', label: language === 'en' ? 'Positive proposals' : 'Προτάσεις θετικών', icon: Send }] : [])]} value={tab} onChange={setTab} ariaLabel={t('labNotifiable.tabsLabel')} />
+  const proposeButton = labProposals.canPropose && <Button onClick={() => setProposalOpen(true)}><Send size={14} aria-hidden="true" />{language === 'en' ? 'Propose a positive' : 'Πρόταση θετικού'}</Button>
+  if (proposalOpen) return <LabProposalForm onClose={() => setProposalOpen(false)} onSaved={() => setTab('proposals')} />
+  if (tab === 'proposals') return <Page fill title={t('laboratory')} actions={proposeButton || null}>
+    {tabs}
+    <LabProposalsPanel />
+  </Page>
   if (tab === 'plates') return <Page fill title={t('laboratory')} actions={tabExportMenu}>
     {tabs}
     <PlatesPanel exportRef={tabExport} samples={repositoryRows.filter(sample => canAccessRecord(sample))} loading={samplesLoading} canManage={canCreate} repository={labRepository} reload={reloadSamples} />
@@ -257,7 +271,7 @@ export function LaboratoryWorkspace() {
     { key: 'use', label: t('patientDuplicate.useExisting'), onClick: (patient: Patient) => createSample({ ...duplicate.draft, newPatient: false, subjectCode: patient.id, subjectName: patient.name, subjectNameEn: patient.nameEn || patient.name }, true) },
   ]} />
   if (newOpen) return <>
-    <NewSampleCard scopedDepartmentIds={canRequestOnly ? membership?.departmentIds ?? [] : []} optionalQuestions={canRequestOnly} t={t} language={language} patients={patients} employees={employees as LabEmployee[]} recentSamples={repositoryRows} onClose={() => setNewOpen(false)} onSave={createSample}/>
+    <NewSampleCard allowPatient={!labProposer} scopedDepartmentIds={canRequestOnly ? membership?.departmentIds ?? [] : []} optionalQuestions={canRequestOnly} t={t} language={language} patients={patients} employees={employees as LabEmployee[]} recentSamples={repositoryRows} onClose={() => setNewOpen(false)} onSave={createSample}/>
     {duplicateDialog}
   </>
   // «Export» of the list as it is shown now (after the filters): print, PDF and Excel on the shared layout.
@@ -317,7 +331,7 @@ export function LaboratoryWorkspace() {
       { key: 'positive', icon: Microscope, label: t('laboratoryRecords.positiveResults30'), value: k.positive30, active: result === 'positive' && period === '30', onToggle: () => { const on = !(result === 'positive' && period === '30'); setResult(on ? 'positive' : 'all'); setPeriod(on ? '30' : 'all') } },
       { key: 'critical', icon: AlertTriangle, label: t('laboratoryRecords.uncommunicatedCritical'), value: k.critical, tone: k.critical > 0 ? 'danger' : '', active: result === 'critical', onToggle: () => setResult(result === 'critical' ? 'all' : 'critical') },
     ].map(item => ({ key: item.key, value: item.value, label: LAB_SHORT[item.key]?.[language === 'en' ? 1 : 0] || item.label, title: item.label, active: item.active, onClick: item.onToggle }))} />
-  return <Page fill title={t('laboratory')} actions={<>{exportActions}<RecordActions actions={[UI_ACTIONS.CREATE]} actionCapabilities={{ [UI_ACTIONS.CREATE]: canRequestOnly ? CAPABILITIES.REQUEST_LAB_SAMPLES : CAPABILITIES.MANAGE_LAB_SAMPLES }} actionLabels={{ [UI_ACTIONS.CREATE]: registerLabel }} onAction={action => action === UI_ACTIONS.CREATE && setNewOpen(true)} /></>}>
+  return <Page fill title={t('laboratory')} actions={<>{exportActions}{labProposer && proposeButton}<RecordActions actions={[UI_ACTIONS.CREATE]} actionCapabilities={{ [UI_ACTIONS.CREATE]: canRequestOnly ? CAPABILITIES.REQUEST_LAB_SAMPLES : CAPABILITIES.MANAGE_LAB_SAMPLES }} actionLabels={{ [UI_ACTIONS.CREATE]: registerLabel }} onAction={action => action === UI_ACTIONS.CREATE && setNewOpen(true)} /></>}>
     {tabs}
     <section className="surface workspace-fill registry-workspace workspace-column canonical-paginated-registry laboratory-registry">
       <FilterBar query={query} onQueryChange={setQuery} placeholder={t('laboratoryRecords.searchLab')} activeAdvancedCount={(status !== 'all' ? 1 : 0) + (department !== 'all' ? 1 : 0) + (result !== 'all' ? 1 : 0) + (period !== 'all' ? 1 : 0) + (scope !== LAB_RESULT_SCOPES.ALL ? 1 : 0)} end={labTotals} activeFilters={[scope !== LAB_RESULT_SCOPES.ALL && { key: 'scope', label: language === 'en' ? 'Positive only' : 'Μόνο θετικά', onRemove: () => setScope(LAB_RESULT_SCOPES.ALL) }, department !== 'all' && { key: 'department', label: `${t('department')}: ${department}`, onRemove: () => setDepartment('all') }, status !== 'all' && { key: 'status', label: `${t('status')}: ${labStatusLabel(status, language)}`, onRemove: () => setStatus('all') }, result !== 'all' && { key: 'result', label: `${t('result')}: ${result === 'critical' ? t('criticalResult') : t(result)}`, onRemove: () => setResult('all') }, period !== 'all' && { key: 'period', label: `${t('svPeriod')}: ${period === 'older' ? t('laboratoryRecords.periodEverything') : t(`svPeriod${period}`)}`, onRemove: () => setPeriod('all') }].filter(Boolean)} onClear={clearFilters} advanced={<>
@@ -350,8 +364,8 @@ export function LaboratoryWorkspace() {
 // The departments a user may choose: all, or only those in their scope.
 function allowedDepartmentsFor(scopedIds: string[], departments: LibraryDepartment[]) { return scopedIds.length ? departments.filter(item => scopedIds.includes(item.id)) : departments }
 
-interface NewSampleCardProps { scopedDepartmentIds?: string[], optionalQuestions?: boolean, t: LabelLookup, language: string, patients: Patient[], employees: LabEmployee[], recentSamples: LabSample[], onClose: () => void, onSave: (draft: NewSampleRequest) => unknown }
-function NewSampleCard({ scopedDepartmentIds = [], optionalQuestions = false, t, language, patients, employees, recentSamples, onClose, onSave }: NewSampleCardProps) {
+interface NewSampleCardProps { allowPatient?: boolean, scopedDepartmentIds?: string[], optionalQuestions?: boolean, t: LabelLookup, language: string, patients: Patient[], employees: LabEmployee[], recentSamples: LabSample[], onClose: () => void, onSave: (draft: NewSampleRequest) => unknown }
+function NewSampleCard({ allowPatient = true, scopedDepartmentIds = [], optionalQuestions = false, t, language, patients, employees, recentSamples, onClose, onSave }: NewSampleCardProps) {
   const en = language === 'en'
   const { libraries, departments } = useLibraries()
   const [typeChoice, setTypeChoice] = useState('')
@@ -378,11 +392,12 @@ function NewSampleCard({ scopedDepartmentIds = [], optionalQuestions = false, t,
   // A department user has their own department filled in (and fixed when it is the only one).
   const ownDepartmentId = allowedDepartmentsFor(scopedDepartmentIds, departments).length === 1 ? scopedDepartmentIds.find(id => departments.some(item => item.id === id)) : ''
   useEffect(() => { if (subjectReady && ownDepartmentId && !draft.departmentId) setDepartment(ownDepartmentId) }, [subjectReady, ownDepartmentId, draft.departmentId]) // eslint-disable-line react-hooks/exhaustive-deps
-  const subjectChoices: SubjectChoice[] = [
+  // The laboratory no longer registers patients (owner 10/12/2026): a patient's positive goes as a proposal to the department.
+  const subjectChoices: SubjectChoice[] = ([
     ['patient', UserRound, en ? 'Patient' : 'Ασθενής', en ? 'Clinical specimen linked to a patient' : 'Κλινικό δείγμα συνδεδεμένο με ασθενή'],
     ['employee', UsersRound, en ? 'Employee' : 'Εργαζόμενος', en ? 'Occupational screening specimen' : 'Προληπτικός έλεγχος εργαζομένου'],
     ['environment', Building2, en ? 'Environment' : 'Περιβάλλον', en ? 'Surface, equipment, water or air' : 'Επιφάνεια, εξοπλισμός, νερό ή αέρας'],
-  ]
+  ] as SubjectChoice[]).filter(choice => allowPatient || choice[0] !== 'patient')
 
   const collectedDate = draft.collectedAt.slice(0, 10), collectedTime = draft.collectedAt.slice(11, 16)
   const setCollected = (date: string, time: string) => set('collectedAt', date ? `${date}T${time || '00:00'}` : '')

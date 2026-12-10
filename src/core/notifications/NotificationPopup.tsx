@@ -40,7 +40,7 @@ export function NotificationPopup({ userKey, hold }: { userKey: string, hold: bo
   }, [storeKey])
   // The day's counters («Έλεγχοι για σήμερα», «Εκπρόθεσμοι έλεγχοι») are not news: the briefing and the bell show them.
   const counters = useMemo(() => new Set((n.operational || []).map(item => String(item.id))), [n.operational])
-  const fresh = useMemo(() => (ready && seen ? n.unreadItems.filter(item => !seen.includes(String(item.id)) && !counters.has(String(item.id)) && item.type !== 'operational') : []), [ready, seen, n.unreadItems, counters])
+  const fresh = useMemo(() => (ready && seen ? n.unreadItems.filter(item => !seen.includes(String(item.id)) && !counters.has(String(item.id)) && item.type !== 'operational' && item.type !== 'lab_proposal') : []), [ready, seen, n.unreadItems, counters])
   // Not while typing: look again a little later.
   const [free, setFree] = useState(() => !typing())
   useEffect(() => { if (!fresh.length) return undefined; const id = window.setInterval(() => setFree(!typing()), CHECK_MS); setFree(!typing()); return () => window.clearInterval(id) }, [fresh.length])

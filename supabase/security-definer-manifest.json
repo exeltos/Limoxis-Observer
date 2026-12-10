@@ -1,6 +1,16 @@
 {
   "$comment": "SECURITY DEFINER functions in public that anon or authenticated may execute. Checked by tools/check-security-definer.mjs (npm run audit:security-definer). rls-helper: returns only what the caller may do; rpc: must check the caller itself; public-token: callable before sign-in, guarded by a random access token or exposing no organisation data.",
   "functions": {
+    "complete_laboratory_proposal": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Laboratory positive proposals: the department completes a proposal of the central laboratory (existing or new patient, admission, laboratory sample with its positive result) in one transaction. Checks auth.uid(), the network lock, the laboratory module (MODULE_LOCKED), and that the caller is the Platform Owner, Hospital Admin or Infection Control (any department), or a department role (department_manager, department_user, link_nurse) of the proposal's department (current_user_has_department_scope) while it is pending."
+    },
+    "dismiss_laboratory_proposal": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Laboratory positive proposals: «Not for this department» with a reason; the proposal then shows for Infection Control. Checks auth.uid(), the network lock, the laboratory module, and that the caller is the Platform Owner, Hospital Admin, Infection Control or a department role of the proposal's department."
+    },
     "dialysis_unit_candidates": {
       "category": "rpc",
       "authenticated": true,

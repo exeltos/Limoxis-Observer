@@ -1,0 +1,31 @@
+/* Positive proposals of the laboratory: the department's alert and bar, the answers, the laboratory's list. */
+.lab-proposal-alert-backdrop{z-index:120}
+.lab-proposal-alert{width:min(640px,calc(100vw - 32px));max-height:min(720px,calc(100vh - 32px));overflow:auto;display:flex;flex-direction:column;gap:var(--lo-space-3);padding:var(--lo-space-5);background:var(--lo-color-surface);border:2px solid var(--lo-status-danger-border);border-top-width:6px;border-radius:var(--lo-radius-card);box-shadow:var(--lo-shadow-popover)}
+.lab-proposal-alert-head{display:flex;align-items:flex-start;gap:var(--lo-space-3)}
+.lab-proposal-alert-head>div{flex:1;min-width:0}
+.lab-proposal-alert-head small{color:var(--lo-status-danger-fg);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.lab-proposal-alert-head h2{margin:2px 0 0;font-size:19px;color:var(--lo-color-text)}
+.lab-proposal-alert-icon{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:var(--lo-status-danger-bg);color:var(--lo-status-danger-fg)}
+.lab-proposal-alert-minimise{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--lo-color-border);border-radius:var(--lo-radius-control);background:var(--lo-color-surface);color:var(--lo-color-text-muted);cursor:pointer}
+.lab-proposal-alert-lead{margin:0;color:var(--lo-color-text-muted);font-size:13px;line-height:1.5}
+.lab-proposal-alert-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--lo-space-2)}
+.lab-proposal-alert-list>li{display:flex;align-items:center;justify-content:space-between;gap:var(--lo-space-3);padding:var(--lo-space-3);border:1px solid var(--lo-color-border);border-radius:var(--lo-radius-md);background:var(--lo-color-surface-muted)}
+.lab-proposal-alert-item{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lab-proposal-alert-item strong{font-size:14px}
+.lab-proposal-alert-item span{font-size:13px}
+.lab-proposal-alert-item small{color:var(--lo-color-text-muted);font-size:11.5px}
+.lab-proposal-alert-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--lo-space-2)}
+.lab-proposal-banner{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:110;display:flex;align-items:center;gap:var(--lo-space-3);max-width:calc(100vw - 32px);padding:var(--lo-space-2) var(--lo-space-3);background:var(--lo-status-danger-bg);border:1px solid var(--lo-status-danger-border);border-top:0;border-radius:0 0 var(--lo-radius-md) var(--lo-radius-md);color:var(--lo-status-danger-fg);box-shadow:var(--lo-shadow-soft);font-size:13px}
+.lab-proposal-summary{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px}
+.lab-proposal-complete{display:flex;flex-direction:column;gap:var(--lo-space-3)}
+.lab-proposal-note{margin:0;color:var(--lo-color-text-muted);font-size:12.5px}
+.lab-proposal-matches{display:flex;flex-wrap:wrap;align-items:center;gap:var(--lo-space-2)}
+.lab-proposal-matches>small{width:100%;color:var(--lo-color-text-muted)}
+.lab-proposal-matches button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:var(--lo-space-2) var(--lo-space-3);border:1px solid var(--lo-color-border);border-radius:var(--lo-radius-control);background:var(--lo-color-surface);color:var(--lo-color-text);cursor:pointer;font:inherit}
+.lab-proposal-matches button.is-selected{border-color:var(--lo-color-border-strong);background:var(--lo-color-surface-muted)}
+.lab-proposal-status-strip{padding:0 var(--lo-space-3) var(--lo-space-2)}
+.lab-proposal-table td small{display:block}
+.lab-proposal-overdue{color:var(--lo-status-danger-fg);font-weight:700}
+.lab-proposal-row-actions{display:flex;gap:var(--lo-space-2)}
+@media(max-width:760px){.lab-proposal-alert-list>li{flex-direction:column;align-items:stretch}.lab-proposal-alert-actions{justify-content:stretch}.lab-proposal-banner{left:16px;right:16px;transform:none}}
+.lab-proposal-wide{grid-column:1/-1}
