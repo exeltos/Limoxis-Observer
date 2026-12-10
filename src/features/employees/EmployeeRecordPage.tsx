@@ -30,6 +30,7 @@ import { useAuth } from '../../core/auth/AuthContext'
 import {
   createEmployeeAccountAsync,
   deleteEmployeeAsync,
+  loadEmployeePositionsInUseAsync,
 } from './employeeService'
 import { useEmployeeRecordData } from './useEmployeeRecordData'
 import { loadDepartments } from '../management/departmentsService'
@@ -126,12 +127,12 @@ export function EmployeeRecordPage({ selfMode = false }) {
         active = false
       }
     }
-    Promise.all([loadDepartments(tenant.id), loadManagementLibraries(tenant.id)])
-      .then(([departmentRows, libraries]) => {
+    Promise.all([loadDepartments(tenant.id), loadManagementLibraries(tenant.id), loadEmployeePositionsInUseAsync(tenant.id).catch(() => [])])
+      .then(([departmentRows, libraries, positionsInUse]) => {
         if (!active) return
         setDepartments((departmentRows || []).filter(row => row.is_active !== false))
         setProfessionalCategories(libraries?.professionalCategories || [])
-        setPositionOptions(libraries?.positions || [])
+        setPositionOptions(withEmployeeValues(libraries?.positions || [], positionsInUse, 'position', 'positionEn'))
       })
       .catch(() => {
         if (active) {
