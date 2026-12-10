@@ -132,7 +132,7 @@ describe('patient profile', () => {
 
 describe('record arrows', () => {
   // A patient opened from the surveillance list arrives by its episode: the arrows keep walking that list.
-  it('opens a patient page reached through the surveillance list, without previous/next arrows', async () => {
+  it('walks the list the patient was opened from, by episode, from a patient page reached through it', async () => {
     sessionStorage.setItem('limoxis.registry.surveillance-patients.sequence', JSON.stringify(['SUR-260041', 'SUR-260045', 'SUR-260050']))
     let api
     function Capture() { api = useTenant(); return null }
@@ -147,9 +147,11 @@ describe('record arrows', () => {
     await waitFor(() => expect(api?.enterSampleDemo).toBeTypeOf('function'))
     act(() => { api.enterSampleDemo() })
     await screen.findByText('Ασθενής & νοσηλεία')
-    // Χωρίς βελάκια προηγούμενης/επόμενης εγγραφής (ιδιοκτήτης, 09/12/2026).
-    expect(document.querySelector('.entity-record-sequence')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Επόμενη εγγραφή' })).toBeNull()
+    const nav = document.querySelector<HTMLElement>('.entity-record-sequence')
+    expect(nav).toHaveTextContent('1/3')
+    expect(within(nav).getByRole('button', { name: 'Προηγούμενη εγγραφή' })).toBeDisabled()
+    fireEvent.click(within(nav).getByRole('button', { name: 'Επόμενη εγγραφή' }))
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/surveillance/SUR-260045'))
   })
 })
 

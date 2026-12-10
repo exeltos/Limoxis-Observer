@@ -1,12 +1,17 @@
 import { Children, Fragment, cloneElement, isValidElement, useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
+import { ChevronLeft,ChevronRight } from 'lucide-react'
+import { useLocation,useNavigate } from 'react-router-dom'
 import { useLanguage } from '../core/i18n/LanguageContext'
 import { formatDateTime } from '../core/i18n/formatDay'
 import { DEMO_REPORT_MARK_EL,DEMO_REPORT_MARK_EN,getReportBranding } from '../core/organization/branding'
 import { useContextualNavigation } from '../core/navigation/useContextualNavigation'
 import { useTabStrip } from './useTabStrip'
 import { TabStripArrows } from './TabStripArrows'
+import { registryStorageKey } from '../core/navigation/useRegistryMemory'
+import { readSessionJson,writeSessionValue } from '../core/storage/browserStorage'
 import { BackButton } from './BackButton'
+import { IconButton } from './IconButton'
 import { OverflowMenu } from './OverflowMenu'
 import { ExportMenu } from './ExportMenu'
 import { RecordReportPrint } from './RecordReportPrint'
@@ -137,7 +142,7 @@ interface EntityRecordShellProps {
 export function EntityRecordShell({
   avatar,
   eyebrow,
-  recordId: _recordId,
+  recordId,
   title,
   subtitle,
   context,
@@ -145,7 +150,7 @@ export function EntityRecordShell({
   headerNote,
   status,
   headerActions,
-  recordNavigation: _recordNavigation,
+  recordNavigation,
   tabs=[],
   activeTab,
   onTabChange,
@@ -181,6 +186,7 @@ export function EntityRecordShell({
     setTimeout(()=>window.print(),400)
   }
   const { goBack }=useContextualNavigation('/')
+  const navigate=useNavigate();const location=useLocation()
   const handleBack=onBack||goBack
   const hasTabs=Array.isArray(tabs)&&tabs.length>0
   const tabStripRef=useTabStrip(activeTab)
@@ -191,7 +197,31 @@ export function EntityRecordShell({
   const paneClass=hasTabs?'record-tabbed-screen':'record-single-pane-screen'
   const isPlatformOwnerRecord=String(className||'').includes('platform-owner-record-shell')
 
-  // Χωρίς βελάκια προηγούμενης/επόμενης εγγραφής (ιδιοκτήτης, 09/12/2026): η εγγραφή ανοίγει από τη λίστα της.
+  const contextualRegistry=typeof location.state?.limoxisFrom?.registry==='string'?location.state.limoxisFrom.registry:null
+  const inferredRegistry=!contextualRegistry&&location.pathname.startsWith('/training/')?'training-programs':null
+  const sourceRegistry=contextualRegistry||inferredRegistry
+  const currentRecordId=(recordId??eyebrow)==null?'':String(recordId??eyebrow)
+  const fallbackIds=sourceRegistry?readSessionJson(registryStorageKey(sourceRegistry,'sequence'),[]):[]
+  const fallbackSequence=Array.isArray(fallbackIds)?fallbackIds.map(String):[]
+  const fallbackIndex=currentRecordId?fallbackSequence.indexOf(currentRecordId):-1
+  function moveFallback(nextIndex: number){
+    const id=fallbackSequence[nextIndex]
+    if(!sourceRegistry||!id)return
+    writeSessionValue(registryStorageKey(sourceRegistry,'selected'),id)
+    const segments=location.pathname.split('/').filter(Boolean)
+    if(!segments.length)return
+    segments[segments.length-1]=encodeURIComponent(id)
+    navigate(`/${segments.join('/')}${location.search||''}${location.hash||''}`,{replace:true,state:location.state})
+  }
+  const fallbackNavigation=fallbackIndex>=0&&fallbackSequence.length>1?{
+    position:fallbackIndex+1,
+    total:fallbackSequence.length,
+    hasPrevious:fallbackIndex>0,
+    hasNext:fallbackIndex<fallbackSequence.length-1,
+    previous:()=>moveFallback(fallbackIndex-1),
+    next:()=>moveFallback(fallbackIndex+1),
+  }:null
+  const effectiveRecordNavigation=recordNavigation||fallbackNavigation
 
   const utilityActions: ActionElement[]=[]
   const rawGeneralActions=isPlatformOwnerRecord?[]:flattenActions(headerActions,[],utilityActions)
@@ -241,6 +271,11 @@ export function EntityRecordShell({
       <div className="entity-record-header-actions">
         {status}
         {shownUtilities.length>0&&<div className="record-utility-actions entity-record-utilities">{shownUtilities.map((action,index)=><Fragment key={action.key||index}>{action}</Fragment>)}</div>}
+        {effectiveRecordNavigation&&<div className="entity-record-sequence" aria-label={en?'Record navigation':'Πλοήγηση εγγραφών'}>
+          <IconButton size="sm" disabled={!effectiveRecordNavigation.hasPrevious} onClick={effectiveRecordNavigation.previous} label={en?'Previous record':'Προηγούμενη εγγραφή'}><ChevronLeft size={16}/></IconButton>
+          {effectiveRecordNavigation.position&&(effectiveRecordNavigation.total??0)>0&&<span>{effectiveRecordNavigation.position}/{effectiveRecordNavigation.total}</span>}
+          <IconButton size="sm" disabled={!effectiveRecordNavigation.hasNext} onClick={effectiveRecordNavigation.next} label={en?'Next record':'Επόμενη εγγραφή'}><ChevronRight size={16}/></IconButton>
+        </div>}
         {ownerHeaderActions}
       </div>
       {headerNote&&<div className="entity-record-note">{headerNote}</div>}

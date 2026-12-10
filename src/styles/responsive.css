@@ -405,6 +405,7 @@ html:not(#lo-return) body .surveillance-registry-row.registry-row-returned{backg
   html:not(#lo-phone-record) body .entity-record-header{grid-template-columns:auto auto minmax(0,1fr)!important;row-gap:8px!important}
   html:not(#lo-phone-record) body .entity-record-identity h2{overflow-wrap:anywhere}
   html:not(#lo-phone-record) body .entity-record-header-actions{grid-column:1/-1!important;flex-wrap:wrap!important;justify-content:flex-start!important;gap:6px!important}
+  html:not(#lo-phone-record) body .entity-record-sequence{margin-left:auto}
 }
 
 /* Analysis follows the page layout of every other screen: same title size, no
