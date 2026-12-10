@@ -11,6 +11,7 @@ import { getPlatformOwnerDemoMembership, listMemberships, listPlatformOwnerOrgan
 import { isOwnerPreview } from '../preview/ownerPreview'
 import { configureDataEnvironment } from '../data/dataEnvironment'
 import { readSessionJson, removeSessionValue, writeSessionJson } from '../storage/browserStorage'
+import { useHybridWorkplace } from '../workplace/useHybridWorkplace'
 
 import { SAMPLE_DEFAULT_DEPARTMENT, SAMPLE_DEFAULT_DIVISION, SAMPLE_DIVISION_DEPARTMENTS } from './sampleDepartments'
 import type { Membership, RolePreview, Tenant, TenantContextValue } from './tenantTypes'
@@ -216,6 +217,9 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
     return {...preview, previewDepartment: ownDepartment}
   }
 
+  // Υβριδικό προσωπικό (Κεντρικά εργαστήρια και Αιμοδοσία): ο ρόλος και το εύρος του χώρου εργασίας της ημέρας.
+  const { effective: workplaceScope, workplace } = useHybridWorkplace({ tenant, membership, role, userId: user?.id, userName: profile?.fullName || profile?.email || '', sample: Boolean(tenant?.mode === 'demo' || platformDemoMode), previewing: Boolean(canRolePreview && rolePreview?.role) })
+
   const setTenantByMembership = useCallback((membershipId: string) => {
     if (!memberships.some((item) => item.id === membershipId) && !ownerDemoMemberships.some((item) => item.id === membershipId)) return false
     flushSync(() => {
@@ -260,10 +264,11 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
 
   const value = useMemo<TenantContextValue>(() => ({
     tenant,
-    membership,
+    membership: workplaceScope.membership,
     memberships,
     activeMembershipId,
-    role,
+    role: workplaceScope.role,
+    workplace,
     loading: tenantLoading,
     isDemo: Boolean(isDemoSession || platformDemoMode || tenant?.mode === 'demo'),
     operatingProfile: normalizeProfile(tenant),
@@ -290,10 +295,10 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
     selectDivision: setSelectedDivision,
     updateRolePreviewDepartment: (department='', departmentName='', departmentKind='') => { if (canRolePreview) setRolePreview(current=>current?{...current,department,departmentName,departmentKind}:current) },
     stopRolePreview: () => setRolePreview(null),
-    uxPolicy: uxPolicyFor(role),
-    canAccessRecord: (record) => recordWithinRoleScope({role, membership, userId:user?.id, record}),
-    canSeeSensitiveEmployeeHealth: canSeeSensitiveEmployeeHealth(role,membership?.capabilities,membership?.customCapabilities),
-  }), [tenant, membership, memberships, activeMembershipId, role, actualRole, rolePreview, selectedDivision, tenantLoading, canRolePreview, setTenantByMembership, enterPlatformDemo, enterSampleDemo, enterDemoOrganization, returnToPlatform, reloadMemberships, user?.id, isDemoSession, platformDemoMode])
+    uxPolicy: uxPolicyFor(workplaceScope.role),
+    canAccessRecord: (record) => recordWithinRoleScope({role: workplaceScope.role, membership: workplaceScope.membership, userId:user?.id, record}),
+    canSeeSensitiveEmployeeHealth: canSeeSensitiveEmployeeHealth(workplaceScope.role,workplaceScope.membership?.capabilities,workplaceScope.membership?.customCapabilities),
+  }), [tenant, membership, workplaceScope, workplace, memberships, activeMembershipId, actualRole, rolePreview, selectedDivision, tenantLoading, canRolePreview, setTenantByMembership, enterPlatformDemo, enterSampleDemo, enterDemoOrganization, returnToPlatform, reloadMemberships, user?.id, isDemoSession, platformDemoMode])
 
   return <TenantContext.Provider value={value}>{children}</TenantContext.Provider>
 }

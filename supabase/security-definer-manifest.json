@@ -756,6 +756,31 @@
       "category": "rpc",
       "authenticated": true,
       "reason": "Surveillance › «Προς έλεγχο»: which of the hospital's samples are a NICU neonate's positive blood culture taken 72 hours or more after admission (sample id and hours only; no name, nothing of the register), for the «Πιθανή όψιμη λοίμωξη · ΜΕΝΝ» tag. Callers: the Platform Owner or the roles that read every laboratory sample of the organisation (Hospital Admin, IPC Lead/Member, Doctor Reviewer, Laboratory); nothing when the laboratory module is locked."
+    },
+    "set_organization_blood_bank_department": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Hybrid staff (Central laboratories and Blood bank): sets which active department of the organisation is the Blood bank and moves the hybrid members' department scope to it; Platform Owner or organisation admin, audit logged."
+    },
+    "hybrid_members": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Hybrid staff: lists the organisation's hybrid members (membership and user id only) for the user list and the user record; Platform Owner or Hospital Admin of the organisation."
+    },
+    "set_member_hybrid": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Hybrid staff: marks or unmarks a laboratory member as hybrid (Central laboratories and Blood bank) and adds or removes the Blood bank department scope; needs the Blood bank set; Platform Owner or Hospital Admin of the organisation, never on their own membership; audit logged."
+    },
+    "choose_my_workplace": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Hybrid staff, «Πού εργάζεστε σήμερα;»: the caller records where they work now (laboratory or blood_bank) as a new history row with the server's time and Athens date; only for the caller's own active hybrid laboratory membership, refused outside the hospital network and while the laboratory module is locked; audit logged."
+    },
+    "workplace_on_duty": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Hybrid staff: who is on duty in Central laboratories and in the Blood bank on a day (each user's latest choice that day, with their name). Callers: the Platform Owner or members who read the workplace choices (Hospital Admin, IPC, Quality Manager, laboratory roles, members of the Blood bank department); nothing while the laboratory module is locked."
     }
   }
 }

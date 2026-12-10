@@ -1,6 +1,7 @@
 import type { Database } from '../supabase/database.types'
 import type { OperatingProfile } from '../organization/operatingProfile'
 import type { RoleUxPolicy } from '../permissions/roleUxPolicy'
+import type { HybridWorkplace } from '../workplace/useHybridWorkplace'
 
 type OrganizationRow = Database['public']['Tables']['organizations']['Row']
 
@@ -46,6 +47,8 @@ export interface Membership {
   custom_role_id?: string | null
   screen_guides?: boolean | null
   platformSynthetic?: boolean
+  // Υβριδικό προσωπικό: ο χώρος εργασίας της ημέρας (Κεντρικά εργαστήρια ή Αιμοδοσία), όταν ο χρήστης είναι υβριδικός.
+  workplace?: 'laboratory' | 'blood_bank' | null
 }
 
 export interface RolePreview {
@@ -92,4 +95,6 @@ export interface TenantContextValue {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- εγγραφή οποιασδήποτε ενότητας
   canAccessRecord: (record: Record<string, any> | null | undefined) => boolean
   canSeeSensitiveEmployeeHealth: boolean
+  // Υβριδικό προσωπικό (Κεντρικά εργαστήρια και Αιμοδοσία): ο χώρος εργασίας της ημέρας και η αλλαγή του.
+  workplace?: HybridWorkplace
 }
