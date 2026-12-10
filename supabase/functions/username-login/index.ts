@@ -1,7 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { serveWithCors } from '../_shared/cors.ts'
 import { clientIp, decodeSessionId, failureWindowStart, LOCK_MINUTES, MAX_ACCOUNT_FAILURES, MAX_IP_FAILURES, normalizeIdentifier } from '../_shared/loginSecurity.ts'
-import { blockedReply, networkBlock, type NetworkPolicy } from '../_shared/networkAccess.ts'
+import { blockedReply, loadNetworkPolicies as networkPolicies, networkBlock } from '../_shared/networkAccess.ts'
 // Every password sign-in of the app (username or e-mail; also the unlock after inactivity):
 //   - an active lock on the name or on the IP → 429 (the password is not even checked);
 //   - each attempt is recorded in platform_login_attempts (who, IP, device, success);
@@ -14,19 +14,6 @@ const cors={'Content-Type':'application/json','Access-Control-Allow-Headers':'au
 const reply=(body:any,status=200)=>new Response(JSON.stringify(body),{status,headers:cors})
 const invalid=()=>reply({error:'Invalid credentials'},401)
 const sleep=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms))
-// The user's hospitals with an address/network lock; any lookup failure → none here (the database still enforces it).
-async function networkPolicies(admin:any,userId:string):Promise<{policies:NetworkPolicy[],isPlatformOwner:boolean}>{
- try{
-  const [{data:profile},{data:members}]=await Promise.all([admin.from('profiles').select('is_platform_owner').eq('id',userId).maybeSingle(),admin.from('organization_members').select('organization_id').eq('user_id',userId).eq('status','active')])
-  const orgIds=[...new Set((members||[]).map((row:any)=>String(row.organization_id)))]
-  if(profile?.is_platform_owner||!orgIds.length)return {policies:[],isPlatformOwner:Boolean(profile?.is_platform_owner)}
-  const {data:rows}=await admin.from('organization_network_policies').select('organization_id,app_origin,enforce_origin,enforce_networks').in('organization_id',orgIds).or('enforce_origin.eq.true,enforce_networks.eq.true')
-  if(!rows?.length)return {policies:[],isPlatformOwner:false}
-  const locked=rows.map((row:any)=>row.organization_id)
-  const [{data:networks},{data:exemptions}]=await Promise.all([admin.from('organization_allowed_networks').select('organization_id,network').in('organization_id',locked),admin.from('organization_network_exemptions').select('organization_id').eq('user_id',userId).in('organization_id',locked)])
-  return {isPlatformOwner:false,policies:rows.map((row:any)=>({organizationId:row.organization_id,appOrigin:row.app_origin,enforceOrigin:Boolean(row.enforce_origin),enforceNetworks:Boolean(row.enforce_networks),networks:(networks||[]).filter((n:any)=>n.organization_id===row.organization_id).map((n:any)=>String(n.network)),exempt:(exemptions||[]).some((e:any)=>e.organization_id===row.organization_id)}))}
- }catch(error){console.error('network policy not read',error);return {policies:[],isPlatformOwner:false}}
-}
 serveWithCors(async(req)=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:cors});if(req.method!=='POST')return reply({error:'Method not allowed'},405)
  const started=Date.now();const url=Deno.env.get('SUPABASE_URL'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),anon=Deno.env.get('SUPABASE_ANON_KEY');if(!url||!service||!anon)return reply({error:'Service temporarily unavailable'},503)

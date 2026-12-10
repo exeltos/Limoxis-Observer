@@ -28,11 +28,12 @@ import { limitText } from './kitchenLimits'
 import { dailyHaccpDocument } from './kitchenReports'
 import { kitchenErrorMessage, removeEntry, saveProduction } from './kitchenService'
 import type { KitchenMeal, KitchenProduction, KitchenProductionInput, KitchenPureeing, KitchenThermal, KitchenUsage } from './kitchenTypes'
+import { hospitalNow } from '../../core/dates/hospitalDate'
 
 const temp = (value: unknown, text: string | undefined, language: string) => (value !== '' && value != null ? fmtTemp(value, language) : text ? <span className="kitchen-unparsed" title={text}>{text}</span> : '—')
 // The disinfection of a production day, as edited in its tab.
 type KitchenDisinfection = Pick<KitchenProduction, 'disinfectionVegetables' | 'disinfectionFruit' | 'disinfectionAgent' | 'disinfectionConcentrationPpm' | 'disinfectionMinutes' | 'disinfectionNotes'>
-const timeOf = (value: string | null | undefined) => { if (!value) return ''; const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
+const timeOf = (value: string | null | undefined) => { if (!value) return ''; const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : hospitalNow(d).time }
 
 // The production day («Λεπτομέρειες Παραγωγής»), the hub of the kitchen: its menu and
 // notes, the raw materials taken from stock, the heat parameters of each dish, pureeing,

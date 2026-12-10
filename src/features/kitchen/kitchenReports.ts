@@ -7,10 +7,11 @@ import { BALANCE_TOLERANCE, drillSubject, elapsedMinutes, fmtDuration, recallRes
 import { recallOutcomeLabel, recallPlan, recallSourceLabel } from './kitchenLiveRecallModel'
 import type { KitchenBatchTrace, KitchenListRow, KitchenMenu, KitchenOrderInput, KitchenProductionInput, KitchenRecall, KitchenRecallDrill, KitchenRecallTrace, KitchenReceiptInput, KitchenResolvedStateInput, KitchenSettings } from './kitchenTypes'
 import type { ReportDoc, ReportFact, ReportSection } from '../../core/export/reportDocument'
+import { hospitalNow } from '../../core/dates/hospitalDate'
 
 const day = (value: unknown) => { if (!value) return '—'; const [y, m, d] = String(value).slice(0, 10).split('-'); return `${d}/${m}/${y}` }
 const stamp = (value: string | null | undefined, language: string) => { if (!value) return '—'; const d = new Date(value); return Number.isNaN(d.getTime()) ? '—' : new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'el-GR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(d) }
-const time = (value: string | null | undefined) => { if (!value) return ''; const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
+const time = (value: string | null | undefined) => { if (!value) return ''; const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : hospitalNow(d).time }
 const status = (value: string | null | undefined, language: string) => ({ text: statusLabel(value, language), className: value === 'out' ? 'rd-bad' : '' })
 const t = (value: unknown, text: string | undefined) => (value !== '' && value != null ? fmtTemp(value) : text || '—')
 

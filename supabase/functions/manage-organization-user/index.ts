@@ -1,6 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { serveWithCors } from '../_shared/cors.ts'
 import { emailBrandFor } from '../_shared/emailBrand.ts'
+import { clientIp } from '../_shared/loginSecurity.ts'
+import { blockedReply, callerNetworkBlock } from '../_shared/networkAccess.ts'
 import { memberDepartmentIds, resolveMemberDepartment, setMemberDepartment } from '../_shared/organizationAccount.ts'
 
 const cors={'Content-Type':'application/json','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type'}
@@ -16,6 +18,8 @@ serveWithCors(async(req)=>{
  const {data:owner}=await admin.from('profiles').select('is_platform_owner,full_name').eq('id',cu.user.id).maybeSingle();const isOwner=Boolean(owner?.is_platform_owner);let allowed=isOwner
  if(!allowed){const {data:m}=await admin.from('organization_members').select('role,status').eq('organization_id',organizationId).eq('user_id',cu.user.id).maybeSingle();allowed=m?.role==='hospital_admin'&&m?.status==='active'}
  if(!allowed)return reply({error:'Forbidden'},403)
+ // Outside the hospital's address or networks the caller cannot manage users either (the service role skips the database gate).
+ {const {block,policies}=await callerNetworkBlock(admin,req,cu.user.id,clientIp(req.headers));if(block)return reply(blockedReply(block,policies),403)}
  if(!organizationId||!userId)return reply({error:'organizationId and userId are required'},400)
  if(b.role!==undefined&&b.role!==null&&b.role!==''&&!Object.hasOwn(ROLE_LABELS,b.role))return reply({error:'INVALID_ROLE'},400)
  // A Hospital Admin acts only on members of its own hospital, never on a Platform Owner,

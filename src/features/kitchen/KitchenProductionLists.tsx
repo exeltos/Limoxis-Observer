@@ -8,8 +8,9 @@ import { useLanguage } from '../../core/i18n/LanguageContext'
 import { KitchenList, LimitBadge, matches, type KitchenFilterProps, type KitchenPanelProps } from './KitchenShared'
 import { fmtDay, fmtStamp } from './KitchenPanels'
 import { DEFROST_RUN_HOURS, pureeingByDay, dayOf, defrostMethodLabel, defrostUseBy, fmtQty, fmtStampShort, fmtTemp, pureeMethodLabel, unitLabel } from './kitchenModel'
+import { hospitalNow } from '../../core/dates/hospitalDate'
 
-const timeOf = (value: string | null | undefined) => { if (!value) return ''; const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
+const timeOf = (value: string | null | undefined) => { if (!value) return ''; const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : hospitalNow(d).time }
 const temp = (value: unknown, text: string | undefined, language: string) => (value !== '' && value != null ? fmtTemp(value, language) : text || '—')
 // Hours since a defrosting started (one in progress for more than 72 hours is out of the HACCP rule).
 const runningHours = (startedAt: string | null | undefined) => { const t = new Date(String(startedAt || '')).getTime(); return Number.isNaN(t) ? 0 : Math.floor((Date.now() - t) / 3600000) }

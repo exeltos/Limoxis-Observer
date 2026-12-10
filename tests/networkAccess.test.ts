@@ -18,6 +18,22 @@ describe('hospital address and network lock · rule', () => {
     expect(ipInNetwork('212.205.80.255', '212.205.80.255')).toBe(true)
     expect(ipInNetwork(null, '94.64.59.134/32')).toBe(false)
     expect(ipInNetwork('2001:db8::1', '2001:db8::1')).toBe(true)
+    // IPv6 as the database stores it (cidr, with a prefix) and in its shorthand forms.
+    expect(ipInNetwork('2001:db8::1', '2001:db8::1/128')).toBe(true)
+    expect(ipInNetwork('2001:0db8:0000:0000:0000:0000:0000:0001', '2001:db8::1/128')).toBe(true)
+    expect(ipInNetwork('2001:db8:5::9', '2001:db8::/32')).toBe(true)
+    expect(ipInNetwork('2001:db9::1', '2001:db8::/32')).toBe(false)
+    expect(ipInNetwork('::ffff:94.64.59.134', '::ffff:94.64.59.0/120')).toBe(true)
+    expect(ipInNetwork('94.64.59.134', '2001:db8::/32')).toBe(false)
+    expect(ipInNetwork('2001:db8::1', '94.64.59.0/24')).toBe(false)
+  })
+
+  it('the service-role user endpoints refuse a caller outside the address or networks', () => {
+    for (const file of ['supabase/functions/create-organization-user/index.ts', 'supabase/functions/manage-organization-user/index.ts']) {
+      const source = readSource(file)
+      expect(source).toContain('await callerNetworkBlock(admin,req,')
+      expect(source).toContain('if(block)return reply(blockedReply(block,policies),403)')
+    }
   })
 
   it('refuses the wrong address first, then outside the networks; the owner and exempt users pass', () => {
