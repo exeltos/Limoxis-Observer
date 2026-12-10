@@ -76,7 +76,7 @@ describe('worker and head rules', () => {
 
   it('leaves the hybrid worker in the Blood bank a department user', () => {
     const membership = { id: 'm', role: 'laboratory', departmentIds: ['lab', 'bb'] }
-    const { role } = applyWorkplace(membership as never, 'laboratory', 'blood_bank', { id: 'bb', name: 'Αιμοδοσία' })
+    const { role } = applyWorkplace(membership as never, 'laboratory', 'second', { main: null, second: { id: 'bb', name: 'Αιμοδοσία' } })
     expect(role).toBe('department_user')
     expect(isLabWorker(role)).toBe(false)
   })

@@ -34,7 +34,7 @@ export const demoLibrarySeed: LibrarySeed = {
     ['Καρδιολογική','Cardiology',SYS('Limoxis core hospital structure')],
     ['Ορθοπαιδική','Orthopaedics',SYS('Limoxis core hospital structure')],
     ['Αιμοκάθαρση','Hemodialysis',SYS('Limoxis core hospital structure')],
-    ['Εργαστήριο','Laboratory',SYS('Limoxis core hospital structure')],
+    ['Εργαστήριο','Laboratory',{...SYS('Limoxis core hospital structure'),departmentType:'laboratory'}],
     ['Αιμοδοσία','Blood bank',SYS('Limoxis core hospital structure')],
     ['Ακτινοδιαγνωστικό','Radiology',SYS('Limoxis core hospital structure')],
     ['Κεντρική Αποστείρωση','Central Sterile Services',SYS('Limoxis core hospital structure')],

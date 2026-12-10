@@ -3991,6 +3991,7 @@ export type Database = {
           patient_days_tracked: boolean
           is_kitchen: boolean
           is_dialysis: boolean
+          is_laboratory: boolean
         }
         Insert: {
           code?: string | null
@@ -4004,6 +4005,7 @@ export type Database = {
           patient_days_tracked?: boolean
           is_kitchen?: boolean
           is_dialysis?: boolean
+          is_laboratory?: boolean
         }
         Update: {
           code?: string | null
@@ -4017,6 +4019,7 @@ export type Database = {
           patient_days_tracked?: boolean
           is_kitchen?: boolean
           is_dialysis?: boolean
+          is_laboratory?: boolean
         }
         Relationships: [
           {

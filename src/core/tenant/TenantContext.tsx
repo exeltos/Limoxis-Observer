@@ -221,7 +221,7 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
     return {...preview, previewDepartment: ownDepartment, previewStaffDepartment: staffDepartment}
   }
 
-  // Υβριδικό προσωπικό (Κεντρικά εργαστήρια και Αιμοδοσία): ο ρόλος και το εύρος του χώρου εργασίας της ημέρας.
+  // Υβριδικό προσωπικό (δεύτερο τμήμα): ο ρόλος και το εύρος του τμήματος εργασίας της ημέρας.
   const { effective: workplaceScope, workplace } = useHybridWorkplace({ tenant, membership, role, userId: user?.id, userName: profile?.fullName || profile?.email || '', sample: Boolean(tenant?.mode === 'demo' || platformDemoMode), previewing: Boolean(canRolePreview && rolePreview?.role) })
 
   const setTenantByMembership = useCallback((membershipId: string) => {

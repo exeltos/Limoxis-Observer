@@ -5,20 +5,19 @@ import '@testing-library/jest-dom/vitest'
 import { LanguageProvider } from '../src/core/i18n/LanguageContext'
 import { readSource } from './helpers/readSource'
 
-const service = vi.hoisted(() => ({ setMemberHybrid: vi.fn(async () => {}), hybrid: new Set<string>() }))
+const service = vi.hoisted(() => ({ setMemberSecondDepartment: vi.fn(async () => {}), second: new Map<string, { id: string, name: string }>() }))
 vi.mock('../src/core/workplace/workplaceService', () => ({
-  loadBloodBankDepartment: vi.fn(async () => ({ id: 'BB', name: 'Αιμοδοσία' })),
   loadLaboratoryDepartment: vi.fn(async () => ({ id: 'LAB', name: 'Εργαστήριο' })),
-  loadHybridMembers: vi.fn(async () => service.hybrid),
+  loadSecondDepartments: vi.fn(async () => service.second),
   loadWorkplaceHistory: vi.fn(async () => []),
-  setMemberHybrid: service.setMemberHybrid,
+  setMemberSecondDepartment: service.setMemberSecondDepartment,
 }))
 vi.mock('../src/features/quality/resources/supplierRenewalService', () => ({
   loadSupplierRenewalSender: vi.fn(async () => true),
   setSupplierRenewalSender: vi.fn(async () => {}),
 }))
 
-import { HybridStaffField, saveMemberHybrid } from '../src/features/workplace/HybridStaffField'
+import { HybridStaffField, SECOND_DEPARTMENT_PENDING, saveMemberSecondDepartment, secondDepartmentDraftValid } from '../src/features/workplace/HybridStaffField'
 import { SupplierRenewalSenderField } from '../src/features/quality/resources/SupplierRenewalSenderField'
 import { UserAccessView } from '../src/features/management/ManagementUsersPanel'
 import { useLanguage } from '../src/core/i18n/LanguageContext'
@@ -27,34 +26,44 @@ import { FeedbackProvider } from '../src/core/feedback/FeedbackContext'
 import { MemoryRouter } from 'react-router-dom'
 import { useTickDraft } from '../src/features/management/useTickDraft'
 
-afterEach(() => { cleanup(); service.setMemberHybrid.mockClear(); service.hybrid = new Set() })
+afterEach(() => { cleanup(); service.setMemberSecondDepartment.mockClear(); service.second = new Map() })
 
-const field = (props: Partial<Parameters<typeof HybridStaffField>[0]> = {}) => render(<LanguageProvider><HybridStaffField organizationId="ORG" membershipId="M1" userId="U1" role="laboratory" isDemo={false} {...props}/></LanguageProvider>)
-const box = () => screen.getByRole('checkbox', { name: /Εργάζεται και στην Αιμοδοσία/ })
+const DEPARTMENTS = [{ id: 'LAB', name: 'Εργαστήριο' }, { id: 'BB', name: 'Αιμοδοσία' }, { id: 'ICU', name: 'ΜΕΘ' }]
+const field = (props: Partial<Parameters<typeof HybridStaffField>[0]> = {}) => render(<LanguageProvider><HybridStaffField organizationId="ORG" membershipId="M1" userId="U1" role="laboratory" mainDepartmentId="LAB" departments={DEPARTMENTS} isDemo={false} {...props}/></LanguageProvider>)
+const box = () => screen.getByRole('checkbox', { name: /Εργάζεται και σε δεύτερο τμήμα/ })
 
-describe('«Εργάζεται και στην Αιμοδοσία» is part of the card’s form (owner 10/12/2026)', () => {
-  it('the tick changes only the draft: nothing is saved until «Αποθήκευση»', async () => {
+describe('«Εργάζεται και σε δεύτερο τμήμα» is part of the card’s form (owner 10/12/2026)', () => {
+  it('the tick and the department change only the draft: nothing is saved until «Αποθήκευση»', async () => {
     const onChange = vi.fn(), onLoaded = vi.fn()
     field({ onChange, onLoaded })
-    await waitFor(() => expect(onLoaded).toHaveBeenCalledWith(false))
+    await waitFor(() => expect(onLoaded).toHaveBeenCalledWith(''))
     await waitFor(() => expect(box()).toBeEnabled())
     fireEvent.click(box())
-    expect(onChange).toHaveBeenCalledWith(true)
-    expect(service.setMemberHybrid).not.toHaveBeenCalled()
+    expect(onChange).toHaveBeenCalledWith(SECOND_DEPARTMENT_PENDING)
+    expect(service.setMemberSecondDepartment).not.toHaveBeenCalled()
+  })
+  it('ticked, the «Δεύτερο τμήμα» lists every department except the main one', async () => {
+    const onChange = vi.fn()
+    field({ onChange, value: SECOND_DEPARTMENT_PENDING })
+    const select = await screen.findByRole('combobox', { name: 'Δεύτερο τμήμα' })
+    expect([...(select as HTMLSelectElement).options].map(option => option.value)).toEqual(['', 'BB', 'ICU'])
+    fireEvent.change(select, { target: { value: 'ICU' } })
+    expect(onChange).toHaveBeenCalledWith('ICU')
   })
   it('is locked until «Επεξεργασία» and shows the draft', async () => {
     const onLoaded = vi.fn()
-    field({ onChange: vi.fn(), onLoaded, disabled: true, value: true })
+    field({ onChange: vi.fn(), onLoaded, disabled: true, value: 'BB' })
     await waitFor(() => expect(onLoaded).toHaveBeenCalled())
     expect(box()).toBeDisabled()
     expect(box()).toBeChecked()
+    expect(screen.getByRole('combobox', { name: 'Δεύτερο τμήμα' })).toBeDisabled()
   })
-  it('in view the value is text: «✓ Εργάζεται και στην Αιμοδοσία» or «Όχι», without a tick box', async () => {
-    service.hybrid = new Set(['M1'])
+  it('in view the value is text: «✓ Δεύτερο τμήμα: …» or «Όχι», without a tick box', async () => {
+    service.second = new Map([['M1', { id: 'BB', name: 'Αιμοδοσία' }]])
     field({ view: true, onChange: vi.fn() })
-    expect(await screen.findByText('Εργάζεται και στην Αιμοδοσία')).toBeInTheDocument()
+    expect(await screen.findByText('Δεύτερο τμήμα: Αιμοδοσία')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).toBeNull()
-    cleanup(); service.hybrid = new Set()
+    cleanup(); service.second = new Map()
     field({ view: true, onChange: vi.fn() })
     expect(await screen.findByText('Όχι')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).toBeNull()
@@ -64,18 +73,29 @@ describe('«Εργάζεται και στην Αιμοδοσία» is part of t
     expect(await screen.findByText('Μπορεί να στέλνει αιτήματα ανανέωσης')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).toBeNull()
   })
-  it('the Laboratory head works in the Blood bank as Head of the department', async () => {
+  it('the same role in both departments; the Laboratory head as Head of the department', async () => {
     field({ role: 'laboratory_head', onChange: vi.fn() })
-    expect(await screen.findByText(/ως Προϊστάμενος του τμήματος «Αιμοδοσία»/)).toBeInTheDocument()
+    expect(await screen.findByText(/και στα δύο ως «Προϊστάμενος Τμήματος»/)).toBeInTheDocument()
     cleanup()
-    field({ role: 'laboratory', onChange: vi.fn() })
-    expect(await screen.findByText(/ως χρήστης του τμήματος «Αιμοδοσία»/)).toBeInTheDocument()
+    field({ role: 'department_user', mainDepartmentId: 'ICU', onChange: vi.fn() })
+    expect(await screen.findByText(/και στα δύο ως «Χρήστης Τμήματος»/)).toBeInTheDocument()
   })
-  it('saveMemberHybrid calls set_member_hybrid and turns its codes into text', async () => {
-    await saveMemberHybrid('ORG', 'M1', true)
-    expect(service.setMemberHybrid).toHaveBeenCalledWith('ORG', 'M1', true, { isDemo: false })
-    service.setMemberHybrid.mockRejectedValueOnce(new Error('NOT_LABORATORY_ROLE'))
-    await expect(saveMemberHybrid('ORG', 'M1', true)).rejects.toThrow('Στην Αιμοδοσία μπορεί να εργάζεται μόνο προσωπικό του Τμήματος εργαστηρίου.')
+  it('a draft is saved only with a department other than the main one', () => {
+    expect(secondDepartmentDraftValid(SECOND_DEPARTMENT_PENDING, 'LAB')).toBe(false)
+    expect(secondDepartmentDraftValid('LAB', 'LAB')).toBe(false)
+    expect(secondDepartmentDraftValid('BB', 'LAB')).toBe(true)
+    expect(secondDepartmentDraftValid('', 'LAB')).toBe(true)
+    expect(secondDepartmentDraftValid(null, 'LAB')).toBe(true)
+  })
+  it('saveMemberSecondDepartment calls set_member_second_department and turns its codes into text', async () => {
+    await saveMemberSecondDepartment('ORG', 'M1', 'BB')
+    expect(service.setMemberSecondDepartment).toHaveBeenCalledWith('ORG', 'M1', 'BB', { isDemo: false })
+    await saveMemberSecondDepartment('ORG', 'M1', '')
+    expect(service.setMemberSecondDepartment).toHaveBeenLastCalledWith('ORG', 'M1', null, { isDemo: false })
+    service.setMemberSecondDepartment.mockRejectedValueOnce(new Error('SAME_AS_MAIN_DEPARTMENT'))
+    await expect(saveMemberSecondDepartment('ORG', 'M1', 'LAB')).rejects.toThrow('Το δεύτερο τμήμα πρέπει να είναι άλλο από το κύριο τμήμα.')
+    service.setMemberSecondDepartment.mockRejectedValueOnce(new Error('NOT_DEPARTMENT_ROLE'))
+    await expect(saveMemberSecondDepartment('ORG', 'M1', 'BB')).rejects.toThrow('Σε δεύτερο τμήμα μπορεί να εργάζεται μόνο ρόλος τμήματος.')
   })
 })
 
@@ -123,7 +143,7 @@ describe('the locked «Πρόσβαση» card shows its values as text (owner 1
     fireEvent.click(screen.getByRole('menuitem', { name: /Επεξεργασία/ }))
     expect(screen.getAllByRole('combobox').length).toBeGreaterThan(0)
     expect(screen.getByRole('checkbox', { name: /Σύνδεσμος λοιμώξεων/ })).toBeChecked()
-    expect(await screen.findByRole('checkbox', { name: /Εργάζεται και στην Αιμοδοσία/ })).toBeInTheDocument()
+    expect(await screen.findByRole('checkbox', { name: /Εργάζεται και σε δεύτερο τμήμα/ })).toBeInTheDocument()
   })
 })
 
@@ -134,7 +154,7 @@ describe('the user’s «Πρόσβαση» card opens locked', () => {
     expect(panel).toContain('footer={!readOnly&&editing&&')
     expect(panel).toContain('onClick={cancel}')
     expect(panel).toContain('locked=!editing||busy||saving')
-    expect(panel).toContain('await saveMemberHybrid(')
+    expect(panel).toContain('await saveMemberSecondDepartment(')
     expect(panel).toContain('await saveSupplierRenewalSender(')
     expect(panel).toContain('||hybridChanged||renewalChanged)')
   })
@@ -143,12 +163,12 @@ describe('the user’s «Πρόσβαση» card opens locked', () => {
     expect(record).toContain("id: 'edit',")
     expect(record).toContain('disabled={working || tickSaving || !userEditing}')
     expect(record).toContain('view={!userEditing}')
-    expect(record).toContain('await saveMemberHybrid(')
+    expect(record).toContain('await saveMemberSecondDepartment(')
     expect(record).toContain('await saveSupplierRenewalSender(')
     expect(record).not.toContain('<Button variant="secondary" onClick={() => setUserEditing(true)}>')
   })
   it('no tick of the card saves on its own', () => {
-    expect(readSource('src/features/workplace/HybridStaffField.tsx')).not.toContain('await setMemberHybrid(organizationId, membershipId, next, { isDemo })\n      setHybrid(next)')
+    expect(readSource('src/features/workplace/HybridStaffField.tsx').split('export const secondDepartmentDraftValid')[0]).not.toContain('setMemberSecondDepartment(')
     expect(readSource('src/features/quality/resources/SupplierRenewalSenderField.tsx')).not.toContain('async function change(')
     expect(readSource('src/features/workplace/HybridStaffField.tsx')).not.toContain('async function change(')
   })

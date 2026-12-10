@@ -10,25 +10,27 @@ import { readSource } from './helpers/readSource'
 import type { HybridWorkplace } from '../src/core/workplace/useHybridWorkplace'
 import type { TenantContextValue } from '../src/core/tenant/tenantTypes'
 
-const hybrid = (patch: Partial<HybridWorkplace> = {}): HybridWorkplace => ({ applies: true, workplace: null, required: true, bloodBankName: 'Αιμοδοσία', changing: false, openChange: vi.fn(), closeChange: vi.fn(), choose: vi.fn(async () => {}), ...patch })
+const hybrid = (patch: Partial<HybridWorkplace> = {}): HybridWorkplace => ({ applies: true, workplace: null, required: true, mainName: 'Εργαστήριο', secondName: 'Αιμοδοσία', mainLaboratory: true, role: 'laboratory_head', changing: false, openChange: vi.fn(), closeChange: vi.fn(), choose: vi.fn(async () => {}), ...patch })
 const inTenant = (workplace: HybridWorkplace, helpPreview = false) => render(<LanguageProvider><TenantContext.Provider value={{ workplace } as unknown as TenantContextValue}><WorkplaceGate helpPreview={helpPreview}/></TenantContext.Provider></LanguageProvider>)
 
 afterEach(cleanup)
 
 describe('«Πού εργάζεστε σήμερα;»', () => {
-  it('asks a hybrid user without a choice today, with two large buttons and no way to skip', async () => {
+  it('asks a hybrid user without a choice today, with a large button per department by name and no way to skip', async () => {
     const workplace = hybrid()
     inTenant(workplace)
     expect(screen.getByRole('dialog', { name: 'Πού εργάζεστε σήμερα;' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Κεντρικά εργαστήρια/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Εργαστήριο/ })).toBeInTheDocument()
+    // The Laboratory head works in the second department as its Department Manager.
+    expect(screen.getByRole('button', { name: /^Αιμοδοσία/ })).toHaveTextContent('ως Προϊστάμενος Τμήματος')
     expect(screen.queryByRole('button', { name: 'Ακύρωση' })).not.toBeInTheDocument()
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(workplace.closeChange).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: /^Αιμοδοσία/ }))
-    await waitFor(() => expect(workplace.choose).toHaveBeenCalledWith('blood_bank'))
+    await waitFor(() => expect(workplace.choose).toHaveBeenCalledWith('second'))
   })
   it('shows nothing once today’s choice is made, for a user who is not hybrid, or in the help preview', () => {
-    inTenant(hybrid({ required: false, workplace: 'laboratory' }))
+    inTenant(hybrid({ required: false, workplace: 'main' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     cleanup()
     inTenant(hybrid({ applies: false }))
@@ -38,12 +40,13 @@ describe('«Πού εργάζεστε σήμερα;»', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
   it('a change during the shift marks the current place and can be cancelled', async () => {
-    const workplace = hybrid({ required: false, changing: true, workplace: 'blood_bank' })
+    const workplace = hybrid({ required: false, changing: true, workplace: 'second', mainName: 'ΜΕΘ', secondName: 'ΤΕΠ', mainLaboratory: false, role: 'department_manager' })
     render(<LanguageProvider><WorkplacePicker workplace={workplace}/></LanguageProvider>)
     expect(screen.getByRole('dialog', { name: 'Αλλαγή χώρου εργασίας' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Αιμοδοσία/ })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: /Κεντρικά εργαστήρια/ }))
-    await waitFor(() => expect(workplace.choose).toHaveBeenCalledWith('laboratory'))
+    expect(screen.getByRole('button', { name: /^ΤΕΠ/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /^ΤΕΠ/ })).toHaveTextContent('ως Προϊστάμενος Τμήματος')
+    fireEvent.click(screen.getByRole('button', { name: /^ΜΕΘ/ }))
+    await waitFor(() => expect(workplace.choose).toHaveBeenCalledWith('main'))
     fireEvent.click(screen.getByRole('button', { name: 'Ακύρωση' }))
     expect(workplace.closeChange).toHaveBeenCalled()
   })
@@ -68,17 +71,15 @@ describe('user menu: «Χώρος εργασίας: Αιμοδοσία · Αλλ
     const shell = readSource('src/app/AppShell.tsx')
     expect(shell).toContain('{!platformMode&&<WorkplaceGate helpPreview={helpPreviewMode}/>}')
     expect(shell).toContain('workplace={workplace?.applies&&!platformMode?')
+    expect(shell).toContain('label:workplace.workplace?workplaceSlotName(workplace,workplace.workplace,language===\'en\'):t(\'workplace.notChosen\')')
   })
   it('changes the place as many times as the user wants: every change is a new entry, nothing locks it', () => {
     const service = readSource('src/core/workplace/workplaceService.ts')
-    expect(service).toContain("cloud().rpc('choose_my_workplace'")
+    expect(service).toContain("cloud().rpc('choose_my_workplace_department'")
     expect(service).not.toMatch(/choices\.length\s*>=|MAX_|maxChanges/)
   })
   it('nobody sees who works today (owner 10/12/2026): no «Σήμερα εργάζονται» and no call to workplace_on_duty', () => {
     expect(readSource('src/features/controls/ControlsPage.tsx')).not.toContain('WorkplaceOnDutyStrip')
-    const panel = readSource('src/features/workplace/BloodBankSettingPanel.tsx')
-    expect(panel).not.toContain('WorkplaceOnDutyStrip')
-    expect(panel).not.toContain('Σήμερα εργάζονται')
     expect(readSource('src/core/workplace/workplaceService.ts')).not.toContain("rpc('workplace_on_duty'")
   })
 })

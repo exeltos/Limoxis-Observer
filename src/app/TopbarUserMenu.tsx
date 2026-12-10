@@ -14,7 +14,7 @@ interface TopbarUserMenuProps {
   onHelp?: () => void
   onToggleLanguage?: () => void
   onLogout?: () => void
-  // Υβριδικό προσωπικό: «Χώρος εργασίας: Αιμοδοσία · Αλλαγή» (ο χώρος της ημέρας και η αλλαγή του).
+  // Υβριδικό προσωπικό: «Χώρος εργασίας: <τμήμα> · Αλλαγή» (το τμήμα της ημέρας και η αλλαγή του).
   workplace?: { label: string, onChange: () => void } | null
 }
 

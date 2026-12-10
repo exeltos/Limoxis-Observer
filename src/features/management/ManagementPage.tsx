@@ -38,7 +38,6 @@ import { loadExternalReferences,loadGlobalExternalReferences,removeExternalRefer
 import {finishPlatformUpdateRun,loadClinicalContentSources,loadDetectedClinicalChanges,loadPendingClinicalUpdates,loadPlatformUpdateHistory,refreshClinicalContentSources,reviewClinicalUpdate,startPlatformUpdateRun} from './clinicalContentSourceService'
 import { SecurityPanel } from './SecurityPanel'
 import { IdentityPanel } from './IdentityPanel'
-import { BloodBankSettingPanel } from '../workplace/BloodBankSettingPanel'
 import { TableSkeleton } from '../../design-system/LoadingSkeleton'
 import { RegistryPagination } from '../../design-system/RegistryPagination'
 import { IconButton } from '../../design-system/IconButton'
@@ -54,7 +53,7 @@ const coreExternalReferences=externalSources.map(item=>({...item,sourceKey:item.
 function mergeExternalReferences(rows: ExternalReferenceDraft[]=[]): ExternalReferenceDraft[]{const merged=new Map<string|undefined,ExternalReferenceDraft>(coreExternalReferences.map(item=>[item.sourceKey,item]));for(const item of rows||[]){const key=item.sourceKey||item.id,base=merged.get(key)||{};merged.set(key,{...base,...item,labelEn:item.labelEn||(item.label===base.label?base.labelEn:undefined)})}return [...merged.values()].sort((a,b)=>String(a.authority||'').localeCompare(String(b.authority||'')))}
 
 // Old links (?tab=…) to a screen that is now an item of a group open that group.
-const HOSPITAL_TAB_OF: Record<string,string>={identity:'hospital',security:'hospital',announcements:'hospital',departments:'hospital',workplaces:'hospital',libraries:'lists',questionnaires:'lists',clinicalScales:'lists',environmentTemplates:'lists',bundles:'lists',haiCriteria:'lists',indicators:'lists'}
+const HOSPITAL_TAB_OF: Record<string,string>={identity:'hospital',security:'hospital',announcements:'hospital',departments:'hospital',libraries:'lists',questionnaires:'lists',clinicalScales:'lists',environmentTemplates:'lists',bundles:'lists',haiCriteria:'lists',indicators:'lists'}
 
 // `group`: on the platform screen the menu picks the group of tabs (libraries, data, LIRA); the page then shows only that group's tabs.
 export function ManagementPage({global=false,group=null}: {global?: boolean,group?: string|null}={}){
@@ -90,7 +89,7 @@ export function ManagementPage({global=false,group=null}: {global?: boolean,grou
  // The platform's lists: the prevention bundles, the HAI criteria and the indicator definitions are entries of the same left list (no second row of tabs).
  const globalListsExtra=[{id:'bundles',label:t('managementPanel.preventionBundlesLabel'),icon:Layers3,tone:'green',render:()=>scroll(<BundleLibraryPanel global/>)},{id:'haiCriteria',label:t('managementPanel.haiCriteriaLabel'),icon:ShieldAlert,tone:'rose',render:()=>scroll(<HaiCriteriaLibraryPanel global/>)},{id:'indicators',label:t('indicators'),icon:Activity,tone:'blue',render:()=>scroll(<IndicatorsPanel global/>)}]
  const hospitalLead=okCap(CAPABILITIES.MANAGE_USERS)?[{id:'identity',label:t('managementIdentityLabel'),icon:Building2,tone:'blue',render:()=><IdentityPanel tenant={tenant} isDemo={isDemo}/>}]:[]
- const hospitalExtra=[...(okCap(CAPABILITIES.MANAGE_USERS)?[{id:'security',label:t('managementSecurityLabel'),icon:Lock,tone:'slate',render:()=><SecurityPanel tenant={tenant} isDemo={isDemo}/>}]:[]),...(okCap(CAPABILITIES.MANAGE_ANNOUNCEMENTS)?[{id:'announcements',label:t('announcements'),icon:Bell,tone:'amber',render:()=><AnnouncementsPanel/>}]:[]),...(okCap(CAPABILITIES.MANAGE_USERS)&&onModule(CAPABILITIES.VIEW_LAB)?[{id:'workplaces',label:t('workplace.hybridStaff'),icon:Users,tone:'teal',render:()=><BloodBankSettingPanel/>}]:[])]
+ const hospitalExtra=[...(okCap(CAPABILITIES.MANAGE_USERS)?[{id:'security',label:t('managementSecurityLabel'),icon:Lock,tone:'slate',render:()=><SecurityPanel tenant={tenant} isDemo={isDemo}/>}]:[]),...(okCap(CAPABILITIES.MANAGE_ANNOUNCEMENTS)?[{id:'announcements',label:t('announcements'),icon:Bell,tone:'amber',render:()=><AnnouncementsPanel/>}]:[])]
  const listsExtra=[
   ...(okCap(CAPABILITIES.MANAGE_LIBRARIES)&&onModule(CAPABILITIES.VIEW_CONTROLS)?[{id:'questionnaires',label:t('managementQuestionnairesLabel'),icon:ClipboardList,tone:'teal',render:()=>scroll(<QuestionnairesPanel/>)}]:[]),
   ...(okCap(CAPABILITIES.MANAGE_LIBRARIES)&&onModule(CAPABILITIES.VIEW_SURVEILLANCE)?[{id:'clinicalScales',label:t('managementClinicalScalesLabel'),icon:Activity,tone:'blue',render:()=>scroll(<ClinicalScalesPanel/>)}]:[]),

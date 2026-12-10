@@ -32,15 +32,19 @@ export const departmentTypeValue=(value: string|null|undefined)=>value&&DEPARTME
 // The kinds offered in the editor: the types above and «Κουζίνα (HACCP)», kept in departments.is_kitchen (its staff take the
 // kitchen's capabilities, 20261231642000) with department_type 'general'.
 // «Μονάδα αιμοκάθαρσης» is kept in departments.is_dialysis the same way (20261231648900).
-export const DEPARTMENT_KINDS=Object.freeze([...DEPARTMENT_TYPES,'kitchen','dialysis'])
-export const departmentKindValue=(value: string|null|undefined)=>value==='kitchen'||value==='dialysis'?value:departmentTypeValue(value)
-const departmentColumns=(kind: string|null|undefined)=>({department_type:departmentTypeValue(kind),is_kitchen:kind==='kitchen',is_dialysis:kind==='dialysis'})
-const departmentTuple=(row: DepartmentLibraryRow): LibraryTuple=>[row.name,row.name,{id:row.id,system:false,locked:false,source:'Hospital',version:'local',code:row.code||null,departmentType:row.is_kitchen?'kitchen':row.is_dialysis?'dialysis':departmentTypeValue(row.department_type)}]
+// «Εργαστήριο» in departments.is_laboratory (20261231670500): one per hospital; a trigger keeps
+// organizations.laboratory_department_id, so its Heads and Users are the laboratory staff.
+export const DEPARTMENT_KINDS=Object.freeze([...DEPARTMENT_TYPES,'kitchen','dialysis','laboratory'])
+export const departmentKindValue=(value: string|null|undefined)=>value==='kitchen'||value==='dialysis'||value==='laboratory'?value:departmentTypeValue(value)
+const departmentColumns=(kind: string|null|undefined)=>({department_type:departmentTypeValue(kind),is_kitchen:kind==='kitchen',is_dialysis:kind==='dialysis',is_laboratory:kind==='laboratory'})
+// One «Εργαστήριο» per hospital (as the database trigger keeps it): marking a department takes the kind off the others.
+export const oneLaboratory=<T extends unknown[]>(rows: T[],name: string,kind: string|null|undefined): T[]=>kind!=='laboratory'?rows:rows.map(row=>row?.[0]!==name&&(row?.[2] as LibraryMeta|undefined)?.departmentType==='laboratory'?[row[0],row[1],{...(row[2] as LibraryMeta),departmentType:'general'}] as unknown as T:row)
+const departmentTuple=(row: DepartmentLibraryRow): LibraryTuple=>[row.name,row.name,{id:row.id,system:false,locked:false,source:'Hospital',version:'local',code:row.code||null,departmentType:row.is_kitchen?'kitchen':row.is_dialysis?'dialysis':row.is_laboratory?'laboratory':departmentTypeValue(row.department_type)}]
 
 export async function loadManagementLibraries(organizationId: string): Promise<LibraryMap>{
   const supabase=assertCloud(organizationId)
   const [{data:departments,error:departmentError},{data:items,error:itemError}]=await Promise.all([
-    supabase.from('departments').select('id,name,code,is_active,department_type,is_kitchen,is_dialysis').eq('organization_id',organizationId).eq('is_active',true).order('name'),
+    supabase.from('departments').select('id,name,code,is_active,department_type,is_kitchen,is_dialysis,is_laboratory').eq('organization_id',organizationId).eq('is_active',true).order('name'),
     supabase.from('master_library_items').select('id,library_key,code,name_el,name_en,category,metadata,source_authority,source_version,is_active').eq('organization_id',organizationId).eq('is_active',true).order('name_el'),
   ])
   if(departmentError) throw departmentError
@@ -55,17 +59,17 @@ export async function createManagementLibraryItem(organizationId: string,library
   if(libraryKey==='departments'){
     const cleanName=String(nameEl||'').trim()
     if(!cleanName)throw new Error('Department name is required.')
-    const {data:existing,error:existingError}=await supabase.from('departments').select('id,name,code,is_active,department_type,is_kitchen,is_dialysis').eq('organization_id',organizationId).ilike('name',cleanName).maybeSingle()
+    const {data:existing,error:existingError}=await supabase.from('departments').select('id,name,code,is_active,department_type,is_kitchen,is_dialysis,is_laboratory').eq('organization_id',organizationId).ilike('name',cleanName).maybeSingle()
     if(existingError) throw existingError
     if(existing){
       if(existing.is_active===false){
-        const {data:reactivated,error:reactivateError}=await supabase.from('departments').update({is_active:true,name:cleanName,...(departmentType?departmentColumns(departmentType):{})}).eq('organization_id',organizationId).eq('id',existing.id).select('id,name,code,department_type,is_kitchen,is_dialysis').single()
+        const {data:reactivated,error:reactivateError}=await supabase.from('departments').update({is_active:true,name:cleanName,...(departmentType?departmentColumns(departmentType):{})}).eq('organization_id',organizationId).eq('id',existing.id).select('id,name,code,department_type,is_kitchen,is_dialysis,is_laboratory').single()
         if(reactivateError)throw reactivateError
         return departmentTuple(reactivated)
       }
       return departmentTuple(existing)
     }
-    const {data,error}=await supabase.from('departments').insert({organization_id:organizationId,name:cleanName,...departmentColumns(departmentType)}).select('id,name,code,department_type,is_kitchen,is_dialysis').single()
+    const {data,error}=await supabase.from('departments').insert({organization_id:organizationId,name:cleanName,...departmentColumns(departmentType)}).select('id,name,code,department_type,is_kitchen,is_dialysis,is_laboratory').single()
     if(error) throw error
     return departmentTuple(data)
   }
@@ -77,7 +81,7 @@ export async function createManagementLibraryItem(organizationId: string,library
 export async function updateManagementLibraryItem(organizationId: string,libraryKey: string,row: LibraryRow,{nameEl,nameEn,departmentType}: LibraryNames){
   const supabase=assertCloud(organizationId);const id=row?.[2]?.id;if(!id)throw new Error('Cloud library item id is missing.')
   if(libraryKey==='departments'){
-    const {data,error}=await supabase.from('departments').update({name:nameEl,...departmentColumns(departmentType??row?.[2]?.departmentType)}).eq('organization_id',organizationId).eq('id',id).select('id,name,code,department_type,is_kitchen,is_dialysis').single()
+    const {data,error}=await supabase.from('departments').update({name:nameEl,...departmentColumns(departmentType??row?.[2]?.departmentType)}).eq('organization_id',organizationId).eq('id',id).select('id,name,code,department_type,is_kitchen,is_dialysis,is_laboratory').single()
     if(error) throw error
     return departmentTuple(data)
   }

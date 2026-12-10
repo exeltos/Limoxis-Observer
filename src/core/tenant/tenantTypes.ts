@@ -49,8 +49,8 @@ export interface Membership {
   custom_role_id?: string | null
   screen_guides?: boolean | null
   platformSynthetic?: boolean
-  // Υβριδικό προσωπικό: ο χώρος εργασίας της ημέρας (Κεντρικά εργαστήρια ή Αιμοδοσία), όταν ο χρήστης είναι υβριδικός.
-  workplace?: 'laboratory' | 'blood_bank' | null
+  // Υβριδικό προσωπικό: το τμήμα της ημέρας (το κύριο ή το δεύτερο), όταν ο χρήστης έχει δεύτερο τμήμα.
+  workplace?: 'main' | 'second' | null
 }
 
 export interface RolePreview {
@@ -100,6 +100,6 @@ export interface TenantContextValue {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- εγγραφή εργαζομένου
   canAccessEmployee: (record: Record<string, any> | null | undefined) => boolean
   canSeeSensitiveEmployeeHealth: boolean
-  // Υβριδικό προσωπικό (Κεντρικά εργαστήρια και Αιμοδοσία): ο χώρος εργασίας της ημέρας και η αλλαγή του.
+  // Υβριδικό προσωπικό (δεύτερο τμήμα): το τμήμα της ημέρας και η αλλαγή του.
   workplace?: HybridWorkplace
 }

@@ -352,7 +352,7 @@ export function PlatformOrganizationRecord({
                       </option>
                     ))}
                   </select>
-                  {!createLabDepartmentId && <small>{tx('Για το προσωπικό του εργαστηρίου ορίστε πρώτα το Τμήμα εργαστηρίου (Κέντρο Διαχείρισης › Νοσοκομείο › Υβριδικό προσωπικό).', 'For laboratory staff, first set the Laboratory department (Management Centre › Hospital › Hybrid staff).')}</small>}
+                  {!createLabDepartmentId && <small>{tx('Για το προσωπικό του εργαστηρίου σημειώστε πρώτα ένα τμήμα με τύπο «Εργαστήριο» (Κέντρο Διαχείρισης › Νοσοκομείο › Τμήματα).', 'For laboratory staff, first mark a department as «Laboratory» (Management Centre › Hospital › Departments).')}</small>}
                 </label>
               )}
             </div>

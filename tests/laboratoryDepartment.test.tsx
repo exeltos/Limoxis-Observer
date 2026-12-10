@@ -5,17 +5,18 @@ import '@testing-library/jest-dom/vitest'
 import { readSource } from './helpers/readSource'
 
 vi.mock('../src/core/workplace/workplaceService', () => ({
-  loadBloodBankDepartment: vi.fn(async () => ({ id: 'BB', name: 'Αιμοδοσία' })),
   loadLaboratoryDepartment: vi.fn(async () => ({ id: 'LAB', name: 'Εργαστήριο' })),
-  loadHybridMembers: vi.fn(async () => new Set<string>()),
+  loadSecondDepartments: vi.fn(async () => new Map()),
   loadWorkplaceHistory: vi.fn(async () => []),
-  setMemberHybrid: vi.fn(async () => {}),
+  setMemberSecondDepartment: vi.fn(async () => {}),
 }))
 
 import { LAB_DEPARTMENT_PLACEHOLDER, assignableRoles, displayDepartmentOf, displayRoleOf, previewRoleOf, roleAssignment, storedRoleOf } from '../src/core/workplace/labDepartmentModel'
 import { creatableManagementRoles } from '../src/features/management/managementRoles'
 import { BULK_ROLE_CHOICES, buildItems } from '../src/features/platform/bulkAccountsModel'
 import { HybridStaffField } from '../src/features/workplace/HybridStaffField'
+import { DEPARTMENT_KINDS, departmentKindValue, oneLaboratory } from '../src/features/management/managementCloudService'
+import { demoLibrarySeed } from '../src/features/management/managementData'
 import { UserAccessView } from '../src/features/management/ManagementUsersPanel'
 import { LanguageProvider, useLanguage } from '../src/core/i18n/LanguageContext'
 import { TenantContext } from '../src/core/tenant/TenantContext'
@@ -81,7 +82,7 @@ function Card({ role, departmentId }: { role: string, departmentId?: string }) {
 const card = (role: string, departmentId?: string) => render(<MemoryRouter><LanguageProvider><FeedbackProvider><TenantContext.Provider value={{ isDemo: false } as unknown as NonNullable<Parameters<typeof TenantContext.Provider>[0]['value']>}><Card role={role} departmentId={departmentId} /></TenantContext.Provider></FeedbackProvider></LanguageProvider></MemoryRouter>)
 const edit = () => { fireEvent.click(screen.getAllByRole('button', { name: 'Ενέργειες εγγραφής' })[0]); fireEvent.click(screen.getByRole('menuitem', { name: /Επεξεργασία/ })) }
 
-describe('the user’s card: role, department and «Εργάζεται και στην Αιμοδοσία»', () => {
+describe('the user’s card: role, department and «Εργάζεται και σε δεύτερο τμήμα»', () => {
   it('a Laboratory staff member shows as «Χρήστης Τμήματος» of the Laboratory department, in view and in edit', async () => {
     card('laboratory')
     expect(screen.getByText('Χρήστης Τμήματος')).toBeInTheDocument()
@@ -94,20 +95,28 @@ describe('the user’s card: role, department and «Εργάζεται και σ
     expect(roleOptions).not.toContain('laboratory')
     expect(roleOptions).not.toContain('laboratory_head')
   })
-  it('the tick shows only when the department is the Laboratory department', async () => {
+  it('any department role has the tick; the «Δεύτερο τμήμα» lists every department except the main one', async () => {
     card('department_user', 'ICU')
     edit()
-    await waitFor(() => expect(screen.queryByRole('checkbox', { name: /Εργάζεται και στην Αιμοδοσία/ })).toBeNull())
-    const departmentSelect = screen.getAllByRole('combobox')[1]
-    fireEvent.change(departmentSelect, { target: { value: 'LAB' } })
-    expect(await screen.findByRole('checkbox', { name: /Εργάζεται και στην Αιμοδοσία/ })).toBeInTheDocument()
+    const tick = await screen.findByRole('checkbox', { name: /Εργάζεται και σε δεύτερο τμήμα/ })
+    await waitFor(() => expect(tick).toBeEnabled())
+    expect(screen.queryByRole('combobox', { name: 'Δεύτερο τμήμα' })).toBeNull()
+    fireEvent.click(tick)
+    const second = screen.getByRole('combobox', { name: 'Δεύτερο τμήμα' }) as HTMLSelectElement
+    const values = within(second).getAllByRole('option').map(option => (option as HTMLOptionElement).value)
+    expect(values).toEqual(['', 'LAB'])
+    // Ticked without a department: «Αποθήκευση» stays off until one is chosen.
+    expect(screen.getByRole('button', { name: 'Αποθήκευση' })).toBeDisabled()
+    fireEvent.change(second, { target: { value: 'LAB' } })
+    expect(screen.getByRole('button', { name: 'Αποθήκευση' })).toBeEnabled()
   })
-  it('the field alone: no tick box for a role outside the laboratory', async () => {
-    render(<LanguageProvider><HybridStaffField organizationId="ORG" membershipId="M1" userId="U1" role="department_user" isDemo={false} onChange={vi.fn()} /></LanguageProvider>)
+  it('the field alone: no tick box for a role outside a department', async () => {
+    render(<LanguageProvider><HybridStaffField organizationId="ORG" membershipId="M1" userId="U1" role="pharmacy" isDemo={false} onChange={vi.fn()} /></LanguageProvider>)
     await waitFor(() => expect(screen.queryByRole('checkbox')).toBeNull())
     cleanup()
     render(<LanguageProvider><HybridStaffField organizationId="ORG" membershipId="M1" userId="U1" role="laboratory_head" isDemo={false} onChange={vi.fn()} /></LanguageProvider>)
-    expect(await screen.findByRole('checkbox', { name: /Εργάζεται και στην Αιμοδοσία/ })).toBeInTheDocument()
+    expect(await screen.findByRole('checkbox', { name: /Εργάζεται και σε δεύτερο τμήμα/ })).toBeInTheDocument()
+    expect(screen.getByText(/και στα δύο ως «Προϊστάμενος Τμήματος»/)).toBeInTheDocument()
   })
 })
 
@@ -134,14 +143,39 @@ describe('«Τμήμα εργαστηρίου» setting', () => {
     const revoke = readSource('docs/sql/laboratory_department_revoke.sql')
     expect(revoke).toContain('revoke all on function public.set_organization_laboratory_department(uuid, uuid) from public, anon;')
   })
-  it('the setting sits beside the Blood bank one; the service reads and saves it, the Demo has its «Εργαστήριο»', () => {
-    const panel = readSource('src/features/workplace/BloodBankSettingPanel.tsx')
-    expect(panel).toContain("{en ? 'Laboratory department' : 'Τμήμα εργαστηρίου'}")
-    expect(panel).toContain('setLaboratoryDepartment(organizationId, labDraft || null, { isDemo })')
+})
+
+describe('the Laboratory is a department type, like the dialysis unit (owner 10/12/2026)', () => {
+  it('«Εργαστήριο» / «Laboratory» is offered in the department record and kept in departments.is_laboratory', () => {
+    expect(DEPARTMENT_KINDS).toContain('laboratory')
+    expect(departmentKindValue('laboratory')).toBe('laboratory')
+    const service = readSource('src/features/management/managementCloudService.ts')
+    expect(service).toContain("is_laboratory:kind==='laboratory'")
+    expect(service).toContain("row.is_laboratory?'laboratory'")
+    expect(readSource('src/core/i18n/stringsEl.ts')).toContain("departmentType_laboratory:'Εργαστήριο'")
+    expect(readSource('src/core/i18n/stringsEn.ts')).toContain("departmentType_laboratory:'Laboratory'")
+  })
+  it('one Laboratory per hospital: marking a department takes the type off the others', () => {
+    const rows = [['Εργαστήριο', 'Laboratory', { departmentType: 'laboratory' }], ['Μικροβιολογικό', 'Microbiology', { departmentType: 'laboratory' }], ['ΜΕΘ', 'ICU', { departmentType: 'icu' }]]
+    const next = oneLaboratory(rows, 'Μικροβιολογικό', 'laboratory')
+    expect(next.map(row => (row[2] as { departmentType: string }).departmentType)).toEqual(['general', 'laboratory', 'icu'])
+    expect(oneLaboratory(rows, 'ΜΕΘ', 'icu')).toBe(rows)
+  })
+  it('the separate settings are gone; the Demo «Εργαστήριο» has the type and is read from the Demo departments', () => {
+    expect(readSource('src/features/management/ManagementPage.tsx')).not.toContain('BloodBankSettingPanel')
+    const seed = demoLibrarySeed.departments.find(row => row[0] === 'Εργαστήριο')
+    expect(seed?.[2]?.departmentType).toBe('laboratory')
     const service = readSource('src/core/workplace/workplaceService.ts')
     expect(service).toContain(".select('laboratory_department_id')")
-    expect(service).toContain("cloud().rpc('set_organization_laboratory_department'")
-    expect(service).toContain("export const DEMO_LABORATORY: BloodBankDepartment = Object.freeze({ id: 'Εργαστήριο', name: 'Εργαστήριο' })")
+    expect(service).toContain("row[2]?.departmentType === 'laboratory'")
+    expect(service).not.toContain("rpc('set_organization_laboratory_department'")
+    expect(service).not.toContain("rpc('set_organization_blood_bank_department'")
+  })
+  it('without a Laboratory, the user record points to Departments', () => {
+    for (const file of ['src/features/management/ManagementUsersPanel.tsx', 'src/features/platform/PlatformOrganizationUserRecord.tsx', 'src/features/platform/PlatformOrganizationRecord.tsx']) {
+      expect(readSource(file), file).toContain('Κέντρο Διαχείρισης › Νοσοκομείο › Τμήματα')
+      expect(readSource(file), file).not.toContain('Νοσοκομείο › Υβριδικό προσωπικό')
+    }
   })
 })
 

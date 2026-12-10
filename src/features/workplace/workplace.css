@@ -22,5 +22,5 @@
 .workplace-history-list li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--lo-color-border);font-size:13px}
 .workplace-history-list time{min-width:130px;color:var(--lo-color-muted)}
 .workplace-hint{margin:4px 0 0;font-size:12.5px;color:var(--lo-color-muted)}
-.workplace-settings{display:grid;gap:14px;max-width:720px}
-.workplace-settings .field select{max-width:420px}
+.workplace-second-field{margin-top:8px}
+.workplace-second-field select{max-width:420px}

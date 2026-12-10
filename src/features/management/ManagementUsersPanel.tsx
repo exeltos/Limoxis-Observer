@@ -21,11 +21,12 @@ import { screenGuideChoice,screenGuideValue } from '../demo/screenGuideSettings'
 import { signalDemoStep } from '../demo/demoScenarioSignals'
 import { InvitationLinkDialog } from '../platform/InvitationLinkDialog'
 import { SupplierRenewalSenderField,saveSupplierRenewalSender } from '../quality/resources/SupplierRenewalSenderField'
-import { HybridStaffField,saveMemberHybrid } from '../workplace/HybridStaffField'
+import { HybridStaffField,saveMemberSecondDepartment,secondDepartmentDraftValid } from '../workplace/HybridStaffField'
 import { useTickDraft } from './useTickDraft'
 import { useLaboratoryDepartment } from '../../core/workplace/useLaboratoryDepartment'
 import { LAB_DEPARTMENT_PLACEHOLDER,assignableRoles,displayDepartmentOf,displayRoleOf,labPlaceholderLabel,roleAssignment } from '../../core/workplace/labDepartmentModel'
-import { isLabRole } from '../../core/workplace/workplaceModel'
+import { isLabRole,isSecondDepartmentRole,mainScopeOf } from '../../core/workplace/workplaceModel'
+import { loadSecondDepartments } from '../../core/workplace/workplaceService'
 import { needsDepartment } from '../platform/bulkAccountsModel'
 import { departmentNameLabel,useDepartments } from './useLibraries'
 import { BulkAccountsPanel } from '../platform/BulkAccountsPanel'
@@ -85,7 +86,7 @@ export function ManagementUsersPanel({onRecordOpen}: {onRecordOpen?: (open: bool
   if(!supabase||!tenant?.id)return
   let active=true;setLoading(true)
   // One RPC: member and profile RLS show an admin only its own row (organization_users_list).
-  ;(async()=>{try{const [{data:members,error},{data:scopes,error:scopeError}]=await Promise.all([cloudClient().rpc('organization_users_list',{p_organization_id:tenant.id}),cloudClient().rpc('organization_member_departments',{p_organization_id:tenant.id})]);loadMemberAccess(tenant.id).then(map=>{if(active)setAccess(map)}).catch(()=>{if(active)setAccess(new Map())});loadMemberAddons(tenant.id).then(map=>{if(active)setAddons(map)}).catch(()=>{if(active)setAddons(new Map())});if(error)throw error;if(scopeError)throw scopeError;if(!active)return;const scopeOf=new Map((scopes||[]).map(row=>[row.membership_id,row]));setRows((members||[]).map(row=>({id:row.id,userId:row.user_id,role:row.role,status:row.status,screenGuides:screenGuideChoice(row.screen_guides),username:row.username||'—',name:row.full_name||'—',email:row.contact_email||'',departmentId:scopeOf.get(row.id)?.department_id||'',departmentName:scopeOf.get(row.id)?.department_name||''})))}catch(e){if(active)notify((e as Error)?.message||tx('Αποτυχία φόρτωσης χρηστών.','Users could not be loaded.'),'error')}finally{if(active)setLoading(false)}})()
+  ;(async()=>{try{const [{data:members,error},{data:scopes,error:scopeError}]=await Promise.all([cloudClient().rpc('organization_users_list',{p_organization_id:tenant.id}),cloudClient().rpc('organization_member_departments',{p_organization_id:tenant.id})]);loadMemberAccess(tenant.id).then(map=>{if(active)setAccess(map)}).catch(()=>{if(active)setAccess(new Map())});loadMemberAddons(tenant.id).then(map=>{if(active)setAddons(map)}).catch(()=>{if(active)setAddons(new Map())});if(error)throw error;if(scopeError)throw scopeError;if(!active)return;const second=await loadSecondDepartments(tenant.id).catch(()=>new Map());if(!active)return;const scopeOf=new Map((members||[]).map(row=>[row.id,mainScopeOf((scopes||[]).filter(scope=>scope.membership_id===row.id),second.get(row.id)?.id)]));setRows((members||[]).map(row=>({id:row.id,userId:row.user_id,role:row.role,status:row.status,screenGuides:screenGuideChoice(row.screen_guides),username:row.username||'—',name:row.full_name||'—',email:row.contact_email||'',departmentId:scopeOf.get(row.id)?.department_id||'',departmentName:scopeOf.get(row.id)?.department_name||''})))}catch(e){if(active)notify((e as Error)?.message||tx('Αποτυχία φόρτωσης χρηστών.','Users could not be loaded.'),'error')}finally{if(active)setLoading(false)}})()
   return()=>{active=false}
  },[isDemo,tenant?.id,revision,notify,tx])
  const loadRoster=useCallback(async()=>{if(!tenant?.id)return;setRosterLoading(true);try{setRoster(await loadEmployeeAccounts(tenant.id))}catch(e){notify((e as Error)?.message||tx('Αποτυχία φόρτωσης εργαζομένων.','Employees could not be loaded.'),'error')}finally{setRosterLoading(false)}},[tenant?.id,notify,tx])
@@ -188,16 +189,16 @@ function CreateUserView({tenantId,t,busy,isDemo,departments=[],labDepartmentId=n
 function CreateSection({title,hint,children}: {title: ReactNode,hint?: ReactNode,children?: ReactNode}){return <div className="management-create-section"><div className="management-create-section-title"><strong>{title}</strong><span>{hint}</span></div>{children}</div>}
 // The department a department role sees (organization_member_scopes); required for those roles.
 // The Laboratory department makes a Head / User of it the laboratory staff; without the hospital setting a member of the
-// laboratory keeps «Εργαστήριο» (LAB_DEPARTMENT_PLACEHOLDER) and a short hint points to the setting.
-function DepartmentField({departments,value,onChange,disabled=false,labHint=false}: {departments: LibraryDepartment[],value: string,onChange: (value: string)=>void,disabled?: boolean,labHint?: boolean}){const tx=useTx(),{language}=useLanguage();return <label className="field"><span>{tx('Τμήμα','Department')}</span><select value={value} disabled={disabled} required onChange={e=>onChange(e.target.value)}><option value="">{tx('Επιλέξτε τμήμα…','Choose a department…')}</option>{value===LAB_DEPARTMENT_PLACEHOLDER&&<option value={LAB_DEPARTMENT_PLACEHOLDER}>{labPlaceholderLabel(language==='en')}</option>}{departments.map(d=><option key={d.id} value={d.id}>{language==='en'?d.nameEn||d.name:d.name}</option>)}</select>{labHint&&<small className="workplace-hint">{tx('Για το προσωπικό του εργαστηρίου ορίστε πρώτα το Τμήμα εργαστηρίου (Κέντρο Διαχείρισης › Νοσοκομείο › Υβριδικό προσωπικό).','For laboratory staff, first set the Laboratory department (Management Centre › Hospital › Hybrid staff).')}</small>}</label>}
+// laboratory keeps «Εργαστήριο» (LAB_DEPARTMENT_PLACEHOLDER) and a short hint points to Τμήματα (department kind «Εργαστήριο»).
+function DepartmentField({departments,value,onChange,disabled=false,labHint=false}: {departments: LibraryDepartment[],value: string,onChange: (value: string)=>void,disabled?: boolean,labHint?: boolean}){const tx=useTx(),{language}=useLanguage();return <label className="field"><span>{tx('Τμήμα','Department')}</span><select value={value} disabled={disabled} required onChange={e=>onChange(e.target.value)}><option value="">{tx('Επιλέξτε τμήμα…','Choose a department…')}</option>{value===LAB_DEPARTMENT_PLACEHOLDER&&<option value={LAB_DEPARTMENT_PLACEHOLDER}>{labPlaceholderLabel(language==='en')}</option>}{departments.map(d=><option key={d.id} value={d.id}>{language==='en'?d.nameEn||d.name:d.name}</option>)}</select>{labHint&&<small className="workplace-hint">{tx('Για το προσωπικό του εργαστηρίου σημειώστε πρώτα ένα τμήμα με τύπο «Εργαστήριο» (Κέντρο Διαχείρισης › Νοσοκομείο › Τμήματα).','For laboratory staff, first mark a department as «Laboratory» (Management Centre › Hospital › Departments).')}</small>}</label>}
 function Field({label,value,onChange,type='text',disabled=false}: {label: ReactNode,value: string,onChange: (value: string)=>void,type?: string,disabled?: boolean}){return <label className="field"><span>{label}</span><input type={type} value={value} disabled={disabled} onChange={e=>onChange(e.target.value)}/></label>}
 function CreatedUserDialog({data,onClose}: {data: CreatedUser,onClose: ()=>void}){const tx=useTx();return <ObserverDialog width="compact" title={data.demo?tx('Ο demo χρήστης δημιουργήθηκε','Demo user created'):tx('Η πρόσκληση ολοκληρώθηκε','Invitation complete')} onClose={onClose}><div className="management-invite-result"><ShieldCheck size={28}/><strong>{data.demo?tx('Τοπικός demo λογαριασμός','Local demo account'):data.emailSent===false?tx('Ο λογαριασμός συνδέθηκε','The account was linked'):tx('Η πρόσκληση στάλθηκε','The invitation was sent')}</strong><p>{data.demo?tx('Η ενέργεια χρησιμοποιεί μόνο demo δεδομένα και δεν δημιούργησε πραγματικό λογαριασμό ή email.','This used demo data only and created no real account or email.'):data.emailSent===false?tx('Υπάρχων λογαριασμός συνδέθηκε με τον οργανισμό.','An existing account was linked to the organization.'):tx('Ο χρήστης θα ενεργοποιήσει την πρόσβασή του από την πρόσκληση που έλαβε στο email.','The user will activate their access from the invitation in their email.')}</p><small>{tx('Όνομα χρήστη','Username')}: {data.username||'—'}</small>{data.employeeLinked&&<small>{tx('Η καρτέλα εργαζομένου συνδέθηκε.','The employee record was linked.')}</small>}</div><DialogActions><Button onClick={onClose}>{tx('Κλείσιμο','Close')}</Button></DialogActions></ObserverDialog>}
 // One user, in place of the list: the role (and the department of a department role) and the screen guides with
 // one «Save»; the account actions (invitation link, password reset, suspension, deletion) in the «…».
 // The card opens locked (owner 10/12/2026): «⋯ › Επεξεργασία» unlocks every field and tick, «Ακύρωση» restores
-// them and locks again; the ticks (hybrid staff, renewal requests) are saved with the rest by «Αποθήκευση».
+// them and locks again; the ticks (second department, renewal requests) are saved with the rest by «Αποθήκευση».
 export function UserAccessView({user,departments=[],labDepartmentId=null,t,busy,readOnly=false,selfProtected=false,previewProtected=false,organizationId,ownerTools=false,addons=[],canEditAddons=false,onSaveAddons,onBack,onAction}: {addons?: string[],canEditAddons?: boolean,onSaveAddons?: (next: string[])=>Promise<void>,user: UserRow,departments?: LibraryDepartment[],labDepartmentId?: string|null,t: T,busy: boolean,readOnly?: boolean,selfProtected?: boolean,previewProtected?: boolean,organizationId?: string,ownerTools?: boolean,onBack: ()=>void,onAction: (action: string,payload?: UserActionPayload)=>unknown}){const tx=useTx(),{language}=useLanguage(),{isDemo}=useTenant(),{notify}=useFeedback()
- const [editing,setEditing]=useState(false),[saving,setSaving]=useState(false),hybridTick=useTickDraft(),renewalTick=useTickDraft(),locked=!editing||busy||saving
+ const [editing,setEditing]=useState(false),[saving,setSaving]=useState(false),hybridTick=useTickDraft<string>(),renewalTick=useTickDraft(),locked=!editing||busy||saving
  // A member of the laboratory shows as «Προϊστάμενος/Χρήστης Τμήματος» with the Laboratory department (owner 10/12/2026).
  const savedDepartment=displayDepartmentOf(user.role,user.departmentId,labDepartmentId)
  const [role,setRole]=useState(displayRoleOf(user.role)),[departmentId,setDepartmentId]=useState(savedDepartment),[guides,setGuides]=useState(user.screenGuides||'default')
@@ -206,19 +207,21 @@ export function UserAccessView({user,departments=[],labDepartmentId=null,t,busy,
  const assigned=roleAssignment(role,scoped?departmentId:null,labDepartmentId)
  const roleChanged=assigned.role!==user.role||(scoped&&departmentId!==savedDepartment),guidesChanged=guides!==(user.screenGuides||'default')
  const [extra,setExtra]=useState<string[]>(addons),addonsChanged=[...extra].sort().join()!==[...addons].sort().join(),addonsEditable=canEditAddons&&!rightsLocked
- const hybridChanged=hybridTick.changed&&!rightsLocked&&isLabRole(assigned.role),renewalChanged=renewalTick.changed&&ownerTools
+ // The second department differs from the main one (the Laboratory department for its staff) and, once ticked, is chosen.
+ const mainDepartmentId=assigned.departmentId,secondValid=secondDepartmentDraftValid(hybridTick.value??hybridTick.saved,mainDepartmentId)
+ const hybridChanged=hybridTick.changed&&!rightsLocked&&isSecondDepartmentRole(assigned.role),renewalChanged=renewalTick.changed&&ownerTools
  function cancel(){setRole(displayRoleOf(user.role));setDepartmentId(savedDepartment);setGuides(user.screenGuides||'default');setExtra(addons);hybridTick.reset();renewalTick.reset();setEditing(false)}
  async function save(){
   setSaving(true)
   try{
-   // The ticks first: a failure keeps the card open with the changes. A new laboratory role is saved before
-   // «Εργάζεται και στην Αιμοδοσία» (set_member_hybrid needs it).
-   if(hybridChanged&&roleChanged&&!rightsLocked&&isLabRole(assigned.role)){await onAction('update',{role:assigned.role,departmentId:assigned.departmentId})}
-   if(hybridChanged){await saveMemberHybrid(organizationId,user.id,Boolean(hybridTick.value),{isDemo,en:language==='en'});hybridTick.reload()}
+   // The ticks first: a failure keeps the card open with the changes. A new role and department are saved before
+   // «Εργάζεται και σε δεύτερο τμήμα» (set_member_second_department checks the main department).
+   if(hybridChanged&&roleChanged&&!rightsLocked){await onAction('update',{role:assigned.role,departmentId:assigned.departmentId})}
+   if(hybridChanged){await saveMemberSecondDepartment(organizationId,user.id,hybridTick.value||null,{isDemo,en:language==='en'});hybridTick.reload()}
    if(renewalChanged){await saveSupplierRenewalSender(organizationId,{membershipId:user.id,userId:user.userId},Boolean(renewalTick.value),{en:language==='en'});renewalTick.reload()}
    if((hybridChanged||renewalChanged)&&!(addonsChanged&&addonsEditable||roleChanged||guidesChanged))notify(tx('Οι αλλαγές αποθηκεύτηκαν.','The changes were saved.'),'success')
   }catch(e){notify((e as Error)?.message||tx('Η αλλαγή δεν αποθηκεύτηκε.','The change was not saved.'),'error');setSaving(false);return}
-  if(addonsChanged&&addonsEditable&&onSaveAddons)await onSaveAddons(extra);if(roleChanged&&!rightsLocked&&!(hybridChanged&&isLabRole(assigned.role)))await onAction('update',{role:assigned.role,departmentId:assigned.departmentId});if(guidesChanged)await onAction('screen_guides',{screenGuides:guides})
+  if(addonsChanged&&addonsEditable&&onSaveAddons)await onSaveAddons(extra);if(roleChanged&&!rightsLocked&&!hybridChanged)await onAction('update',{role:assigned.role,departmentId:assigned.departmentId});if(guidesChanged)await onAction('screen_guides',{screenGuides:guides})
   setSaving(false);setEditing(false)
  }
  const actions=readOnly?null:<div className="row-actions">
@@ -231,7 +234,7 @@ export function UserAccessView({user,departments=[],labDepartmentId=null,t,busy,
  return <EntityRecordShell className="management-user-shell" avatar={<UserRound size={19}/>} eyebrow={user.username} title={language==='en'&&user.nameEn?user.nameEn:user.name} subtitle={user.email||'—'}
   status={<span className={`status-badge ${active?'active':user.status==='disabled'?'danger':'temporary'}`}>{managementMemberStatusLabel(user.status,language)}</span>} headerActions={actions} onBack={onBack}>
   <RecordTabPanel title={tx('Πρόσβαση','Access')} subtitle={tx('Τι βλέπει και τι διαχειρίζεται ο χρήστης σε αυτό το νοσοκομείο.','What the user sees and manages in this hospital.')}
-   footer={!readOnly&&editing&&<div className="inline-edit-footer"><Button variant="secondary" disabled={saving} onClick={cancel}>{tx('Ακύρωση','Cancel')}</Button><SaveButton disabled={busy||saving||!(roleChanged&&!rightsLocked||guidesChanged||addonsChanged&&addonsEditable||hybridChanged||renewalChanged)||(scoped&&!departmentId)} onClick={save}>{tx('Αποθήκευση','Save')}</SaveButton></div>}>
+   footer={!readOnly&&editing&&<div className="inline-edit-footer"><Button variant="secondary" disabled={saving} onClick={cancel}>{tx('Ακύρωση','Cancel')}</Button><SaveButton disabled={busy||saving||!(roleChanged&&!rightsLocked||guidesChanged||addonsChanged&&addonsEditable||hybridChanged||renewalChanged)||(scoped&&!departmentId)||(editing&&!secondValid)} onClick={save}>{tx('Αποθήκευση','Save')}</SaveButton></div>}>
    <div className="management-user-body">
     {(readOnly||selfProtected)&&<div className="management-user-preserve-note"><ShieldCheck size={15}/><span>{previewProtected?tx('Βλέπετε την εφαρμογή ως Διαχειριστής Νοσοκομείου. Ο λογαριασμός του Διαχειριστή είναι μόνο για προβολή στην προεπισκόπηση ρόλου.','You are viewing the app as Hospital Administrator. The administrator account is view-only in the role preview.'):tx('Ο δικός σας ρόλος και τα δικαιώματα πρόσβασης είναι κλειδωμένα. Μπορούν να αλλάξουν μόνο από άλλον εξουσιοδοτημένο διαχειριστή ή τον Ιδιοκτήτη πλατφόρμας.','Your own role and access rights are locked. Only another authorized administrator or the Platform Owner can change them.')}</span></div>}
     {!editing?<DetailList stacked sections={[{key:'access',items:[
@@ -252,7 +255,7 @@ export function UserAccessView({user,departments=[],labDepartmentId=null,t,busy,
     </div>}
     </>}
     {ownerTools&&<SupplierRenewalSenderField organizationId={organizationId} membershipId={user.id} userId={user.userId} view={!editing} disabled={locked} value={renewalTick.value} onChange={renewalTick.onChange} onLoaded={renewalTick.onLoaded} reloadKey={renewalTick.reloadKey}/>}
-    <HybridStaffField organizationId={organizationId} membershipId={user.id} userId={user.userId} role={editing?assigned.role:user.role} view={!editing} disabled={locked||rightsLocked} value={hybridTick.value} onChange={hybridTick.onChange} onLoaded={hybridTick.onLoaded} reloadKey={hybridTick.reloadKey}/>
+    <HybridStaffField organizationId={organizationId} membershipId={user.id} userId={user.userId} role={editing?assigned.role:user.role} mainDepartmentId={editing?mainDepartmentId:(isLabRole(user.role)?labDepartmentId:user.departmentId||null)} departments={departments} view={!editing} disabled={locked||rightsLocked} value={hybridTick.value} onChange={hybridTick.onChange} onLoaded={hybridTick.onLoaded} reloadKey={hybridTick.reloadKey}/>
    </div>
   </RecordTabPanel>
  </EntityRecordShell>
