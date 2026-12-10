@@ -1,0 +1,26 @@
+/* «Υποχρεωτικώς δηλούμενα»: the ΕΟΔΥ catalogue of notifiable diseases as a read-only list under its button. */
+.notifiable-diseases-trigger{flex:none;gap:6px;white-space:nowrap}
+.notifiable-diseases-popover{position:fixed;z-index:2400;display:flex;flex-direction:column;min-height:0;overflow:hidden;border:1px solid var(--lo-color-border);border-radius:var(--lo-radius-md);background:var(--lo-color-surface);box-shadow:var(--lo-shadow-popover);color:var(--lo-color-text)}
+.notifiable-diseases-head{flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--lo-color-border)}
+.notifiable-diseases-head>strong{flex:1;min-width:0;font-size:13px}
+.notifiable-diseases-search{flex:0 1 260px;min-width:0;display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--lo-field-border);border-radius:var(--lo-field-radius);background:var(--lo-color-surface);color:var(--lo-color-muted)}
+.notifiable-diseases-search:focus-within{border-color:var(--lo-field-focus);box-shadow:var(--lo-field-focus-ring)}
+.notifiable-diseases-search input{flex:1;min-width:0;height:100%;border:0;padding:0;background:transparent;color:var(--lo-color-text);font:inherit;font-size:12.5px;outline:none}
+.notifiable-diseases-body{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-items:start;gap:12px;padding:12px}
+.notifiable-diseases-group h4{margin:0 0 6px;padding:5px 8px;border-radius:var(--lo-radius-sm);background:color-mix(in srgb,var(--lo-color-primary) 10%,transparent);color:var(--lo-color-text);font-size:12px;font-weight:800}
+.notifiable-diseases-immediate h4{background:color-mix(in srgb,var(--lo-color-danger) 12%,transparent)}
+.notifiable-diseases-day h4{background:color-mix(in srgb,var(--lo-color-warning) 16%,transparent)}
+.notifiable-diseases-group h4 span{color:var(--lo-color-muted);font-weight:650}
+.notifiable-diseases-group ul{margin:0;padding:0;list-style:none}
+.notifiable-diseases-group li{display:flex;align-items:baseline;gap:8px;padding:3px 4px;font-size:12px;line-height:1.35}
+.notifiable-diseases-group li svg{margin-left:4px;color:var(--lo-color-muted);vertical-align:-1px}
+.notifiable-diseases-number{flex:none;min-width:22px;color:var(--lo-color-muted);font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+.notifiable-diseases-empty{grid-column:1/-1;margin:8px 0;color:var(--lo-color-muted);font-size:12.5px}
+.notifiable-diseases-foot{flex:none;display:flex;flex-direction:column;gap:2px;padding:8px 12px;border-top:1px solid var(--lo-color-border);background:var(--lo-color-surface-muted);color:var(--lo-color-muted);font-size:11px;line-height:1.4}
+@media (max-width:640px){
+  .notifiable-diseases-head{flex-wrap:wrap}
+  .notifiable-diseases-search{order:3;flex-basis:100%}
+}
+/* Where it sits in a record: a line of its own (beside the link to the ΕΟΔΥ forms in the notification window). */
+.notifiable-diseases-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.notifiable-diseases-row>p{margin:0}

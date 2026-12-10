@@ -16,6 +16,7 @@ import { loadRecordNotificationReports, removeDemoNotificationReport, saveNotifi
 import { binMemoryRow } from '../../../../core/recycleBin/recycleBinService'
 import { deadlineStatusText, deadlineWords, eodyEntry, eodyEntryByName } from '../../../reporting/eodyCatalogue'
 import { NewNotificationDialog } from './notifiablePicker'
+import { NotifiableDiseasesMenu } from '../../../reporting/NotifiableDiseasesMenu'
 import { FormEmpty, FormRow, FormRows } from '../FormRow'
 import { FormSection } from '../FormSection'
 import { PrefilledList } from '../PrefilledList'
@@ -163,12 +164,15 @@ export function NotifiableDialog({ ctx, row, onClose, onSaved }: NotifiableDialo
       ) : (
         <p className="field-hint">{t('episodeForms.notifiable.formAfterSave')}</p>
       )}
-      <p className="notifiable-forms-link">
-        <a href={EODY_FORMS_URL} target="_blank" rel="noreferrer">
-          <ExternalLink size={14} aria-hidden="true" />
-          {t('episodeForms.notifiable.eodyForms')}
-        </a>
-      </p>
+      <div className="notifiable-diseases-row">
+        <p className="notifiable-forms-link">
+          <a href={EODY_FORMS_URL} target="_blank" rel="noreferrer">
+            <ExternalLink size={14} aria-hidden="true" />
+            {t('episodeForms.notifiable.eodyForms')}
+          </a>
+        </p>
+        <NotifiableDiseasesMenu />
+      </div>
     </ObserverDialog>
   )
 }
@@ -205,6 +209,8 @@ function NotifiableSection({ ctx, section, reload }: NotifiableSectionProps) {
   return (
     <FormSection id="notifiable" title={t('episodeForms.notifiable.title')} icon={Megaphone} defaultOpen={rows.length > 0} summary={summary} needsAttention={pending > 0}
       actions={[{ id: 'new', label: t('episodeForms.notifiable.new'), icon: Plus, onClick: () => setPicking(true) }]}
+      // The whole ΕΟΔΥ catalogue, for reference: which diseases are notified and how soon.
+      aside={<NotifiableDiseasesMenu />}
     >
       {rows.length === 0 ? (
         <FormEmpty>{t('episodeForms.notifiable.empty')}</FormEmpty>
