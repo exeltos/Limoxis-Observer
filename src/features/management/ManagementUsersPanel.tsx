@@ -1,7 +1,7 @@
 import './managementScreens.css'
 import { matchesSearch } from '../../core/i18n/searchMatch'
 import { useCallback,useEffect,useState } from 'react'
-import { ArrowLeft,CirclePause,KeyRound,Link2,Plus,UserPlus,RotateCcw,ShieldCheck,Trash2,UserRound,UsersRound } from 'lucide-react'
+import { ArrowLeft,CirclePause,KeyRound,Link2,Pencil,Plus,UserPlus,RotateCcw,ShieldCheck,Trash2,UserRound,UsersRound } from 'lucide-react'
 import { Button } from '../../design-system/Button'
 import { SaveButton } from '../../design-system/SaveButton'
 import { RegistryTable } from '../../design-system/RegistryTable'
@@ -19,8 +19,9 @@ import { creatableManagementRoles,managementMemberStatusLabel,managementRoleName
 import { screenGuideChoice,screenGuideValue } from '../demo/screenGuideSettings'
 import { signalDemoStep } from '../demo/demoScenarioSignals'
 import { InvitationLinkDialog } from '../platform/InvitationLinkDialog'
-import { SupplierRenewalSenderField } from '../quality/resources/SupplierRenewalSenderField'
-import { HybridStaffField } from '../workplace/HybridStaffField'
+import { SupplierRenewalSenderField,saveSupplierRenewalSender } from '../quality/resources/SupplierRenewalSenderField'
+import { HybridStaffField,saveMemberHybrid } from '../workplace/HybridStaffField'
+import { useTickDraft } from './useTickDraft'
 import { needsDepartment } from '../platform/bulkAccountsModel'
 import { departmentNameLabel,useDepartments } from './useLibraries'
 import { BulkAccountsPanel } from '../platform/BulkAccountsPanel'
@@ -182,13 +183,29 @@ function Field({label,value,onChange,type='text',disabled=false}: {label: ReactN
 function CreatedUserDialog({data,onClose}: {data: CreatedUser,onClose: ()=>void}){const tx=useTx();return <ObserverDialog width="compact" title={data.demo?tx('Ο demo χρήστης δημιουργήθηκε','Demo user created'):tx('Η πρόσκληση ολοκληρώθηκε','Invitation complete')} onClose={onClose}><div className="management-invite-result"><ShieldCheck size={28}/><strong>{data.demo?tx('Τοπικός demo λογαριασμός','Local demo account'):data.emailSent===false?tx('Ο λογαριασμός συνδέθηκε','The account was linked'):tx('Η πρόσκληση στάλθηκε','The invitation was sent')}</strong><p>{data.demo?tx('Η ενέργεια χρησιμοποιεί μόνο demo δεδομένα και δεν δημιούργησε πραγματικό λογαριασμό ή email.','This used demo data only and created no real account or email.'):data.emailSent===false?tx('Υπάρχων λογαριασμός συνδέθηκε με τον οργανισμό.','An existing account was linked to the organization.'):tx('Ο χρήστης θα ενεργοποιήσει την πρόσβασή του από την πρόσκληση που έλαβε στο email.','The user will activate their access from the invitation in their email.')}</p><small>{tx('Όνομα χρήστη','Username')}: {data.username||'—'}</small>{data.employeeLinked&&<small>{tx('Η καρτέλα εργαζομένου συνδέθηκε.','The employee record was linked.')}</small>}</div><DialogActions><Button onClick={onClose}>{tx('Κλείσιμο','Close')}</Button></DialogActions></ObserverDialog>}
 // One user, in place of the list: the role (and the department of a department role) and the screen guides with
 // one «Save»; the account actions (invitation link, password reset, suspension, deletion) in the «…».
-function UserAccessView({user,departments=[],t,busy,readOnly=false,selfProtected=false,previewProtected=false,organizationId,ownerTools=false,addons=[],canEditAddons=false,onSaveAddons,onBack,onAction}: {addons?: string[],canEditAddons?: boolean,onSaveAddons?: (next: string[])=>Promise<void>,user: UserRow,departments?: LibraryDepartment[],t: T,busy: boolean,readOnly?: boolean,selfProtected?: boolean,previewProtected?: boolean,organizationId?: string,ownerTools?: boolean,onBack: ()=>void,onAction: (action: string,payload?: UserActionPayload)=>unknown}){const tx=useTx(),{language}=useLanguage()
+// The card opens locked (owner 10/12/2026): «⋯ › Επεξεργασία» unlocks every field and tick, «Ακύρωση» restores
+// them and locks again; the ticks (hybrid staff, renewal requests) are saved with the rest by «Αποθήκευση».
+function UserAccessView({user,departments=[],t,busy,readOnly=false,selfProtected=false,previewProtected=false,organizationId,ownerTools=false,addons=[],canEditAddons=false,onSaveAddons,onBack,onAction}: {addons?: string[],canEditAddons?: boolean,onSaveAddons?: (next: string[])=>Promise<void>,user: UserRow,departments?: LibraryDepartment[],t: T,busy: boolean,readOnly?: boolean,selfProtected?: boolean,previewProtected?: boolean,organizationId?: string,ownerTools?: boolean,onBack: ()=>void,onAction: (action: string,payload?: UserActionPayload)=>unknown}){const tx=useTx(),{language}=useLanguage(),{isDemo}=useTenant(),{notify}=useFeedback()
+ const [editing,setEditing]=useState(false),[saving,setSaving]=useState(false),hybridTick=useTickDraft(),renewalTick=useTickDraft(),locked=!editing||busy||saving
  const [role,setRole]=useState(user.role),[departmentId,setDepartmentId]=useState(user.departmentId||''),[guides,setGuides]=useState(user.screenGuides||'default')
  const scoped=needsDepartment(role),active=user.status==='active',rightsLocked=readOnly||selfProtected
  const roleChanged=role!==user.role||(scoped&&departmentId!==(user.departmentId||'')),guidesChanged=guides!==(user.screenGuides||'default')
  const [extra,setExtra]=useState<string[]>(addons),addonsChanged=[...extra].sort().join()!==[...addons].sort().join(),addonsEditable=canEditAddons&&!rightsLocked
- async function save(){if(addonsChanged&&addonsEditable&&onSaveAddons)await onSaveAddons(extra);if(roleChanged)await onAction('update',{role,departmentId:scoped?departmentId:null});if(guidesChanged)await onAction('screen_guides',{screenGuides:guides})}
+ const hybridChanged=hybridTick.changed&&!rightsLocked,renewalChanged=renewalTick.changed&&ownerTools
+ function cancel(){setRole(user.role);setDepartmentId(user.departmentId||'');setGuides(user.screenGuides||'default');setExtra(addons);hybridTick.reset();renewalTick.reset();setEditing(false)}
+ async function save(){
+  setSaving(true)
+  try{
+   // The ticks first: a failure keeps the card open with the changes.
+   if(hybridChanged){await saveMemberHybrid(organizationId,user.id,Boolean(hybridTick.value),{isDemo,en:language==='en'});hybridTick.reload()}
+   if(renewalChanged){await saveSupplierRenewalSender(organizationId,{membershipId:user.id,userId:user.userId},Boolean(renewalTick.value),{en:language==='en'});renewalTick.reload()}
+   if((hybridChanged||renewalChanged)&&!(addonsChanged&&addonsEditable||roleChanged||guidesChanged))notify(tx('Οι αλλαγές αποθηκεύτηκαν.','The changes were saved.'),'success')
+  }catch(e){notify((e as Error)?.message||tx('Η αλλαγή δεν αποθηκεύτηκε.','The change was not saved.'),'error');setSaving(false);return}
+  if(addonsChanged&&addonsEditable&&onSaveAddons)await onSaveAddons(extra);if(roleChanged&&!rightsLocked)await onAction('update',{role,departmentId:scoped?departmentId:null});if(guidesChanged)await onAction('screen_guides',{screenGuides:guides})
+  setSaving(false);setEditing(false)
+ }
  const actions=readOnly?null:<div className="row-actions">
+  {!editing&&<Button recordMenu variant="secondary" onClick={()=>setEditing(true)}><Pencil size={15}/>{tx('Επεξεργασία','Edit')}</Button>}
   {user.status==='invited'&&!selfProtected&&<Button recordMenu variant="secondary" onClick={()=>onAction('invitation_link')}><Link2 size={15}/>{tx('Σύνδεσμος πρόσκλησης','Invitation link')}</Button>}
   <Button recordMenu variant="secondary" onClick={()=>onAction('reset_password')}><KeyRound size={15}/>{tx('Επαναφορά κωδικού','Reset password')}</Button>
   {!selfProtected&&<Button recordMenu variant="secondary" onClick={()=>onAction(active?'suspend':'reactivate')}>{active?<CirclePause size={15}/>:<RotateCcw size={15}/>}{active?tx('Παύση πρόσβασης','Suspend access'):tx('Ενεργοποίηση πρόσβασης','Reactivate access')}</Button>}
@@ -197,21 +214,21 @@ function UserAccessView({user,departments=[],t,busy,readOnly=false,selfProtected
  return <EntityRecordShell className="management-user-shell" avatar={<UserRound size={19}/>} eyebrow={user.username} title={language==='en'&&user.nameEn?user.nameEn:user.name} subtitle={user.email||'—'}
   status={<span className={`status-badge ${active?'active':user.status==='disabled'?'danger':'temporary'}`}>{managementMemberStatusLabel(user.status,language)}</span>} headerActions={actions} onBack={onBack}>
   <RecordTabPanel title={tx('Πρόσβαση','Access')} subtitle={tx('Τι βλέπει και τι διαχειρίζεται ο χρήστης σε αυτό το νοσοκομείο.','What the user sees and manages in this hospital.')}
-   footer={!readOnly&&<div className="inline-edit-footer"><Button variant="secondary" onClick={onBack}>{tx('Ακύρωση','Cancel')}</Button><SaveButton disabled={busy||!(roleChanged&&!rightsLocked||guidesChanged||addonsChanged&&addonsEditable)||(scoped&&!departmentId)} onClick={save}>{tx('Αποθήκευση','Save')}</SaveButton></div>}>
+   footer={!readOnly&&editing&&<div className="inline-edit-footer"><Button variant="secondary" disabled={saving} onClick={cancel}>{tx('Ακύρωση','Cancel')}</Button><SaveButton disabled={busy||saving||!(roleChanged&&!rightsLocked||guidesChanged||addonsChanged&&addonsEditable||hybridChanged||renewalChanged)||(scoped&&!departmentId)} onClick={save}>{tx('Αποθήκευση','Save')}</SaveButton></div>}>
    <div className="management-user-body">
     {(readOnly||selfProtected)&&<div className="management-user-preserve-note"><ShieldCheck size={15}/><span>{previewProtected?tx('Βλέπετε την εφαρμογή ως Διαχειριστής Νοσοκομείου. Ο λογαριασμός του Διαχειριστή είναι μόνο για προβολή στην προεπισκόπηση ρόλου.','You are viewing the app as Hospital Administrator. The administrator account is view-only in the role preview.'):tx('Ο δικός σας ρόλος και τα δικαιώματα πρόσβασης είναι κλειδωμένα. Μπορούν να αλλάξουν μόνο από άλλον εξουσιοδοτημένο διαχειριστή ή τον Ιδιοκτήτη πλατφόρμας.','Your own role and access rights are locked. Only another authorized administrator or the Platform Owner can change them.')}</span></div>}
     <div className="entry-form-grid">
-     <label className="field"><span>{t('roleLabel')}</span><select value={role} disabled={rightsLocked} onChange={e=>setRole(e.target.value)}>{creatableManagementRoles.map(r=><option key={r} value={r}>{t(managementRoleNames[r]??r)}</option>)}</select></label>
-     {scoped&&<DepartmentField departments={departments} value={departmentId} disabled={rightsLocked} onChange={setDepartmentId}/>}
-     {!readOnly&&<ScreenGuideField value={guides} disabled={busy} onChange={setGuides}/>}
+     <label className="field"><span>{t('roleLabel')}</span><select value={role} disabled={locked||rightsLocked} onChange={e=>setRole(e.target.value)}>{creatableManagementRoles.map(r=><option key={r} value={r}>{t(managementRoleNames[r]??r)}</option>)}</select></label>
+     {scoped&&<DepartmentField departments={departments} value={departmentId} disabled={locked||rightsLocked} onChange={setDepartmentId}/>}
+     {!readOnly&&<ScreenGuideField value={guides} disabled={locked} onChange={setGuides}/>}
     </div>
     {(canEditAddons||addons.length>0)&&<div className="management-user-section management-user-addons">
      <strong>{tx('Επιπλέον ρόλοι','Extra roles')}</strong>
      <p>{tx('Πάνω από τον ρόλο του, στο τμήμα του. Τους δίνουν ο Διαχειριστής νοσοκομείου και ο Ιδιοκτήτης.','On top of their role, in their department. Given by the Hospital Admin and the Platform Owner.')}</p>
-     <div className="management-addon-grid">{MEMBER_ADDONS.map(addon=>{const text=addonText(addon,tx);return <CheckboxField key={addon} label={text.label} hint={text.hint} checked={extra.includes(addon)} disabled={busy||!addonsEditable} onChange={(on: boolean)=>setExtra(current=>on?[...new Set([...current,addon])]:current.filter(item=>item!==addon))}/>})}</div>
+     <div className="management-addon-grid">{MEMBER_ADDONS.map(addon=>{const text=addonText(addon,tx);return <CheckboxField key={addon} label={text.label} hint={text.hint} checked={extra.includes(addon)} disabled={locked||!addonsEditable} onChange={(on: boolean)=>setExtra(current=>on?[...new Set([...current,addon])]:current.filter(item=>item!==addon))}/>})}</div>
     </div>}
-    {ownerTools&&<SupplierRenewalSenderField organizationId={organizationId} membershipId={user.id} userId={user.userId} disabled={busy}/>}
-    <HybridStaffField organizationId={organizationId} membershipId={user.id} userId={user.userId} role={user.role} disabled={busy||rightsLocked}/>
+    {ownerTools&&<SupplierRenewalSenderField organizationId={organizationId} membershipId={user.id} userId={user.userId} disabled={locked} value={renewalTick.value} onChange={renewalTick.onChange} onLoaded={renewalTick.onLoaded} reloadKey={renewalTick.reloadKey}/>}
+    <HybridStaffField organizationId={organizationId} membershipId={user.id} userId={user.userId} role={user.role} disabled={locked||rightsLocked} value={hybridTick.value} onChange={hybridTick.onChange} onLoaded={hybridTick.onLoaded} reloadKey={hybridTick.reloadKey}/>
    </div>
   </RecordTabPanel>
  </EntityRecordShell>

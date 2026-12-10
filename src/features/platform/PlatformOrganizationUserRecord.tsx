@@ -10,8 +10,9 @@ import { RegistryPagination } from '../../design-system/RegistryPagination'
 import { RecordTabPanel } from '../../design-system/RecordTabPanel'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { roleLabel } from '../../core/permissions/roleLabels'
-import { SupplierRenewalSenderField } from '../quality/resources/SupplierRenewalSenderField'
-import { HybridStaffField } from '../workplace/HybridStaffField'
+import { SupplierRenewalSenderField, saveSupplierRenewalSender } from '../quality/resources/SupplierRenewalSenderField'
+import { HybridStaffField, saveMemberHybrid } from '../workplace/HybridStaffField'
+import { useTickDraft } from '../management/useTickDraft'
 import { InvitationLinkDialog } from './InvitationLinkDialog'
 import { ReissuePasswordDialog } from './ReissuePasswordDialog'
 import { PlatformRecordActions } from './PlatformRecordActions'
@@ -43,6 +44,24 @@ export function PlatformOrganizationUserRecord({ ctx }: { ctx: OrganizationUserC
   // The employee picker is a searchable list (a hospital has hundreds of employees); built once, not on every render.
   const employeePickerOptions = useMemo(() => employeeOptions.map((employee: OrganizationEmployee) => ({ value: employee.dbId, label: `${employee.lastName} ${employee.firstName}`, description: [employee.id, employee.department].filter(Boolean).join(' · ') })), [employeeOptions])
   const [tab, setTab] = useState('details')
+  // The ticks (renewal requests, hybrid staff) are part of the form (owner 10/12/2026): locked until
+  // «⋯ › Επεξεργασία», saved by «Αποθήκευση» with the rest, restored by «Ακύρωση».
+  const renewalTick = useTickDraft()
+  const hybridTick = useTickDraft()
+  const [tickSaving, setTickSaving] = useState(false)
+  async function saveUser() {
+    setTickSaving(true)
+    try {
+      if (renewalTick.changed) { await saveSupplierRenewalSender(organization.id, { membershipId: selectedUser.id, userId: selectedUser.userId }, Boolean(renewalTick.value), { en }); renewalTick.reload() }
+      if (hybridTick.changed) { await saveMemberHybrid(organization.id, selectedUser.id, Boolean(hybridTick.value), { isDemo: false, en }); hybridTick.reload() }
+    } catch (error) {
+      notify((error as Error)?.message || tx('Η αλλαγή δεν αποθηκεύτηκε.', 'The change was not saved.'), 'error')
+      return
+    } finally {
+      setTickSaving(false)
+    }
+    await saveSelectedUser()
+  }
   const [reissueOpen, setReissueOpen] = useState(false)
   const [signIns, setSignIns] = useState<LoginAttempts>({ attempts: [], locks: [] })
   const [now, setNow] = useState(() => Date.now())
@@ -109,12 +128,20 @@ export function PlatformOrganizationUserRecord({ ctx }: { ctx: OrganizationUserC
     { id: 'sessions', label: tx('Συνδέσεις', 'Sign-ins'), icon: MonitorSmartphone },
     { id: 'activity', label: tx('Δραστηριότητα', 'Activity'), icon: Activity },
   ]
-  // One «⋯»: every action of the account (the edit sits in the details).
+  // One «⋯»: every action of the account, «Επεξεργασία» first (it unlocks the details and the ticks).
   const actions = (
     <PlatformRecordActions
       label={tx('Ενέργειες χρήστη', 'User actions')}
       moreLabel={tx('Περισσότερες ενέργειες', 'More actions')}
       actions={[
+        !userEditing && {
+          id: 'edit',
+          placement: 'menu',
+          icon: <Pencil size={16} />,
+          label: tx('Επεξεργασία', 'Edit'),
+          disabled: working,
+          onClick: () => setUserEditing(true),
+        },
         {
           id: 'reset',
           placement: 'menu',
@@ -195,12 +222,6 @@ export function PlatformOrganizationUserRecord({ ctx }: { ctx: OrganizationUserC
               <section className="platform-form-section platform-org-details-card">
                 <header>
                   <div><strong>{tx('Στοιχεία χρήστη', 'User details')}</strong></div>
-                  <div className="platform-form-section-actions">
-                    <Button variant="secondary" onClick={() => setUserEditing(true)}>
-                      <Pencil size={15} />
-                      {tx('Επεξεργασία', 'Edit')}
-                    </Button>
-                  </div>
                 </header>
                 <DetailList
                   className="platform-org-details"
@@ -233,13 +254,15 @@ export function PlatformOrganizationUserRecord({ ctx }: { ctx: OrganizationUserC
                           jobTitle: selectedUser.jobTitle || '',
                           role: selectedUser.role || '',
                         })
+                        renewalTick.reset()
+                        hybridTick.reset()
                         setUserEditing(false)
                       }}
                     >
                       <X size={15} />
                       {tx('Ακύρωση', 'Cancel')}
                     </Button>
-                    <Button disabled={working} onClick={saveSelectedUser}>
+                    <Button disabled={working || tickSaving} onClick={() => void saveUser()}>
                       <Save size={15} />
                       {tx('Αποθήκευση', 'Save')}
                     </Button>
@@ -304,9 +327,13 @@ export function PlatformOrganizationUserRecord({ ctx }: { ctx: OrganizationUserC
               organizationId={organization.id}
               membershipId={selectedUser.id}
               userId={selectedUser.userId}
-              disabled={working}
+              disabled={working || tickSaving || !userEditing}
+              value={renewalTick.value}
+              onChange={renewalTick.onChange}
+              onLoaded={renewalTick.onLoaded}
+              reloadKey={renewalTick.reloadKey}
             />
-            <HybridStaffField className="platform-user-inline" organizationId={organization.id} membershipId={selectedUser.id} userId={selectedUser.userId} role={selectedUser.role} isDemo={false} disabled={working} />
+            <HybridStaffField className="platform-user-inline" organizationId={organization.id} membershipId={selectedUser.id} userId={selectedUser.userId} role={selectedUser.role} isDemo={false} disabled={working || tickSaving || !userEditing} value={hybridTick.value} onChange={hybridTick.onChange} onLoaded={hybridTick.onLoaded} reloadKey={hybridTick.reloadKey} />
             <section className="platform-user-security" aria-label={tx('Ασφάλεια', 'Security')}>
               <h4 className="lo-detail-heading">{tx('Ασφάλεια', 'Security')}</h4>
               <dl className="platform-user-security-list">
