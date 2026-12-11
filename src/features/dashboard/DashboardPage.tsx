@@ -5,6 +5,7 @@ import { type LucideIcon, Activity, ArrowRight, Award, Beaker, BedDouble, Bell, 
 import { Card, CardHeader } from '../../design-system/Card'
 import { Page } from '../../design-system/Page'
 import { navigationFor } from '../../app/navigation'
+import { menuFlagsFor, rostersEnabled } from '../../core/tenant/menuFlags'
 import { useTenant } from '../../core/tenant/TenantContext'
 import { useOptionalAuth } from '../../core/auth/AuthContext'
 import { useViewPreference } from '../../core/preferences/viewPreferences'
@@ -164,7 +165,7 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
   const tr=(el: string,en: string)=>english?en:el
   const nctx=useNotifications()
   const navigate=useNavigate()
-  const menuPaths=useMemo(()=>new Set(navigationFor({role,addOns:membership?.capabilities??[],customCapabilities:membership?.customCapabilities??[],hasAssignments:Boolean(membership?.assignments?.length),dialysisUnit:Boolean(membership?.dialysisUnit)}).map(item=>item.to)),[role,membership])
+  const menuPaths=useMemo(()=>new Set(navigationFor({role,addOns:membership?.capabilities??[],customCapabilities:membership?.customCapabilities??[],hasAssignments:Boolean(membership?.assignments?.length),dialysisUnit:Boolean(membership?.dialysisUnit),...menuFlagsFor(membership,tenant)}).map(item=>item.to)),[role,membership,tenant])
   const [metrics,setMetrics]=useState<DashboardMetrics>({})
   // 'loading' until the first read ends; 'stale' while the last counts of this user show and the fresh ones load;
   // 'error' when it failed, so a failed read never shows as «—» (the last counts stay, if there are any).
@@ -332,7 +333,7 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
    if(!adminHome&&showKpis)for(const [label,value,,key] of roleRows){const tone=TILE_TARGETS[key];const to=ROLE_TILE_SCREENS[String(role)]?.[key]??TILES[key]?.[1];if(tone&&Number(value)>0)add({key,title:label,count:Number(value),to:to&&canOpen(to)?to:null,tone})}
    // The department's own waiting work on «Το τμήμα μου»: roster requests to answer and training that falls due within 30 days.
    if(departmentHome&&overview){
-    if(overview.pendingRosterRequests>0)add({key:'rosterRequests',title:tr('Αιτήματα βαρδιών σε αναμονή','Roster requests waiting'),count:overview.pendingRosterRequests,to:canOpen('/rosters')?'/rosters':null,tone:'warning'})
+    if(overview.pendingRosterRequests>0&&rostersEnabled(tenant))add({key:'rosterRequests',title:tr('Αιτήματα βαρδιών σε αναμονή','Roster requests waiting'),count:overview.pendingRosterRequests,to:canOpen('/rosters')?'/rosters':null,tone:'warning'})
     if(Number(overview.trainingExpiring30)>0)add({key:'trainingExpiring',title:tr('Εκπαιδεύσεις που λήγουν σε 30 ημέρες','Training due within 30 days'),count:Number(overview.trainingExpiring30),to:canOpen('/training')?'/training':null,tone:'info'})
    }
    if(labProposals.overdue.length)add({key:'labProposalsOverdue',title:tr('Θετικά εργαστηρίου αναπάντητα πάνω από 24 ώρες','Laboratory positives unanswered for over 24 hours'),count:labProposals.overdue.length,to:canOpen('/laboratory')?'/laboratory?tab=proposals&status=pending':null,tone:'danger'})

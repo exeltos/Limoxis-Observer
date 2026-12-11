@@ -11,6 +11,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, LoaderCircle, BarChart3, Bell, Building2, ChevronDown, Database, Eye, FlaskConical, Inbox, LayoutDashboard, Megaphone, Menu, Pin, PinOff, Scale, Settings, ShieldCheck, Users, X } from 'lucide-react'
 import { SidebarRecycleBin } from '../features/recycle-bin/SidebarRecycleBin'
 import { navigationFor } from './navigation'
+import { menuFlagsFor } from '../core/tenant/menuFlags'
 import { useSidebarRail } from './useSidebarRail'
 import { SidebarNavigation } from './SidebarNavigation'
 import { TopbarUserMenu } from './TopbarUserMenu'
@@ -183,7 +184,7 @@ navigate('/');await reloadMemberships()}catch(error){notifyError(error,'save',{o
   function handlePreviewDivisionChange(value: string){const item=previewDivisions.find(division=>division.id===value);if(item)updateRolePreviewDivision(item.id,item.name,item.departmentIds)}
   // The incident report is a button at the foot of the sidebar, not a menu entry (every role that may report).
   const canReportIncident=Boolean(role)&&canAny(role,[CAPABILITIES.REPORT_INCIDENT,CAPABILITIES.MANAGE_QUALITY],membership?.capabilities??[],membership?.customCapabilities??[])
-  const visibleNavigation=platformMode?[]:navigationFor({role,addOns:membership?.capabilities??[],customCapabilities:membership?.customCapabilities??[],hasAssignments:Boolean(membership?.assignments?.length),dialysisUnit:Boolean(membership?.dialysisUnit)})
+  const visibleNavigation=platformMode?[]:navigationFor({role,addOns:membership?.capabilities??[],customCapabilities:membership?.customCapabilities??[],hasAssignments:Boolean(membership?.assignments?.length),dialysisUnit:Boolean(membership?.dialysisUnit),...menuFlagsFor(membership,tenant)})
   // Every screen of this menu is fetched in idle time, so moving between screens never waits for a page file.
   const navigationPaths=visibleNavigation.map(item=>item.to).join('|')
   useEffect(()=>navigationPaths?preloadRoutesWhenIdle(navigationPaths.split('|')):undefined,[navigationPaths])

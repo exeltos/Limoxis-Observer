@@ -20,7 +20,7 @@ export async function listMemberships(userId: string | null | undefined): Promis
     .select(`
       id, role, status, custom_role_id, screen_guides,
       custom_role:custom_roles(id, name, capabilities:custom_role_capabilities(capability)),
-      organization:organizations(id, name, code, type, status, is_demo, operating_profile, enabled_addons, enabled_modules, idle_lock_minutes, branding, screen_guides_enabled, lira_launcher_enabled),
+      organization:organizations(id, name, code, type, status, is_demo, operating_profile, enabled_addons, enabled_modules, idle_lock_minutes, branding, screen_guides_enabled, lira_launcher_enabled, rosters_enabled),
       scopes:organization_member_scopes(department_id, department:departments(name, is_kitchen, is_dialysis, is_active)),
       add_ons:organization_member_capabilities(capability),
       assignments:work_assignments(id, assignment_type, source_type, source_id, status, due_at, department_id)
@@ -28,10 +28,13 @@ export async function listMemberships(userId: string | null | undefined): Promis
     .eq('user_id', userId)
     .eq('status', 'active')
   if (error) throw error
-  return (data ?? [])
-    .filter((membership) => membership.organization?.status === 'active')
+  const active = (data ?? []).filter((membership) => membership.organization?.status === 'active')
+  const menu = await departmentMenuSources(active.flatMap((membership) => (membership.scopes ?? []).map((item) => item.department_id).filter(Boolean)))
+  return active
     .map((membership) => ({
     ...membership,
+    registerDepartmentIds: menu.registers,
+    supplierDepartmentIds: menu.suppliers,
     departmentIds: (membership.scopes ?? []).map((item) => item.department_id).filter(Boolean),
     departmentName: (membership.scopes ?? []).map((item) => item.department?.name).find(Boolean) || '',
     // Every department of the scopes by name: the calendar matches its items by the department's name.
@@ -45,7 +48,24 @@ export async function listMemberships(userId: string | null | undefined): Promis
     }))
 }
 
-const OWNER_ORGANIZATION_COLUMNS = 'id, name, code, type, status, region, health_region, city, country, contact_email, contact_phone, bed_capacity, paused_at, is_demo, operating_profile, enabled_addons, enabled_modules, idle_lock_minutes, branding, screen_guides_enabled, lira_launcher_enabled, deletion_scheduled_at'
+// The departments of the member's scopes that have an active register / an active supplier (the menu shows «Μητρώα» and
+// «Προμηθευτές» only for them). Read under the member's own row-level security (department_registers_read and
+// quality_suppliers_department_read let a member read the rows of the departments of their scope). A failed read gives
+// undefined: the menu then keeps both entries rather than hiding them.
+async function departmentMenuSources(departmentIds: string[]): Promise<{ registers?: string[], suppliers?: string[] }> {
+  const ids = [...new Set(departmentIds)]
+  if (!supabase || !ids.length) return { registers: [], suppliers: [] }
+  const [registers, suppliers] = await Promise.all([
+    supabase.from('department_registers').select('department_id').in('department_id', ids).eq('status', 'active'),
+    supabase.from('quality_suppliers').select('department_ids').overlaps('department_ids', ids).neq('status', 'inactive'),
+  ])
+  return {
+    registers: registers.error ? undefined : [...new Set((registers.data ?? []).map((row) => row.department_id).filter((id): id is string => Boolean(id)))],
+    suppliers: suppliers.error ? undefined : [...new Set((suppliers.data ?? []).flatMap((row) => row.department_ids ?? []).filter((id) => ids.includes(id)))],
+  }
+}
+
+const OWNER_ORGANIZATION_COLUMNS = 'id, name, code, type, status, region, health_region, city, country, contact_email, contact_phone, bed_capacity, paused_at, is_demo, operating_profile, enabled_addons, enabled_modules, idle_lock_minutes, branding, screen_guides_enabled, lira_launcher_enabled, rosters_enabled, deletion_scheduled_at'
 const platformOwnerMembership = (organization: Tenant): Membership => ({
   id: `platform-owner:${organization.id}`,
   role: 'platform_owner',

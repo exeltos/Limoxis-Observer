@@ -34,6 +34,10 @@ export interface Membership {
   departmentNames?: string[]
   // Το τμήμα του χρήστη είναι μονάδα αιμοκάθαρσης (departments.is_dialysis): το μενού κρύβει τους «Ασθενείς» της νοσηλείας και η αρχική δείχνει την αιμοκάθαρση της ημέρας.
   dialysisUnit?: boolean
+  // Τα τμήματα του εύρους που έχουν ενεργό μητρώο (department_registers) / ενεργό προμηθευτή (quality_suppliers.department_ids):
+  // το μενού δείχνει «Μητρώα» και «Προμηθευτές» μόνο όταν το τμήμα του χρήστη έχει. Κενό (undefined) = άγνωστο: δείχνονται.
+  registerDepartmentIds?: string[]
+  supplierDepartmentIds?: string[]
   // Το τμήμα (όνομα) της προεπισκόπησης στο νοσοκομείο-δείγμα.
   previewDepartment?: string | null
   // Προϊστάμενος εργαστηρίου στο δείγμα: το τμήμα (όνομα) του προσωπικού του («Εργαζόμενοι»).

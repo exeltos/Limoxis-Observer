@@ -298,8 +298,14 @@ function applyRoleMenuPolicy(role: string|null|undefined,items: NavItem[]){
 // One entry per destination: the department's calendar replaces the general one, and «Indicators & objectives» holds the indicators.
 const SUPERSEDED: [string, string][]=[['departmentCalendar','calendar'],['qualityMeasures','indicators']]
 
-export function navigationFor({role,addOns=[],customCapabilities=[],hasAssignments=false,dialysisUnit=false}: {role?: string|null, addOns?: string[], customCapabilities?: string[], hasAssignments?: boolean, dialysisUnit?: boolean}={}): NavItem[]{
+// hasRegisters / hasSuppliers: the member's department has at least one register / active supplier (owner, 11/12/2026);
+// rostersEnabled: the hospital's «Βάρδιες τμημάτων» switch (organizations.rosters_enabled). Only an explicit false hides
+// the entry: unknown (loading, the role guide, the sample hospital) keeps it.
+export function navigationFor({role,addOns=[],customCapabilities=[],hasAssignments=false,dialysisUnit=false,hasRegisters,hasSuppliers,rostersEnabled}: {role?: string|null, addOns?: string[], customCapabilities?: string[], hasAssignments?: boolean, dialysisUnit?: boolean, hasRegisters?: boolean, hasSuppliers?: boolean, rostersEnabled?: boolean}={}): NavItem[]{
   const permitted=navigation.filter(item=>
+    hasRegisters===false&&item.key==='departmentRegisters'?false:
+    hasSuppliers===false&&item.key==='departmentSuppliers'?false:
+    rostersEnabled===false&&item.key==='rosters'?false:
     // A dialysis unit's staff have their patients under «Αιμοκάθαρση»; the ward list («Ασθενείς») would be a second, different list (owner, 08/12/2026).
     // Only when the member reaches «Αιμοκάθαρση» (a Link Nurse of the unit has no dialysis rights and keeps «Ασθενείς»).
     dialysisUnit&&item.key==='departmentPatients'&&can(role,CAPABILITIES.VIEW_DIALYSIS,addOns,customCapabilities)?false:

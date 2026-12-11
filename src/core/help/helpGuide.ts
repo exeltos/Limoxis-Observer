@@ -474,6 +474,7 @@ export const guideContent = {
       a: [
         l('Ελέγξτε πρώτα αν η ενότητα είναι ξεκλείδωτη για το νοσοκομείο (ρωτήστε τον Ιδιοκτήτη πλατφόρμας): αν είναι κλειδωμένη δεν τη βλέπει κανείς.', 'First check whether the module is unlocked for the hospital (ask the Platform Owner): if locked, nobody sees it.'),
         l('Αν είναι ξεκλείδωτη, ελέγξτε τον ρόλο και τα δικαιώματά σας στο Κέντρο Διαχείρισης › Χρήστες & ρόλοι.', 'If unlocked, check your role and permissions in Management Centre › Users & roles.'),
+        l('Τα «Μητρώα» και οι «Προμηθευτές» του τμήματος εμφανίζονται μόνο όταν το τμήμα σας έχει τουλάχιστον ένα ενεργό μητρώο ή έναν ενεργό προμηθευτή (τα ορίζει η Ποιότητα). Οι «Βάρδιες» εμφανίζονται μόνο όταν το νοσοκομείο τις έχει ανοίξει: Κέντρο Διαχείρισης › Νοσοκομείο › Ασφάλεια › «Βάρδιες τμημάτων».', 'A department’s “Registers” and “Suppliers” appear only when your department has at least one active register or active supplier (Quality sets them up). “Shifts” appear only when the hospital has turned them on: Management Centre › Hospital › Security › “Department shift rosters”.'),
         l('Ανανεώστε τη σελίδα αν η αλλαγή έγινε μόλις τώρα.', 'Refresh the page if the change was made just now.'),
       ],
     },

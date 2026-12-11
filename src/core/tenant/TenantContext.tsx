@@ -195,7 +195,7 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
   const membership = useMemo(() => withDemoAdminHealth(previewMembership()), [baseMembership, rolePreview, canRolePreview, tenant?.mode, platformDemoMode, realDemoTenant]) // eslint-disable-line react-hooks/exhaustive-deps
   function previewMembership(): Membership | null {
     if (!(rolePreview?.role && canRolePreview)) return baseMembership
-    const preview = {...baseMembership as Membership, role: rolePreview.role, departmentNames: [], capabilities: [], customCapabilities: [], assignments: [], dialysisUnit: false}
+    const preview = {...baseMembership as Membership, role: rolePreview.role, departmentNames: [], capabilities: [], customCapabilities: [], assignments: [], dialysisUnit: false, registerDepartmentIds: undefined, supplierDepartmentIds: undefined}
     // A Division Director oversees the departments of the chosen division: in a hospital by id, in the
     // sample data by the names its records carry (the first sample division when none is chosen).
     if (rolePreview.role === ROLES.DIVISION_DIRECTOR) {

@@ -11,6 +11,7 @@ import { Button } from '../../design-system/Button'
 import { TableSkeleton } from '../../design-system/LoadingSkeleton'
 import { RegistryEmptyState } from '../../design-system/RegistryEmptyState'
 import { useTenant } from '../../core/tenant/TenantContext'
+import { rostersEnabled } from '../../core/tenant/menuFlags'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { loadDivisionInterviews, loadDivisionOverview, type DivisionDepartment, type DivisionInterview, type DivisionFigures, type DivisionOverview } from './divisionService'
 import { type AttentionItem, attentionItems, categoryName, monthGenitive, monthTitle, percentStatus, percentText, rosterPill } from './divisionModel'
@@ -44,15 +45,17 @@ function useText() {
   return { language, english, tr: (el: string, en: string) => (english ? en : el) }
 }
 
-// The four key figures of the division (or of one department).
+// The four key figures of the division (or of one department); the rosters only when the hospital has «Βάρδιες τμημάτων» on.
 export function DivisionKpis({ totals = {}, nextMonth, departmentCount, loading = false, error = false }: { totals?: DivisionFigures, nextMonth?: string, departmentCount?: number, loading?: boolean, error?: boolean }) {
   const { language, tr } = useText()
+  const { tenant } = useTenant()
+  const rosters = rostersEnabled(tenant)
   const month = monthGenitive(nextMonth, language)
   const published = Number(totals.rosterPublished) || 0
   const nights = Number(totals.uncoveredNights) || 0
   return <KpiStrip className="division-kpis" label={tr('Βασικά στοιχεία της διεύθυνσης', 'Key figures of the division')}>
     <KpiCard icon={Users} label={tr('Προσωπικό', 'Staff')} value={totals.staff ?? 0} hint={tr(`${totals.staffOnLeave ?? 0} σε άδεια`, `${totals.staffOnLeave ?? 0} on leave`)} loading={loading} error={error} />
-    <KpiCard icon={CalendarClock} label={tr(`Βάρδιες ${month}`, `${month} rosters`)} value={`${published}/${departmentCount ?? 0}`} status={departmentCount ? (published === departmentCount ? 'good' : 'warning') : null} statusLabel={published === departmentCount ? tr('Όλα δημοσιευμένα', 'All published') : tr('Δεν έχουν δημοσιευτεί όλα', 'Not all published')} hint={tr(`${nights} κενές νύχτες`, `${nights} open nights`)} loading={loading} error={error} />
+    {rosters && <KpiCard icon={CalendarClock} label={tr(`Βάρδιες ${month}`, `${month} rosters`)} value={`${published}/${departmentCount ?? 0}`} status={departmentCount ? (published === departmentCount ? 'good' : 'warning') : null} statusLabel={published === departmentCount ? tr('Όλα δημοσιευμένα', 'All published') : tr('Δεν έχουν δημοσιευτεί όλα', 'Not all published')} hint={tr(`${nights} κενές νύχτες`, `${nights} open nights`)} loading={loading} error={error} />}
     <KpiCard icon={GraduationCap} label={tr('Εκπαίδευση', 'Training')} value={percentText(totals.trainingPct).replace('%', '')} unit="%" target={tr(`στόχος ≥ ${TRAINING_TARGET}%`, `target ≥ ${TRAINING_TARGET}%`)} status={percentStatus(totals.trainingPct, TRAINING_TARGET)} meter={totals.trainingPct ?? null} meterTarget={TRAINING_TARGET} loading={loading} error={error} />
     {totals.fluPct == null
       ? <KpiCard icon={Syringe} label={tr('Εμβολιασμός γρίπης', 'Flu vaccination')} value="—" hint={tr('Δεν υπάρχουν καταγραφές', 'No records')} loading={loading} error={error} />
@@ -64,12 +67,16 @@ export function DivisionKpis({ totals = {}, nextMonth, departmentCount, loading 
 export function DivisionDepartmentsTable({ departments = [], nextMonth, loading = false, error = false, onRetry }: { departments?: DivisionDepartment[], nextMonth?: string, loading?: boolean, error?: boolean, onRetry?: () => void }) {
   const { language, tr } = useText()
   const navigate = useNavigate()
+  const { tenant } = useTenant()
+  const rosters = rostersEnabled(tenant)
   const month = monthGenitive(nextMonth, language)
   const columns = [
     { key: 'name', label: tr('Τμήμα', 'Department') },
     { key: 'staff', label: tr('Προσωπικό', 'Staff'), className: 'division-number' },
-    { key: 'rosterNextMonth', label: tr(`Βάρδιες ${month}`, `${month} roster`), sortable: false },
-    { key: 'pendingRequests', label: tr('Αιτήματα', 'Requests'), className: 'division-number' },
+    ...(rosters ? [
+      { key: 'rosterNextMonth', label: tr(`Βάρδιες ${month}`, `${month} roster`), sortable: false },
+      { key: 'pendingRequests', label: tr('Αιτήματα', 'Requests'), className: 'division-number' },
+    ] : []),
     { key: 'trainingPct', label: tr('Εκπαίδευση', 'Training'), className: 'division-number' },
     { key: 'fluPct', label: tr('Γρίπη', 'Flu'), className: 'division-number' },
     { key: 'handHygienePct', label: tr('Υγιεινή χεριών', 'Hand hygiene'), className: 'division-number' },
@@ -85,8 +92,8 @@ export function DivisionDepartmentsTable({ departments = [], nextMonth, loading 
       return <>
         <td><strong>{row.name}</strong></td>
         <td className="division-number">{row.staff ?? 0}</td>
-        <td><StatusBadge tone={tone}>{pill}</StatusBadge></td>
-        <td className="division-number"><span className="division-requests">{row.pendingRequests ?? 0}{waiting > 0 && <small className="division-late" title={tr('Περιμένουν πάνω από 3 ημέρες', 'Waiting over 3 days')}>{tr(`${waiting} καθυστερούν`, `${waiting} late`)}</small>}</span></td>
+        {rosters && <td><StatusBadge tone={tone}>{pill}</StatusBadge></td>}
+        {rosters && <td className="division-number"><span className="division-requests">{row.pendingRequests ?? 0}{waiting > 0 && <small className="division-late" title={tr('Περιμένουν πάνω από 3 ημέρες', 'Waiting over 3 days')}>{tr(`${waiting} καθυστερούν`, `${waiting} late`)}</small>}</span></td>}
         <td className={`division-number is-${percentStatus(row.trainingPct, TRAINING_TARGET) || 'none'}`}>{percentText(row.trainingPct)}</td>
         <td className="division-number" title={row.fluPct == null ? tr('Δεν υπάρχουν καταγραφές', 'No records') : undefined}>{percentText(row.fluPct)}</td>
         <td className="division-number">{percentText(row.handHygienePct)}</td>
@@ -123,7 +130,7 @@ export function DivisionHome({ weekCard = null }: { weekCard?: ReactNode }) {
   const loading = status === 'loading' && !data
   const departments = data?.departments || []
   const heading = divisionHeading(data, language)
-  const attention = attentionItems(departments, data?.nextMonth, language)
+  const attention = attentionItems(departments, data?.nextMonth, language, rostersEnabled(tenant))
   const [allAttention, setAllAttention] = useState(false)
   const categoryKey = (data?.division?.categories || []).join(',')
   const [interviews, setInterviews] = useState<DivisionInterview[] | null>(null)
@@ -183,6 +190,10 @@ export function DivisionDepartmentView({ departmentId }: { departmentId: string 
   const { language, tr } = useText()
   const navigate = useNavigate()
   const { status, data, retry } = useDivisionOverview()
+  const { tenant, membership } = useTenant()
+  const rosters = rostersEnabled(tenant)
+  // «Μητρώα» only for a department with registers (unknown: shown).
+  const registers = !membership?.registerDepartmentIds || membership.registerDepartmentIds.includes(departmentId)
   const row = (data?.departments || []).find(item => String(item.id) === String(departmentId)) || null
   const loading = status === 'loading' && !data
   const back = <Button variant="secondary" onClick={() => navigate('/')}><ArrowLeft size={15} aria-hidden="true" />{tr('Αρχική', 'Home')}</Button>
@@ -192,10 +203,10 @@ export function DivisionDepartmentView({ departmentId }: { departmentId: string 
   const [pill, tone] = rosterPill(row, language)
   const month = monthGenitive(data?.nextMonth, language)
   const links: Array<[LucideIcon, string, string]> = [
-    [CalendarClock, tr('Πρόγραμμα βαρδιών', 'Shift roster'), rosterPath(departmentId)],
+    ...(rosters ? [[CalendarClock, tr('Πρόγραμμα βαρδιών', 'Shift roster'), rosterPath(departmentId)] as [LucideIcon, string, string]] : []),
     [Users, tr('Προσωπικό', 'Staff'), '/employees'],
     [GraduationCap, tr('Εκπαίδευση', 'Training'), '/training'],
-    [ClipboardList, tr('Μητρώα', 'Registers'), '/registers'],
+    ...(registers ? [[ClipboardList, tr('Μητρώα', 'Registers'), '/registers'] as [LucideIcon, string, string]] : []),
     [ListChecks, tr('Έλεγχοι', 'Checks'), '/controls'],
   ]
   return <Page fill className="dashboard-page division-page" title={row?.name || tr('Τμήμα', 'Department')} subtitle={[data?.division?.name, tr('μόνο ανάγνωση', 'read only')].filter(Boolean).join(' · ')} actions={back}>
@@ -204,8 +215,8 @@ export function DivisionDepartmentView({ departmentId }: { departmentId: string 
       <Card className="dashboard-card">
         <CardHeader icon={ShieldAlert} title={tr('Εικόνα του τμήματος', 'Department overview')} subtitle={tr('Τελευταίες 30 ημέρες', 'Last 30 days')} />
         <dl className="division-facts">
-          <div><dt>{tr(`Βάρδιες ${month}`, `${month} roster`)}</dt><dd><StatusBadge tone={tone}>{pill}</StatusBadge></dd></div>
-          <div><dt>{tr('Αιτήματα σε αναμονή', 'Pending requests')}</dt><dd>{row.pendingRequests ?? 0}{Number(row.pendingRequestsOver3Days) > 0 && ` · ${row.pendingRequestsOver3Days} ${tr('πάνω από 3 ημέρες', 'over 3 days')}`}</dd></div>
+          {rosters && <div><dt>{tr(`Βάρδιες ${month}`, `${month} roster`)}</dt><dd><StatusBadge tone={tone}>{pill}</StatusBadge></dd></div>}
+          {rosters && <div><dt>{tr('Αιτήματα σε αναμονή', 'Pending requests')}</dt><dd>{row.pendingRequests ?? 0}{Number(row.pendingRequestsOver3Days) > 0 && ` · ${row.pendingRequestsOver3Days} ${tr('πάνω από 3 ημέρες', 'over 3 days')}`}</dd></div>}
           <div><dt>{tr('Εκπαιδεύσεις που λήγουν σε 30 ημέρες', 'Training expiring within 30 days')}</dt><dd>{row.trainingExpiring30 ?? 0}</dd></div>
           <div><dt><HandHeart size={14} aria-hidden="true" /> {tr('Υγιεινή χεριών', 'Hand hygiene')}</dt><dd>{percentText(row.handHygienePct)}</dd></div>
           <div><dt>{tr('Πτώσεις', 'Falls')}</dt><dd>{row.falls30 ?? 0}</dd></div>

@@ -14,6 +14,7 @@ import { platformHelp, platformHelpNavigation } from './helpPlatform'
 import { useLanguage } from '../i18n/LanguageContext'
 import { useTenant } from '../tenant/TenantContext'
 import { navigationFor } from '../../app/navigation'
+import { menuFlagsFor } from '../tenant/menuFlags'
 import type { HelpBook, HelpNavigationItem } from './helpTypes'
 
 const APP_ORIGIN='https://www.limoxis.com'
@@ -92,7 +93,7 @@ export function HelpCenter({open,onClose,onResetScreenGuides=null}: HelpCenterPr
 
  const book: HelpBook=platformMode?platformHelp[language==='en'?'en':'el']:(language==='en'?helpManualEn:helpManual)
  const tx=uiText[language==='en'?'en':'el']
- const nav=navigationFor({role,addOns:membership?.capabilities??[],customCapabilities:membership?.customCapabilities??[],hasAssignments:Boolean(membership?.assignments?.length),dialysisUnit:Boolean(membership?.dialysisUnit)})
+ const nav=navigationFor({role,addOns:membership?.capabilities??[],customCapabilities:membership?.customCapabilities??[],hasAssignments:Boolean(membership?.assignments?.length),dialysisUnit:Boolean(membership?.dialysisUnit),...menuFlagsFor(membership,tenant)})
  const visible=((platformMode?platformHelpNavigation:nav) as HelpNavigationItem[]).map(x=>({...x,manual:book[x.to]})).filter(x=>x.manual)
  const normalizedQuery=query.trim().toLowerCase()
  const filtered=visible.filter(x=>`${x.manual.title} ${x.manual.summary} ${x.manual.chapters.flat().join(' ')}`.toLowerCase().includes(normalizedQuery))

@@ -10253,6 +10253,7 @@ export type Database = {
           parent_id: string | null
           paused_at: string | null
           region: string | null
+          rosters_enabled: boolean
           screen_guides_enabled: boolean | null
           status: Database["public"]["Enums"]["organization_status"]
           type: Database["public"]["Enums"]["organization_type"]
@@ -10285,6 +10286,7 @@ export type Database = {
           parent_id?: string | null
           paused_at?: string | null
           region?: string | null
+          rosters_enabled?: boolean
           screen_guides_enabled?: boolean | null
           status?: Database["public"]["Enums"]["organization_status"]
           type?: Database["public"]["Enums"]["organization_type"]
@@ -10317,6 +10319,7 @@ export type Database = {
           parent_id?: string | null
           paused_at?: string | null
           region?: string | null
+          rosters_enabled?: boolean
           screen_guides_enabled?: boolean | null
           status?: Database["public"]["Enums"]["organization_status"]
           type?: Database["public"]["Enums"]["organization_type"]
@@ -20218,6 +20221,10 @@ export type Database = {
         Args: { p_enabled: boolean; p_organization_id: string }
         Returns: boolean
       }
+      set_organization_rosters: {
+        Args: { p_enabled: boolean; p_organization_id: string }
+        Returns: boolean
+      }
       set_organization_screen_guides: {
         Args: { p_enabled: boolean; p_organization_id: string }
         Returns: boolean
@@ -20409,6 +20416,7 @@ export type Database = {
           parent_id: string | null
           paused_at: string | null
           region: string | null
+          rosters_enabled: boolean
           screen_guides_enabled: boolean | null
           status: Database["public"]["Enums"]["organization_status"]
           type: Database["public"]["Enums"]["organization_type"]

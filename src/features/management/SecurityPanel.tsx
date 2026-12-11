@@ -1,6 +1,6 @@
 import './managementScreens.css'
 import { useState } from 'react'
-import { GraduationCap } from 'lucide-react'
+import { CalendarClock, GraduationCap } from 'lucide-react'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { cloudClient } from '../../core/supabase/cloudContext'
@@ -8,10 +8,13 @@ import type { Tenant } from '../../core/tenant/tenantTypes'
 import { IDLE_LOCK_OPTIONS,announceIdleLockMinutes,useIdleLockMinutes } from '../../app/IdleLock'
 import { useTenant } from '../../core/tenant/TenantContext'
 import { hospitalScreenGuidesOn,screenGuideChoice,screenGuideValue } from '../demo/screenGuideSettings'
+import { CheckboxField } from '../../design-system/CheckboxField'
+import { rostersEnabled } from '../../core/tenant/menuFlags'
 
 // Organization security settings. Screen lock after inactivity for shared
 // ward computers and tablets: saved on change, and the open app picks the new
-// value up at once.
+// value up at once. Also the hospital's «Βάρδιες τμημάτων» (organizations.rosters_enabled,
+// off by default): the menu, the page and the database follow it.
 export function SecurityPanel({tenant,isDemo=false}:{tenant: Tenant|null,isDemo?: boolean}){
  const {language}=useLanguage()
  const el=language!=='en'
@@ -27,6 +30,17 @@ export function SecurityPanel({tenant,isDemo=false}:{tenant: Tenant|null,isDemo?
    setGuides(next)
    if(!isDemo)await reloadMemberships?.()
    notify(el?'Η ρύθμιση των οδηγών οθονών αποθηκεύτηκε.':'Screen guides setting saved.','success')
+  }catch(error){notify((error as Error)?.message||(el?'Αποτυχία αποθήκευσης.':'Save failed.'),'error')}
+  finally{setSaving(false)}
+ }
+ const [rosters,setRosters]=useState(()=>rostersEnabled(tenant))
+ async function changeRosters(next: boolean){
+  setSaving(true)
+  try{
+   if(!isDemo){const {error}=await cloudClient().rpc('set_organization_rosters',{p_organization_id:tenant!.id,p_enabled:next});if(error)throw error}
+   setRosters(next)
+   if(!isDemo)await reloadMemberships?.()
+   notify(next?(el?'Οι βάρδιες τμημάτων ενεργοποιήθηκαν.':'Department shift rosters are on.'):(el?'Οι βάρδιες τμημάτων απενεργοποιήθηκαν.':'Department shift rosters are off.'),'success')
   }catch(error){notify((error as Error)?.message||(el?'Αποτυχία αποθήκευσης.':'Save failed.'),'error')}
   finally{setSaving(false)}
  }
@@ -52,6 +66,10 @@ export function SecurityPanel({tenant,isDemo=false}:{tenant: Tenant|null,isDemo?
     <select value={guides} disabled={saving||isDemo} onChange={event=>void changeGuides(event.target.value)}><option value="default">{hospitalScreenGuidesOn({is_demo:tenant?.is_demo})?(el?'Προεπιλογή (ενεργοί)':'Default (on)'):(el?'Προεπιλογή (ανενεργοί)':'Default (off)')}</option><option value="on">{el?'Ενεργοί για όλους':'On for everyone'}</option><option value="off">{el?'Ανενεργοί για όλους':'Off for everyone'}</option></select>
    </label>
    <small>{el?'Σύντομος οδηγός την πρώτη φορά που κάθε χρήστης ανοίγει μια οθόνη. Μπορείτε να τον αλλάξετε και ανά χρήστη, στους Χρήστες. Ο ίδιος ο χρήστης μπορεί να τον κλείσει από τον οδηγό.':'A short guide the first time each user opens a screen. You can also set it per user, under Users. Users can turn it off from the guide.'}</small>
+  </div>
+  <div className="security-setting">
+   <CheckboxField label={<><CalendarClock size={14} aria-hidden="true"/> {el?'Βάρδιες τμημάτων':'Department shift rosters'}</>} checked={rosters} disabled={saving||isDemo} onChange={value=>void changeRosters(value)}
+    hint={el?'Το πρόγραμμα βαρδιών και τα αιτήματα του προσωπικού («Βάρδιες» στο μενού των τμημάτων). Κλειστό, η σελίδα δεν εμφανίζεται σε κανέναν· τα προγράμματα που υπάρχουν μένουν και επανέρχονται όταν ανοίξει ξανά.':'The shift roster and staff requests (“Shifts” in the departments’ menu). When off, nobody sees the page; existing rosters are kept and return when it is turned on again.'}/>
   </div>
  </section>
 }
