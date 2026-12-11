@@ -3,8 +3,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { readSource } from './helpers/readSource'
 import { configureDataEnvironment } from '../src/core/data/dataEnvironment'
-import { canCreateDepartmentTraining, canManageDepartmentProgram, departmentEmployees, departmentParticipants, departmentTrainingDraft, departmentTrainingIsValid, findOwnDepartment, ownDepartmentKeys, programInDepartment, trainingProgramPageMode } from '../src/features/training/trainingDepartmentPrograms'
-import { cancelDepartmentTrainingAsync, saveDepartmentTrainingAsync, setDepartmentTrainingParticipantsAsync } from '../src/features/training/trainingDepartmentService'
+import { amendmentReasonValid, canCreateDepartmentTraining, canManageDepartmentProgram, departmentEmployees, departmentParticipants, departmentProgramLocked, departmentTrainingDraft, departmentTrainingIsValid, findOwnDepartment, findOwnDepartments, isDepartmentHead, ownDepartmentKeys, participantsChangeMessage, programDepartmentAmong, programInDepartment, trainingProgramPageMode, workplaceDepartmentNames } from '../src/features/training/trainingDepartmentPrograms'
+import { amendDepartmentTrainingFilesAsync, cancelDepartmentTrainingAsync, saveDepartmentTrainingAsync, setDepartmentTrainingParticipantsAsync } from '../src/features/training/trainingDepartmentService'
+import { amendmentSummary, loadTrainingAmendmentsAsync } from '../src/features/training/trainingAmendments'
 import { programFromRow, PROGRAM_SELECT, PROGRAM_DETAIL_SELECT } from '../src/features/training/trainingMappers'
 import type { TrainingState } from '../src/features/training/trainingData'
 import type { TrainingEmployee, TrainingProgram } from '../src/features/training/trainingTypes'
@@ -29,8 +30,8 @@ describe('the programme’s page: editor, read-only or the list', () => {
     expect(page).toContain("navigate('/training',{state:location.state?.trainingMyView?{trainingMyView:location.state.trainingMyView}:undefined})")
     expect(page.indexOf('<TrainingProgramView')).toBeLessThan(page.indexOf('if(!canManage)return <TrainingMyView'))
     const view = readSource('src/features/training/TrainingProgramView.tsx')
-    // No edit for the others: the menu only for the Department Manager of his own department training.
-    expect(view).toContain('const manages=canManageDepartmentProgram(role,program,ownDepartment)')
+    // No edit for the others: the menu only for a department head of an own department's training.
+    expect(view).toContain('const manages=canManageDepartmentProgram(role,program,ownDepartments)&&Boolean(programDepartment)')
     expect(view).toContain('const menu=manages?<OverflowMenu')
     expect(view).toContain('useTrainingOwnActions({state,language,isDemo,organizationId,setRequests})')
     expect(view).toContain('isDemo?participationFromAssignments(state):(participation||[])')
@@ -39,21 +40,38 @@ describe('the programme’s page: editor, read-only or the list', () => {
 })
 
 describe('who manages a department training', () => {
-  it('only the Department Manager creates one, for a department of his own', () => {
+  it('only a department head creates one (the Department Manager, the Laboratory head), for a department of their own', () => {
     expect(canCreateDepartmentTraining('department_manager', false, icu)).toBe(true)
+    expect(canCreateDepartmentTraining('laboratory_head', false, [icu, medicine])).toBe(true)
+    expect(canCreateDepartmentTraining('laboratory_head', false, [])).toBe(false)
+    expect(canCreateDepartmentTraining('laboratory', false, icu)).toBe(false)
+    expect(canCreateDepartmentTraining('link_nurse', false, icu)).toBe(false)
+    expect(isDepartmentHead('laboratory_head')).toBe(true)
+    expect(isDepartmentHead('department_user')).toBe(false)
     expect(canCreateDepartmentTraining('department_manager', false, null)).toBe(false)
     expect(canCreateDepartmentTraining('department_manager', true, icu)).toBe(false)
     expect(canCreateDepartmentTraining('department_user', false, icu)).toBe(false)
     expect(canCreateDepartmentTraining('division_director', false, icu)).toBe(false)
   })
 
-  it('edits only a department training of his own department, while it is open', () => {
+  it('manages only a department training of an own department; a locked one through the amendment with a reason', () => {
     expect(canManageDepartmentProgram('department_manager', deptProgram(), icu)).toBe(true)
     expect(canManageDepartmentProgram('department_manager', deptProgram(), medicine)).toBe(false)
     expect(canManageDepartmentProgram('department_manager', deptProgram({ departmentManaged: false }), icu)).toBe(false)
-    expect(canManageDepartmentProgram('department_manager', deptProgram({ status: 'completed' }), icu)).toBe(false)
-    expect(canManageDepartmentProgram('department_manager', deptProgram({ status: 'cancelled' }), icu)).toBe(false)
+    // Completed or cancelled: still the head's, changed only with «Αιτιολογία τροποποίησης».
+    expect(canManageDepartmentProgram('department_manager', deptProgram({ status: 'completed' }), icu)).toBe(true)
+    expect(departmentProgramLocked(deptProgram({ status: 'completed' }))).toBe(true)
+    expect(departmentProgramLocked(deptProgram({ status: 'cancelled' }))).toBe(true)
+    expect(departmentProgramLocked(deptProgram())).toBe(false)
+    expect(amendmentReasonValid('  ab ')).toBe(false)
+    expect(amendmentReasonValid('Λάθος ημερομηνία')).toBe(true)
     expect(canManageDepartmentProgram('department_user', deptProgram(), icu)).toBe(false)
+    expect(canManageDepartmentProgram('laboratory', deptProgram(), icu)).toBe(false)
+    expect(canManageDepartmentProgram('link_nurse', deptProgram(), icu)).toBe(false)
+    // Two departments: the head manages the trainings of both, never a third department's.
+    expect(canManageDepartmentProgram('laboratory_head', deptProgram({ organizerDepartmentId: 'D-MED', owner: 'Παθολογική' }), [icu, medicine])).toBe(true)
+    expect(programDepartmentAmong(deptProgram({ organizerDepartmentId: 'D-MED', owner: 'Παθολογική' }), [icu, medicine])).toEqual(medicine)
+    expect(canManageDepartmentProgram('laboratory_head', deptProgram({ organizerDepartmentId: 'D-X', owner: 'Χειρουργική' }), [icu, medicine])).toBe(false)
     // The Demo's departments carry their name as id: the organiser's name matches too.
     expect(programInDepartment({ organizerDepartmentId: null, owner: 'μεθ' }, icu)).toBe(true)
     expect(programInDepartment({ organizerDepartmentId: 'D-ICU', owner: '' }, icu)).toBe(true)
@@ -98,6 +116,20 @@ describe('who manages a department training', () => {
     expect(findOwnDepartment([medicine, icu], ownDepartmentKeys({ all: true, departments: [] }, { departmentIds: ['D-MED'] }))).toEqual(medicine)
     expect(findOwnDepartment([medicine], keys)).toBeNull()
   })
+
+  it('a hybrid member’s two departments are both own', () => {
+    expect(workplaceDepartmentNames({ applies: true, mainName: 'ΜΕΘ', secondName: 'Παθολογική' })).toEqual(['ΜΕΘ', 'Παθολογική'])
+    expect(workplaceDepartmentNames({ applies: false, mainName: 'ΜΕΘ', secondName: 'Παθολογική' })).toEqual([])
+    const keys = ownDepartmentKeys({ all: true, departments: [] }, { departmentIds: [] }, workplaceDepartmentNames({ applies: true, mainName: 'ΜΕΘ', secondName: 'Παθολογική' }))
+    expect(findOwnDepartments([medicine, icu, { id: 'D-X', name: 'Χειρουργική' }], keys)).toEqual([icu, medicine])
+  })
+
+  it('the message says what actually happened to the participants', () => {
+    expect(participantsChangeMessage({ added: 0, cancelled: 0, kept: 1 }, false)).toEqual({ text: 'Δεν αφαιρέθηκε 1 συμμετέχων: έχει ήδη ξεκινήσει.', tone: 'warning' })
+    expect(participantsChangeMessage({ added: 2, cancelled: 1, kept: 0 }, false).text).toBe('Προστέθηκαν 2 συμμετέχοντες · Αφαιρέθηκε 1 συμμετέχων.')
+    expect(participantsChangeMessage({ added: 0, cancelled: 0, kept: 2 }, true).text).toBe('2 not removed: already started.')
+    expect(participantsChangeMessage({ added: 0, cancelled: 0, kept: 0 }, true).text).toBe('No change in the participants.')
+  })
 })
 
 describe('the Demo keeps department trainings in its sample data', () => {
@@ -110,25 +142,51 @@ describe('the Demo keeps department trainings in its sample data', () => {
     const created = state.programs.find(p => p.id === key)!
     expect(created).toMatchObject({ deliveryKind: 'intra_department', owner: 'ΜΕΘ', organizerDepartmentId: 'D-ICU', departmentManaged: true, requiresAssessment: false, status: 'planned' })
     const staff = [{ id: 'EMP-001', firstName: 'Μαρία', lastName: 'Π.', department: 'ΜΕΘ' }, { id: 'EMP-009', firstName: 'Ιωάννα', lastName: 'Κ.', department: 'ΜΕΘ' }] as TrainingEmployee[]
-    let next = await setDepartmentTrainingParticipantsAsync(null, created, icu, [], staff)
+    let result = await setDepartmentTrainingParticipantsAsync(null, created, icu, [], staff)
+    let next = result.state
+    expect(result).toMatchObject({ added: 2, cancelled: 0, kept: 0 })
     const mine = next.assignments.filter(a => a.programId === key)
     expect(mine.map(a => [a.employeeId, a.status, a.dueDate])).toEqual([['EMP-001', 'assigned', '2099-12-10'], ['EMP-009', 'assigned', '2099-12-10']])
     // One left out (not started): cancelled; the other kept.
-    next = await setDepartmentTrainingParticipantsAsync(null, created, icu, mine.filter(a => a.employeeId === 'EMP-001'), [])
+    result = await setDepartmentTrainingParticipantsAsync(null, created, icu, mine.filter(a => a.employeeId === 'EMP-001'), [])
+    next = result.state
+    expect(result).toMatchObject({ added: 0, cancelled: 1, kept: 0 })
     expect(next.assignments.filter(a => a.programId === key).map(a => [a.employeeId, a.status])).toEqual([['EMP-001', 'assigned'], ['EMP-009', 'cancelled']])
+    // Who has started is never removed: the result says so.
+    const started = next.assignments.find(a => a.programId === key && a.employeeId === 'EMP-001')!
+    const { saveTrainingState, loadTrainingState } = await import('../src/features/training/trainingData')
+    saveTrainingState({ ...loadTrainingState(), assignments: loadTrainingState().assignments.map(a => a.id === started.id ? { ...a, attendanceResponse: 'confirmed' } : a) })
+    result = await setDepartmentTrainingParticipantsAsync(null, created, icu, [], [])
+    expect(result).toMatchObject({ cancelled: 0, kept: 1 })
+    expect(result.state.assignments.find(a => a.id === started.id)!.status).toBe('assigned')
     const edited = await saveDepartmentTrainingAsync(null, { ...created, dueDate: '2099-12-20' }, icu)
     expect(edited.key).toBe(key)
     expect(edited.state.assignments.find(a => a.programId === key && a.employeeId === 'EMP-001')!.dueDate).toBe('2099-12-20')
     const cancelled = await cancelDepartmentTrainingAsync(null, key)
-    expect(cancelled.programs.find(p => p.id === key)!.status).toBe('cancelled')
-    await expect(saveDepartmentTrainingAsync(null, { ...created, status: 'active' }, icu)).rejects.toThrow('TRAINING_PROGRAM_LOCKED')
+    const locked = cancelled.programs.find(p => p.id === key)!
+    expect(locked.status).toBe('cancelled')
+    // Locked: only with a reason; it stays cancelled and the amendment is kept with what changed.
+    await expect(saveDepartmentTrainingAsync(null, { ...created, status: 'active' }, icu)).rejects.toThrow('TRAINING_AMENDMENT_REASON_REQUIRED')
+    await expect(setDepartmentTrainingParticipantsAsync(null, locked, icu, [], staff, { reason: 'x' })).rejects.toThrow('TRAINING_AMENDMENT_REASON_REQUIRED')
+    const amended = await saveDepartmentTrainingAsync(null, { ...locked, title: 'Νέος τίτλος', status: 'active' }, icu, { reason: 'Λάθος τίτλος' })
+    expect(amended.state.programs.find(p => p.id === key)).toMatchObject({ title: 'Νέος τίτλος', status: 'cancelled' })
+    const withPeople = await setDepartmentTrainingParticipantsAsync(null, locked, icu, [], [staff[1]], { reason: 'Ξεχάστηκε' })
+    expect(withPeople.added).toBe(1)
+    await amendDepartmentTrainingFilesAsync(null, locked, 'Νέο πρωτόκολλο', ['a.pdf'])
+    const history = await loadTrainingAmendmentsAsync(null, locked, { isDemo: true, state: (await import('../src/features/training/trainingData')).loadTrainingState() })
+    expect(history.map(item => [item.kind, item.reason])).toEqual([['files', 'Νέο πρωτόκολλο'], ['participants', 'Ξεχάστηκε'], ['edit', 'Λάθος τίτλος']])
+    expect(amendmentSummary(history[2], false)).toBe('Τίτλος')
+    expect(amendmentSummary(history[1], true)).toBe('1 added · 1 kept (already started)')
+    expect(amendmentSummary(history[0], false)).toBe('a.pdf')
   })
 })
 
 describe('the screens', () => {
-  it('«Νέα εκπαίδευση τμήματος» in the top bar, for the Department Manager only', () => {
+  it('«Νέα εκπαίδευση τμήματος» in the top bar, for the department heads only, with the choice of department', () => {
     const view = readSource('src/features/training/TrainingMyView.tsx')
-    expect(view).toContain('const canCreate=canCreateDepartmentTraining(role,canManageTraining,ownDepartment)')
+    expect(view).toContain('const canCreate=canCreateDepartmentTraining(role,canManageTraining,ownDepartments)')
+    expect(view).toContain('ownDepartmentKeys(scope,membership,workplaceDepartmentNames(workplace))')
+    expect(view).toContain('department={ownDepartment} departments={ownDepartments}')
     expect(view).toContain("{canCreate&&shownView!=='cards'&&<RecordActions actions={[UI_ACTIONS.CREATE]} resourceCapability={CAPABILITIES.VIEW_TRAINING} actionLabels={{[UI_ACTIONS.CREATE]:tr('Νέα εκπαίδευση τμήματος','New department training')}}")
     // After the save the participants' picker opens on the new programme.
     expect(view).toContain('pickParticipants:true')
@@ -136,7 +194,10 @@ describe('the screens', () => {
     expect(form).toContain("{!departmentMode&&<SearchableSelect label={en?'Training type':'Είδος εκπαίδευσης'}")
     expect(form).toContain("{!departmentMode&&<YesNoField label={en?'Knowledge assessment required':'Απαιτείται αξιολόγηση γνώσεων'}")
     const page = readSource('src/features/training/TrainingProgramView.tsx')
-    expect(page).toContain('<TrainingParticipantsDialog registryOnly en={en} employees={departmentEmployees(employees,ownDepartment)}')
+    expect(page).toContain('<TrainingParticipantsDialog registryOnly en={en} employees={departmentEmployees(employees,programDepartment)}')
+    // Who has started is never removed, and the screen says so; a locked programme changes only through «⋯» with a reason.
+    expect(page).toContain("{manages&&!locked&&<td className={person.started?'training-program-view-kept':'open-record-cell'}>{person.started?<small className=\"muted\">{tr('Δεν αφαιρείται: έχει ήδη ξεκινήσει','Cannot be removed: already started')}</small>")
+    expect(page).toContain("tr('Τροποποίηση με αιτιολογία','Amend with a reason')")
   })
 
   it('reads the organising department and its provenance with the programmes', () => {
@@ -149,8 +210,9 @@ describe('the screens', () => {
 
   it('writes only through the RPCs in a hospital', () => {
     const service = readSource('src/features/training/trainingDepartmentService.ts')
-    expect(service).toContain("rpc('training_department_save_program',{p_organization_id:organizationId,p_program:{...program,organizerDepartmentId:department.id}})")
-    expect(service).toContain("rpc('training_department_set_participants',{p_organization_id:organizationId,p_program_key:program.id,p_employee_ids:ids})")
+    expect(service).toContain("rpc('training_department_save_program',{p_organization_id:organizationId,p_program:{...program,organizerDepartmentId:department.id},p_reason:reason.trim()||null})")
+    expect(service).toContain("rpc('training_department_set_participants',{p_organization_id:organizationId,p_program_key:program.id,p_employee_ids:ids,p_reason:why||null})")
+    expect(service).toContain("rpc('training_department_amend_files',{p_organization_id:organizationId,p_program_key:program.id,p_reason:why,p_files:fileNames})")
     expect(service).toContain("rpc('training_department_cancel_program',{p_organization_id:organizationId,p_program_key:programKey})")
     expect(service).not.toMatch(/\.from\('training_/)
   })

@@ -300,10 +300,10 @@ export function programTiles(rows: TrainingProgramRow[], today: string, requests
   }
 }
 
-// The names (owner, 20/11/2026): only the Department Manager (and the Division Director), only for a department of
-// their own, and only who has not completed the programme. Nobody else sees a name on this screen; the database keeps
-// the assignments a role reads to its department anyway.
-const NAME_ROLES = new Set(['department_manager', 'division_director'])
+// The names (owner, 20/11/2026): only the department heads (the Department Manager, the Laboratory head: 11/12/2026)
+// and the Division Director, only for a department of their own, and only who has not completed the programme. Nobody
+// else sees a name on this screen; the database keeps the assignments a role reads to its department anyway.
+const NAME_ROLES = new Set(['department_manager', 'laboratory_head', 'division_director'])
 export function canSeeDepartmentNames(role: string | null | undefined, department: TrainingDepartment | null, ownDepartments: string[]) {
   if (!NAME_ROLES.has(String(role)) || !department) return false
   return ownDepartments.includes(department.id) || [department.name, department.nameEn].some(name => name && ownDepartments.includes(foldSearch(name).trim()))

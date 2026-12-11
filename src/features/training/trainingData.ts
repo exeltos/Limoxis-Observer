@@ -215,6 +215,25 @@ trainingDemoState.participationRequests=[
  {id:'REQ-DEMO-1',programId:'TRN-002',programTitle:'Ορθή χρήση ΜΑΠ & απομόνωση',requesterUserId:null,employeeId:'EMP-002',requesterName:'Νικόλαος Δημητρίου',department:'Παθολογική',departmentId:null,note:'Θα ήθελα να την παρακολουθήσω πριν από τις εφημερίες του επόμενου μήνα.',status:'pending',decisionReason:'',decidedAt:'',createdAt:'2026-08-26T09:15:00Z',assignmentId:null},
  {id:'REQ-DEMO-2',programId:'TRN-001',programTitle:'Υγιεινή Χεριών – 5 Στιγμές του ΠΟΥ',requesterUserId:null,employeeId:'EMP-003',requesterName:'Ελένη Κωνσταντίνου',department:'Χειρουργική',departmentId:null,note:'',status:'pending',decisionReason:'',decidedAt:'',createdAt:'2026-08-28T11:40:00Z',assignmentId:null},
 ]
+// «Εκπαίδευση τμήματος» of the department heads (owner, 11/12/2026): trainings that departments organised themselves,
+// open to everyone to read and to open their files; one completed with an amendment and its reason. The uploaded files
+// of the Demo are kept as material with the file's data (data: URL).
+const demoFile=(id: string,title: string,text: string)=>({id,title,type:'text/plain',url:`data:text/plain;charset=utf-8,${encodeURIComponent(text)}`})
+const deptProgram=(id: string,department: string,title: string,trainer: string,startDate: string,dueDate: string,status: string,description: string,materials: ReturnType<typeof demoFile>[]=[])=>({id,title,category:'clinical',method:'in_person',owner:department,trainer,audience:department,startDate,dueDate,validMonths:12,requiresAssessment:false,passScore:null,status,description,materials,assessmentQuestions:[],feedbackResponses:[],deliveryKind:'intra_department',organizerDepartmentId:department,departmentManaged:true})
+trainingDemoState.programs.push(
+ deptProgram('TRN-D-101','ΜΕΘ','Αναρρόφηση τραχειοστομίας','Προϊσταμένη ΜΕΘ','2026-08-24','2026-09-15','active','Άσηπτη τεχνική αναρρόφησης και φροντίδα της τραχειοστομίας.',[demoFile('MAT-D-101','Πρωτόκολλο αναρρόφησης ΜΕΘ.txt','Πρωτόκολλο αναρρόφησης τραχειοστομίας (δείγμα Demo).')]),
+ deptProgram('TRN-D-102','ΜΕΘ','Χειρισμός αντλιών έγχυσης','Προϊσταμένη ΜΕΘ','2026-07-01','2026-07-20','completed','Ρύθμιση, συναγερμοί και ασφαλής χρήση των αντλιών έγχυσης της μονάδας.',[demoFile('MAT-D-102','Οδηγός αντλιών έγχυσης.txt','Οδηγός χρήσης αντλιών έγχυσης (δείγμα Demo).')]),
+ deptProgram('TRN-D-103','Παθολογική','Πρόληψη πτώσεων ασθενών','Προϊστάμενος Παθολογικής','2026-08-26','2026-09-25','active','Εκτίμηση κινδύνου πτώσης και μέτρα πρόληψης στον θάλαμο.',[demoFile('MAT-D-103','Οδηγία πρόληψης πτώσεων.txt','Οδηγία πρόληψης πτώσεων (δείγμα Demo).'),{id:'MAT-D-104',title:'WHO – Falls (fact sheet)',type:'Σύνδεσμος',url:'https://www.who.int/news-room/fact-sheets/detail/falls'}]),
+ deptProgram('TRN-D-104','Εργαστήριο','Ασφαλής μεταφορά βιολογικών δειγμάτων','Προϊστάμενος Εργαστηρίου','2026-08-20','2026-09-20','active','Συσκευασία, σήμανση και μεταφορά δειγμάτων προς το εργαστήριο.',[demoFile('MAT-D-105','Οδηγία μεταφοράς δειγμάτων.txt','Οδηγία μεταφοράς δειγμάτων (δείγμα Demo).')]),
+ deptProgram('TRN-D-105','Αιμοδοσία','Ιχνηλασιμότητα μονάδων αίματος','Προϊστάμενος Εργαστηρίου','2026-09-10','2026-09-30','planned','Καταγραφή και ιχνηλασιμότητα από τη λήψη ως τη μετάγγιση.'),
+)
+trainingDemoState.assignments.push(
+ {id:'TRA-D-101',programId:'TRN-D-101',employeeId:'EMP-001',employeeName:'Μαρία Παπαδοπούλου',department:'ΜΕΘ',email:'m.papadopoulou@example.org',accountLinked:true,assignedDate:'2026-08-24',dueDate:'2026-09-15',status:'in_progress',attendanceResponse:'confirmed',attendance:null,completionConfirmedAt:null,score:null,competent:null,certificateId:null},
+ {id:'TRA-D-102',programId:'TRN-D-102',employeeId:'EMP-001',employeeName:'Μαρία Παπαδοπούλου',department:'ΜΕΘ',email:'m.papadopoulou@example.org',accountLinked:true,assignedDate:'2026-07-01',dueDate:'2026-07-20',status:'completed',attendanceResponse:'confirmed',attendance:true,completionConfirmedAt:'2026-07-15T10:00:00Z',completedDate:'2026-07-15',score:null,competent:true,certificateId:null},
+)
+trainingDemoState.departmentAmendments=[
+ {id:'AMD-DEMO-1',programId:'TRN-D-102',kind:'edit',reason:'Η ημερομηνία ολοκλήρωσης είχε καταχωριστεί λάθος.',changes:{fields:{dueDate:{before:'2026-07-18',after:'2026-07-20'}}},changedByName:'Προϊσταμένη ΜΕΘ',changedAt:'2026-07-22T09:10:00Z'},
+]
 // Dates follow today (src/core/data/demoClock.js).
 shiftDemoDatesInPlace([trainingDemoState])
 // The demo shows every training type: internal, external, within a department.

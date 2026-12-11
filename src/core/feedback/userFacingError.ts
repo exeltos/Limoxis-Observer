@@ -113,6 +113,10 @@ export function userFacingError(error:unknown,{language='el',context='generic'}:
   if(lower.includes('training_assessment_not_configured'))return en?'The knowledge assessment has not been configured yet. Contact the training coordinator.':'Η αξιολόγηση γνώσεων δεν έχει διαμορφωθεί ακόμη. Επικοινωνήστε με τον υπεύθυνο εκπαίδευσης.'
   if(lower.includes('training_assessment_incomplete'))return en?'Answer all required questions before submitting.':'Απαντήστε σε όλες τις απαιτούμενες ερωτήσεις πριν από την υποβολή.'
   if(lower.includes('training_auth_required'))return en?'Sign in before recording this training action.':'Συνδεθείτε πριν καταγράψετε αυτή την ενέργεια εκπαίδευσης.'
+  // «Εκπαίδευση τμήματος» (20261231670600): a completed or cancelled programme changes only with a reason; only the
+  // department heads of the organising department change it.
+  if(lower.includes('training_amendment_reason_required'))return en?'The training is completed or cancelled: enter the amendment reason (at least 3 characters).':'Η εκπαίδευση έχει ολοκληρωθεί ή ακυρωθεί: συμπληρώστε την αιτιολογία τροποποίησης (τουλάχιστον 3 χαρακτήρες).'
+  if(lower.includes('training_department_scope_denied')||lower.includes('training_department_manager_required'))return en?'Only the head of the organising department can change this training.':'Μόνο ο Προϊστάμενος του τμήματος που διοργανώνει την εκπαίδευση μπορεί να την αλλάξει.'
   if(lower.includes('committee_meeting_cancellation_reason_required')){
     return en?'Enter a reason before cancelling the meeting.':'Συμπληρώστε αιτιολογία πριν ακυρώσετε τη συνεδρίαση.'
   }

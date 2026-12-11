@@ -12,7 +12,7 @@ import { RecordActions } from '../../design-system/RecordActions'
 import { Meter } from '../../design-system/MiniCharts'
 import { useTenant } from '../../core/tenant/TenantContext'
 import { formatDay } from '../../core/i18n/formatDay'
-import { foldSearch,matchesSearch } from '../../core/i18n/searchMatch'
+import { matchesSearch } from '../../core/i18n/searchMatch'
 import { hospitalToday } from '../../core/dates/hospitalDate'
 import { useCalendarScope } from '../calendar/useCalendarScope'
 import { dueInText,overdueDurationText } from '../calendar/calendarView'
@@ -22,7 +22,7 @@ import { loadTrainingOrganizersAsync,loadTrainingParticipationAsync,loadTraining
 import { trainingCategoryLabel,trainingMethodLabel,trainingDeliveryKindLabel } from './TrainingProgramForm'
 import { TrainingStatusBadge as Badge } from './TrainingStatusBadge'
 import { useTrainingOwnActions } from './useTrainingOwnActions'
-import { canCreateDepartmentTraining } from './trainingDepartmentPrograms'
+import { canCreateDepartmentTraining,findOwnDepartment,findOwnDepartments,ownDepartmentKeys,workplaceDepartmentNames } from './trainingDepartmentPrograms'
 import { TrainingDepartmentForm } from './TrainingDepartmentForm'
 import { programOrganizerMap } from './trainingProgramDepartments'
 import { filterProgramRows,filterTrainingRows,hospitalProgramRows,ownTrainingRows,participationFromAssignments,programStatusCounts,programTiles,trainingStatusCounts,trainingTiles,type TrainingDepartment,type TrainingMyRow,type TrainingMyScope,type TrainingMyStatus,type TrainingParticipation,type TrainingParticipationRequest,type TrainingProgramFilter,type TrainingProgramRow } from './trainingMyView'
@@ -40,7 +40,8 @@ import type { TrainingEmployee, TrainingProgram } from './trainingTypes'
 // εκπαιδεύσεις»): «Συμμετοχή τμήματος» in numbers, «Εγώ» with the user's own part or «Αίτηση συμμετοχής». Filters:
 // «Τμήμα» (any department of the hospital), «Κατάσταση», «Κατηγορία». A row opens the programme's read-only page
 // (/training/<programKey>, TrainingProgramView); the way back keeps the choice and the filters (location.state).
-// The Department Manager also has «Νέα εκπαίδευση τμήματος» (owner, 21/11/2026): a training of his own department.
+// The department heads (the Department Manager and the Laboratory head) also have «Νέα εκπαίδευση τμήματος» (owner,
+// 21/11/2026; 11/12/2026): a training of their own department, or of either of their two departments.
 type DepartmentOption = { id?: string, name?: string, nameEn?: string }
 interface TrainingMyViewProps { state: TrainingState, language: string, managerView: boolean, isDemo: boolean, organizationId?: string|null, departments?: DepartmentOption[], employees?: TrainingEmployee[], canManageTraining?: boolean, onStateChange?: (state: TrainingState)=>void }
 // What the list keeps when a programme opens, so «Πίσω» comes back to the same choice.
@@ -57,13 +58,15 @@ const PLAIN_ROLES=new Set(['department_user','link_nurse'])
 
 export function TrainingMyView({state,language,managerView,isDemo,organizationId=null,departments=[],employees=[],canManageTraining=false,onStateChange}: TrainingMyViewProps){
  const en=language==='en',tr=(el: string,enText: string)=>en?enText:el
- const navigate=useNavigate(),location=useLocation(),{role,membership}=useTenant()
+ const navigate=useNavigate(),location=useLocation(),{role,membership,workplace}=useTenant()
  const memory=(location.state?.trainingMyView||null) as TrainingMyViewMemory|null
  const scope=useCalendarScope(),today=hospitalToday()
  // The hospital's departments for «Τμήμα», and the user's own (the department scope; a hospital-wide role its membership's).
  const departmentList=useMemo((): TrainingDepartment[]=>departments.filter(item=>item.name).map(item=>({id:String(item.id||item.name),name:String(item.name),nameEn:item.nameEn||''})).sort((a,b)=>a.name.localeCompare(b.name,'el')),[departments])
- const ownKeys=useMemo(()=>{const names=scope.all?[membership?.departmentName,...(Array.isArray(membership?.departmentNames)?membership.departmentNames:[])]:scope.departments;return [...new Set([...names.map(name=>foldSearch(name).trim()).filter(Boolean),...(membership?.departmentIds||[]).filter(Boolean).map(String)])]},[scope,membership])
- const ownDepartment=useMemo(()=>departmentList.find(item=>ownKeys.includes(item.id)||ownKeys.includes(foldSearch(item.name).trim())||Boolean(item.nameEn&&ownKeys.includes(foldSearch(item.nameEn).trim())))||null,[departmentList,ownKeys])
+ // A hybrid member's two departments count as own (the head manages the trainings of both).
+ const ownKeys=useMemo(()=>ownDepartmentKeys(scope,membership,workplaceDepartmentNames(workplace)),[scope,membership,workplace])
+ const ownDepartment=useMemo(()=>findOwnDepartment(departmentList,ownKeys),[departmentList,ownKeys])
+ const ownDepartments=useMemo(()=>findOwnDepartments(departmentList,ownKeys),[departmentList,ownKeys])
  const initialView: TrainingMyScope=scope.all?'hospital':PLAIN_ROLES.has(String(role))&&!managerView?'mine':'department'
  // The pocket cards' export and test, in the top bar (owner, 06/12/2026).
  const [pocketActions,setPocketActions]=useState<ReactNode>(null)
@@ -105,8 +108,8 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  // A programme opens on its own page; the list's choice and filters go with it, for the way back.
  function openProgram(programId: string|null|undefined){if(!programId)return;const keep: TrainingMyViewMemory={view,departmentId,programFilter,category,status,query};navigate(`/training/${encodeURIComponent(programId)}`,{state:{trainingMyView:keep}})}
  const rowOpen=(programId: string|null|undefined)=>({className:'clickable-row',tabIndex:0,title:tr('Άνοιγμα προγράμματος','Open programme'),onClick:()=>openProgram(programId),onKeyDown:(event: {key: string})=>{if(event.key==='Enter')openProgram(programId)}})
- // «Νέα εκπαίδευση τμήματος»: only the Department Manager, for his own department.
- const canCreate=canCreateDepartmentTraining(role,canManageTraining,ownDepartment)
+ // «Νέα εκπαίδευση τμήματος»: only a department head, for an own department.
+ const canCreate=canCreateDepartmentTraining(role,canManageTraining,ownDepartments)
  const expired=tiles.certificates.expired
  const scopeText=department?tr('στο τμήμα','in the department'):tr('στο νοσοκομείο','in the hospital')
  const requestsTile={key:'requests',label:tr('Οι αιτήσεις μου','My requests'),value:programFigures.requests,detail:programFigures.rejected?(en?`${programFigures.rejected} rejected`:`${programFigures.rejected} ${programFigures.rejected===1?'απορρίφθηκε':'απορρίφθηκαν'}`):tr('σε αναμονή απάντησης','awaiting an answer'),tone:'',onClick:()=>{changeView(ownDepartment?'department':'hospital');setProgramFilter('all')}}
@@ -151,7 +154,7 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  ]
  const viewOptions=[{value:'mine',label:tr('Οι δικές μου','Mine')},...(ownDepartment?[{value:'department',label:tr('Του τμήματός μου','My department')}]:[]),{value:'hospital',label:tr('Όλο το νοσοκομείο','Whole hospital')},{value:'cards',label:tr('Κάρτες τσέπης','Pocket cards')}]
  const shownView=view==='department'&&!ownDepartment?'hospital':view
- if(creating&&ownDepartment)return <TrainingDepartmentForm language={language} organizationId={organizationId} department={ownDepartment} employees={employees} onCancel={()=>setCreating(false)} onSaved={(next,key)=>{onStateChange?.(next);setCreating(false);navigate(`/training/${encodeURIComponent(key)}`,{state:{trainingMyView:{view,departmentId,programFilter,category,status,query},pickParticipants:true}})}}/>
+ if(creating&&ownDepartment)return <TrainingDepartmentForm language={language} organizationId={organizationId} department={ownDepartment} departments={ownDepartments} employees={employees} onCancel={()=>setCreating(false)} onSaved={(next,key)=>{onStateChange?.(next);setCreating(false);navigate(`/training/${encodeURIComponent(key)}`,{state:{trainingMyView:{view,departmentId,programFilter,category,status,query},pickParticipants:true}})}}/>
  return <Page fill className="training-my-page" title={tr('Εκπαίδευση','Training')} subtitle={subtitle} actions={<div className="row-actions"><SegmentedControl ariaLabel={tr('Ποιες εκπαιδεύσεις','Which trainings')} value={shownView} onChange={value=>changeView(value as TrainingMyScope)} options={viewOptions}/>{shownView==='cards'&&pocketActions}{canCreate&&shownView!=='cards'&&<RecordActions actions={[UI_ACTIONS.CREATE]} resourceCapability={CAPABILITIES.VIEW_TRAINING} actionLabels={{[UI_ACTIONS.CREATE]:tr('Νέα εκπαίδευση τμήματος','New department training')}} onAction={()=>setCreating(true)}/>}</div>}>
   {shownView==='cards'?<section className="surface registry-workspace training-registry workspace-column workspace-fill"><TrainingPocketCards language={language} initialKey={location.state?.pocketCard} onActions={setPocketActions}/></section>:<>
   <div className="dephome-tiles training-my-tiles" style={{'--dephome-tiles':tileList.length}}>
