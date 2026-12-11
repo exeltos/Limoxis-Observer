@@ -22,6 +22,7 @@ import { useEmployeesData } from '../employees/useEmployeesData'
 import { resolveSelfEmployee } from '../employees/employeeIdentity'
 import { useLibraries } from '../management/useLibraries'
 import { cloudAttachmentsEnabled, uploadAttachment } from '../../core/attachments/attachmentService'
+import { prepareUploadFiles } from '../../core/attachments/uploadLimits'
 import { createQualityRecord } from './qualityService'
 import { INCIDENT_CLASSES, severityOptions } from './qualityVocabulary'
 import { QualityDepartmentField, QualityOwnerField, QualityVisiblePersonField, departmentRef } from './QualityFields'
@@ -136,11 +137,11 @@ export function IncidentReportPage() {
   }, [draft.affects, tenant?.id, isDemo, en])
   const attachmentsOn = cloudAttachmentsEnabled()
   const privacy = draft.privacy
-  const addFiles = (list: FileList | File[]) => {
-    const picked = [...list]
-    const tooBig = picked.filter(file => file.size > MAX_FILE_BYTES)
-    if (tooBig.length) notify(en ? `Files over ${MAX_FILE_MB} MB were not added.` : `Δεν προστέθηκαν αρχεία πάνω από ${MAX_FILE_MB} MB.`, 'error')
-    setFiles(current => [...current, ...picked.filter(file => file.size <= MAX_FILE_BYTES)].slice(0, MAX_FILES))
+  // Photos are made smaller first; a file still over the limit is left out with its size and a tip (uploadLimits).
+  const addFiles = async (list: FileList | File[]) => {
+    const { accepted, message } = await prepareUploadFiles([...list], MAX_FILE_BYTES, en ? 'en' : 'el')
+    if (message) notify(message, 'error')
+    setFiles(current => [...current, ...accepted].slice(0, MAX_FILES))
   }
 
   async function send() {
@@ -245,7 +246,7 @@ export function IncidentReportPage() {
         <Field label={en ? 'Immediate actions taken' : 'Άμεσες ενέργειες'}><textarea rows={2} value={draft[actionsKey]} onChange={event => set(actionsKey, event.target.value)} placeholder={en ? 'Anything you did immediately…' : 'Τυχόν άμεσες ενέργειες που έγιναν…'} /></Field>
       </FormCard>
       <FormCard title={en ? 'Attachments' : 'Επισυνάψεις'} icon={Paperclip} wide hint={!cloudAttachmentsEnabled() ? (en ? 'Files are not stored in the demo.' : 'Στο demo δεν αποθηκεύονται αρχεία.') : (en ? `Optional. Photos or documents, up to ${MAX_FILES} files of ${MAX_FILE_MB} MB.` : `Προαιρετικά. Φωτογραφίες ή έγγραφα, έως ${MAX_FILES} αρχεία των ${MAX_FILE_MB} MB.`) + (isPrivate ? (en ? ' Do not include details that identify you, in the file or its name.' : ' Μην περιλαμβάνετε στοιχεία που σας αναγνωρίζουν, ούτε στο αρχείο ούτε στο όνομά του.') : '')}>
-        <input ref={fileInput} type="file" multiple hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onChange={event => { addFiles(event.target.files || []); event.target.value = '' }} />
+        <input ref={fileInput} type="file" multiple hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onChange={event => { void addFiles([...(event.target.files || [])]); event.target.value = '' }} />
         {files.length > 0 && <ul className="quality-report-files">{files.map((file: File, index: number) => <li key={`${file.name}-${index}`}><Paperclip size={14} aria-hidden="true" /><span>{file.name}</span><small>{fileSize(file.size)}</small><button type="button" aria-label={en ? `Remove ${file.name}` : `Αφαίρεση ${file.name}`} onClick={() => setFiles(current => current.filter((_, at) => at !== index))}><X size={14} /></button></li>)}</ul>}
         <div><Button variant="secondary" disabled={!attachmentsOn || files.length >= MAX_FILES || saving} onClick={() => fileInput.current?.click()}><Plus size={15} />{en ? 'Add files' : 'Προσθήκη αρχείων'}</Button></div>
       </FormCard>

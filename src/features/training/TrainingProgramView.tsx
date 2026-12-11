@@ -17,6 +17,7 @@ import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { formatDay } from '../../core/i18n/formatDay'
 import { hospitalToday } from '../../core/dates/hospitalDate'
 import { getAttachmentUrl,loadAttachments,uploadAttachment } from '../../core/attachments/attachmentService'
+import { prepareUploadFile } from '../../core/attachments/uploadLimits'
 import { useCalendarScope } from '../calendar/useCalendarScope'
 import { loadTrainingParticipationAsync,loadTrainingRequestsAsync } from './trainingRequestService'
 import { trainingCategoryLabel,trainingDeliveryKindLabel,trainingMethodLabel } from './TrainingProgramForm'
@@ -139,8 +140,10 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
   setBusy(true)
   try{
    if(isDemo){
-    const dataUrl=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(named)})
-    onStateChange(saveDemoProgramFiles(program.id,[...demoProgramFiles(program),{id:`MAT-UP-${Date.now()}`,name:named.name,type:named.type,dataUrl,category:'other'}]))
+    // The same photo compression and 50 MB limit as an upload (uploadLimits; the message comes from notifyError).
+    const ready=await prepareUploadFile(named)
+    const dataUrl=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(ready)})
+    onStateChange(saveDemoProgramFiles(program.id,[...demoProgramFiles(program),{id:`MAT-UP-${Date.now()}`,name:ready.name,type:ready.type,dataUrl,category:'other'}]))
    }else{
     if(!organizationId||!program.dbId)throw new Error('MISSING_ATTACHMENT_CONTEXT')
     await uploadAttachment(organizationId,'training_program',program.dbId,named,{category:'other',description:item.title})

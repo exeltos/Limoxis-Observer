@@ -2,6 +2,7 @@ import './controlsScreens.css'
 import { useRef } from 'react'
 import { FilePlus2,ListChecks,Paperclip,Trash2 } from 'lucide-react'
 import { getAttachmentUrl } from '../../core/attachments/attachmentService'
+import { prepareUploadFiles } from '../../core/attachments/uploadLimits'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { Button } from '../../design-system/Button'
 import { IconButton } from '../../design-system/IconButton'
@@ -19,17 +20,17 @@ export function ControlEvidencePicker({files,onChange,required=false,language='e
  const en=language==='en'
  const inputRef=useRef<HTMLInputElement>(null)
  const {notify}=useFeedback()
- function add(list:FileList|File[]|null){
-  const chosen=[...(list||[])]
-  const tooBig=chosen.filter(file=>file.size>MAX_BYTES)
-  if(tooBig.length)notify(en?`Files over 15 MB were skipped: ${tooBig.map(f=>f.name).join(', ')}`:`Παραλείφθηκαν αρχεία άνω των 15 MB: ${tooBig.map(f=>f.name).join(', ')}`,'error')
-  onChange([...files,...chosen.filter(file=>file.size<=MAX_BYTES)])
+ // Photos are made smaller first; a file still over 15 MB is skipped with its size and a tip (uploadLimits).
+ async function add(list:File[]){
+  const {accepted,message}=await prepareUploadFiles(list,MAX_BYTES,language)
+  if(message)notify(message,'error')
+  onChange([...files,...accepted])
  }
  return <section className={`control-evidence-section ${required&&!files.length?'missing':''}`.trim()}>
   <div className="control-evidence-heading">
    <div><strong><Paperclip size={15} aria-hidden="true"/>{en?'Evidence':'Τεκμήρια'}{required&&' *'}</strong><small>{required?(en?'This check needs a photo or file as proof, e.g. the sterilizer printout or the logger strip.':'Ο έλεγχος χρειάζεται φωτογραφία ή αρχείο ως απόδειξη, π.χ. εκτύπωση αποστειρωτή ή ταινία καταγραφικού.'):(en?'Optional photo or file attached to this entry.':'Προαιρετική φωτογραφία ή αρχείο για την καταχώριση.')}</small></div>
    <Button variant="quiet" onClick={()=>inputRef.current?.click()}><FilePlus2 size={15}/>{en?' Add file':' Προσθήκη αρχείου'}</Button>
-   <input ref={inputRef} type="file" multiple accept={ACCEPT} hidden onChange={e=>{add(e.target.files);e.target.value=''}}/>
+   <input ref={inputRef} type="file" multiple accept={ACCEPT} hidden onChange={e=>{void add([...(e.target.files||[])]);e.target.value=''}}/>
   </div>
   {files.length>0
    ? <ul className="control-evidence-list">{files.map((file,index)=><li key={`${file.name}-${index}`}><Paperclip size={14} aria-hidden="true"/><span>{file.name}</span><small>{fmtSize(file.size)}</small><IconButton size="sm" label={en?`Remove ${file.name}`:`Αφαίρεση ${file.name}`} onClick={()=>onChange(files.filter((_,i)=>i!==index))}><Trash2 size={14}/></IconButton></li>)}</ul>

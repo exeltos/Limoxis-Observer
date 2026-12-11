@@ -1,3 +1,5 @@
+import { ATTACHMENT_MAX_BYTES, fileTooLargeErrorMessage, formatMegabytes, isFileTooLargeError, isStorageSizeError } from '../attachments/uploadLimits'
+
 const technicalTerms=/\b(supabase|postgres|postgresql|rls|row level security|rpc|storage bucket|service[_ -]?role|anon key|jwt|edge function|database|sql)\b/gi
 
 // Ό,τι φτάνει ως σφάλμα: Error, απάντηση της βάσης ({message, details, hint, code}) ή κείμενο.
@@ -97,6 +99,13 @@ export function userFacingError(error:unknown,{language='el',context='generic'}:
   const lower=raw.toLowerCase()
   const en=language==='en'
 
+  // A file over the upload limit: the checked file names its size and the tip (uploadLimits); the storage's own
+  // English refusal («The object exceeded the maximum allowed size») becomes the same message.
+  if(isFileTooLargeError(error))return fileTooLargeErrorMessage(error,language)
+  if(isStorageSizeError(error)){
+    const limit=formatMegabytes(ATTACHMENT_MAX_BYTES,language)
+    return en?`The file is larger than the ${limit} limit. For a video, add a link (OneDrive, YouTube); save a PDF or presentation at a reduced size.`:`Το αρχείο ξεπερνά το όριο των ${limit}. Για βίντεο προσθέστε σύνδεσμο (OneDrive, YouTube)· αποθηκεύστε το PDF ή την παρουσίαση σε μειωμένο μέγεθος.`
+  }
   if(asErrorLike(error)?.code==='CONFLICT'){
     return en?'Someone else already changed this data. Reload the page and re-apply your changes.':'Κάποιος άλλος έχει ήδη αλλάξει αυτά τα δεδομένα. Ανανεώστε τη σελίδα και επαναλάβετε τις αλλαγές σας.'
   }
