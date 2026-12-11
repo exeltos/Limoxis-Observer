@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   dueState, executionMarks, firstDue, nextDeadlineAfter, nextDueAfterExecution, periodBounds, periodProgress, requiredPerPeriod, slotMargin, slotStarts, zonedInstant, zonedParts,
 } from '../src/features/controls/controlDueRules'
@@ -9,6 +9,7 @@ import { programmeCalendar } from '../src/features/controls/controlCalendar'
 import { progressCompleteMessage, progressText } from '../src/features/controls/controlProgress'
 import { configureDataEnvironment } from '../src/core/data/dataEnvironment'
 import { readSource } from './helpers/readSource'
+import { hospitalToday } from '../src/core/dates/hospitalDate'
 import type { ControlRow } from '../src/features/controls/controlTypes'
 
 const iso = (value) => new Date(value).toISOString()
@@ -184,9 +185,14 @@ describe('filters keep only the selected department everywhere', () => {
 
 describe('over-entry guard', () => {
   beforeEach(() => { configureDataEnvironment({ mode: 'demo', demoAccountId: 'guard-test' }); globalThis.localStorage?.clear?.() })
-  afterEach(() => configureDataEnvironment({ mode: 'production' }))
+  afterEach(() => { configureDataEnvironment({ mode: 'production' }); vi.useRealTimers() })
 
   it('refuses a fifth entry of a four-a-day control and keeps an extra one with its reason', async () => {
+    // The sample day is built when the module loads: fix the clock in the evening, when all four times of the day are
+    // open (just after midnight the new day has no entries yet).
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${hospitalToday()}T21:30:00+02:00`) })
+    vi.resetModules()
+    ;(await import('../src/core/data/dataEnvironment')).configureDataEnvironment({ mode: 'demo', demoAccountId: 'guard-test' })
     const { loadControlByCode, completeControlExecution } = await import('../src/features/controls/controlCloudService')
     const record = await loadControlByCode('demo-hospital', 'CTRL-0005')
     const progress = assignmentProgress(record, 'ΜΕΘ')
