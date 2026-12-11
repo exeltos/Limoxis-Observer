@@ -68,8 +68,8 @@ export function SecurityPanel({tenant,isDemo=false}:{tenant: Tenant|null,isDemo?
    <small>{el?'Σύντομος οδηγός την πρώτη φορά που κάθε χρήστης ανοίγει μια οθόνη. Μπορείτε να τον αλλάξετε και ανά χρήστη, στους Χρήστες. Ο ίδιος ο χρήστης μπορεί να τον κλείσει από τον οδηγό.':'A short guide the first time each user opens a screen. You can also set it per user, under Users. Users can turn it off from the guide.'}</small>
   </div>
   <div className="security-setting">
-   <CheckboxField label={<><CalendarClock size={14} aria-hidden="true"/> {el?'Βάρδιες τμημάτων':'Department shift rosters'}</>} checked={rosters} disabled={saving||isDemo} onChange={value=>void changeRosters(value)}
-    hint={el?'Το πρόγραμμα βαρδιών και τα αιτήματα του προσωπικού («Βάρδιες» στο μενού των τμημάτων). Κλειστό, η σελίδα δεν εμφανίζεται σε κανέναν· τα προγράμματα που υπάρχουν μένουν και επανέρχονται όταν ανοίξει ξανά.':'The shift roster and staff requests (“Shifts” in the departments’ menu). When off, nobody sees the page; existing rosters are kept and return when it is turned on again.'}/>
+   <CheckboxField label={<><CalendarClock size={14} aria-hidden="true"/> {el?'Βάρδιες τμημάτων':'Department shift rosters'}</>} checked={rosters} disabled={saving||isDemo} onChange={value=>void changeRosters(value)}/>
+   <small>{el?'Το πρόγραμμα βαρδιών και τα αιτήματα του προσωπικού («Βάρδιες» στο μενού των τμημάτων). Κλειστό, η σελίδα δεν εμφανίζεται σε κανέναν· τα προγράμματα που υπάρχουν μένουν και επανέρχονται όταν ανοίξει ξανά.':'The shift roster and staff requests (“Shifts” in the departments’ menu). When off, nobody sees the page; existing rosters are kept and return when it is turned on again.'}</small>
   </div>
  </section>
 }
