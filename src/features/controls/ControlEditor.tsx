@@ -127,7 +127,7 @@ export function ControlEditor({initial,onCancel,onSave,departmentOnly=false,fixe
  function submit(){if(!valid)return;onSave({...draft,titleEn:draft.titleEn||draft.title,responseConfig:mode==='checklist'?{...response,checklist:checklist.filter(x=>String(x.el||'').trim())}:response,frequency:{...draft.frequency,timesPerDay:count,times:draft.frequency.kind==='daily'?times:[]}})}
 
  const title=initial?(en?'Edit check':'Επεξεργασία ελέγχου'):(en?'New check':'Νέος έλεγχος')
- const freqLabel:Record<string,string>={daily:en?'Daily':'Ημερήσια',weekly:en?'Weekly':'Εβδομαδιαία',monthly:en?'Monthly / every N months':'Μηνιαία / ανά Χ μήνες',yearly:en?'Yearly':'Ετήσια',custom:en?'Every N days':'Κάθε Χ ημέρες'}
+ const freqLabel:Record<string,string>={daily:en?'Daily':'Καθημερινά',weekly:en?'Weekly':'Εβδομαδιαία',monthly:en?'Monthly / every N months':'Μηνιαία / ανά Χ μήνες',yearly:en?'Yearly':'Ετήσια',custom:en?'Every N days':'Κάθε Χ ημέρες'}
  const intervalUnit=({weekly:en?'weeks':'εβδομάδες',monthly:en?'months':'μήνες',yearly:en?'years':'έτη',custom:en?'days':'ημέρες'} as Record<string,string>)[draft.frequency.kind as string]
  const multiText={searchPlaceholder:en?'Search…':'Αναζήτηση…',emptyLabel:en?'No match':'Καμία αντιστοιχία',selectAllLabel:en?'Select all':'Επιλογή όλων',clearAllLabel:en?'Clear all':'Αποεπιλογή όλων'}
  const selectText={emptyLabel:en?'No match':'Καμία αντιστοιχία',clearLabel:en?'Clear':'Καθαρισμός',customLabel:(text:string)=>en?`Use «${text}»`:`Χρήση «${text}»`}

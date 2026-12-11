@@ -141,7 +141,7 @@ function ResultField({state}:{state:ExecutionState}){
 
 function ChecklistEntry({state}:{state:ExecutionState}){
  const {language,rows,setRow,setRows}=state
- return <ChecklistAnswers rows={rows as ChecklistRow[]} language={language} onRowChange={setRow} onRowsChange={next=>setRows(()=>next as StructuredRow[])}/>
+ return <ChecklistAnswers rows={rows as ChecklistRow[]} language={language} onRowChange={setRow} onRowsChange={next=>setRows(()=>next as StructuredRow[])} compact/>
 }
 
 function FindingsList({state}:{state:ExecutionState}){

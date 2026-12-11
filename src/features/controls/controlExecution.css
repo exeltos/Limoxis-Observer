@@ -210,9 +210,19 @@
 .control-execution-page-tools {
   position: sticky;
   bottom: 0;
-  z-index: 2;
+  z-index: 5;
   margin: 0 -2px;
   padding: 10px 2px 2px;
+  background: var(--lo-color-surface);
+}
+/* The scrolling card keeps a padding under the bar: it is covered too, so no row shows below the actions. */
+.control-execution-page-tools::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 16px;
   background: var(--lo-color-surface);
 }
 .control-expiry-table {

@@ -125,6 +125,19 @@ export function recordWindow(item:Item,department:string,now:Instant=new Date())
  return next?{gated:true,state:'before',...next}:{gated:true,state:'closed',opens:null,closes:null}
 }
 
+// The next window in which a department can record a daily control with set times (the «Closed» screen, owner
+// 11/12/2026): the slot of the deadline that applies now, rolled past a closed window (assignmentNextDue →
+// controlDueRules.currentDue), from 1 hour before its time to its margin after. null for other schedules.
+export function nextRecordWindow(item:Item,department:string,now:Instant=new Date()):{opens:Date,closes:Date}|null{
+ const frequency=assignmentFrequency(item,department)
+ if(frequency?.kind!=='daily'||!(frequency.times||[]).some(Boolean))return null
+ const due=assignmentNextDue(item,department,now)
+ const deadline=new Date(due&&new Date(due).getTime()>new Date(now).getTime()?due:nextDeadlineAfter(frequency,now))
+ const p=zonedParts(deadline),day={year:p.year,month:p.month,day:p.day}
+ const index=slotStarts(frequency).findIndex((_,i)=>slotDeadline(frequency,day,i).getTime()===deadline.getTime())
+ return index<0?null:{opens:slotOpens(frequency,day,index),closes:deadline}
+}
+
 // The current period's progress for one department: { required, done, extra,
 // complete }. The database counts it for the list (control_period_progress);
 // otherwise, and once the period has moved on, the loaded history is counted.
