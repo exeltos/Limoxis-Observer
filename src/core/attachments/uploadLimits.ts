@@ -14,6 +14,9 @@ const COMPRESSIBLE = ['image/jpeg', 'image/png', 'image/webp']
 
 type FileLike = { name?: string, size?: number, type?: string }
 export type UploadFileKind = 'video' | 'presentation' | 'document' | 'image' | 'other'
+// Where the file goes, when the advice depends on it: the training material has «Προσθήκη συνδέσμου» beside the upload.
+export type UploadContext = 'training_material'
+export const uploadContextOf = (entityType?: string | null): UploadContext | undefined => entityType === 'training_program' ? 'training_material' : undefined
 
 // «60 MB», «12,5 MB» (Greek decimal comma), «0,4 MB».
 export function formatMegabytes(bytes: number, language = 'el') {
@@ -33,11 +36,13 @@ export function uploadFileKind(file: FileLike): UploadFileKind {
   return 'other'
 }
 
-// One short sentence on how to make the file fit, by its kind.
-export function fileTooLargeTip(file: FileLike, language = 'el') {
+// One short sentence on how to make the file fit, by its kind (a video of the training material: «Προσθήκη συνδέσμου»).
+export function fileTooLargeTip(file: FileLike, language = 'el', context?: UploadContext) {
   const en = language === 'en'
   switch (uploadFileKind(file)) {
-    case 'video': return en ? 'For a video, upload it to OneDrive or YouTube and add the link instead of the file.' : 'Για βίντεο, ανεβάστε το στο OneDrive ή στο YouTube και προσθέστε τον σύνδεσμο αντί για το αρχείο.'
+    case 'video':
+      if (context === 'training_material') return en ? 'For a video, upload it to OneDrive or YouTube and add it with “Add link”.' : 'Για βίντεο, ανεβάστε το στο OneDrive ή στο YouTube και προσθέστε τον σύνδεσμο με «Προσθήκη συνδέσμου».'
+      return en ? 'For a video, upload it to OneDrive or YouTube and add the link instead of the file.' : 'Για βίντεο, ανεβάστε το στο OneDrive ή στο YouTube και προσθέστε τον σύνδεσμο αντί για το αρχείο.'
     case 'presentation': return en ? 'In PowerPoint use File → Save As → PDF, or “Compress Pictures”.' : 'Στο PowerPoint επιλέξτε Αρχείο → Αποθήκευση ως → PDF ή «Συμπίεση εικόνων».'
     case 'document': return en ? 'Save it again as a reduced-size PDF (in Word: File → Save As → PDF, “Minimum size”).' : 'Αποθηκεύστε το ξανά ως PDF μειωμένου μεγέθους (στο Word: Αρχείο → Αποθήκευση ως → PDF, «Ελάχιστο μέγεθος»).'
     case 'image': return en ? 'Take the photo at a lower resolution or make it smaller before uploading.' : 'Τραβήξτε τη φωτογραφία σε μικρότερη ανάλυση ή μικρύνετέ τη πριν την ανεβάσετε.'
@@ -46,12 +51,12 @@ export function fileTooLargeTip(file: FileLike, language = 'el') {
 }
 
 // «Το αρχείο «x.pdf» είναι 60 MB· το όριο είναι 50 MB.» and the tip.
-export function fileTooLargeMessage(file: FileLike, limitBytes = ATTACHMENT_MAX_BYTES, language = 'el') {
+export function fileTooLargeMessage(file: FileLike, limitBytes = ATTACHMENT_MAX_BYTES, language = 'el', context?: UploadContext) {
   const en = language === 'en', name = String(file?.name || '').trim(), size = formatMegabytes(Number(file?.size) || 0, language), limit = formatMegabytes(limitBytes, language)
   const head = name
     ? (en ? `The file “${name}” is ${size}; the limit is ${limit}.` : `Το αρχείο «${name}» είναι ${size}· το όριο είναι ${limit}.`)
     : (en ? `The file is larger than the ${limit} limit.` : `Το αρχείο ξεπερνά το όριο των ${limit}.`)
-  return `${head} ${fileTooLargeTip(file, language)}`
+  return `${head} ${fileTooLargeTip(file, language, context)}`
 }
 
 // The line under a file picker: the limit and the photo compression.
@@ -81,8 +86,8 @@ export function isFileTooLargeError(error: unknown): error is FileTooLargeError 
   return Boolean(error && typeof error === 'object' && (error as { code?: string }).code === 'FILE_TOO_LARGE')
 }
 
-export function fileTooLargeErrorMessage(error: FileTooLargeError, language = 'el') {
-  return fileTooLargeMessage({ name: error.fileName, size: error.size, type: error.type }, error.limit, language)
+export function fileTooLargeErrorMessage(error: FileTooLargeError, language = 'el', context?: UploadContext) {
+  return fileTooLargeMessage({ name: error.fileName, size: error.size, type: error.type }, error.limit, language, context)
 }
 
 // The storage service's own refusal («The object exceeded the maximum allowed size», HTTP 413).

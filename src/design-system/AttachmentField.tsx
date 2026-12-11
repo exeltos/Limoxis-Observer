@@ -1,9 +1,9 @@
-import { useEffect, useState, type ChangeEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Eye, FilePlus2, LoaderCircle, Paperclip, Pencil, Trash2 } from 'lucide-react'
 import { useLanguage,translate} from '../core/i18n/LanguageContext'
 import { useFeedback } from '../core/feedback/FeedbackContext'
 import { cloudAttachmentsEnabled, loadAttachments, uploadAttachment, updateAttachmentMetadata, deleteAttachment, getAttachmentUrl } from '../core/attachments/attachmentService'
-import { ATTACHMENT_MAX_BYTES, fileTooLargeErrorMessage, isFileTooLargeError, prepareUploadFile, uploadLimitHint } from '../core/attachments/uploadLimits'
+import { ATTACHMENT_MAX_BYTES, fileTooLargeErrorMessage, isFileTooLargeError, prepareUploadFile, uploadContextOf, uploadLimitHint, type UploadContext } from '../core/attachments/uploadLimits'
 import { ActionButton } from './ActionButton'
 import { OverflowMenu } from './OverflowMenu'
 import { ObserverDialog, DialogActions } from './ObserverDialog'
@@ -81,6 +81,10 @@ interface AttachmentFieldProps {
   organizationId?: string | null
   entityType?: string | null
   entityId?: string | null
+  // Beside the add-file button (e.g. the training material's add-link button).
+  extraActions?: ReactNode
+  // Where the files go, for the advice of a file over the limit (the training material points to its add-link button).
+  uploadContext?: UploadContext
 }
 
 export function AttachmentField({
@@ -92,6 +96,8 @@ export function AttachmentField({
   organizationId=null,
   entityType=null,
   entityId=null,
+  extraActions=null,
+  uploadContext,
 }: AttachmentFieldProps){
   const {t,language}=useLanguage()
   const {confirm,notify}=useFeedback()
@@ -133,8 +139,9 @@ export function AttachmentField({
     })
   }
   // A file over the limit (50 MB, uploadLimits): said at once, in the dialog and as a toast, with how to make it fit.
+  const sizeContext=uploadContext||uploadContextOf(entityType)
   function rejectLarge(error: unknown){
-    const message=isFileTooLargeError(error)?fileTooLargeErrorMessage(error,language):''
+    const message=isFileTooLargeError(error)?fileTooLargeErrorMessage(error,language,sizeContext):''
     setEditor(current=>current?{...current,file:null,name:'',dataUrl:'',stagedAttachment:null,sizeError:message}:current)
     notify(message||t('actionFailed')||'Upload failed.','danger')
   }
@@ -288,7 +295,7 @@ export function AttachmentField({
     {cloudMode&&cloudError&&<div className="data-access-state error" role="alert">{t('loadFailed')||'Could not load attachments.'}</div>}
 
     {/* Nothing attached: one quiet line with the button beside it, not a heading, a count and a grey box. */}
-    {!cloudLoading&&!cloudError&&files.length===0&&<div className="attachment-empty-row"><Paperclip size={16} aria-hidden="true"/><span>{t('noAttachments')}</span>{!disabled&&<ActionButton tone="neutral" label={t('addAttachment')} disabled={busy} onClick={beginAdd}><FilePlus2 size={15}/><span>{employeeDocumentMode?(translate('copy.attachmentCopy.addDocument',language==='en'?'en':'el')):t('addAttachment')}</span></ActionButton>}</div>}
+    {!cloudLoading&&!cloudError&&files.length===0&&<div className="attachment-empty-row"><Paperclip size={16} aria-hidden="true"/><span>{t('noAttachments')}</span>{!disabled&&<ActionButton tone="neutral" label={t('addAttachment')} disabled={busy} onClick={beginAdd}><FilePlus2 size={15}/><span>{employeeDocumentMode?(translate('copy.attachmentCopy.addDocument',language==='en'?'en':'el')):t('addAttachment')}</span></ActionButton>}{!disabled&&extraActions}</div>}
 
     {!cloudLoading&&files.length>0&&<div className="attachment-list">
       {files.map(file=><div key={file.id} className="attachment-row attachment-row-v2">
@@ -306,7 +313,7 @@ export function AttachmentField({
       </div>)}
     </div>}
 
-    {!disabled&&!cloudLoading&&files.length>0&&<div className="attachment-add-row"><ActionButton tone="neutral" label={t('addAttachment')} disabled={busy} onClick={beginAdd}><FilePlus2 size={15}/><span>{employeeDocumentMode?(translate('copy.attachmentCopy.addDocument',language==='en'?'en':'el')):t('addAttachment')}</span></ActionButton></div>}
+    {!disabled&&!cloudLoading&&files.length>0&&<div className="attachment-add-row"><ActionButton tone="neutral" label={t('addAttachment')} disabled={busy} onClick={beginAdd}><FilePlus2 size={15}/><span>{employeeDocumentMode?(translate('copy.attachmentCopy.addDocument',language==='en'?'en':'el')):t('addAttachment')}</span></ActionButton>{extraActions}</div>}
 
     {editor&&<ObserverDialog
       eyebrow={employeeDocumentMode?(translate('copy.attachmentCopy.employeeDocuments',language==='en'?'en':'el')):t('attachments')}

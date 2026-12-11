@@ -39,7 +39,13 @@ export function amendmentSummary(amendment: Pick<TrainingAmendment, 'kind' | 'ch
     const parts = [[Number(changes.added) || 0, en ? 'added' : 'προστέθηκαν'], [Number(changes.cancelled) || 0, en ? 'removed' : 'αφαιρέθηκαν'], [Number(changes.kept) || 0, en ? 'kept (already started)' : 'έμειναν (είχαν ξεκινήσει)']] as const
     return parts.filter(([count]) => count > 0).map(([count, label]) => `${count} ${label}`).join(' · ')
   }
-  if (amendment.kind === 'files') return (Array.isArray(changes.files) ? changes.files as unknown[] : []).map(String).filter(Boolean).join(', ')
+  if (amendment.kind === 'files') {
+    const names = (Array.isArray(changes.files) ? changes.files as unknown[] : []).map(String).filter(Boolean).join(', ')
+    // A link (20261231670800): «Σύνδεσμος: …» or «Αφαίρεση συνδέσμου: …».
+    const link = changes.link && typeof changes.link === 'object' ? changes.link as { action?: string } : null
+    if (!link || !names) return names
+    return `${link.action === 'remove' ? (en ? 'Link removed' : 'Αφαίρεση συνδέσμου') : (en ? 'Link' : 'Σύνδεσμος')}: ${names}`
+  }
   const fields = changes.fields && typeof changes.fields === 'object' ? Object.keys(changes.fields as object) : []
   return [...new Set(fields.map(key => FIELD_LABELS[key]?.[en ? 1 : 0] || key))].join(', ')
 }

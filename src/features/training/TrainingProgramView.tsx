@@ -1,7 +1,7 @@
 import './trainingMyView.css'
 import './trainingProgramView.css'
 import { useEffect,useMemo,useRef,useState } from 'react'
-import { BookOpenCheck,ExternalLink,FileText,FileX,History,Paperclip,Pencil,Upload,UserPlus,X,XCircle } from 'lucide-react'
+import { BookOpenCheck,ExternalLink,FileText,FileX,History,Link2,Paperclip,Pencil,Upload,UserPlus,X,XCircle } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { Page } from '../../design-system/Page'
 import { EntityRecordShell } from '../../design-system/EntityRecordShell'
@@ -17,7 +17,7 @@ import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { formatDay } from '../../core/i18n/formatDay'
 import { hospitalToday } from '../../core/dates/hospitalDate'
 import { getAttachmentUrl,loadAttachments,uploadAttachment } from '../../core/attachments/attachmentService'
-import { prepareUploadFile } from '../../core/attachments/uploadLimits'
+import { fileTooLargeErrorMessage,isFileTooLargeError,prepareUploadFile } from '../../core/attachments/uploadLimits'
 import { useCalendarScope } from '../calendar/useCalendarScope'
 import { loadTrainingParticipationAsync,loadTrainingRequestsAsync } from './trainingRequestService'
 import { trainingCategoryLabel,trainingDeliveryKindLabel,trainingMethodLabel } from './TrainingProgramForm'
@@ -30,6 +30,8 @@ import { amendmentReasonValid,canManageDepartmentProgram,departmentAssignments,d
 import { materialHasOwnFile,materialUploadName,missingMaterials } from './trainingMaterialFiles'
 import { amendDepartmentTrainingFilesAsync,cancelDepartmentTrainingAsync,demoProgramFiles,saveDemoProgramFiles,setDepartmentTrainingParticipantsAsync } from './trainingDepartmentService'
 import { amendmentKindLabel,amendmentSummary,loadTrainingAmendmentsAsync } from './trainingAmendments'
+import { isMaterialLink,removeMaterialLinkAsync,saveMaterialLinkAsync } from './trainingMaterialLinks'
+import { AddMaterialLinkButton,MaterialLinkItem,TrainingMaterialLinkDialog } from './TrainingMaterialLinks'
 import type { TrainingState } from './trainingData'
 import type { TrainingAmendment, TrainingEmployee, TrainingMaterial, TrainingProgram } from './trainingTypes'
 
@@ -54,7 +56,6 @@ function periodText(start: string,due: string){
  return `${fmt(start).replace(/\/\d{4}$/,'')} – ${fmt(due)}`
 }
 const day=(value: unknown)=>String(value||'').slice(0,10)
-const linkOf=(url: string|undefined)=>(/^https?:\/\//i.test(String(url||'').trim())?String(url).trim():'')
 
 export function TrainingProgramView({program,state,language,isDemo,organizationId,departments=[],employees=[],onBack,onStateChange}: TrainingProgramViewProps){
  const en=language==='en',tr=(el: string,enText: string)=>en?enText:el
@@ -151,7 +152,31 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
    }
    notify(tr('Το αρχείο ανέβηκε.','The file was uploaded.'),'success')
   }
-  catch(error){notifyError(error,'save',{operation:'training_material_upload'})}
+  catch(error){if(isFileTooLargeError(error))notify(fileTooLargeErrorMessage(error,language,'training_material'),'danger');else notifyError(error,'save',{operation:'training_material_upload'})}
+  finally{setBusy(false)}
+ }
+ // «Προσθήκη συνδέσμου» (owner 11/12/2026): a link (OneDrive, YouTube) as material, by whoever adds material: the head of
+ // the programme's department here (trainingMaterialLinks). «Σύνδεσμος» beside a material without its file fills that
+ // material's link instead of a file. A completed or cancelled training asks the reason first («Υλικό με αιτιολογία»;
+ // the database then accepts the change for 30 minutes). Removing a FileMaker material's link only clears it.
+ const [linkFor,setLinkFor]=useState<{material: TrainingMaterial|null}|null>(null)
+ function openLinkDialog(material: TrainingMaterial|null){
+  if(locked&&!filesUnlocked){void startAmend('files');return}
+  setLinkFor({material})
+ }
+ async function saveLink({title,url}: {title: string,url: string}){
+  if(!linkFor||busy)return
+  setBusy(true)
+  try{onStateChange(await saveMaterialLinkAsync(organizationId,program,{materialKey:linkFor.material?.id||null,title,url}));setLinkFor(null);notify(tr('Ο σύνδεσμος προστέθηκε.','The link was added.'),'success')}
+  catch(error){notifyError(error,'save',{operation:'training_material_link'})}
+  finally{setBusy(false)}
+ }
+ async function removeLink(item: TrainingMaterial){
+  if(busy)return
+  if(!await confirm({title:tr('Αφαίρεση συνδέσμου','Remove link'),message:en?`Remove the link “${item.title}” from the material?`:`Να αφαιρεθεί ο σύνδεσμος «${item.title}» από το υλικό;`,confirmLabel:tr('Αφαίρεση','Remove'),danger:true}))return
+  setBusy(true)
+  try{onStateChange(await removeMaterialLinkAsync(organizationId,program,item));notify(tr('Ο σύνδεσμος αφαιρέθηκε.','The link was removed.'),'success')}
+  catch(error){notifyError(error,'delete',{operation:'training_material_link_remove'})}
   finally{setBusy(false)}
  }
  const deptRows=useMemo(()=>departmentAssignments(state,program.id,ownDepartment),[state,program.id,ownDepartment])
@@ -200,9 +225,12 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
   {id:'cancel',label:tr('Ακύρωση προγράμματος','Cancel the programme'),icon:XCircle,tone:'danger',separatorBefore:true,disabled:busy,onClick:cancelProgram},
  ]}/>:null
  const editableFiles=manages&&(!locked||filesUnlocked)
+ // While the material is editable, the links are listed below the files with «⋯» › «Αφαίρεση συνδέσμου».
+ const links=listed.filter(isMaterialLink)
+ const addLink=<AddMaterialLinkButton en={en} disabled={busy} onClick={()=>openLinkDialog(null)}/>
  const ownStatus=own?<Badge status={own.status}/>:null
  const resultText=own?(own.result==='review'?tr('Αναμονή ελέγχου','Review pending'):own.result==='score'?`${own.score}%`:own.result==='done'?tr('Ολοκληρώθηκε','Completed'):'—'):'—'
- const missingRows=missing.map(item=><li key={item.id} className="training-material-missing"><FileX size={14} aria-hidden="true"/><strong title={item.title}>{item.title}</strong><small className="muted">{tr('Το αρχείο δεν μεταφέρθηκε','File not transferred')}</small>{manages&&<button type="button" className="training-material-open" disabled={busy} onClick={()=>chooseMissingFile(item)}><Upload size={13} aria-hidden="true"/>{tr('Ανέβασμα','Upload')}</button>}</li>)
+ const missingRows=missing.map(item=><li key={item.id} className="training-material-missing"><FileX size={14} aria-hidden="true"/><strong title={item.title}>{item.title}</strong><small className="muted">{tr('Το αρχείο δεν μεταφέρθηκε','File not transferred')}</small>{manages&&<button type="button" className="training-material-open" disabled={busy} onClick={()=>chooseMissingFile(item)}><Upload size={13} aria-hidden="true"/>{tr('Ανέβασμα','Upload')}</button>}{manages&&<button type="button" className="training-material-open" disabled={busy} onClick={()=>openLinkDialog(item)}><Link2 size={13} aria-hidden="true"/>{tr('Σύνδεσμος','Link')}</button>}</li>)
  const deptLabel=ownDepartment?(en&&ownDepartment.nameEn?ownDepartment.nameEn:ownDepartment.name):''
  return <Page fill className="training-program-view-page">
   <EntityRecordShell className="training-record-shell training-program-view" avatar={<BookOpenCheck size={19}/>} eyebrow={program.id} title={program.title} subtitle={categoryLine||undefined} status={<Badge status={cancelled?'cancelled':row.state}/>} tabs={[]} activeTab="" onTabChange={()=>{}} onBack={onBack} backLabel={tr('Πίσω στην εκπαίδευση','Back to training')}>
@@ -224,13 +252,14 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
      </div>
      <div className="training-program-view-block">
       <h4>{tr('Εκπαιδευτικό υλικό','Training material')}</h4>
-      {editableFiles&&isDemo?<AttachmentField value={demoProgramFiles(program)} onChange={next=>onStateChange(saveDemoProgramFiles(program.id,next))}/>
-      :editableFiles&&organizationId?<AttachmentField key={uploads} organizationId={organizationId} entityType="training_program" entityId={program.dbId||program.id} value={[]} onChange={()=>setFilesVersion(value=>value+1)}/>:
+      {editableFiles&&isDemo?<AttachmentField uploadContext="training_material" extraActions={addLink} value={demoProgramFiles(program)} onChange={next=>onStateChange(saveDemoProgramFiles(program.id,next))}/>
+      :editableFiles&&organizationId?<AttachmentField key={uploads} uploadContext="training_material" extraActions={addLink} organizationId={organizationId} entityType="training_program" entityId={program.dbId||program.id} value={[]} onChange={()=>setFilesVersion(value=>value+1)}/>:
       files.length||listed.length||missing.length?<ul className="training-material-list training-program-view-files">
        {files.map(file=><li key={file.id}><FileText size={14} aria-hidden="true"/><strong title={file.name}>{file.name}</strong>{file.path&&<button type="button" className="training-material-open" onClick={()=>openFile(file.path)}><ExternalLink size={13} aria-hidden="true"/>{tr('Άνοιγμα','Open')}</button>}</li>)}
-       {listed.map(item=><li key={item.id}><FileText size={14} aria-hidden="true"/><strong title={item.title||''}>{item.title||item.url}</strong>{item.type&&<span>{item.type}</span>}{linkOf(item.url)?<a href={linkOf(item.url)} target="_blank" rel="noreferrer"><ExternalLink size={13} aria-hidden="true"/>{tr('Άνοιγμα','Open')}</a>:<button type="button" className="training-material-open" onClick={()=>void openDataFile(item.url)}><ExternalLink size={13} aria-hidden="true"/>{tr('Άνοιγμα','Open')}</button>}</li>)}
+       {listed.map(item=>isMaterialLink(item)?<MaterialLinkItem key={item.id} en={en} item={item}/>:<li key={item.id}><FileText size={14} aria-hidden="true"/><strong title={item.title||''}>{item.title||item.url}</strong>{item.type&&<span>{item.type}</span>}<button type="button" className="training-material-open" onClick={()=>void openDataFile(item.url)}><ExternalLink size={13} aria-hidden="true"/>{tr('Άνοιγμα','Open')}</button></li>)}
        {!editableFiles&&missingRows}
       </ul>:<p className="muted">{tr('Δεν υπάρχει υλικό.','No material.')}</p>}
+      {editableFiles&&links.length>0&&<ul className="training-material-list training-program-view-files training-material-links-list" aria-label={tr('Σύνδεσμοι','Links')}>{links.map(item=><MaterialLinkItem key={item.id} en={en} item={item} busy={busy} onRemove={removeLink}/>)}</ul>}
       {editableFiles&&missing.length>0&&<ul className="training-material-list training-program-view-files training-material-missing-list">{missingRows}</ul>}
       {manages&&<input ref={uploadInput} type="file" hidden aria-hidden="true" tabIndex={-1} onChange={event=>void uploadMissing(event.target.files?.[0])}/>}
       {manages&&locked&&<p className="training-program-view-note">{lockedText} {tr('Κάθε αλλαγή (στοιχεία, συμμετέχοντες, υλικό) γίνεται από το «⋯» με αιτιολογία τροποποίησης.','Every change (details, participants, material) is made from “⋯” with a reason for the amendment.')}</p>}
@@ -267,5 +296,6 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
    </div>
   </EntityRecordShell>
   {requestDialog}
+  {linkFor&&<TrainingMaterialLinkDialog en={en} busy={busy} material={linkFor.material} onClose={()=>setLinkFor(null)} onSave={value=>void saveLink(value)}/>}
  </Page>
 }

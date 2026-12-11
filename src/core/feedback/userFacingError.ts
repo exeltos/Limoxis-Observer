@@ -124,6 +124,10 @@ export function userFacingError(error:unknown,{language='el',context='generic'}:
   if(lower.includes('training_auth_required'))return en?'Sign in before recording this training action.':'Συνδεθείτε πριν καταγράψετε αυτή την ενέργεια εκπαίδευσης.'
   // «Εκπαίδευση τμήματος» (20261231670600): a completed or cancelled programme changes only with a reason; only the
   // department heads of the organising department change it.
+  // «Προσθήκη συνδέσμου» (20261231670800): the link of a training material.
+  if(lower.includes('training_material_link_invalid'))return en?'The link must start with http:// or https://, without spaces (up to 1000 characters).':'Ο σύνδεσμος πρέπει να ξεκινά με http:// ή https://, χωρίς κενά (έως 1000 χαρακτήρες).'
+  if(lower.includes('training_material_title_required'))return en?'Enter a title for the link.':'Συμπληρώστε τίτλο για τον σύνδεσμο.'
+  if(lower.includes('training_material_not_found'))return en?'The material was not found; refresh the page.':'Το υλικό δεν βρέθηκε· ανανεώστε τη σελίδα.'
   if(lower.includes('training_amendment_reason_required'))return en?'The training is completed or cancelled: enter the amendment reason (at least 3 characters).':'Η εκπαίδευση έχει ολοκληρωθεί ή ακυρωθεί: συμπληρώστε την αιτιολογία τροποποίησης (τουλάχιστον 3 χαρακτήρες).'
   if(lower.includes('training_department_scope_denied')||lower.includes('training_department_manager_required'))return en?'Only the head of the organising department can change this training.':'Μόνο ο Προϊστάμενος του τμήματος που διοργανώνει την εκπαίδευση μπορεί να την αλλάξει.'
   if(lower.includes('committee_meeting_cancellation_reason_required')){

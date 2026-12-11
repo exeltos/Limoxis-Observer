@@ -40,7 +40,7 @@ function departmentProgram(draft: TrainingProgramDraft,department: TrainingDepar
 
 const reasonOrThrow=(reason: string)=>{if(!amendmentReasonValid(reason))throw new Error('TRAINING_AMENDMENT_REASON_REQUIRED');return reason.trim()}
 // The Demo's amendment (as training_department_record_amendment): who, when, why and what changed.
-function demoAmendment(state: TrainingState,programId: string,kind: TrainingAmendment['kind'],reason: string,changes: Record<string, unknown>): TrainingState{
+export function demoAmendment(state: TrainingState,programId: string,kind: TrainingAmendment['kind'],reason: string,changes: Record<string, unknown>): TrainingState{
  const amendment: TrainingAmendment={id:`AMD-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,programId,kind,reason,changes,changedByName:'Demo',changedAt:new Date().toISOString()}
  return {...state,departmentAmendments:[amendment,...((state.departmentAmendments as TrainingAmendment[]|undefined)||[])]}
 }

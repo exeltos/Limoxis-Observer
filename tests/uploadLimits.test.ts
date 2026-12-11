@@ -99,7 +99,7 @@ describe('the upload paths use the shared check', () => {
   it('shows the message where files are chosen', () => {
     const field = src('src/design-system/AttachmentField.tsx')
     expect(field).toContain('file=await prepareUploadFile(picked)')
-    expect(field).toContain('fileTooLargeErrorMessage(error,language)')
+    expect(field).toContain('fileTooLargeErrorMessage(error,language,sizeContext)')
     expect(field).toContain('attachment-size-error')
     expect(src('src/features/quality/QualityFiles.tsx')).toContain('prepareUploadFiles(')
     expect(src('src/features/quality/IncidentReportPage.tsx')).toContain('prepareUploadFiles(')
