@@ -29,11 +29,12 @@ describe('department menu: registers and suppliers', () => {
     expect(keys({ role: ROLES.DIVISION_DIRECTOR, hasRegisters: true })).toContain('departmentRegisters')
   })
 
-  it('loads the departments with registers and suppliers with the memberships; the role preview keeps both', () => {
+  it('loads the departments with registers and suppliers with the memberships; the role preview of a hospital hides both, the sample data keeps them', () => {
     const service = readSource('src/core/tenant/tenantService.ts')
     expect(service).toContain(".from('department_registers').select('department_id').in('department_id', ids).eq('status', 'active')")
     expect(service).toContain(".from('quality_suppliers').select('department_ids').overlaps('department_ids', ids).neq('status', 'inactive')")
-    expect(readSource('src/core/tenant/TenantContext.tsx')).toContain('registerDepartmentIds: undefined, supplierDepartmentIds: undefined')
+    expect(readSource('src/core/tenant/TenantContext.tsx')).toContain("const previewMenuIds = tenant?.mode === 'demo' || platformDemoMode ? undefined : []")
+    expect(readSource('src/core/tenant/TenantContext.tsx')).toContain('registerDepartmentIds: previewMenuIds, supplierDepartmentIds: previewMenuIds')
     for (const file of ['src/app/AppShell.tsx', 'src/features/dashboard/DashboardPage.tsx', 'src/core/help/HelpCenter.tsx']) expect(readSource(file)).toContain('...menuFlagsFor(membership,tenant)')
   })
 })
