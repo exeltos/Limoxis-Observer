@@ -94,7 +94,7 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  const [serverOrganizers,setServerOrganizers]=useState<Map<string, string>|null>(null)
  useEffect(()=>{let active=true;if(isDemo){setServerOrganizers(null);return()=>{active=false}}loadTrainingOrganizersAsync(organizationId).then(map=>{if(active&&map)setServerOrganizers(map)}).catch(()=>{/* the last resolved organisers stay */});return()=>{active=false}},[isDemo,organizationId,state.programs])
  const organizers=useMemo(()=>isDemo?programOrganizerMap(state.programs,employees):(serverOrganizers||new Map<string, string>()),[isDemo,state.programs,employees,serverOrganizers])
- const programRows=useMemo(()=>hospitalProgramRows(state,scope,today,{department,participation:counted,requests,departments:departmentList,organizers,en}),[state,scope,today,department,counted,requests,departmentList,organizers,en])
+ const programRows=useMemo(()=>hospitalProgramRows(state,scope,today,{department,participation:counted,requests,departments:departmentList,organizers,en,ownDepartments}),[state,scope,today,department,counted,requests,departmentList,organizers,en,ownDepartments])
  const tileRows=useMemo(()=>mine?hospitalProgramRows(state,scope,today,{participation:counted,requests}).filter(row=>row.own&&row.own.status!=='completed'):programRows,[mine,state,scope,today,counted,requests,programRows])
  const programFigures=programTiles(tileRows,today,requests,scope),programCounts=programStatusCounts(programRows)
  const categories=useMemo(()=>[...new Set(programRows.map(row=>row.program.category).filter(Boolean))] as string[],[programRows])

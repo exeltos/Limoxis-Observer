@@ -146,7 +146,7 @@ describe('«Όλο το νοσοκομείο»: the hospital’s programmes', ()
     expect(view).toContain("{value:'hospital',label:tr('Όλο το νοσοκομείο','Whole hospital')}")
     expect(view).not.toContain("tr('Όλο το προσωπικό','All staff')")
     expect(view).not.toContain("tr('Όλο το τμήμα','Whole department')")
-    expect(view).toContain('hospitalProgramRows(state,scope,today,{department,participation:counted,requests,departments:departmentList,organizers,en})')
+    expect(view).toContain('hospitalProgramRows(state,scope,today,{department,participation:counted,requests,departments:departmentList,organizers,en,ownDepartments})')
     expect(view).toContain("<FilterSelect label={tr('Τμήμα','Department')}")
     expect(view).toContain("<FilterSelect label={tr('Κατάσταση','Status')}")
     expect(view).toContain("<FilterSelect label={tr('Κατηγορία','Category')}")
@@ -248,6 +248,8 @@ describe('the department’s programmes (owner, 20/11/2026: «δεν θέλω ν
     expect(trainingMeState(theirs.find(row => row.id === 'P5')!)).toBe('request')
     // A completed programme the user did not attend: nothing to ask for.
     expect(trainingMeState(theirs.find(row => row.id === 'P3')!)).toBeNull()
+    // A programme of the user's own department: the head assigns the staff, no «Αίτηση συμμετοχής».
+    expect(trainingMeState({ ...theirs.find(row => row.id === 'P5')!, request: null, ownDepartment: true })).toBeNull()
     expect(programTiles(theirs, today, requests, other)).toMatchObject({ requests: 1, rejected: 0 })
     expect(programTiles(rows, today, requests, me)).toMatchObject({ requests: 0, rejected: 1 })
   })

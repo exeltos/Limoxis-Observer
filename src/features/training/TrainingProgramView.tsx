@@ -72,7 +72,7 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
  // The user's own part, as a line of the list (trainingMeState / trainingRowAction).
  const counted=useMemo(()=>isDemo?participationFromAssignments(state):(participation||[]),[isDemo,participation,state])
  const own=useMemo(()=>ownTrainingRows(state,scope,today).find(row=>row.assignment.programId===program.id)||null,[state,scope,today,program.id])
- const row: TrainingProgramRow={id:program.id,program,title:program.title||'',trainer:program.trainer||program.owner||'',audience:program.audience||'',startDate:day(program.startDate),dueDate:day(program.dueDate),state:programState(program,today),own,participation:programParticipation(program.id,counted,ownDepartment),request:latestOwnRequest(requests,program.id,scope)}
+ const row: TrainingProgramRow={id:program.id,program,title:program.title||'',trainer:program.trainer||program.owner||'',audience:program.audience||'',startDate:day(program.startDate),dueDate:day(program.dueDate),state:programState(program,today),own,participation:programParticipation(program.id,counted,ownDepartment),request:latestOwnRequest(requests,program.id,scope),ownDepartment:Boolean(programDepartment)}
  const cancelled=program.status==='cancelled'
  // The department: numbers for everyone; names only for the Department Manager and the Division Director of it.
  const namesAllowed=canSeeDepartmentNames(role,ownDepartment,ownKeys)
