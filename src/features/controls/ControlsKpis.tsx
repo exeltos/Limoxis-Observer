@@ -25,9 +25,9 @@ export function ControlsKpis({ view, language, loading, overdue, overdueDepartme
   const tr = (el: string, english: string) => (en ? english : el)
   const percent = (value: number | null | undefined) => (value == null ? null : `${value}%`)
   const dash = <T,>(value: T) => (loading ? '—' : value)
-  // The headline: on-time adherence (on time of what was due); «Today» adds what was done of what was due so far.
-  const doneToday = today && adherence.expected ? ` · ${tr('έγιναν', 'done')} ${doneOf(adherence)}/${adherence.expected}` : ''
-  const rate = { key: 'rate', always: true, value: adherence.onTimeRate ?? 0, display: dash(percent(adherence.onTimeRate) ?? '—'), tone: loading ? undefined : RATE_TONE[adherenceTone(adherence.onTimeRate)], title: tr(`Στόχος ${ADHERENCE_TARGET}%`, `Target ${ADHERENCE_TARGET}%`), label: `${tr('εμπρόθεσμη τήρηση', 'on-time adherence')}${loading ? '' : doneToday}` }
+  // The headline (owner, 11/12/2026, second pass): adherence (done of what was due); «Today» adds the on-time one.
+  const doneToday = today && adherence.expected && adherence.onTimeRate != null ? ` · ${tr('εμπρόθεσμα', 'on time')} ${adherence.onTimeRate}%` : ''
+  const rate = { key: 'rate', always: true, value: adherence.rate ?? 0, display: dash(percent(adherence.rate) ?? '—'), tone: loading ? undefined : RATE_TONE[adherenceTone(adherence.rate)], title: tr(`Στόχος ${ADHERENCE_TARGET}% · εμπρόθεσμα ${percent(adherence.onTimeRate) ?? '—'}`, `Target ${ADHERENCE_TARGET}% · on time ${percent(adherence.onTimeRate) ?? '—'}`), label: `${tr('τήρηση', 'adherence')}${loading ? '' : doneToday}` }
   let items
   if (view === 'adherence') {
     items = [rate,

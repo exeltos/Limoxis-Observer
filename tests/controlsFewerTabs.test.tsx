@@ -45,26 +45,26 @@ describe('Controls: fewer tabs (owner, 11/12/2026)', () => {
       unmount()
     }
     const { container } = kpis('programme')
-    expect([...container.querySelectorAll('.registry-total')].map(item => item.textContent)).toEqual(['2εκπρόθεσμοι σε 2 τμήματα', '3για σήμερα', '80%εμπρόθεσμη τήρηση'])
+    expect([...container.querySelectorAll('.registry-total')].map(item => item.textContent)).toEqual(['2εκπρόθεσμοι σε 2 τμήματα', '3για σήμερα', '90%τήρηση'])
   })
 
-  it('on «Today» the headline is the on-time adherence, with «έγιναν X/Y» smaller beside it', () => {
+  it('the headline is the adherence (done of what was due), the on-time one smaller (owner, 11/12/2026)', () => {
     const { container } = kpis('programme', { today: true })
-    expect(container.querySelector('.registry-total.is-warning')?.textContent).toBe('80%εμπρόθεσμη τήρηση · έγιναν 9/10')
+    expect(container.querySelector('.registry-total.is-good')?.textContent).toBe('90%τήρηση · εμπρόθεσμα 80%')
     render(<ControlDepartmentCards cards={[card('ΜΕΘ', { todayLater: 1 })]} period="day" language="el" />)
     const icu = screen.getByRole('button', { name: /ΜΕΘ/ })
-    // The card's main number: the on-time adherence, coloured by the target; «έγιναν X/Y» smaller.
-    expect(icu.querySelector('.control-department-card-percent')?.textContent).toBe('11%')
-    expect(icu.querySelector('.control-department-card-percent')?.className).toContain('low')
+    // The card's main number: the adherence, coloured by the target, with «έγιναν X/Y»; the on-time one below it.
+    expect(icu.querySelector('.control-department-card-percent')?.textContent).toBe('89%')
+    expect(icu.querySelector('.control-department-card-percent')?.className).toContain('fair')
     expect(icu.textContent).toContain('έγιναν 8/9')
-    expect(icu.textContent).not.toContain('89%')
-    // «σήμερα 4/5 +1 αργότερα» and the overdue count among the card's numbers.
-    expect(icu.querySelector('.control-department-card-numbers')?.textContent).toBe('5έλεγχοι0εκπρόθεσμοι4/5+1 αργότερασήμερα')
+    expect(icu.querySelector('.control-department-card-ontime')?.textContent).toBe('Εμπρόθεσμα: 11%')
+    // «4/5 σήμερα · +1 αργότερα» (the later ones beside the label, so the number never runs off the card).
+    expect(icu.querySelector('.control-department-card-numbers')?.textContent).toBe('5έλεγχοι0εκπρόθεσμοι4/5σήμερα · +1 αργότερα')
   })
 
   it('a card opens «Programme» narrowed to its department, the first card the whole list', () => {
     const opened: (string | null)[] = []
-    render(<ControlDepartmentCards cards={[card('ΜΕΘ', { overdue: 1 }), card('ΤΕΠ')]} overdue={1} total={10} totals={{ onTimeRate: 92, expected: 25, counted: 24 }} language="el" onOpen={dep => opened.push(dep)} />)
+    render(<ControlDepartmentCards cards={[card('ΜΕΘ', { overdue: 1 }), card('ΤΕΠ')]} overdue={1} total={10} totals={{ rate: 96, onTimeRate: 92, expected: 25, counted: 24 }} language="el" onOpen={dep => opened.push(dep)} />)
     const icu = screen.getByRole('button', { name: /ΜΕΘ/ })
     expect(icu.className).toContain('has-late')
     expect(icu.querySelector('.control-department-card-numbers .is-late b')?.textContent).toBe('1')

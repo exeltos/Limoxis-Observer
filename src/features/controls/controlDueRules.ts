@@ -165,6 +165,19 @@ export function slotOpens(frequency: Frequency, d: Day, index: number, timeZone 
   return zonedInstant(d.year, d.month, d.day, minutes, timeZone)
 }
 
+// The last on-time moment of slot `index` for the adherence marks (owner, 11/12/2026): the next set time of the
+// day (the 07:00 check counts on time until 15:00), the last one of the day until midnight; the control's own
+// margin (toleranceMinutes) when it has one. As private.control_on_time_deadlines. The entry window and the
+// overdue rule keep slotDeadline.
+export function onTimeDeadline(frequency: Frequency, d: Day, index: number, timeZone = CONTROL_TIME_ZONE) {
+  const starts = slotStarts(frequency)
+  const i = Math.min(Math.max(0, index), starts.length - 1)
+  const boundary = i < starts.length - 1 ? starts[i + 1] : DAY_MINUTES
+  const tolerance = Number(frequency.toleranceMinutes)
+  const minutes = tolerance > 0 ? Math.min(starts[i] + tolerance, boundary) : boundary
+  return minutes >= DAY_MINUTES ? endOfDay(d, timeZone) : zonedInstant(d.year, d.month, d.day, minutes, timeZone)
+}
+
 // The on-time window of slot `index` in minutes after midnight: [open, close]
 // (close 1440 is the end of the day), as slotOpens and slotDeadline.
 export function slotWindowMinutes(frequency: Frequency = {}, index = 0) {
@@ -249,7 +262,7 @@ export function periodProgress(frequency: Frequency = {}, history: Partial<Entry
 }
 
 // Each entry of an assignment's history marked as counted (one of the
-// period's required entries) and on time (by its deadline), as the database
+// period's required entries) and on time (by onTimeDeadline), as the database
 // does in private.control_execution_marks.
 export function executionMarks<T extends Entry>(history: T[] = [], frequency: Frequency = {}, timeZone = CONTROL_TIME_ZONE) {
   const rows = history.filter(regular).slice().sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
@@ -264,7 +277,7 @@ export function executionMarks<T extends Entry>(history: T[] = [], frequency: Fr
       dayKey = key
       const counted = rank <= required
       const at = new Date(row.at)
-      return { row, at: row.at, counted, onTime: counted && at >= slotOpens(frequency, d, rank - 1, timeZone) && at <= slotDeadline(frequency, d, rank - 1, timeZone) }
+      return { row, at: row.at, counted, onTime: counted && at >= slotOpens(frequency, d, rank - 1, timeZone) && at <= onTimeDeadline(frequency, d, rank - 1, timeZone) }
     }
     const previous = rows[index - 1]
     return { row, at: row.at, counted: true, onTime: !previous || new Date(row.at) <= new Date(nextDueAfterExecution(frequency, previous.at, 1, timeZone)) }

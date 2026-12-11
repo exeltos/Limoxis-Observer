@@ -102,7 +102,7 @@ export function departmentMap(matrix: HospitalMatrix | null, attention: Departme
         const hidden = hiddenControls?.has(name) ?? false
         cells[column] = column === 'overdueControls'
           ? countCell(hidden ? null : row?.overdueControls ?? null, null, false, tr('Εκπρόθεσμοι έλεγχοι τώρα', 'Overdue checks now'))
-          : countCell(hidden ? null : row?.lateControls ?? null, row?.compareLateControls ?? null, comparing, tr('Καθυστερημένες καταχωρίσεις (εκτός ±1 ώρας)', 'Late entries (outside ±1 hour)'))
+          : countCell(hidden ? null : row?.lateControls ?? null, row?.compareLateControls ?? null, comparing, tr('Καθυστερημένες καταχωρίσεις (μετά την επόμενη ώρα ελέγχου)', 'Late entries (after the next set time)'))
       } else {
         // Today's overdue corrective actions and expired staff certificates: any is red.
         const value = now ? now[column] : 0

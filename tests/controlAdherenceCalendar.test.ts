@@ -57,8 +57,8 @@ describe('expected executions by the calendar', () => {
 describe('one rule for missed and the rates', () => {
   const row = (frequency: ControlFrequency, history: { at: string }[], extra: Record<string, unknown> = {}, assignment: Record<string, unknown> = {}): ControlRow => ({ item: { id: 'A', title: 'A', frequency, assignments: { ΜΕΘ: { frequency, history, ...assignment } }, ...extra }, departments: ['ΜΕΘ'] }) as never
   it('misses what was due and not done; the on-time rate is of what was due', () => {
-    // November, once a day at 09:00: 28 days done, 25 of them in the window (08:00–10:00 Athens = 06:00–08:00 UTC).
-    const history = Array.from({ length: 28 }, (_, i) => ({ at: `2026-11-${String(i + 1).padStart(2, '0')}T${i < 25 ? '06:30' : '12:00'}:00Z` }))
+    // November, once a day at 09:00: 28 days done, 25 of them on time (from 08:00 Athens = 06:00 UTC); 3 too early.
+    const history = Array.from({ length: 28 }, (_, i) => ({ at: `2026-11-${String(i + 1).padStart(2, '0')}T${i < 25 ? '06:30' : '05:00'}:00Z` }))
     const { totals, lines } = periodAdherence([row({ kind: 'daily', times: ['09:00'] }, history)], 'month@-1', null, now)
     expect(totals).toMatchObject({ expected: 30, performed: 28, onTime: 25, missed: 2, rate: 93, onTimeRate: 83 })
     expect(totals.missed).toBe(totals.expected - Math.min(totals.performed, totals.expected))
