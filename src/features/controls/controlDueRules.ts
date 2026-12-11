@@ -165,6 +165,15 @@ export function slotOpens(frequency: Frequency, d: Day, index: number, timeZone 
   return zonedInstant(d.year, d.month, d.day, minutes, timeZone)
 }
 
+// The first on-time moment of slot `index` for the adherence marks (owner, 11/12/2026): the previous set time of
+// the day, the first one from midnight (a check done early in the same day, e.g. by the night shift, is on time).
+// As private.control_on_time_opens. The entry window keeps slotOpens.
+export function onTimeOpens(frequency: Frequency, d: Day, index: number, timeZone = CONTROL_TIME_ZONE) {
+  const starts = slotStarts(frequency)
+  const i = Math.min(Math.max(0, index), starts.length - 1)
+  return zonedInstant(d.year, d.month, d.day, i > 0 ? starts[i - 1] : 0, timeZone)
+}
+
 // The last on-time moment of slot `index` for the adherence marks (owner, 11/12/2026): the next set time of the
 // day (the 07:00 check counts on time until 15:00), the last one of the day until midnight; the control's own
 // margin (toleranceMinutes) when it has one. As private.control_on_time_deadlines. The entry window and the
@@ -277,7 +286,7 @@ export function executionMarks<T extends Entry>(history: T[] = [], frequency: Fr
       dayKey = key
       const counted = rank <= required
       const at = new Date(row.at)
-      return { row, at: row.at, counted, onTime: counted && at >= slotOpens(frequency, d, rank - 1, timeZone) && at <= onTimeDeadline(frequency, d, rank - 1, timeZone) }
+      return { row, at: row.at, counted, onTime: counted && at >= onTimeOpens(frequency, d, rank - 1, timeZone) && at <= onTimeDeadline(frequency, d, rank - 1, timeZone) }
     }
     const previous = rows[index - 1]
     return { row, at: row.at, counted: true, onTime: !previous || new Date(row.at) <= new Date(nextDueAfterExecution(frequency, previous.at, 1, timeZone)) }

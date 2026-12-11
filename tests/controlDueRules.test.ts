@@ -123,19 +123,21 @@ describe('period progress and marks', () => {
     const marks = executionMarks([{ at: '2026-10-19T05:00:00Z' }, { at: '2026-10-19T06:00:00Z' }, { at: '2026-10-19T07:00:00Z' }], daily2)
     expect(marks.map((m) => m.counted)).toEqual([true, true, false])
   })
-  it('is on time from 1 hour before until the next set time of the day (owner, 11/12/2026)', () => {
+  it('is on time from the previous set time of the day until the next one (owner, 11/12/2026)', () => {
     const at = (time) => ({ at: new Date(zonedInstant(2026, 10, 19, Number(time.slice(0, 2)) * 60 + Number(time.slice(3)))).toISOString() })
     const onTime = (rows, f) => executionMarks(rows, f).map((m) => m.onTime)
-    // Once a day at 08:00: from 07:00 until midnight.
+    // Once a day at 08:00: any time of the day (the night shift at 00:30 included).
     const once = { kind: 'daily', times: ['08:00'] }
-    expect(onTime([at('06:59')], once)).toEqual([false])
+    expect(onTime([at('00:30')], once)).toEqual([true])
     expect(onTime([at('07:00')], once)).toEqual([true])
     expect(onTime([at('23:30')], once)).toEqual([true])
     // Three times (08:00, 14:00, 23:00): each until the next one, the last until midnight.
     const three = { kind: 'daily', times: ['08:00', '14:00', '23:00'] }
     expect(onTime([at('08:30'), at('13:10'), at('23:45')], three)).toEqual([true, true, true])
     expect(onTime([at('10:30'), at('16:00'), at('22:30')], three)).toEqual([true, true, true])
-    expect(onTime([at('14:30'), at('16:00'), at('21:00')], three)).toEqual([false, true, false])
+    expect(onTime([at('14:30'), at('16:00'), at('21:00')], three)).toEqual([false, true, true])
+    // The second entry before the first set time is early for the second slot.
+    expect(onTime([at('06:00'), at('07:00')], three).slice(1)).toEqual([false])
     // A control with its own margin keeps it.
     expect(onTime([at('09:31')], { ...once, toleranceMinutes: 90 })).toEqual([false])
     expect(onTime([at('09:29')], { ...once, toleranceMinutes: 90 })).toEqual([true])
