@@ -28,7 +28,8 @@ describe('control programme adherence', () => {
       { at: ago(40) },                                              // outside the period
     ]
     const result = assignmentAdherence({ frequency: { kind: 'daily', timesPerDay: 1 }, history }, { from: ago(10), to: now, now })
-    expect(result).toMatchObject({ expected: 10, performed: 3, onTime: 3, late: 0, missed: 7, rate: 30, onTimeRate: 100 })
+    // On time is of what was due (owner, 11/12/2026): 3 on time of 10 due.
+    expect(result).toMatchObject({ expected: 10, performed: 3, onTime: 3, late: 0, missed: 7, rate: 30, onTimeRate: 30 })
   })
 
   it('marks a slot late once its window (±1 hour, in Athens time) has passed', () => {
@@ -58,7 +59,8 @@ describe('control programme adherence', () => {
     ]
     const { lines, totals } = programmeAdherence(rows, { from: ago(28), to: now, now })
     expect(lines.map((line) => line.item.id)).toEqual(['B', 'A'])
-    expect(totals).toMatchObject({ expected: 8, performed: 5, missed: 3, rate: 63 })
+    // Four weeks ended (their Sundays) in the period, and this week is due too once done: A 4 of 5, B 1 of 5.
+    expect(totals).toMatchObject({ expected: 10, performed: 5, missed: 5, rate: 50 })
   })
 
   it('offers fixed reporting periods', () => {

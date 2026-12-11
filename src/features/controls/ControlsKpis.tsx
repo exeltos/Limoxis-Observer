@@ -1,5 +1,6 @@
 import { RegistryTotals } from '../../design-system/RegistryTotals'
 import { doneOf } from './ControlAdherencePanel'
+import { ADHERENCE_TARGET } from './adherenceTarget'
 import type { AdherenceTotals } from './controlAdherence'
 import type { TimeFitLine } from './controlTimeFit'
 
@@ -8,8 +9,8 @@ type ExpiryFigures = { expired?: number, expiring?: number, departments?: number
 // The «Times» figures (timeFitSummary) while the report loads.
 type TimeFitFigures = Partial<ReturnType<typeof timeFitSummary>> & { loading?: boolean }
 
-// The programme counts as kept from 90% (the green of adherenceTone).
-export const ADHERENCE_TARGET = 90
+// The programme counts as kept from 90% on-time adherence (the green of adherenceTone): one target, adherenceTarget.
+export { ADHERENCE_TARGET }
 
 
 // The key figures of the open tab of «Controls», as totals beside the search and the period (owner, 7/11/2026: no cards
@@ -21,12 +22,12 @@ export function ControlsKpis({ view, language, loading, overdue, dueSoon, adhere
   const tr = (el: string, english: string) => (en ? english : el)
   const percent = (value: number | null | undefined) => (value == null ? null : `${value}%`)
   const dash = <T,>(value: T) => (loading ? '—' : value)
-  const rate = { key: 'rate', always: true, value: adherence.rate ?? 0, display: dash(percent(adherence.rate) ?? '—'), label: tr('τήρηση', 'adherence') }
+  // The headline: on-time adherence (on time of what was due); what was done comes second.
+  const rate = { key: 'rate', always: true, value: adherence.onTimeRate ?? 0, display: dash(percent(adherence.onTimeRate) ?? '—'), label: tr('εμπρόθεσμη τήρηση', 'on-time adherence') }
   let items
   if (view === 'adherence') {
     items = [rate,
       { key: 'done', always: true, value: 1, display: dash(adherence.expected ? `${doneOf(adherence)}/${adherence.expected}` : '—'), label: tr('έγιναν', 'done') },
-      { key: 'onTime', value: adherence.onTimeRate ?? 0, display: dash(percent(adherence.onTimeRate)), label: tr('στην ώρα τους', 'on time') },
       { key: 'missed', value: adherence.expected ? adherence.missed : 0, label: tr('χάθηκαν', 'missed') }]
   } else if (view === 'expiry') {
     items = [

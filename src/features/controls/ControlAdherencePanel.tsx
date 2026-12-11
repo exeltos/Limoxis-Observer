@@ -9,7 +9,7 @@ import { formatDay } from '../../core/i18n/formatDay'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { frequencyLabel, linesFrequencyLabel } from './controlScheduling'
 import { ChoiceChips } from '../../design-system/ChoiceChips'
-import { DEFAULT_PERIOD, isToday, adherenceTone, entryDaysFromHistory, groupAdherenceByDepartment, groupAdherenceLines, missedDays, monthRanges, periodAdherence, periodRange, programmeAdherence } from './controlAdherence'
+import { DEFAULT_PERIOD, isToday, adherenceTone, assignmentStart, entryDaysFromHistory, groupAdherenceByDepartment, groupAdherenceLines, missedDays, monthRanges, periodAdherence, periodRange, programmeAdherence } from './controlAdherence'
 import { loadControlAdherenceCounts, loadControlEntryTimes } from './controlCloudService'
 import { isDemoDataEnvironment } from '../../core/data/dataEnvironment'
 import { ControlMissedDialog } from './ControlMissedDialog'
@@ -117,18 +117,13 @@ export function useAdherenceLines(rows: ControlRow[], organizationId: string | n
       const assignment = line.item.assignments?.[line.department] || ({} as Partial<ControlAssignment>)
       const days = entryDays === null ? (organizationId && !isDemoData() ? null : entryDaysFromHistory(assignment.history || [])) : entryDays.get(assignment.dbId as string) || new Map()
       if (!days) return line
-      // Daily and weekly controls: «missed» is what the ended days (weeks)
-      // missed, the same the dates show; not the nominal count of the period.
+      // Daily and weekly controls name the days (weeks) missed, on the same calendar as the count; the count stays
+      // missed = expected − done (owner, 11/12/2026).
       const frequency = line.frequency || line.item.frequency
-      const missed = missedDays(frequency, days, range, assignment.createdAt || line.item.createdAt)
-      const named = ['daily', 'weekly'].includes(frequency?.kind as string)
-      const count = named ? missed.reduce((sum, miss) => sum + miss.missing, 0) : line.missed
-      // A rate rounded up to 100% never sits beside a missed execution.
-      return { ...line, missedDays: missed, missed: count, rate: count && line.rate === 100 ? 99 : line.rate }
+      return { ...line, missedDays: missedDays(frequency, days, range, assignmentStart(assignment, line.item)) }
     })
   }, [periodLines, period, now, entryDays, organizationId])
-  const totals = useMemo(() => ({ ...periodTotals, missed: lines.reduce((sum, line) => sum + line.missed, 0) }), [periodTotals, lines])
-  return { lines, totals, failed }
+  return { lines, totals: periodTotals, failed }
 }
 
 export function useControlAdherenceReport(rows: ControlRow[], tx: Record<string, string>, language: string, organizationId: string | null | undefined, refreshKey: unknown, now: Instant = null, period = DEFAULT_PERIOD): AdherenceReport {
@@ -144,15 +139,15 @@ export function useControlAdherenceReport(rows: ControlRow[], tx: Record<string,
   function exportCsv() {
     if (failed) { notify(loadFailedText, 'danger'); return }
     downloadCsv(`${en ? 'control-programme-adherence' : 'tirisi-programmatos-elegxon'}-${period}.csv`,
-      [en ? 'Check' : 'Έλεγχος', en ? 'Department' : 'Τμήμα', en ? 'Frequency' : 'Συχνότητα', tx.expected, tx.performed, tx.onTime, tx.missed, tx.adherenceRate],
-      [...lines.map((line) => [title(line.item), line.department, frequencyLabel(line.frequency || line.item.frequency, language), line.expected, line.performed, line.onTime, line.missed, pct(line.rate)]),
-        [tx.total, '', '', totals.expected, totals.performed, totals.onTime, totals.missed, pct(totals.rate)]])
+      [en ? 'Check' : 'Έλεγχος', en ? 'Department' : 'Τμήμα', en ? 'Frequency' : 'Συχνότητα', tx.expected, tx.performed, tx.onTime, tx.missed, tx.onTimeAdherence, tx.doneRate],
+      [...lines.map((line) => [title(line.item), line.department, frequencyLabel(line.frequency || line.item.frequency, language), line.expected, line.performed, line.onTime, line.missed, pct(line.onTimeRate), pct(line.rate)]),
+        [tx.total, '', '', totals.expected, totals.performed, totals.onTime, totals.missed, pct(totals.onTimeRate), pct(totals.rate)]])
   }
   // The whole programme (every line, not the page on screen) on the shared document layout.
   function exportPdf(pdf?: boolean) {
     if (failed) { notify(loadFailedText, 'danger'); return }
     const { from, to } = periodRange(period, now ? new Date(now) : new Date())
-    const numbers = (row: FigureRow) => [{ text: String(row.expected), className: 'rd-num' }, { text: `${doneOf(row)}${extraOf(row) ? ` (${extraText(row, en)})` : ''}`, className: 'rd-num' }, { text: `${row.onTime}${row.late ? ` (${en ? `${row.late} late` : `${row.late} με καθυστέρηση`})` : ''}`, className: 'rd-num' }, { text: String(row.missed), className: row.missed ? 'rd-num rd-bad' : 'rd-num' }, { text: pct(row.rate), className: `rd-num ${({ good: 'rd-good', fair: 'rd-warn', low: 'rd-bad' } as Record<string, string>)[adherenceTone(row.rate)] || ''}` }]
+    const numbers = (row: FigureRow) => [{ text: String(row.expected), className: 'rd-num' }, { text: `${doneOf(row)}${extraOf(row) ? ` (${extraText(row, en)})` : ''}`, className: 'rd-num' }, { text: `${row.onTime}${row.late ? ` (${en ? `${row.late} late` : `${row.late} με καθυστέρηση`})` : ''}`, className: 'rd-num' }, { text: String(row.missed), className: row.missed ? 'rd-num rd-bad' : 'rd-num' }, { text: `${pct(row.onTimeRate)} (${tx.doneRate.toLowerCase()} ${pct(row.rate)})`, className: `rd-num ${({ good: 'rd-good', fair: 'rd-warn', low: 'rd-bad' } as Record<string, string>)[adherenceTone(row.onTimeRate)] || ''}` }]
     const tableRows = groupAdherenceLines(lines).flatMap((group) => group.lines.length === 1
       ? [[{ html: `<strong>${escapeHtml(title(group.item))}</strong><small>${escapeHtml(`${group.lines[0].department} · ${group.item.category || ''}`)}</small>` }, linesFrequencyLabel(group.lines, group.item, language), ...numbers(group.lines[0])]]
       : [[{ html: `<strong>${escapeHtml(title(group.item))}</strong><small>${escapeHtml(`${group.item.category || ''} · ${en ? `${group.lines.length} departments` : `${group.lines.length} τμήματα`}`)}</small>` }, linesFrequencyLabel(group.lines, group.item, language), ...numbers(group.totals)],
@@ -162,8 +157,8 @@ export function useControlAdherenceReport(rows: ControlRow[], tx: Record<string,
       kind: en ? 'Checks' : 'Έλεγχοι',
       code: tx[`p${period}`],
       title: en ? 'Check programme adherence' : 'Τήρηση προγράμματος ελέγχων',
-      meta: [[tx.period, `${tx[`p${period}`]} (${formatDay(dayKey(from), language)} – ${formatDay(dayKey(to), language)})`], [tx.adherence, pct(totals.rate)], [tx.performed, `${doneOf(totals)} / ${totals.expected}${extraOf(totals) ? ` (${extraText(totals, en)})` : ''}`], [tx.onTime, pct(totals.onTimeRate)], [tx.missed, String(totals.missed)], [en ? 'Checks' : 'Έλεγχοι', String(lines.length)]],
-      sections: [{ title: en ? 'Adherence per check and department' : 'Τήρηση ανά έλεγχο και τμήμα', note: tx.adherenceNote, table: { columns: [en ? 'Check / department' : 'Έλεγχος / τμήμα', en ? 'Frequency' : 'Συχνότητα', tx.expected, tx.performed, tx.onTime, tx.missed, tx.adherenceRate], rows: tableRows, foot: [tx.total, '', ...numbers(totals)], empty: tx.noAdherence } }],
+      meta: [[tx.period, `${tx[`p${period}`]} (${formatDay(dayKey(from), language)} – ${formatDay(dayKey(to), language)})`], [tx.onTimeAdherence, pct(totals.onTimeRate)], [tx.performed, `${doneOf(totals)} / ${totals.expected} (${pct(totals.rate)})${extraOf(totals) ? ` (${extraText(totals, en)})` : ''}`], [tx.missed, String(totals.missed)], [en ? 'Checks' : 'Έλεγχοι', String(lines.length)]],
+      sections: [{ title: en ? 'Adherence per check and department' : 'Τήρηση ανά έλεγχο και τμήμα', note: tx.adherenceNote, table: { columns: [en ? 'Check / department' : 'Έλεγχος / τμήμα', en ? 'Frequency' : 'Συχνότητα', tx.expected, tx.performed, tx.onTime, tx.missed, tx.onTimeAdherence], rows: tableRows, foot: [tx.total, '', ...numbers(totals)], empty: tx.noAdherence } }],
       signatures: [en ? 'Prepared by' : 'Συντάχθηκε', en ? 'Reviewed by' : 'Ελέγχθηκε'],
       filename: en ? 'control-programme-adherence' : 'tirisi-programmatos-elegxon',
     }, { pdf: pdf === true })
@@ -189,6 +184,14 @@ export function RateMeter({ rate }: { rate: number | null | undefined }) {
   </span>
 }
 
+// The headline (on-time adherence) with what was done of what was due, smaller, under it (owner, 11/12/2026).
+export function AdherenceFigure({ row, language }: { row: { rate?: number | null, onTimeRate?: number | null }, language: string }) {
+  return <>
+    <RateMeter rate={row.onTimeRate} />
+    {row.rate != null && <small className="control-adherence-done-rate">{language === 'en' ? 'Done' : 'Έγιναν'} {row.rate}%</small>}
+  </>
+}
+
 const MONTHS: Record<string, string[]> = { el: ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] }
 const shortDay = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
@@ -197,9 +200,9 @@ function AdherenceTrend({ months, language }: { months: TrendMonth[], language: 
   const en = language === 'en'
   if (!months.length) return null
   return <div className="control-adherence-trend" role="img" aria-label={en ? 'Adherence per month' : 'Τήρηση ανά μήνα'}>
-    {months.map((month) => <div key={month.key} className={`control-adherence-trend-month ${adherenceTone(month.rate)}`} title={`${MONTHS[en ? 'en' : 'el'][Number(month.key.slice(5, 7)) - 1]} ${month.key.slice(0, 4)}: ${month.rate == null ? '—' : `${month.rate}%`} · ${en ? `${doneOf(month)} of ${month.expected} done` : `έγιναν ${doneOf(month)} από ${month.expected}`}`}>
-      <strong>{month.rate == null ? '—' : `${month.rate}%`}</strong>
-      <i><b style={{ height: `${month.rate ?? 0}%` }} /></i>
+    {months.map((month) => <div key={month.key} className={`control-adherence-trend-month ${adherenceTone(month.onTimeRate)}`} title={`${MONTHS[en ? 'en' : 'el'][Number(month.key.slice(5, 7)) - 1]} ${month.key.slice(0, 4)}: ${month.onTimeRate == null ? '—' : `${month.onTimeRate}%`} ${en ? 'on time' : 'εμπρόθεσμα'} · ${en ? `${doneOf(month)} of ${month.expected} done` : `έγιναν ${doneOf(month)} από ${month.expected}`}`}>
+      <strong>{month.onTimeRate == null ? '—' : `${month.onTimeRate}%`}</strong>
+      <i><b style={{ height: `${month.onTimeRate ?? 0}%` }} /></i>
       <span>{MONTHS[en ? 'en' : 'el'][Number(month.key.slice(5, 7)) - 1]}</span>
     </div>)}
   </div>
@@ -216,11 +219,13 @@ function MissedCell({ row, language, onShow }: { row: FigureRow, language: strin
   </td>
 }
 
-// «Why» a line sits under the 90% target (owner, 7/11/2026): nothing recorded, fewer times a day than set, the
-// weekends missed, or whole days (weeks) missed. null at or above the target.
-export function adherenceReason(line: Pick<FigureRow, 'rate' | 'performed' | 'frequency' | 'missedDays'> & { item?: { frequency?: ControlFrequency } }) {
-  if (line.rate == null || adherenceTone(line.rate) === 'good') return null
+// «Why» a line's on-time adherence sits under the 90% target (owner, 7/11/2026): nothing recorded, done but late,
+// fewer times a day than set, the weekends missed, or whole days (weeks) missed. null at or above the target.
+export function adherenceReason(line: Pick<FigureRow, 'rate' | 'onTimeRate' | 'performed' | 'frequency' | 'missedDays'> & { item?: { frequency?: ControlFrequency } }) {
+  const headline = line.onTimeRate === undefined ? line.rate : line.onTimeRate
+  if (headline == null || adherenceTone(headline) === 'good') return null
   if (!line.performed) return 'none'
+  if (line.onTimeRate !== undefined && adherenceTone(line.rate) === 'good') return 'late'
   const frequency: ControlFrequency = line.frequency || line.item?.frequency || {}
   const days: MissedDay[] = line.missedDays || []
   if (frequency.kind === 'daily' && days.length) {
@@ -233,7 +238,7 @@ export function adherenceReason(line: Pick<FigureRow, 'rate' | 'performed' | 'fr
   return frequency.kind === 'daily' ? 'days' : 'periods'
 }
 const REASONS: Record<string, string[]> = {
-  none: ['No entries', 'Χωρίς καταχώριση'], perday: ['Fewer times a day', 'Λιγότερες φορές την ημέρα'], weekdays: ['Mostly weekdays', 'Κυρίως εργάσιμες'],
+  none: ['No entries', 'Χωρίς καταχώριση'], late: ['Done late', 'Με καθυστέρηση'], perday: ['Fewer times a day', 'Λιγότερες φορές την ημέρα'], weekdays: ['Mostly weekdays', 'Κυρίως εργάσιμες'],
   days: ['Days missed', 'Χάνονται μέρες'], periods: ['Executions missed', 'Χάνονται εκτελέσεις'],
 }
 export const reasonLabel = (reason: string | null, language: string) => (reason ? REASONS[reason][language === 'en' ? 0 : 1] : '')
@@ -261,16 +266,15 @@ export function ControlAdherencePanel({ report, tx, language, onOpen }: ControlA
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(15)
   const title = (item: Titled) => (en ? item.titleEn || item.title : item.title)
-  const pct = (value: number | null | undefined) => (value == null ? '—' : `${value}%`)
   const groups = useMemo(() => (byDepartment ? groupAdherenceByDepartment(lines) : groupAdherenceLines(lines)), [lines, byDepartment])
   // The arrows in the headers sort the whole list of groups (worst first by default); then the page is cut.
   const figures = (group: AdherenceGroup) => group.totals || group.lines[0]
   const { sorted: sortedGroups, sort, onSort } = useTableSort(groups, {
     control: (group) => (byDepartment ? group.department : title(group.item)),
     performed: (group) => doneOf(figures(group)),
-    onTime: (group) => { const row = figures(group); return row.onTimeRate ?? (row.performed ? Math.round((row.onTime / row.performed) * 100) : null) },
+    onTime: (group) => figures(group).onTime,
     missed: (group) => figures(group).missed,
-    rate: (group) => figures(group).rate,
+    rate: (group) => figures(group).onTimeRate,
   }, { key: null, dir: 'asc' }, byDepartment)
   useEffect(() => setPage(1), [sort])
   const totalPages = Math.max(1, Math.ceil(groups.length / pageSize))
@@ -278,9 +282,9 @@ export function ControlAdherencePanel({ report, tx, language, onOpen }: ControlA
   const shown = sortedGroups.slice((safePage - 1) * pageSize, safePage * pageSize)
   const numbers = (row: FigureRow, rowLines: AdherenceLine[], label: string) => <>
     <td className="control-adherence-done"><b>{doneOf(row)}</b> {en ? 'of' : 'από'} {row.expected}{extraOf(row) > 0 && <small>{extraText(row, en)}</small>}</td>
-    <td>{pct(row.onTimeRate ?? (row.performed ? Math.round((row.onTime / row.performed) * 100) : null))}{row.late! > 0 && <small>{en ? `${row.late} late` : `${row.late} με καθυστέρηση`}</small>}</td>
+    <td>{row.onTime}{row.late! > 0 && <small>{en ? `${row.late} late` : `${row.late} με καθυστέρηση`}</small>}</td>
     <MissedCell row={row} language={language} onShow={() => setMissed({ lines: rowLines, title: label })} />
-    <td><RateMeter rate={row.rate} /></td>
+    <td><AdherenceFigure row={row} language={language} /></td>
     <td className="control-adherence-reason">{adherenceReason(row) && reasonLabel(rowLines.length === 1 ? adherenceReason(rowLines[0]) : groupReason(rowLines), language)}</td>
   </>
   const frequencyOf = (line: AdherenceLine) => frequencyLabel(line.frequency || line.item.frequency, language)
@@ -299,7 +303,7 @@ export function ControlAdherencePanel({ report, tx, language, onOpen }: ControlA
     <AdherenceTrend months={trend} language={language} />
     <RegistryTable sort={sort} onSort={onSort}
       className="control-adherence-table"
-      columns={[{ key: 'control', label: byDepartment ? (en ? 'Department / check' : 'Τμήμα / έλεγχος') : (en ? 'Check / department' : 'Έλεγχος / τμήμα'), sortable: true }, { key: 'performed', label: tx.performed, sortable: true }, { key: 'onTime', label: tx.onTime, sortable: true }, { key: 'missed', label: tx.missed, sortable: true }, { key: 'rate', label: tx.adherenceRate, sortable: true }, { key: 'reason', label: en ? 'Why' : 'Γιατί' }]}
+      columns={[{ key: 'control', label: byDepartment ? (en ? 'Department / check' : 'Τμήμα / έλεγχος') : (en ? 'Check / department' : 'Έλεγχος / τμήμα'), sortable: true }, { key: 'performed', label: tx.performed, sortable: true }, { key: 'onTime', label: tx.onTime, sortable: true }, { key: 'missed', label: tx.missed, sortable: true }, { key: 'rate', label: tx.onTimeAdherence, sortable: true }, { key: 'reason', label: en ? 'Why' : 'Γιατί' }]}
       rows={shown.flatMap(rowsOf)}
       rowKey={(entry) => entry.key}
       emptyTitle={failed ? loadFailedText : lines.length ? undefined : tx.noAdherence}

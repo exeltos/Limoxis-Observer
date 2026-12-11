@@ -3,6 +3,7 @@
 // and traffic light, the control ranking by department and the list of what
 // needs attention. The snapshot shape is the Analysis one
 // ({domains, microbiology, clusters}), so production and demo read the same.
+import { ADHERENCE_TARGET } from '../controls/adherenceTarget'
 // The snapshot: each domain's figures (counts, and lists of [label, count, …] rows), the
 // microbiology figures and the active clusters. The Analysis assembles it from many reads.
 export type ExecFigures = Record<string, unknown>
@@ -117,7 +118,7 @@ export function rateTone(value: unknown,good: number,warning: number){const n=nu
 export function countTone(value: unknown,{warning=1,danger=Infinity}: {warning?: number,danger?: number}={}){const n=num(value);if(n==null)return 'neutral';return n>=danger?'danger':n>=warning?'warning':'good'}
 
 export type ExecTargets = { [measure: string]: number }
-export const TARGETS: Readonly<ExecTargets>=Object.freeze({handHygiene:80,bundles:90,training:90,controlsCompleted:95})
+export const TARGETS: Readonly<ExecTargets>=Object.freeze({handHygiene:80,bundles:90,training:90,controlsCompleted:ADHERENCE_TARGET})
 // The three rates are the platform's indicators («Δείκτες & στόχοι»), with the same value on both screens; the
 // hospital sets their targets as objectives on them. The values above stand while it has none.
 // (The demo's definitions use other keys than the hospital's.)
