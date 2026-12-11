@@ -185,6 +185,7 @@
 .library-entries-table .library-source{font-size:12.5px;color:var(--lo-color-text)}
 /* Patient days by year (owner, 8/11/2026): a row per year that opens its periods; the «⋯» at the far right. */
 .bed-days-list-table tr:not(.bed-days-year-row)>td:last-child,.bed-days-list-table th:last-child{width:1%;white-space:nowrap;text-align:right}
+.bed-days-list-table tr:not(.bed-days-year-row)>td:first-child{white-space:nowrap}
 .bed-days-list-table tr.bed-days-year-row>td{padding:0;text-align:left;background:var(--surface-neutral-975)}
 .bed-days-year-toggle{display:flex;align-items:center;gap:8px;width:100%;padding:9px 12px;font:inherit;color:var(--lo-color-text);text-align:left;background:none;border:0;cursor:pointer}
 .bed-days-year-toggle span{font-size:12px;color:var(--lo-color-muted)}

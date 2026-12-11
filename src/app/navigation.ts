@@ -43,6 +43,8 @@ const calendarCapabilities=[
   CAPABILITIES.VIEW_KITCHEN,
 ]
 
+// The heads of a department (owner, 11/12/2026): «Προμηθευτές» and «Αυτοαξιολόγηση» are theirs only.
+export const DEPARTMENT_HEADS=[ROLES.DEPARTMENT_MANAGER,ROLES.LABORATORY_HEAD]
 const kitchenCapabilities=[CAPABILITIES.VIEW_KITCHEN,CAPABILITIES.RECORD_KITCHEN,CAPABILITIES.MANAGE_KITCHEN]
 const dialysisCapabilities=[CAPABILITIES.VIEW_DIALYSIS,CAPABILITIES.RECORD_DIALYSIS,CAPABILITIES.MANAGE_DIALYSIS]
 
@@ -74,14 +76,15 @@ export const navigation: NavItem[]=[
   // Department staff record their registers (NICU cases, monthly sheets) here; Quality opens them from its Center.
   // The Division Director reads the registers of the division's departments here, not in the Quality Center.
   {to:'/registers',key:'departmentRegisters',label:'sidebarNav.departmentRegisters',icon:ClipboardList,capability:CAPABILITIES.VIEW_MY_DEPARTMENT,roles:[ROLES.DEPARTMENT_MANAGER,ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE,ROLES.DIVISION_DIRECTOR],unlessCapability:CAPABILITIES.VIEW_QUALITY,keepForRoles:[ROLES.DIVISION_DIRECTOR]},
-  // The suppliers the Quality team assigned to the department (read only).
-  {to:'/my-department/suppliers',key:'departmentSuppliers',label:'sidebarNav.departmentSuppliers',icon:Truck,capability:CAPABILITIES.VIEW_MY_DEPARTMENT,roles:[ROLES.DEPARTMENT_MANAGER,ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE],unlessCapability:CAPABILITIES.VIEW_QUALITY},
+  // The suppliers the Quality team assigned to the department (read only). Only the head of the department sees them
+  // (owner, 11/12/2026): the Department Manager and the Laboratory Head.
+  {to:'/my-department/suppliers',key:'departmentSuppliers',label:'sidebarNav.departmentSuppliers',icon:Truck,anyCapabilities:[CAPABILITIES.VIEW_MY_DEPARTMENT,CAPABILITIES.VIEW_LAB],roles:DEPARTMENT_HEADS,unlessCapability:CAPABILITIES.VIEW_QUALITY},
   // The self-assessments the Quality team released to the department (a preparation for the audit).
   // The department's own calendar: what concerns the department (the culture sampling first), month by month.
   {to:'/my-department/calendar',key:'departmentCalendar',label:'sidebarNav.departmentCalendar',icon:CalendarCheck,capability:CAPABILITIES.VIEW_MY_DEPARTMENT,roles:[ROLES.DEPARTMENT_MANAGER,ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE],unlessCapability:CAPABILITIES.VIEW_QUALITY},
   // The department's meetings: topics discussed, decisions and the training that came up.
   {to:'/my-department/meetings',key:'departmentMeetings',label:'sidebarNav.departmentMeetings',icon:MessagesSquare,capability:CAPABILITIES.VIEW_MY_DEPARTMENT,roles:[ROLES.DEPARTMENT_MANAGER,ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE],unlessCapability:CAPABILITIES.VIEW_QUALITY},
-  {to:'/my-department/self-assessment',key:'departmentSelfAssessment',label:'sidebarNav.departmentSelfAssessment',icon:ListChecks,capability:CAPABILITIES.VIEW_MY_DEPARTMENT,roles:[ROLES.DEPARTMENT_MANAGER,ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE],unlessCapability:CAPABILITIES.VIEW_QUALITY},
+  {to:'/my-department/self-assessment',key:'departmentSelfAssessment',label:'sidebarNav.departmentSelfAssessment',icon:ListChecks,anyCapabilities:[CAPABILITIES.VIEW_MY_DEPARTMENT,CAPABILITIES.VIEW_LAB],roles:DEPARTMENT_HEADS,unlessCapability:CAPABILITIES.VIEW_QUALITY},
   {to:'/employees',key:'employees',icon:Users,capability:CAPABILITIES.VIEW_STAFF},
   // The department's monthly shift roster (owner, 8/11/2026): the manager makes it, the department reads it.
   // The shift roster (owner, 8/11/2026): its own entry for the department manager (who makes it) and the department's

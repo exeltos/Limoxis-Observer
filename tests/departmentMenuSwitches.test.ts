@@ -17,7 +17,15 @@ describe('department menu: registers and suppliers', () => {
     expect(without).not.toContain('departmentRegisters')
     expect(without).not.toContain('departmentSuppliers')
     expect(keys({ role: ROLES.DEPARTMENT_USER, hasRegisters: true, hasSuppliers: false })).toContain('departmentRegisters')
-    expect(keys({ role: ROLES.DEPARTMENT_USER, hasRegisters: true, hasSuppliers: false })).not.toContain('departmentSuppliers')
+  })
+
+  it('«Προμηθευτές» and «Αυτοαξιολόγηση» only for the head of the department (owner, 11/12/2026)', () => {
+    for (const role of [ROLES.DEPARTMENT_MANAGER, ROLES.LABORATORY_HEAD]) expect(keys({ role, hasSuppliers: true })).toEqual(expect.arrayContaining(['departmentSuppliers', 'departmentSelfAssessment']))
+    for (const role of [ROLES.DEPARTMENT_USER, ROLES.LINK_NURSE, ROLES.LABORATORY]) {
+      expect(keys({ role, hasSuppliers: true })).not.toContain('departmentSuppliers')
+      expect(keys({ role, hasSuppliers: true })).not.toContain('departmentSelfAssessment')
+    }
+    expect(readSource('src/app/App.tsx')).toContain('excludeRoles={[ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE,ROLES.LABORATORY]}')
   })
 
   it('reads the flags from the departments of the day; unknown keeps the entries', () => {
