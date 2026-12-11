@@ -16,18 +16,20 @@ const css = readSource('src/features/controls/controlRecord.css')
 const totals = { expected: 10, performed: 9, onTime: 8, missed: 1, rate: 90, onTimeRate: 80 } as unknown as AdherenceTotals
 const kpis = (view: string, extra = {}) => render(<ControlsKpis view={view} language="el" loading={false} overdue={2} overdueDepartments={2} dueToday={3} adherence={totals} timeFit={{ changes: 2, lines: 4, rateNow: 80, rateProposed: 98 }} status="all" onStatus={() => {}} {...extra} />)
 afterEach(cleanup)
-const card = (department: string, extra = {}) => ({ department, controls: 5, overdue: 0, todayDone: 4, todayDue: 5, todayLater: 0, lastAt: null, rate: 89, onTimeRate: 11, ...extra })
+const card = (department: string, extra = {}) => ({ department, controls: 5, overdue: 0, todayDone: 4, todayDue: 5, todayLater: 0, lastAt: null, rate: 89, onTimeRate: 11, expected: 9, counted: 8, ...extra })
 
 describe('Controls: fewer tabs (owner, 11/12/2026)', () => {
-  it('has «Programme» and «Adherence» for everyone, «Execution times» only for the administrators', () => {
+  it('has «Departments», «Programme» and «Adherence» for everyone, «Execution times» only for the administrators', () => {
     expect(page).toContain("const showTimes=role===ROLES.HOSPITAL_ADMIN||role===ROLES.PLATFORM_OWNER")
-    expect(page).toContain("const VIEWS=new Set(['programme','adherence','times'])")
+    expect(page).toContain("const VIEWS=new Set(['departments','programme','adherence','times'])")
     expect(page).not.toContain("{value:'expiry'")
-    expect(page).not.toContain("{value:'departments'")
+    // The department cards are the first tab and the landing view again (owner, 11/12/2026).
+    expect(page).toContain("<CanonicalTabs items={[...(showCards?[{value:'departments',label:tx.departments,icon:LayoutGrid}]:[]),{value:'programme'")
+    expect(page).toContain("view:'departments',period:DEFAULT_PERIOD})")
   })
 
-  it('opens an old tab where it went: «Departments» on the programme, «Expiry» on the expiry check', () => {
-    expect(page).toContain("const tabView=(value:unknown)=>VIEWS.has(String(value))?String(value):'programme'")
+  it('opens an old tab where it went: «Departments» on the cards, «Expiry» on the expiry check', () => {
+    expect(page).toContain("const tabView=(value:unknown)=>VIEWS.has(String(value))?String(value):'departments'")
     expect(page).toContain("useState(()=>tabView(linkParams.get('tab')||savedView.view))")
     expect(page).toContain("navigate(`/controls/${target.item.id}?tab=expiry`,{replace:true})")
     // A link to one department narrows the programme to it.
@@ -37,7 +39,7 @@ describe('Controls: fewer tabs (owner, 11/12/2026)', () => {
   })
 
   it('shows at most three figures above the list on every tab', () => {
-    for (const view of ['programme', 'adherence', 'times']) {
+    for (const view of ['departments', 'programme', 'adherence', 'times']) {
       const { container, unmount } = kpis(view)
       expect(container.querySelectorAll('.registry-total').length).toBeLessThanOrEqual(3)
       unmount()
@@ -49,28 +51,40 @@ describe('Controls: fewer tabs (owner, 11/12/2026)', () => {
   it('on «Today» the headline is the on-time adherence, with «έγιναν X/Y» smaller beside it', () => {
     const { container } = kpis('programme', { today: true })
     expect(container.querySelector('.registry-total.is-warning')?.textContent).toBe('80%εμπρόθεσμη τήρηση · έγιναν 9/10')
-    render(<ControlDepartmentCards cards={[card('ΜΕΘ')]} period="day" language="el" />)
-    const chip = screen.getByRole('button', { name: /ΜΕΘ/ })
-    expect(chip.querySelector('.control-department-chip-rate')?.textContent).toBe('11%')
-    expect(chip.querySelector('.control-department-chip-rate')?.className).toContain('low')
-    expect(chip.textContent).toContain('έγιναν 4/5')
-    expect(chip.textContent).not.toContain('89%')
-  })
-
-  it('a department narrows the list and a second click shows them all again', () => {
-    const opened: (string | null)[] = []
-    render(<ControlDepartmentCards cards={[card('ΜΕΘ', { overdue: 1 }), card('ΤΕΠ')]} selected="ΜΕΘ" language="el" onOpen={dep => opened.push(dep)} />)
+    render(<ControlDepartmentCards cards={[card('ΜΕΘ', { todayLater: 1 })]} period="day" language="el" />)
     const icu = screen.getByRole('button', { name: /ΜΕΘ/ })
-    expect(icu.getAttribute('aria-pressed')).toBe('true')
-    expect(icu.querySelector('.control-department-chip-late')?.textContent).toBe('1')
-    icu.click()
-    screen.getByRole('button', { name: /ΤΕΠ/ }).click()
-    expect(opened).toEqual(['all', 'ΤΕΠ'])
+    // The card's main number: the on-time adherence, coloured by the target; «έγιναν X/Y» smaller.
+    expect(icu.querySelector('.control-department-card-percent')?.textContent).toBe('11%')
+    expect(icu.querySelector('.control-department-card-percent')?.className).toContain('low')
+    expect(icu.textContent).toContain('έγιναν 8/9')
+    expect(icu.textContent).not.toContain('89%')
+    // «σήμερα 4/5 +1 αργότερα» and the overdue count among the card's numbers.
+    expect(icu.querySelector('.control-department-card-numbers')?.textContent).toBe('5έλεγχοι0εκπρόθεσμοι4/5+1 αργότερασήμερα')
   })
 
-  it('a department role sees one set of figures: the totals, no department strip of its own', () => {
-    expect(page).toContain('{showCards&&<ControlDepartmentCards cards={cards}')
+  it('a card opens «Programme» narrowed to its department, the first card the whole list', () => {
+    const opened: (string | null)[] = []
+    render(<ControlDepartmentCards cards={[card('ΜΕΘ', { overdue: 1 }), card('ΤΕΠ')]} overdue={1} total={10} totals={{ onTimeRate: 92, expected: 25, counted: 24 }} language="el" onOpen={dep => opened.push(dep)} />)
+    const icu = screen.getByRole('button', { name: /ΜΕΘ/ })
+    expect(icu.className).toContain('has-late')
+    expect(icu.querySelector('.control-department-card-numbers .is-late b')?.textContent).toBe('1')
+    const all = screen.getByRole('button', { name: /Όλοι οι έλεγχοι/ })
+    expect(all.querySelector('.control-department-card-percent')?.className).toContain('good')
+    expect(all.textContent).toContain('έγιναν 24/25')
+    icu.click()
+    all.click()
+    expect(opened).toEqual(['ΜΕΘ', 'all'])
+    expect(page).toContain("function openDepartment(dep:string|null){setDepartment(dep||'all');setStatus('all');setPage(1);setView('programme')}")
+  })
+
+  it('a department role sees one set of figures: the totals, no cards of its own', () => {
+    // One department: no «Departments» tab, no card above its list (the totals beside the search say the same).
+    expect(page).toContain('const showCards=new Set(accessibleControls.flatMap(x=>x.departments)).size>1')
+    expect(page).toContain("const activeView=(view==='departments'&&!showCards)||(view==='times'&&!showTimes)?'programme':tabView(view)")
     expect(page).not.toContain('<ControlDepartmentCards single')
+    // «Programme» has no department strip: a department is a filter («Φίλτρα», ?department=) shown as a chip.
+    expect(page).not.toContain('control-department-strip')
+    expect(page).toContain("activeFilters={department!=='all'&&showCards?")
   })
 
   it('«Execution times»: no period picker, and the totals follow the «Only proposals» choice', () => {

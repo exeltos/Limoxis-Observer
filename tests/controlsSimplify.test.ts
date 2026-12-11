@@ -13,13 +13,13 @@ const row = (id, extra = {}): ControlRow => ({
   departments: ['ΜΕΘ'],
 }) as never
 
-describe('controls list: departments above the programme, key figures per tab, no filter popover', () => {
-  it('opens on the programme with the departments above the list, with the key figures of the open tab under the tabs', () => {
-    // «Departments» and «Programme» are one tab (owner, 11/12/2026): a department narrows the list, it does not open another tab.
-    expect(page).not.toContain("value:'departments'")
+describe('controls list: department cards, key figures per tab, no filter popover', () => {
+  it('opens on the department cards, with the key figures of the open tab under the tabs', () => {
+    // The cards are the landing view again (owner, 11/12/2026): a card opens «Programme» narrowed to its department.
+    expect(page).toContain("value:'departments',label:tx.departments,icon:LayoutGrid")
     expect(page).toContain("{value:'programme',label:tx.programmeTab,icon:ListChecks}")
-    expect(page).toContain('{showCards&&<ControlDepartmentCards cards={cards}')
-    expect(page).toContain("function openDepartment(dep:string|null){setDepartment(dep||'all');setPage(1)}")
+    expect(page).toContain("{activeView==='departments'?<ControlDepartmentCards cards={cards}")
+    expect(page).toContain("function openDepartment(dep:string|null){setDepartment(dep||'all');setStatus('all');setPage(1);setView('programme')}")
     expect(page.indexOf('<CanonicalTabs')).toBeLessThan(page.indexOf('<ControlsKpis view={activeView}'))
     expect(page).not.toContain('module-summary-strip')
     expect(page).not.toContain('<Kpi ')
@@ -33,7 +33,7 @@ describe('controls list: departments above the programme, key figures per tab, n
     expect(bar).toContain("{activeView==='times'?fixedPeriod:periodSelect}</>}")
     expect(bar).toContain('<ControlsKpis view={activeView}')
     expect(page).toContain('const periodSelect=<ControlPeriodPicker value={period} onChange={setPeriod} language={language} label={tx.period}/>')
-    expect(bar).toContain("activeFilters={department!=='all'&&showCards&&activeView!=='programme'?")
+    expect(bar).toContain("activeFilters={department!=='all'&&showCards?")
     // The status and the department are selects of the same popover on every tab; the culture programme is not part of the Controls.
     expect(bar).toContain('<FilterSelect label={tx.status} value={status} onChange={setStatus}>')
     expect(bar).not.toContain('setKind')
