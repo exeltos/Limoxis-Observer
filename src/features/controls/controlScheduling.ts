@@ -1,4 +1,4 @@
-import { dueState,nextDeadlineAfter,periodBounds,periodProgress,slotDeadline,slotOpens,slotStarts,slotWindowMinutes,zonedParts } from './controlDueRules'
+import { currentDue,dueState,nextDeadlineAfter,periodBounds,periodProgress,slotDeadline,slotOpens,slotStarts,slotWindowMinutes,zonedParts } from './controlDueRules'
 import { ROLES } from '../../core/permissions/roles'
 import type { ControlExecution, ControlFrequency, ControlRecord, CountedProgress, PeriodProgress } from './controlTypes'
 
@@ -63,6 +63,13 @@ export function getAssignment<A extends ScheduleAssignment>(item:Item<A>,departm
  return assignments[department]??Object.values(assignments)[0]??null
 }
 
+// The deadline that applies now in one department: next_due_at, or the next
+// slot once a timed daily slot's window has closed (controlDueRules.currentDue).
+export function assignmentNextDue(item:Item,department:string,now:Instant=new Date()){
+ const assignment=getAssignment(item,department)
+ return currentDue(assignment?.nextDueAt,assignmentFrequency(item,department),now)
+}
+
 // Overdue, due soon or scheduled, from the assignment's next_due_at (set by
 // the database with the rules in controlDueRules.js, deadlines included).
 export function assignmentStatus(item:Item,department:string,now:Instant=new Date()){
@@ -70,7 +77,7 @@ export function assignmentStatus(item:Item,department:string,now:Instant=new Dat
  // An inactive control (a FileMaker one no longer carried out) is not due anywhere.
  if(item?.status==='inactive')return 'paused'
  if(!assignment?.nextDueAt)return assignment?.status==='paused'?'paused':'scheduled'
- return dueState(assignment.nextDueAt,assignmentFrequency(item,department),now)
+ return dueState(assignmentNextDue(item,department,now),assignmentFrequency(item,department),now)
 }
 
 // Something to record now: the current period still needs an entry (its
@@ -79,7 +86,15 @@ export function isControlDue(item:Item,department:string,now:Instant=new Date())
  const assignment=getAssignment(item,department)
  if(!assignment?.nextDueAt||item?.status==='inactive')return false
  if(assignmentProgress(item,department,now)?.complete)return false
- return new Date(assignment.nextDueAt)<periodBounds(assignmentFrequency(item,department),now).end
+ return new Date(assignmentNextDue(item,department,now)!)<periodBounds(assignmentFrequency(item,department),now).end
+}
+
+// «Έλεγχοι για σήμερα» (owner, 11/12/2026): due by today 23:59 Athens, overdue ones included, the same rule as the
+// home's tile (private.control_due_today_assignments): a control in use, not paused, its deadline now before midnight.
+export function isDueToday(item:Item,department:string,now:Instant=new Date()){
+ const assignment=getAssignment(item,department)
+ if(!assignment?.nextDueAt||item?.status==='inactive'||item?.status==='archived'||assignment.status==='paused')return false
+ return new Date(assignmentNextDue(item,department,now)!)<periodBounds({kind:'daily'},now).end
 }
 
 // Who records at any time, outside the window of the control's time: only the

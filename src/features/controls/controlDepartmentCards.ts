@@ -3,27 +3,17 @@
 // how many are still to come later today), its
 // programme adherence over the chosen period and when it last recorded. Built from the same scoped rows as the list, so a card and
 // the list it opens always count the same controls.
-import { assignmentFrequency, assignmentStatus, getAssignment } from './controlScheduling'
+import { assignmentStatus, getAssignment } from './controlScheduling'
 import { linesTotals, todayProgress } from './controlAdherence'
-import { isDailyFrequency, isWeekdaysOnly, zonedParts } from './controlDueRules'
+import { weekendClosed, programmeAssignments } from './controlOverdue'
 import type { ControlRow } from './controlTypes'
 import type { AdherenceLine } from './controlAdherence'
 
 // «Today» on a Saturday or Sunday (owner, 7/11/2026): the departments whose daily controls all run Monday–Friday have
 // nothing to do and leave the view. Empty on working days.
 export function weekendClosedDepartments(rows: ControlRow[] = [], now: Date = new Date()): Set<string> {
-  const { year, month, day } = zonedParts(now)
-  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
-  if (weekday !== 0 && weekday !== 6) return new Set()
-  const daily = new Map<string, boolean>()
-  for (const { item, departments } of rows) {
-    for (const department of departments) {
-      const frequency = assignmentFrequency(item, department)
-      if (!isDailyFrequency(frequency)) continue
-      daily.set(department, (daily.get(department) ?? true) && isWeekdaysOnly(frequency))
-    }
-  }
-  return new Set([...daily].filter(([, closed]) => closed).map(([department]) => department))
+  // The same rule as the overdue figure (controlOverdue.weekendClosed): only the daily controls in use count.
+  return weekendClosed(programmeAssignments(rows), now)
 }
 
 const latest = (values: (string | null | undefined)[]) => values.filter(Boolean).sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0] || null

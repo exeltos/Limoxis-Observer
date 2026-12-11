@@ -6,7 +6,8 @@ import { collectAnalysisDemoSnapshot } from '../analysis/analysisDemoSnapshot'
 import { clinicalCases, demoSurveillanceList } from '../surveillance/clinicalDemoData'
 import { laboratorySamples } from '../laboratory/laboratoryDemoData'
 import { loadControlAssignmentsLocal, loadControlDefinitionsLocal, loadControlExecutionsLocal } from '../controls/controlStore'
-import { periodBounds, zonedInstant } from '../controls/controlDueRules'
+import { zonedInstant } from '../controls/controlDueRules'
+import { dueTodayAssignments, overdueAssignments, overdueFigure, type OverdueAssignment } from '../controls/controlOverdue'
 import { countAdherence } from '../controls/controlAdherence'
 import { controlTypeCode } from '../controls/controlVocabulary'
 import type { ControlFrequency } from '../controls/controlTypes'
@@ -49,6 +50,15 @@ const departmentOf = (row: DepartmentRow) =>
   row?.department_id ||
   ''
 
+// The Demo's assignments with their control, as the overdue rule reads them; `department` narrows them to one.
+function demoControlAssignments(department: string | null): OverdueAssignment[] {
+  const definitions = new Map(loadControlDefinitionsLocal().map(row => [row.id, row]))
+  return loadControlAssignmentsLocal().filter(row => !department || departmentOf(row) === department).map(row => {
+    const control = definitions.get(row.control_id)
+    return { department: departmentOf(row), status: row.status, nextDueAt: row.next_due_at, frequency: (row.frequency_config || control?.frequency_config || null) as ControlFrequency | null, controlStatus: control?.status ?? null, category: control?.category ?? null }
+  })
+}
+
 // `department` (a Demo department name) narrows the department-level counts to it.
 export function collectDemoDashboardMetrics({ department = null, now = new Date() }: { department?: string | null, now?: Date } = {}) {
   const today = hospitalDate(now)
@@ -58,14 +68,11 @@ export function collectDemoDashboardMetrics({ department = null, now = new Date(
   const m = snapshot.microbiology
   const cases = Object.values(clinicalCases).filter(inDepartment)
   const isolations: Isolation[] = cases.map(item => item.isolation).filter((item): item is Isolation => Boolean(item && !Array.isArray(item)))
-  const overdueControls = loadControlAssignmentsLocal().filter(
-    row =>
-      inDepartment(row) && isOpen(row.status) && row.next_due_at && new Date(row.next_due_at) < now,
-  ).length
-  const endOfToday = periodBounds({ kind: 'daily' }, now).end
-  const controlsDueToday = loadControlAssignmentsLocal().filter(
-    row => inDepartment(row) && row.status === 'scheduled' && row.next_due_at && new Date(row.next_due_at) < endOfToday,
-  ).length
+  // «Εκπρόθεσμοι έλεγχοι» and «Έλεγχοι για σήμερα»: the one rule of every screen (controlOverdue).
+  const controlRows = demoControlAssignments(department)
+  const overdueNow = overdueFigure(overdueAssignments(controlRows, now))
+  const overdueControls = overdueNow.count
+  const controlsDueToday = dueTodayAssignments(controlRows, now).length
   const pendingSamples = laboratorySamples.filter(
     row =>
       inDepartment(row) &&
@@ -99,6 +106,7 @@ export function collectDemoDashboardMetrics({ department = null, now = new Date(
     // Patients in isolation now (the user's home: a number only, never who).
     activeIsolation: isolations.filter(item => item.status === 'active').length,
     overdueControls,
+    overdueControlDepartments: overdueNow.departments,
     controlsDueToday,
     pendingSamples,
     newSamplesToday: s.dashboard?.newSamplesToday ?? 0,
@@ -235,6 +243,7 @@ export function collectDemoDepartmentHome({ department, now = new Date(), window
     reassessmentsDueToday: metrics.isolationReviewsDue,
     handHygieneTarget: DEFAULT_HAND_HYGIENE_TARGET,
     overdueControls: metrics.overdueControls,
+    overdueControlDepartments: metrics.overdueControlDepartments,
     controlsDueToday: metrics.controlsDueToday,
     pendingRosterRequests: figures?.pendingRequests ?? 0,
     trainingExpiring30: figures?.trainingExpiring30 ?? 0,

@@ -92,7 +92,8 @@ export function adminHomeTiles(metrics: Metrics = {}, sources: AdminTileSources 
     detail: isolation === 0 ? tr('κανείς σε απομόνωση', 'no one in isolation') : isolation != null ? tr(`${isolation} σε απομόνωση`, `${isolation} in isolation`) : tr('ασθενείς σε επιτήρηση', 'patients under surveillance') })
   if (sources.awaitingReview !== null) add('laboratory', 'awaitingReview', sources.awaitingReview, { label: tr('Δείγματα προς έλεγχο', 'Samples to review'), to: '/surveillance?tab=episodes&review=1',
     tone: Number(sources.awaitingReview) > 0 ? 'danger' : null, detail: tr('θετικά χωρίς απόφαση', 'positive, no decision yet') })
-  const departments = sources.overdueControlDepartments
+  // «N σε M τμήματα»: the departments of the same count (dashboard_metrics), else the calendar's.
+  const departments = metric('overdueControlDepartments') ?? sources.overdueControlDepartments
   add('controls', 'overdueControls', metric('overdueControls'), { label: tr('Εκπρόθεσμοι έλεγχοι', 'Overdue checks'), to: '/controls', tone: Number(metrics.overdueControls) > 0 ? 'danger' : null,
     detail: departments ? (en ? `in ${plural(departments, 'department', 'departments')}` : `σε ${plural(departments, 'τμήμα', 'τμήματα')}`) : tr('εκτός προθεσμίας', 'past their due date') })
   const open = sources.openCapa

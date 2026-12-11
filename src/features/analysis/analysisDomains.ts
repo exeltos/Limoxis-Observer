@@ -18,7 +18,7 @@ import { buildQualityFoodMetrics, qualityFoodSection } from './analysisQualityFo
 import { odipyGroupOf } from '../quality/odipyCategories'
 import { categoryKind, incidentCategoryLabel } from '../quality/qualityVocabulary'
 import { openIncidentRows } from '../quality/qualityRegister'
-import { controlTypeCode } from '../controls/controlVocabulary'
+import { overdueAssignments, overdueFigure } from '../controls/controlOverdue'
 import { loadKitchenLocal } from '../kitchen/kitchenService'
 import { withStatuses } from '../kitchen/kitchenModel'
 import { loadResourcesLocal } from '../quality/resources/resourceService'
@@ -76,9 +76,10 @@ export function collectDemoDomainMetrics(range: DateRange = {}, en = false, clus
   const incidents = (loadQualityLocal('incidents') as IncidentRow[]).filter(row => row.lifecycleStatus !== 'voided' && inRange(row.date, range))
   const capas = (loadQualityLocal('capas') as IncidentRow[]).filter(row => row.lifecycleStatus !== 'voided')
   const openNow = openIncidentRows(loadQualityLocal('incidents') as never, capas as never)
-  // Overdue checks as the «Έλεγχοι» screen reads them: a due time passed, the assignment not paused, the control in use, no culture sampling.
-  const liveControls = new Map((loadControlDefinitionsLocal() as ControlDefinitionRow[]).filter(row => !['archived', 'inactive'].includes(String(row.status || '')) && controlTypeCode(row.category) !== 'CTRL-ENV').map(row => [row.id, row]))
-  const overdueControlAssignments = assignments.filter(row => !['completed', 'cancelled', 'paused'].includes(String(row.status || '')) && liveControls.has(row.control_id || '') && row.next_due_at && row.next_due_at < new Date().toISOString())
+  // Overdue checks as every screen counts them (controlOverdue): checks × departments, not paused, the control in use,
+  // no culture sampling, the deadline now passed (a timed daily slot whose window closed is due at its next slot).
+  const controlsById = new Map((loadControlDefinitionsLocal() as ControlDefinitionRow[]).map(row => [row.id, row]))
+  const overdueControlAssignments = overdueAssignments(assignments.map(row => { const control = controlsById.get(row.control_id); return { department: String(row.department_id || ''), status: row.status ?? null, nextDueAt: row.next_due_at ?? null, frequency: row.frequency_config || control?.frequency_config || null, controlStatus: control?.status ?? null, category: control?.category ?? null } }))
   const avg = (rows: BundleRow[]) => rows.length ? Math.round(rows.reduce((sum, row) => sum + Number(row.score || 0), 0) / rows.length * 10) / 10 : null
   const byBundle = [...new Set(bundles.map(row => row.bundle))].map(key => { const rows = bundles.filter(row => row.bundle === key); return [key, rows.length, avg(rows.filter(row => row.score != null))] })
   const byBundleDepartment = [...new Set(bundles.map(row => (en ? row.departmentEn : row.departmentEl)))].map(key => { const rows = bundles.filter(row => (en ? row.departmentEn : row.departmentEl) === key); return [key, rows.length, avg(rows.filter(row => row.score != null))] })
@@ -125,8 +126,9 @@ export function collectDemoDomainMetrics(range: DateRange = {}, en = false, clus
       completed: executions.filter(row => row.status === 'completed').length,
       withFinding: executions.filter(row => row.has_finding).length,
       overdueAssignments: overdueControlAssignments.length,
-      // As «Έλεγχοι» counts its overdue: once per control, whatever the departments late with it.
-      overdueControls: new Set(overdueControlAssignments.map(row => row.control_id)).size,
+      // One definition (owner, 11/12/2026): the checks × departments overdue, «in M departments».
+      overdueControls: overdueControlAssignments.length,
+      overdueControlDepartments: overdueFigure(overdueControlAssignments).departments,
       byDepartment: sums(executions, row => row.department_id || '—', [() => 1, row => (row.has_finding ? 1 : 0)]),
       monthly: tally(executions, row => month(row.performed_at)).sort((a, b) => a[0].localeCompare(b[0])),
       findingsByControl: (() => { const titles = new Map((loadControlDefinitionsLocal() as ControlDefinitionRow[]).map(row => [row.id, (en ? row.titleEn || row.title_en : null) || row.title])); return executions.filter(row => row.has_finding).map(row => [titles.get(row.control_id || row.control_definition_id) || '—', row.department_id || '—', 1]) })(),

@@ -33,7 +33,7 @@ import { expiryCounts,expiryItems,isExpiryControl,prefilledExpiryRows,recordsFin
 import { removeExpiryItem } from './controlExpiryRemoval'
 import { controlActorFromAuth } from './controlActor'
 import { printControlForm,structuredSummary } from './controlStructured'
-import { assignmentFrequency,assignmentProgress,assignmentStatus,controlFrequencyLabel,frequencyLabel,canRecordAnytime,getAssignment,recordWindow,scheduleVariants,timesWithWindows } from './controlScheduling'
+import { assignmentFrequency,assignmentNextDue,assignmentProgress,assignmentStatus,controlFrequencyLabel,frequencyLabel,canRecordAnytime,getAssignment,recordWindow,scheduleVariants,timesWithWindows } from './controlScheduling'
 import { slotStarts,slotWindowMinutes,zonedInstant,zonedParts } from './controlDueRules'
 import { AdherenceFigure,RateMeter,doneOf,useAdherenceLines } from './ControlAdherencePanel'
 import { ControlMissedDialog,missedText } from './ControlMissedDialog'
@@ -373,7 +373,7 @@ export function ControlRecordPage(){
       {differentLimits&&<td>{limitsText(assignmentResponse(record,dep))||'—'}</td>}
       <td><div className="control-status-stack">{draft&&<SignalBadge tone="info">{en?'Draft':'Πρόχειρη'}</SignalBadge>}{!(state==='overdue'&&heldBack(dep)&&windowOf(dep).state==='closed')&&<SignalBadge tone={state==='overdue'?'danger':state==='dueSoon'?'warning':'success'}>{state==='overdue'?(en?'Overdue':'Εκπρόθεσμος'):state==='dueSoon'?(en?'Due soon':'Πλησιάζει'):(en?'On schedule':'Εντός προγράμματος')}</SignalBadge>}<small className="control-progress-text">{progressText(assignmentProgress(record,dep),language)}</small></div></td>
       <td>{lineOf(dep)?<><AdherenceFigure row={lineOf(dep)!} language={language}/>{lineOf(dep)!.missed>0&&<button type="button" className="control-missed-link" onClick={()=>setMissedOf({lines:[lineOf(dep)!],title:`${language==='el'?record.title:record.titleEn||record.title} · ${dep}`})}>{en?`${lineOf(dep)!.missed} missed`:`${lineOf(dep)!.missed} ${lineOf(dep)!.missed===1?'χαμένος':'χαμένοι'}`}</button>}</>:'—'}</td>
-      <td className={state==='overdue'?'control-ov-late':''}>{fmt(current?.nextDueAt)}</td>
+      <td className={state==='overdue'?'control-ov-late':''}>{fmt(current?.nextDueAt?assignmentNextDue(record,dep):null)}</td>
       <td>{fmt(current?.lastCompletedAt)}</td>
       {expiryControl&&assignments.some(({department:d})=>!recordsFindingsOnly(record,d))&&<td>{!recordsFindingsOnly(record,dep)&&<ActionButton label={en?`List of ${dep}`:`Λίστα: ${dep}`} tone="neutral" onClick={()=>setListDepartment(dep)}><ListChecks size={15}/><span>{en?'List':'Λίστα'} ({prefilledExpiryRows(record,dep).length})</span></ActionButton>}</td>}
       <td className="control-ov-action-col">{allowed&&assignments.length>1&&heldBack(dep)&&<ActionButton label={heldHint(dep)} title={heldHint(dep)} tone="primary" disabled onClick={()=>{}}><PlayCircle size={15}/><span>{heldText(dep)}</span></ActionButton>}{allowed&&assignments.length>1&&!heldBack(dep)&&<ActionButton label={draft?(en?'Continue draft entry':'Συνέχιση προσωρινής καταχώρισης'):(en?'Record check':'Καταχώριση ελέγχου')} tone="primary" onClick={()=>navigate(`/controls/${controlId}?department=${encodeURIComponent(dep)}&execute=1`)}><PlayCircle size={15}/><span>{draft?(en?'Continue':'Συνέχιση'):(en?'Record':'Καταχώριση')}</span></ActionButton>}</td>

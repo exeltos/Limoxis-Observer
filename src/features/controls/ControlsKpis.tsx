@@ -3,6 +3,7 @@ import { doneOf } from './ControlAdherencePanel'
 import { ADHERENCE_TARGET } from './adherenceTarget'
 import type { AdherenceTotals } from './controlAdherence'
 import type { TimeFitLine } from './controlTimeFit'
+import { inDepartmentsText } from './controlOverdue'
 
 // The expiry figures: items expired and expiring, departments with expired items of all.
 type ExpiryFigures = { expired?: number, expiring?: number, departments?: number, withExpired?: number }
@@ -16,8 +17,9 @@ export { ADHERENCE_TARGET }
 // The key figures of the open tab of «Controls», as totals beside the search and the period (owner, 7/11/2026: no cards
 // above the list). A count that filters the list (overdue, due soon) is a button.
 // expiry: { expired, expiring, departments, withExpired } · timeFit: { changes, rateNow, rateProposed, lines }
-interface ControlsKpisProps { view: string, language: string, loading: boolean, overdue: number, dueSoon: number, adherence: AdherenceTotals, expiry: ExpiryFigures, timeFit: TimeFitFigures, status: string, onStatus: (status: string) => void, expiryState?: string | null, onExpiryState: (state: string | null) => void }
-export function ControlsKpis({ view, language, loading, overdue, dueSoon, adherence, expiry, timeFit, status, onStatus, expiryState = null, onExpiryState }: ControlsKpisProps) {
+// overdueDepartments: the departments of the overdue checks, shown («σε M τμήματα») when the list covers more than one.
+interface ControlsKpisProps { view: string, language: string, loading: boolean, overdue: number, overdueDepartments?: number | null, dueSoon: number, adherence: AdherenceTotals, expiry: ExpiryFigures, timeFit: TimeFitFigures, status: string, onStatus: (status: string) => void, expiryState?: string | null, onExpiryState: (state: string | null) => void }
+export function ControlsKpis({ view, language, loading, overdue, overdueDepartments = null, dueSoon, adherence, expiry, timeFit, status, onStatus, expiryState = null, onExpiryState }: ControlsKpisProps) {
   const en = language === 'en'
   const tr = (el: string, english: string) => (en ? english : el)
   const percent = (value: number | null | undefined) => (value == null ? null : `${value}%`)
@@ -43,7 +45,7 @@ export function ControlsKpis({ view, language, loading, overdue, dueSoon, adhere
   } else {
     // «Departments» and «Programme»: what is late, what is due soon (each narrows the programme) and the adherence.
     items = [
-      { key: 'overdue', always: true, value: overdue || 0, display: dash(overdue || 0), label: tr('εκπρόθεσμοι', 'overdue'), active: status === 'overdue', onClick: () => onStatus('overdue') },
+      { key: 'overdue', always: true, value: overdue || 0, display: dash(overdue || 0), label: overdue && overdueDepartments != null && !loading ? `${tr('εκπρόθεσμοι', 'overdue')} ${inDepartmentsText(overdueDepartments, language)}` : tr('εκπρόθεσμοι', 'overdue'), active: status === 'overdue', onClick: () => onStatus('overdue') },
       { key: 'dueSoon', value: dueSoon || 0, label: tr('πλησιάζουν', 'due soon'), active: status === 'dueSoon', onClick: () => onStatus('dueSoon') },
       rate]
   }
