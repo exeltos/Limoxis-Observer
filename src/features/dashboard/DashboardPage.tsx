@@ -30,11 +30,11 @@ import { loadActiveIsolationCount } from './adminHomeService'
 import { countPendingTrainingRequestsAsync } from '../training/trainingRequestService'
 import { useObjectives } from '../quality/review/QualityObjectives'
 import { calendarKindsFor, useCalendarSources } from '../calendar/useCalendarSources'
-import { buildCalendarEvents, calendarKindLabel, dayKey } from '../calendar/calendarEvents'
+import { buildCalendarEvents, calendarKindLabel, dayKey, type CalendarEvent } from '../calendar/calendarEvents'
 import { addDay, eventWithinScope } from '../calendar/calendarView'
 import { useCalendarScope } from '../calendar/useCalendarScope'
 import { hospitalToday } from '../../core/dates/hospitalDate'
-import { departmentOverdueCount, departmentWeek, ownCertificatesDue, ownTrainings, todayTaskCount } from './userHomeModel'
+import { concernsUser, departmentOverdueCount, departmentWeek, homeWeekDepartments, ownCertificatesDue, ownTrainings, ownWeekItemIds, personalWeekRole, todayTaskCount } from './userHomeModel'
 import { loadDepartmentIsolationCount } from './userHomeService'
 import { useSamplesAwaitingReview } from '../laboratory/hooks/useSamplesAwaitingReview'
 import { canReviewSamples } from '../laboratory/sampleReviewModel'
@@ -46,6 +46,7 @@ import { DepartmentPocketCards } from '../training/DepartmentPocketCards'
 import { useDepartments } from '../management/useLibraries'
 import './departmentHome.css'
 import { PeriodTiles } from './homePeriodTiles'
+import { homeUpdates, type HomeUpdate } from './homeUpdatesModel'
 import { labHeadTiles, type LabHeadFigures } from './labHeadHomeModel'
 import { loadLabHeadFigures } from './labHeadHomeService'
 
@@ -145,7 +146,7 @@ const HOSPITAL_HOME_ROLES: ReadonlySet<string>=new Set([ROLES.HOSPITAL_ADMIN,ROL
 // departmentHome: the Department Manager's «Το τμήμα μου» (figures and charts of the department above the cards).
 // userHome: the Department User's and the Link Nurse's home (four figures, then their day, the department's week and the announcements).
 export function DashboardPage({title,subtitle,showKpis=true,department=null,departmentHome=false,userHome=false}: { title?: string, subtitle?: string, showKpis?: boolean, department?: string | null, departmentHome?: boolean, userHome?: boolean }={}) {
-  const { role: actualRole, actualRole: signedInRole, tenant, isDemo, moduleEnabled, membership } = useTenant()
+  const { role: actualRole, actualRole: signedInRole, tenant, isDemo, moduleEnabled, membership, workplace } = useTenant()
   const user = useOptionalAuth()?.user
   // The hospital's departments: each has its line on the admin home's map, even with no activity yet.
   const libraryDepartments=useDepartments().departments
@@ -278,7 +279,13 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
   const calendarSources=useCalendarSources(tenant?.id,allowedKinds,language,{enabled:calendarOn||((userHome||adminHome)&&allowedKinds.length>0)})
   // What the user may see of the calendar (eventWithinScope): a department role its departments' items, by name.
   const calendarScope=useCalendarScope()
-  const week=useMemo(()=>{if(!calendarOn)return []; if(!calendarSources)return null;const today=dayKey(new Date()),to=dayKey(new Date(Date.now()+7*24*60*60*1000));return buildCalendarEvents(calendarSources,{from:today,to,today,language}).filter(event=>allowedKinds.includes(event.kind)&&event.state!=='overdue'&&event.date>=today&&event.date<=to&&eventWithinScope(event,calendarScope))},[calendarOn,calendarSources,allowedKinds,language,calendarScope])
+  // A department's roles (and the laboratory's, hybrid: both departments) see only what concerns them (owner 11/12/2026):
+  // their departments' controls and items, their committees' meetings, their own trainings and certificates.
+  const personalWeek=personalWeekRole(role)
+  const weekDepartmentKey=homeWeekDepartments({role,scopeDepartments:calendarScope.departments,membership,workplace,sample:isDemo}).join('|')
+  const ownWeekIds=useMemo(()=>ownWeekItemIds(calendarSources,calendarScope),[calendarSources,calendarScope])
+  const weekEvent=useMemo(()=>{const departments=weekDepartmentKey?weekDepartmentKey.split('|'):[];return (event: CalendarEvent)=>personalWeek?concernsUser(event,departments,calendarScope,ownWeekIds):eventWithinScope(event,calendarScope)},[personalWeek,weekDepartmentKey,calendarScope,ownWeekIds])
+  const week=useMemo(()=>{if(!calendarOn)return []; if(!calendarSources)return null;const today=dayKey(new Date()),to=dayKey(new Date(Date.now()+7*24*60*60*1000));return buildCalendarEvents(calendarSources,{from:today,to,today,language}).filter(event=>allowedKinds.includes(event.kind)&&event.state!=='overdue'&&event.date>=today&&event.date<=to&&weekEvent(event))},[calendarOn,calendarSources,allowedKinds,language,weekEvent])
   // The user's home: the department's events of the coming week and its overdue ones (scoped), their own trainings and certificates.
   const homeToday=hospitalToday()
   const homeEvents=useMemo(()=>{if(!userHome||!calendarSources)return null;return buildCalendarEvents(calendarSources,{from:homeToday,to:addDay(homeToday,6),today:homeToday,language}).filter(event=>allowedKinds.includes(event.kind)&&eventWithinScope(event,calendarScope))},[userHome,calendarSources,homeToday,language,allowedKinds,calendarScope])
@@ -340,9 +347,11 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
   const dayLabel=(date: string)=>{const today=dayKey(new Date()),tomorrow=dayKey(new Date(Date.now()+24*60*60*1000));if(date===today)return tr('Σήμερα','Today');if(date===tomorrow)return tr('Αύριο','Tomorrow');return new Intl.DateTimeFormat(english?'en-GB':'el-GR',{weekday:'short',day:'numeric',month:'numeric'}).format(new Date(`${date}T12:00:00`))}
 
   // «Επόμενες 7 ημέρες»: the calendar's coming week, on the home of every role.
-  const weekCard=calendarOn&&<Card className="dashboard-card dashboard-week">
-    <CardHeader icon={CalendarDays} title={tr('Επόμενες 7 ημέρες','Next 7 days')} subtitle={tr('Συνεδριάσεις, επιθεωρήσεις και προθεσμίες.','Meetings, audits and deadlines.')} actions={<button type="button" className="text-button" onClick={()=>navigate('/calendar')}>{tr('Ημερολόγιο','Calendar')}<ArrowRight size={14}/></button>}/>
-    {week===null?<TableSkeleton/>:week.length?<div className="dashboard-week-list">{week.slice(0,WEEK_SHOWN).map(event=><button type="button" key={event.id} disabled={!event.path} onClick={()=>event.path&&navigate(event.path)}><span className="dashboard-week-day">{dayLabel(event.date)}</span><span className="dashboard-week-copy"><strong>{event.title}</strong><small>{calendarKindLabel(event.kind,language)}{event.department?` · ${event.department}`:''}</small></span></button>)}</div>:<div className="inline-empty">{tr('Τίποτα προγραμματισμένο για τις επόμενες 7 ημέρες.','Nothing planned for the next 7 days.')}</div>}
+  // Nothing in the coming week: one short line, no list (owner 11/12/2026).
+  const weekEmpty=week!==null&&week.length===0
+  const weekCard=calendarOn&&<Card className={`dashboard-card dashboard-week${weekEmpty?' is-empty':''}`}>
+    <CardHeader icon={CalendarDays} title={tr('Επόμενες 7 ημέρες','Next 7 days')} subtitle={weekEmpty?undefined:tr('Συνεδριάσεις, επιθεωρήσεις και προθεσμίες.','Meetings, audits and deadlines.')} actions={<button type="button" className="text-button" onClick={()=>navigate('/calendar')}>{tr('Ημερολόγιο','Calendar')}<ArrowRight size={14}/></button>}/>
+    {week===null?<TableSkeleton/>:week.length?<div className="dashboard-week-list">{week.slice(0,WEEK_SHOWN).map(event=><button type="button" key={event.id} disabled={!event.path} onClick={()=>event.path&&navigate(event.path)}><span className="dashboard-week-day">{dayLabel(event.date)}</span><span className="dashboard-week-copy"><strong>{event.title}</strong><small>{calendarKindLabel(event.kind,language)}{event.department?` · ${event.department}`:''}</small></span></button>)}</div>:<p className="dashboard-week-none">{tr('Τίποτα για τις επόμενες 7 ημέρες','Nothing in the next 7 days')}</p>}
   </Card>
   // «Για μένα σήμερα» and the announcements: the same cards on every home; «Το τμήμα μου» adds the department's 30 days under the announcements.
   const todoCard=<Card className="dashboard-card dashboard-todo" id="dashboard-tasks" tabIndex={-1}>
@@ -352,10 +361,12 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
         {todo.length?<div className="task-list">{shownTodo.map(item=><button className="task-row" key={item.key} disabled={!item.to} onClick={()=>openTodo(item)}><span className={`priority ${item.tone==='danger'?'high':item.tone==='warning'?'medium':'low'}`}/><span className="task-copy"><strong>{item.title}</strong></span>{item.count!=null&&<b className={`task-count${item.tone==='danger'?' urgent':''}`}>{item.count}</b>}{item.to&&<ArrowRight size={17}/>}</button>)}</div>:metricsState!=='loading'&&<div className="inline-empty">{tr('Όλα είναι σε τάξη.','All is in order.')}</div>}
         {todo.length>TODO_FOLDED&&<button type="button" className="text-button dashboard-more" onClick={()=>setAllTodo(value=>!value)}>{allTodo?tr('Λιγότερα','Fewer'):tr(`Όλα (${todo.length})`,`All (${todo.length})`)}</button>}
       </Card>
-  const shownAnnouncements=departmentHome?announcements.slice(0,3):announcements
+  // The list shows the notifications its line counts (homeUpdates): the unread ones, or the latest announcements when all are read.
+  const updates=homeUpdates(nctx.unreadItems,announcements,departmentHome?3:4)
+  const openUpdate=(item: HomeUpdate)=>{if(item.needsAnswer){window.dispatchEvent(new CustomEvent('limoxis:open-notifications'));return}nctx.markRead(item.id);if(item.to&&item.to!=='/')navigate(item.to)}
   const announcementsCard=(footer: ReactNode)=><Card className="dashboard-card" id="dashboard-announcements" tabIndex={-1}>
-          <CardHeader icon={Megaphone} title={departmentHome?tr('Ανακοινώσεις','Announcements'):tr('Ενημερώσεις & ανακοινώσεις','Updates & announcements')} subtitle={nctx.unreadCount?`${nctx.unreadCount} ${tr('μη αναγνωσμένες ειδοποιήσεις','unread notifications')}`:tr('Όλα διαβασμένα','All caught up')} actions={nctx.unreadCount>0&&<button type="button" className="text-button" onClick={nctx.markAllRead}><Bell size={14}/>{tr('Σήμανση όλων','Mark all read')}</button>}/>
-          {shownAnnouncements.length?<div className="dashboard-announcements">{shownAnnouncements.map(a=><button key={a.id} onClick={()=>nctx.markRead(a.id)}><span className={`announcement-icon ${a.priority}`}><Megaphone size={15}/></span><span><strong>{a.title}</strong><small>{a.message}</small><em>{roleTitleText(a.createdBy,language) as string}</em></span>{!nctx.notificationItems.find(x=>x.id===a.id)?.read&&<i/>}</button>)}</div>:<div className="inline-empty">{tr('Οι νέες ενημερώσεις του οργανισμού θα εμφανίζονται εδώ.','New organization updates will appear here.')}</div>}
+          <CardHeader icon={Megaphone} title={departmentHome?tr('Ανακοινώσεις','Announcements'):tr('Ενημερώσεις & ανακοινώσεις','Updates & announcements')} subtitle={updates.unread?`${updates.unread} ${updates.unread===1?tr('μη αναγνωσμένη ειδοποίηση','unread notification'):tr('μη αναγνωσμένες ειδοποιήσεις','unread notifications')}`:tr('Όλα διαβασμένα','All caught up')} actions={updates.unread>0&&<button type="button" className="text-button" onClick={nctx.markAllRead}><Bell size={14}/>{tr('Σήμανση όλων','Mark all read')}</button>}/>
+          {updates.items.length?<div className="dashboard-announcements">{updates.items.map(item=><button type="button" key={item.id} onClick={()=>openUpdate(item)}><span className={`announcement-icon ${item.priority||''}`}>{item.type==='announcement'?<Megaphone size={15}/>:<Bell size={15}/>}</span><span><strong>{item.title}</strong>{item.message&&<small>{item.message}</small>}{item.createdBy&&<em>{roleTitleText(item.createdBy,language) as string}</em>}</span>{item.unread&&<i/>}</button>)}</div>:<div className="inline-empty">{tr('Οι νέες ενημερώσεις του οργανισμού θα εμφανίζονται εδώ.','New organization updates will appear here.')}</div>}
           {footer}
           {(departmentHome||userHome)&&moduleEnabled('training')&&<DepartmentPocketCards departments={[department,membership?.departmentName,...(Array.isArray(membership?.departmentNames)?membership.departmentNames:[])]} language={language} canOpen={canOpen} onOpen={navigate}/>}
         </Card>
@@ -368,7 +379,7 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
     const overdueMetric=values.overdueControls
     const figures={overdue:metricsState==='loading'?undefined:overdueMetric!=null?Number(overdueMetric):homeEvents?departmentOverdueCount(homeEvents):undefined,today:metricsState==='loading'?undefined:todayTaskCount(todo),certificates:calendarSources?ownCertificatesDue(training,calendarScope,homeToday):null,isolation:isDemo?(demo?.metrics.activeIsolation??null):isolationCount}
     return <Page fill className="dashboard-page" title={title||tr('Το τμήμα μου','My department')} subtitle={subtitle}>
-      <Suspense fallback={<RouteLoading/>}><UserHome language={language} figures={figures} trainingOn={trainingOn} isolationOn={isolationOn} trainings={calendarSources?ownTrainings(training,calendarScope,homeToday):null} week={homeEvents?departmentWeek(homeEvents,calendarScope,homeToday):null} canOpen={canOpen} onOpen={navigate} todoCard={todoCard} announcementsCard={announcementsCard(null)}/></Suspense>
+      <Suspense fallback={<RouteLoading/>}><UserHome language={language} figures={figures} trainingOn={trainingOn} isolationOn={isolationOn} trainings={calendarSources?ownTrainings(training,calendarScope,homeToday):null} week={homeEvents?departmentWeek(homeEvents.filter(weekEvent),calendarScope,homeToday):null} canOpen={canOpen} onOpen={navigate} todoCard={todoCard} announcementsCard={announcementsCard(null)}/></Suspense>
     </Page>
   }
   if(departmentHome)return <Page fill className="dashboard-page" title={title||tr('Το τμήμα μου','My department')} subtitle={<><span className="dephome-subtitle-period">{subtitleParts.period} </span>{subtitleParts.compare}</>} actions={<DepartmentPeriodControls window={periodWindow} language={language} onKind={departmentPeriod.setKind} onChoice={departmentPeriod.setChoice} onStep={departmentPeriod.step}/>}>
@@ -391,7 +402,7 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
         departments={adminCountEvents?departmentsNeedingAttention(adminCountEvents,calendarSources?.training,Number.POSITIVE_INFINITY,adminNow):null} departmentColumns={{controls:moduleEnabled('controls')&&allowedKinds.includes('controls'),capa:moduleEnabled('quality')&&allowedKinds.includes('capa'),certificates:certificatesOn}}
         decisions={metricsState==='loading'?null:[...labProposalDecisions.filter(item=>canOpen(item.to)),...otherDecisionItems(decisionMetrics,{moduleEnabled,canOpen,language})]} decisionsNote={metricsState==='error'?tr('Κάποιες εκκρεμότητες δεν φορτώθηκαν.','Some pending items did not load.'):null} onDecision={openDecision}
         week={adminEvents?weekSummary(adminEvents,homeToday,language):null} calendarOn={calendarOn}
-        announcements={{unread:nctx.unreadCount,latest:latest?.title||null,items:nctx.visibleAnnouncements.slice(0,6).map(item=>({id:String(item.id),title:String(item.title||''),message:String(item.message||'')})),onMarkAll:nctx.markAllRead,onOpen:()=>window.dispatchEvent(new CustomEvent('limoxis:open-notifications'))}} canOpen={canOpen} onOpen={navigate}/></Suspense>
+        announcements={{unread:nctx.unreadItems.filter(item=>item.type==='announcement').length,latest:latest?.title||null,items:nctx.visibleAnnouncements.slice(0,6).map(item=>({id:String(item.id),title:String(item.title||''),message:String(item.message||'')})),onMarkAll:nctx.markAllRead,onOpen:()=>window.dispatchEvent(new CustomEvent('limoxis:open-notifications'))}} canOpen={canOpen} onOpen={navigate}/></Suspense>
     </Page>
   }
   return <Page fill className="dashboard-page" title={title||tr('Αρχική','Home')} subtitle={subtitle||tr('Τι χρειάζεται σήμερα','What needs doing today')}>

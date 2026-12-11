@@ -4,6 +4,8 @@
 // announcements. Pure functions over the calendar's events and training records, so the screen and the tests agree.
 import type { CalendarEvent, CalendarSources } from '../calendar/calendarEvents'
 import { addDay, isOwnCalendarEvent, nextDaysGroups, type CalendarGroup, type CalendarScope } from '../calendar/calendarView'
+import { foldSearch } from '../../core/i18n/searchMatch'
+import { SAMPLE_LABORATORY_DEPARTMENT } from '../../core/tenant/sampleDepartments'
 
 type Own = Pick<CalendarScope, 'userId' | 'employeeId'>
 type Training = NonNullable<CalendarSources['training']>
@@ -75,4 +77,45 @@ export function ownTrainings(training: Training | null | undefined, own: Own, to
 // «Επόμενες 7 ημέρες στο τμήμα»: the calendar's coming week (the events already scoped), each line marked when it is the user's own.
 export function departmentWeek(events: CalendarEvent[], own: Own, today: string, days = 7): Array<{ group: CalendarGroup, own: boolean }> {
   return nextDaysGroups(events, today, days).map(group => ({ group, own: group.items.some(item => isOwnCalendarEvent(item, own)) }))
+}
+
+// «Επόμενες 7 ημέρες» of a department's roles (owner 11/12/2026): the department roles and the laboratory's two roles
+// (a hybrid member: both departments) see only what concerns them; the hospital-wide roles keep the whole calendar.
+export const HOME_DEPARTMENT_ROLES: readonly string[] = Object.freeze(['department_manager', 'department_user', 'link_nurse', 'laboratory', 'laboratory_head'])
+export const personalWeekRole = (role: string | null | undefined) => HOME_DEPARTMENT_ROLES.includes(String(role || ''))
+type Committee = NonNullable<CalendarSources['committees']>[number]
+const activeMember = (member: NonNullable<Committee['memberRefs']>[number]) => member.active !== false && !member.endedAt
+// The user's own items of the week that carry no department: the trainings assigned to them (start and completion
+// due, while not completed), the meetings of the committees they sit on and the committee decisions they own.
+export function ownWeekItemIds(sources: CalendarSources | null | undefined, own: Own): Set<string> {
+  const ids = new Set<string>()
+  for (const row of ownAssignments(sources?.training, own)) {
+    if (!row.programId || row.status === 'cancelled' || row.status === 'completed') continue
+    ids.add(`trn-start:${row.programId}`)
+    ids.add(`trn-due:${row.programId}`)
+  }
+  for (const committee of sources?.committees || []) {
+    if ((committee.memberRefs || []).some(member => activeMember(member) && isOwn(member, own))) for (const meeting of committee.meetings || []) ids.add(`mtg:${committee.id}:${meeting.id}`)
+    for (const decision of committee.decisions || []) if (own.userId && decision.ownerId === own.userId) ids.add(`dec:${committee.id}:${decision.id}`)
+  }
+  return ids
+}
+// One event of the week for a department's role: the user's own certificate, training, meeting or decision, or an item
+// (control, culture, department meeting, corrective action, audit, document…) of one of the user's departments. Nothing
+// of another department, nothing without a department that is not the user's own.
+export function concernsUser(event: CalendarEvent, departments: readonly string[], own: Own, ownIds: Set<string>) {
+  const id = String(event.id || '')
+  if (id.startsWith('cert:')) return isOwnCalendarEvent(event, own)
+  if (/^(trn-(start|due|eff)|mtg|dec):/.test(id)) return ownIds.has(id)
+  const department = foldSearch(event.department).trim()
+  return Boolean(department) && departments.some(name => foldSearch(name).trim() === department)
+}
+// The user's departments for the week: a department role's calendar scope (its department, or the previewed one); a
+// laboratory role its own department (the sample «Εργαστήριο» in the Demo); a hybrid member both of their departments.
+export function homeWeekDepartments({ role, scopeDepartments, membership, workplace, sample }: { role: string | null | undefined, scopeDepartments: readonly string[], membership?: { departmentName?: unknown, departmentNames?: unknown } | null, workplace?: { applies?: boolean, mainName?: string, secondName?: string } | null, sample?: boolean }): string[] {
+  const lab = role === 'laboratory' || role === 'laboratory_head'
+  const names = [...scopeDepartments]
+  if (lab) names.push(...(Array.isArray(membership?.departmentNames) ? membership.departmentNames : []), String(membership?.departmentName || ''), sample ? SAMPLE_LABORATORY_DEPARTMENT : '')
+  if (workplace?.applies) names.push(workplace.mainName || '', workplace.secondName || '')
+  return [...new Set(names.map(name => foldSearch(name).trim()).filter(Boolean))]
 }

@@ -78,12 +78,12 @@ export function UserHome({ language, figures, trainingOn, isolationOn, trainings
           </button></li>)}</ul> : <div className="inline-empty">{tr('Δεν σας έχει ανατεθεί εκπαίδευση.', 'No training is assigned to you.')}</div>}
         </Card>}
       </div>
-      <Card className="dashboard-card userhome-week-card">
-        <CardHeader icon={CalendarDays} title={tr('Επόμενες 7 ημέρες στο τμήμα', 'Next 7 days in the department')} subtitle={tr('Έλεγχοι, καλλιέργειες, εκπαιδεύσεις, συναντήσεις και λήξεις.', 'Checks, cultures, trainings, meetings and expiries.')}/>
+      <Card className={`dashboard-card userhome-week-card${week?.length === 0 ? ' is-empty' : ''}`}>
+        <CardHeader icon={CalendarDays} title={tr('Επόμενες 7 ημέρες στο τμήμα', 'Next 7 days in the department')} subtitle={week?.length === 0 ? undefined : tr('Έλεγχοι, καλλιέργειες, εκπαιδεύσεις, συναντήσεις και λήξεις.', 'Checks, cultures, trainings, meetings and expiries.')}/>
         {week === null ? <TableSkeleton/> : week.length ? <div className="dashboard-week-list">{week.map(({ group, own }) => <button type="button" key={group.key} disabled={!group.first.path} onClick={() => group.first.path && onOpen(group.first.path)}>
           <span className="dashboard-week-day">{dayLabel(group.date)}</span>
           <span className="dashboard-week-copy"><strong title={group.first.title}>{calendarItemLine(group.first, language)}{group.items.length > 1 ? ` · ${group.items.length}` : ''}</strong><small>{own && <em className="userhome-own">{tr('δικό μου', 'mine')}</em>}{group.first.detail}</small></span>
-        </button>)}</div> : <div className="inline-empty">{tr('Τίποτα προγραμματισμένο για τις επόμενες 7 ημέρες.', 'Nothing planned for the next 7 days.')}</div>}
+        </button>)}</div> : <p className="dashboard-week-none">{tr('Τίποτα για τις επόμενες 7 ημέρες', 'Nothing in the next 7 days')}</p>}
         {canOpen('/my-department/calendar') && <button type="button" className="text-button userhome-calendar-link" onClick={() => onOpen('/my-department/calendar')}>{tr('Ημερολόγιο τμήματος', 'Department calendar')}<ArrowRight size={14}/></button>}
       </Card>
       {announcementsCard}

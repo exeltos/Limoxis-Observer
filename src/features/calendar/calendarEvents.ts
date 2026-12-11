@@ -20,7 +20,7 @@ type CalendarTraining = { programs?: { id: string, status?: string, title: strin
 type DocumentFamily = { activePublished?: Partial<ReturnType<typeof groupDocumentFamilies>[number]['activePublished'] & object> | null, root?: { id?: string } | null, versions?: ReturnType<typeof groupDocumentFamilies>[number]['versions'] }
 type ProtocolSuggestion = Awaited<ReturnType<typeof loadProtocolSuggestionsAsync>>[number]
 type CalendarSupplier = ReturnType<typeof withSupplierStatus>[number]
-type CalendarCommittee = { id: string, name?: string } & Partial<Pick<Committee, 'shortName' | 'meetings' | 'decisions'>>
+type CalendarCommittee = { id: string, name?: string } & Partial<Pick<Committee, 'shortName' | 'meetings' | 'decisions' | 'memberRefs'>>
 // A control line of the programme calendar (programmeCalendar); the frequency is not read here.
 type ExecutionCell = { inactive?: boolean, frequent?: boolean, marks?: { day: number, late?: boolean }[], missed?: number[] }
 type ExecutionLine = { item: CalendarControl, department: string, months?: (ExecutionCell | null | undefined)[] }

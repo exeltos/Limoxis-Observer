@@ -66,5 +66,8 @@
 .dashboard-week-copy{display:flex;flex-direction:column;min-width:0}
 .dashboard-week-copy strong{font-size:13px;color:var(--lo-color-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dashboard-week-copy small{font-size:11.5px;color:var(--lo-color-muted)}
+/* Nothing in the coming week: one short line, and the card keeps only its height (owner 11/12/2026). */
+.dashboard-week-none{margin:0;padding:2px 4px;font-size:13px;color:var(--lo-color-muted)}
+.dashboard-side:has(>.dashboard-week.is-empty){grid-template-rows:minmax(0,1fr) auto}
 @media(max-width:900px){.dashboard-home{grid-template-columns:1fr}.dashboard-side{grid-template-rows:auto auto}}
 @media(max-height:720px),(max-width:900px){.dashboard-page.page-fill>.dashboard-home{flex:none}}
