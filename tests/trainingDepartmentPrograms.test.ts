@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { readSource } from './helpers/readSource'
 import { configureDataEnvironment } from '../src/core/data/dataEnvironment'
-import { amendmentReasonValid, canCreateDepartmentTraining, canManageDepartmentProgram, departmentEmployees, departmentParticipants, departmentProgramLocked, departmentTrainingDraft, departmentTrainingIsValid, findOwnDepartment, findOwnDepartments, isDepartmentHead, ownDepartmentKeys, participantsChangeMessage, programDepartmentAmong, programInDepartment, trainingProgramPageMode, workplaceDepartmentNames } from '../src/features/training/trainingDepartmentPrograms'
+import { amendmentReasonValid, canCreateDepartmentTraining, canManageDepartmentProgram, departmentEmployees, departmentParticipants, departmentProgramLocked, departmentTrainingDraft, departmentTrainingIsValid, findOwnDepartment, findOwnDepartments, isDepartmentHead, isDepartmentProgram, ownDepartmentKeys, participantsChangeMessage, programDepartmentAmong, programInDepartment, programOrganizerDepartmentId, trainingProgramPageMode, workplaceDepartmentNames } from '../src/features/training/trainingDepartmentPrograms'
 import { amendDepartmentTrainingFilesAsync, cancelDepartmentTrainingAsync, saveDepartmentTrainingAsync, setDepartmentTrainingParticipantsAsync } from '../src/features/training/trainingDepartmentService'
 import { amendmentSummary, loadTrainingAmendmentsAsync } from '../src/features/training/trainingAmendments'
 import { programFromRow, PROGRAM_SELECT, PROGRAM_DETAIL_SELECT } from '../src/features/training/trainingMappers'
@@ -178,6 +178,46 @@ describe('the Demo keeps department trainings in its sample data', () => {
     expect(amendmentSummary(history[2], false)).toBe('Τίτλος')
     expect(amendmentSummary(history[1], true)).toBe('1 added · 1 kept (already started)')
     expect(amendmentSummary(history[0], false)).toBe('a.pdf')
+  })
+})
+
+// The programmes imported from FileMaker (owner, 11/12/2026): they belong to the department they name (department_id),
+// and its head edits them like the trainings the head creates; the training office's own programmes stay the office's.
+describe('the trainings imported from FileMaker', () => {
+  const imported = (extra: Partial<TrainingProgram> = {}) => ({ id: 'TRN-FM-3000736', title: 'Παλιά εκπαίδευση', owner: 'ΜΕΘ', status: 'completed', departmentId: 'D-ICU', deliveryKind: 'internal', requiresAssessment: true, passScore: 80, ...extra }) as TrainingProgram
+  it('belong to their department: its head manages them (completed ones through the reason), the others only read', () => {
+    expect(isDepartmentProgram(imported())).toBe(true)
+    expect(programOrganizerDepartmentId(imported())).toBe('D-ICU')
+    expect(programOrganizerDepartmentId(imported({ organizerDepartmentId: 'D-MED' }))).toBe('D-MED')
+    expect(canManageDepartmentProgram('department_manager', imported(), icu)).toBe(true)
+    expect(canManageDepartmentProgram('department_manager', imported(), medicine)).toBe(false)
+    expect(canManageDepartmentProgram('department_user', imported(), icu)).toBe(false)
+    expect(departmentProgramLocked(imported())).toBe(true)
+    // Without a department, or a programme of the training office (not TRN-FM-), it is not a department's.
+    expect(isDepartmentProgram(imported({ departmentId: null }))).toBe(false)
+    expect(canManageDepartmentProgram('department_manager', imported({ id: 'TRN-100' }), icu)).toBe(false)
+    expect(programInDepartment(imported({ owner: '' }), icu)).toBe(true)
+  })
+  it('the database rows: the department becomes the organiser and the head manages it', () => {
+    expect(programFromRow({ id: 'p', program_key: 'TRN-FM-1', status: 'completed', department_id: 'D-ICU', created_by_department_manager: false })).toMatchObject({ organizerDepartmentId: 'D-ICU', departmentManaged: true })
+    expect(programFromRow({ id: 'p', program_key: 'TRN-100', status: 'active', department_id: 'D-ICU', created_by_department_manager: false })).not.toHaveProperty('departmentManaged')
+    expect(programFromRow({ id: 'p', program_key: 'TRN-FM-2', status: 'completed', department_id: 'D-ICU', organizer_department_id: 'D-MED' })).toMatchObject({ organizerDepartmentId: 'D-MED', departmentManaged: true })
+  })
+  it('the Demo keeps what the department form does not show (type, knowledge test, organiser)', async () => {
+    configureDataEnvironment({ mode: 'demo', demoAccountId: 'department-training-imported-test' })
+    try {
+      const { saveTrainingState, loadTrainingState } = await import('../src/features/training/trainingData')
+      saveTrainingState({ ...loadTrainingState(), programs: [imported({ trainer: 'Εκπαιδευτής', dueDate: '2025-05-09', materials: [], assessmentQuestions: [], feedbackResponses: [] }), ...loadTrainingState().programs] })
+      const program = loadTrainingState().programs.find(p => p.id === 'TRN-FM-3000736')!
+      await expect(saveDepartmentTrainingAsync(null, { ...program, title: 'Νέος' }, icu)).rejects.toThrow('TRAINING_AMENDMENT_REASON_REQUIRED')
+      const { state } = await saveDepartmentTrainingAsync(null, { ...program, title: 'Νέος' }, icu, { reason: 'Λάθος τίτλος' })
+      expect(state.programs.find(p => p.id === 'TRN-FM-3000736')).toMatchObject({ title: 'Νέος', deliveryKind: 'internal', requiresAssessment: true, passScore: 80, departmentId: 'D-ICU', owner: 'ΜΕΘ', status: 'completed', category: '' })
+    } finally { configureDataEnvironment({ mode: 'production' }) }
+  })
+  it('the database follows the same rule (20261231670700)', () => {
+    const sql = readSource('supabase/migrations/20261231670700_training_imported_department.sql')
+    expect(sql).toContain("then coalesce(p.organizer_department_id, p.department_id) end")
+    expect(sql).toContain("coalesce(p.program_key, '') like 'TRN-FM-%'")
   })
 })
 

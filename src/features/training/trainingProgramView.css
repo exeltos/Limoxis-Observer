@@ -35,3 +35,5 @@
 .training-program-view-details:is(div,#lo-training-view){margin-top:0}
 .training-program-view-people table:is(table,#lo-training-view){width:100%;min-width:0}
 .training-program-view-people td,.training-program-view-people th{padding-left:10px;padding-right:10px}
+/* The FileMaker material whose file did not come over, below the editable files («Το αρχείο δεν μεταφέρθηκε»). */
+.training-program-view-files.training-material-missing-list{margin-top:8px}

@@ -13,6 +13,7 @@
 import { foldSearch } from '../../core/i18n/searchMatch'
 import { computedAssignmentStatus, type TrainingState } from './trainingData'
 import { inTrainingDepartment, type TrainingDepartment, type TrainingPendingPerson } from './trainingMyView'
+import { isImportedProgramKey } from './trainingMappers'
 import type { TrainingAssignment, TrainingEmployee, TrainingProgram, TrainingProgramDraft } from './trainingTypes'
 
 export const DEPARTMENT_TRAINING_KIND = 'intra_department'
@@ -23,11 +24,26 @@ export function trainingProgramPageMode({ canManage, found }: { canManage: boole
   return canManage ? 'editor' : 'readonly'
 }
 
+// A programme imported from FileMaker (TRN-FM-…) belongs to the department it names (owner, 11/12/2026): its head edits
+// it like the trainings the head creates (the database: private.training_program_department, 20261231670700).
+export const isImportedProgram = (program: Pick<TrainingProgram, 'id'> | null | undefined) => isImportedProgramKey(program?.id)
+type DepartmentProgramView = Pick<TrainingProgram, 'organizerDepartmentId' | 'owner'> & Partial<Pick<TrainingProgram, 'id' | 'departmentId' | 'departmentManaged'>>
+// The organising department's id: the organiser, or for an imported programme the department it names.
+export function programOrganizerDepartmentId(program: DepartmentProgramView) {
+  return program.organizerDepartmentId || (isImportedProgramKey(program.id) ? program.departmentId || null : null)
+}
+// A programme of a department (a department head's or an imported one with its department); the training office's own
+// programmes are not.
+export function isDepartmentProgram(program: DepartmentProgramView) {
+  return Boolean(program.departmentManaged) || (isImportedProgramKey(program.id) && Boolean(programOrganizerDepartmentId(program)))
+}
+
 // The programme's organising department: the department id it carries (a hospital), or its organiser's name (the Demo
 // and the programmes of the training office, whose «Υπεύθυνος / διοργανωτής» is a department).
-export function programInDepartment(program: Pick<TrainingProgram, 'organizerDepartmentId' | 'owner'>, department: TrainingDepartment | null) {
+export function programInDepartment(program: DepartmentProgramView, department: TrainingDepartment | null) {
   if (!department) return false
-  if (program.organizerDepartmentId && program.organizerDepartmentId === department.id) return true
+  const organizerId = programOrganizerDepartmentId(program)
+  if (organizerId && organizerId === department.id) return true
   return inTrainingDepartment({ departmentName: program.owner }, department)
 }
 
@@ -44,7 +60,7 @@ export function canCreateDepartmentTraining(role: string | null | undefined, can
 }
 
 // The own department that organises a programme (null: another department's, or none).
-export function programDepartmentAmong(program: Pick<TrainingProgram, 'organizerDepartmentId' | 'owner'>, ownDepartments: OwnDepartments) {
+export function programDepartmentAmong(program: DepartmentProgramView, ownDepartments: OwnDepartments) {
   return departmentList(ownDepartments).find(department => programInDepartment(program, department)) || null
 }
 
@@ -57,10 +73,11 @@ export function amendmentReasonValid(reason: string | null | undefined) {
   return String(reason || '').trim().length >= AMENDMENT_REASON_MIN
 }
 
-// Edit, participants, material and cancel: a department programme (created by a department head) of one of the head's
-// own departments. A locked programme too, through the amendment with a reason (departmentProgramLocked).
-export function canManageDepartmentProgram(role: string | null | undefined, program: Pick<TrainingProgram, 'departmentManaged' | 'status' | 'organizerDepartmentId' | 'owner'>, ownDepartments: OwnDepartments) {
-  if (!isDepartmentHead(role) || !program.departmentManaged) return false
+// Edit, participants, material and cancel: a department programme (created by a department head, or imported from
+// FileMaker with its department) of one of the head's own departments. A locked programme too, through the amendment
+// with a reason (departmentProgramLocked).
+export function canManageDepartmentProgram(role: string | null | undefined, program: DepartmentProgramView & Pick<TrainingProgram, 'status'>, ownDepartments: OwnDepartments) {
+  if (!isDepartmentHead(role) || !isDepartmentProgram(program)) return false
   return Boolean(programDepartmentAmong(program, ownDepartments))
 }
 

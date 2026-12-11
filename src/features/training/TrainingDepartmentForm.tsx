@@ -7,8 +7,8 @@ import { Button } from '../../design-system/Button'
 import { SaveButton } from '../../design-system/SaveButton'
 import { AttachmentField,type AttachmentFile } from '../../design-system/AttachmentField'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
-import { TrainingProgramForm } from './TrainingProgramForm'
-import { amendmentReasonValid,departmentProgramLocked,departmentTrainingDraft,departmentTrainingIsValid } from './trainingDepartmentPrograms'
+import { TrainingProgramForm,trainingDeliveryKindLabel } from './TrainingProgramForm'
+import { amendmentReasonValid,DEPARTMENT_TRAINING_KIND,departmentProgramLocked,departmentTrainingDraft,departmentTrainingIsValid } from './trainingDepartmentPrograms'
 import { saveDepartmentTrainingAsync,uploadQueuedProgramFilesAsync } from './trainingDepartmentService'
 import type { TrainingState } from './trainingData'
 import type { TrainingDepartment } from './trainingMyView'
@@ -55,8 +55,10 @@ export function TrainingDepartmentForm({language,organizationId,department,depar
   catch(error){notifyError(error,'save',{operation:'training_department_save'})}
   finally{setSaving(false)}
  }
+ // A training imported from FileMaker keeps its own type (e.g. «Εσωτερική»): the subtitle says it.
+ const ownKind=program?.deliveryKind&&program.deliveryKind!==DEPARTMENT_TRAINING_KIND?trainingDeliveryKindLabel(program.deliveryKind,language):''
  const title=program?(locked?tr('Τροποποίηση με αιτιολογία','Amend with a reason'):tr('Επεξεργασία εκπαίδευσης τμήματος','Edit department training')):tr('Νέα εκπαίδευση τμήματος','New department training')
- return <Page><EntityRecordShell className="training-create-shell training-department-form" avatar={<GraduationCap size={19}/>} eyebrow={departmentName} title={title} subtitle={tr(`Ενδοτμηματική εκπαίδευση · διοργάνωση: ${chosen.name}`,`Intra-departmental training · organised by ${departmentName}`)} tabs={[]} activeTab="" onTabChange={()=>{}} onBack={onCancel} backLabel={tr('Πίσω','Back')}>
+ return <Page><EntityRecordShell className="training-create-shell training-department-form" avatar={<GraduationCap size={19}/>} eyebrow={departmentName} title={title} subtitle={ownKind?`${ownKind} · ${tr(`διοργάνωση: ${chosen.name}`,`organised by ${departmentName}`)}`:tr(`Ενδοτμηματική εκπαίδευση · διοργάνωση: ${chosen.name}`,`Intra-departmental training · organised by ${departmentName}`)} tabs={[]} activeTab="" onTabChange={()=>{}} onBack={onCancel} backLabel={tr('Πίσω','Back')}>
   <div className="record-section training-create-form">
    {choices.length>1&&<div className="entry-grid"><label><span>{tr('Τμήμα εκπαίδευσης *','Department of the training *')}</span><select value={departmentId} disabled={saving} onChange={event=>chooseDepartment(event.target.value)}>{choices.map(item=><option key={item.id} value={item.id}>{nameOf(item)}</option>)}</select></label></div>}
    <TrainingProgramForm departmentMode value={draft} onChange={setDraft} language={language} employees={employees} departments={[{name:chosen.name}]}/>

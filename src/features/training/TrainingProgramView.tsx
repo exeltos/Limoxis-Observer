@@ -1,7 +1,7 @@
 import './trainingMyView.css'
 import './trainingProgramView.css'
-import { useEffect,useMemo,useState } from 'react'
-import { BookOpenCheck,ExternalLink,FileText,History,Paperclip,Pencil,UserPlus,X,XCircle } from 'lucide-react'
+import { useEffect,useMemo,useRef,useState } from 'react'
+import { BookOpenCheck,ExternalLink,FileText,FileX,History,Paperclip,Pencil,Upload,UserPlus,X,XCircle } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { Page } from '../../design-system/Page'
 import { EntityRecordShell } from '../../design-system/EntityRecordShell'
@@ -16,7 +16,7 @@ import { useTenant } from '../../core/tenant/TenantContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { formatDay } from '../../core/i18n/formatDay'
 import { hospitalToday } from '../../core/dates/hospitalDate'
-import { getAttachmentUrl,loadAttachments } from '../../core/attachments/attachmentService'
+import { getAttachmentUrl,loadAttachments,uploadAttachment } from '../../core/attachments/attachmentService'
 import { useCalendarScope } from '../calendar/useCalendarScope'
 import { loadTrainingParticipationAsync,loadTrainingRequestsAsync } from './trainingRequestService'
 import { trainingCategoryLabel,trainingDeliveryKindLabel,trainingMethodLabel } from './TrainingProgramForm'
@@ -25,7 +25,8 @@ import { TrainingParticipantsDialog } from './TrainingParticipantsDialog'
 import { TrainingDepartmentForm } from './TrainingDepartmentForm'
 import { useTrainingOwnActions } from './useTrainingOwnActions'
 import { canSeeDepartmentNames,latestOwnRequest,ownTrainingRows,participationFromAssignments,programParticipation,programState,type TrainingDepartment,type TrainingParticipation,type TrainingParticipationRequest,type TrainingProgramRow } from './trainingMyView'
-import { amendmentReasonValid,canManageDepartmentProgram,departmentAssignments,departmentEmployees,departmentParticipants,departmentProgramLocked,findOwnDepartments,ownDepartmentKeys,participantsChangeMessage,programDepartmentAmong,workplaceDepartmentNames } from './trainingDepartmentPrograms'
+import { amendmentReasonValid,canManageDepartmentProgram,departmentAssignments,departmentEmployees,departmentParticipants,departmentProgramLocked,findOwnDepartments,ownDepartmentKeys,participantsChangeMessage,programDepartmentAmong,programOrganizerDepartmentId,workplaceDepartmentNames } from './trainingDepartmentPrograms'
+import { materialHasOwnFile,materialUploadName,missingMaterials } from './trainingMaterialFiles'
 import { amendDepartmentTrainingFilesAsync,cancelDepartmentTrainingAsync,demoProgramFiles,saveDemoProgramFiles,setDepartmentTrainingParticipantsAsync } from './trainingDepartmentService'
 import { amendmentKindLabel,amendmentSummary,loadTrainingAmendmentsAsync } from './trainingAmendments'
 import type { TrainingState } from './trainingData'
@@ -82,16 +83,18 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
  // The reason of this visit's amendment (a locked programme), and the material opened for changes after its reason.
  const [amendReason,setAmendReason]=useState(''),[filesUnlocked,setFilesUnlocked]=useState(false)
  // The uploaded files of the programme: everyone opens them (owner 11/12/2026).
- const [files,setFiles]=useState<{id: string,name: string,path: string}[]>([])
- useEffect(()=>{let active=true;if(isDemo||!organizationId||!program.dbId)return()=>{active=false};loadAttachments(organizationId,'training_program',program.dbId).then(rows=>{if(active)setFiles(rows.map(file=>({id:file.id,name:file.name,path:file.storagePath})))}).catch(()=>{if(active)setFiles([])});return()=>{active=false}},[isDemo,organizationId,program.dbId,mode,filesUnlocked])
+ const [files,setFiles]=useState<{id: string,name: string,path: string}[]>([]),[filesLoaded,setFilesLoaded]=useState(false),[filesVersion,setFilesVersion]=useState(0)
+ useEffect(()=>{let active=true;if(isDemo||!organizationId||!program.dbId){setFilesLoaded(true);return()=>{active=false}};loadAttachments(organizationId,'training_program',program.dbId).then(rows=>{if(active)setFiles(rows.map(file=>({id:file.id,name:file.name,path:file.storagePath})))}).catch(()=>{if(active)setFiles([])}).finally(()=>{if(active)setFilesLoaded(true)});return()=>{active=false}},[isDemo,organizationId,program.dbId,mode,filesUnlocked,filesVersion])
  // «Ιστορικό τροποποιήσεων»: the amendments of a completed or cancelled training, with their reasons.
  const [amendments,setAmendments]=useState<TrainingAmendment[]>([])
  useEffect(()=>{let active=true;loadTrainingAmendmentsAsync(organizationId,program,{isDemo,state}).then(rows=>{if(active)setAmendments(rows)}).catch(()=>{if(active)setAmendments([])});return()=>{active=false}},[isDemo,organizationId,program,state])
- // A material is listed only with something to open (owner 01/12/2026: «αυτά τα αρχεία που δεν υπάρχουν να μην τα
- // συμπεριλάβεις»): a FileMaker material without a link is either an attached file of the same name or a file that never
- // came over, so every role sees the same files and nothing without «Άνοιγμα». The Demo's uploaded files are data: URLs.
- const isDataFile=(url: string|undefined)=>/^data:/i.test(String(url||''))
- const listed=(program.materials||[]).filter((item: TrainingMaterial)=>Boolean(linkOf(item.url))||isDataFile(item.url))
+ // A material with something to open (a link, or the Demo's uploaded file: a data: URL) is listed with «Άνοιγμα»; a
+ // FileMaker material without a link is either an attached file of the same name (listed once, as the file) or a file
+ // that never came over.
+ const listed=(program.materials||[]).filter((item: TrainingMaterial)=>materialHasOwnFile(item))
+ // A listed material whose file did not come over (owner 11/12/2026): shown with «Το αρχείο δεν μεταφέρθηκε»; a
+ // material with a file of the same name is that file (trainingMaterialFiles: the names match loosely).
+ const missing=filesLoaded?missingMaterials(program.materials,[...files.map(file=>file.name),...listed.map(item=>item.title)]):[]
  async function openFile(path: string){
   const win=window.open('','_blank')
   try{const url=await getAttachmentUrl(path);if(win){if(url)win.location.href=url;else win.close()}}
@@ -119,6 +122,33 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
   setBusy(true)
   try{const next=await amendDepartmentTrainingFilesAsync(organizationId,program,why);if(next)onStateChange(next);setFilesUnlocked(true);notify(tr('Η αιτιολογία καταγράφηκε· προσθέστε το υλικό.','The reason was recorded; add the material.'),'success')}
   catch(error){notifyError(error,'save',{operation:'training_department_files'})}
+  finally{setBusy(false)}
+ }
+ // «Ανέβασμα» next to a material without its file: the file takes the material's title, so it counts as present. A
+ // completed or cancelled training asks the reason first («Υλικό με αιτιολογία»).
+ const uploadInput=useRef<HTMLInputElement|null>(null),[uploadFor,setUploadFor]=useState<TrainingMaterial|null>(null),[uploads,setUploads]=useState(0)
+ function chooseMissingFile(item: TrainingMaterial){
+  if(locked&&!filesUnlocked){void startAmend('files');return}
+  setUploadFor(item);uploadInput.current?.click()
+ }
+ async function uploadMissing(file: File|undefined){
+  const item=uploadFor;setUploadFor(null)
+  if(uploadInput.current)uploadInput.current.value=''
+  if(!file||!item||busy)return
+  const named=new File([file],materialUploadName(item.title,file.name),{type:file.type})
+  setBusy(true)
+  try{
+   if(isDemo){
+    const dataUrl=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(named)})
+    onStateChange(saveDemoProgramFiles(program.id,[...demoProgramFiles(program),{id:`MAT-UP-${Date.now()}`,name:named.name,type:named.type,dataUrl,category:'other'}]))
+   }else{
+    if(!organizationId||!program.dbId)throw new Error('MISSING_ATTACHMENT_CONTEXT')
+    await uploadAttachment(organizationId,'training_program',program.dbId,named,{category:'other',description:item.title})
+    setFilesVersion(value=>value+1);setUploads(value=>value+1)
+   }
+   notify(tr('Το αρχείο ανέβηκε.','The file was uploaded.'),'success')
+  }
+  catch(error){notifyError(error,'save',{operation:'training_material_upload'})}
   finally{setBusy(false)}
  }
  const deptRows=useMemo(()=>departmentAssignments(state,program.id,ownDepartment),[state,program.id,ownDepartment])
@@ -154,7 +184,8 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
  if(mode==='edit'&&manages&&programDepartment)return <TrainingDepartmentForm language={language} organizationId={organizationId} department={programDepartment} departments={ownDepartments} employees={employees} program={program} initialReason={amendReason} onCancel={()=>setMode('view')} onSaved={next=>{onStateChange(next);setMode('view')}}/>
  if(mode==='participants'&&manages&&programDepartment)return <TrainingParticipantsDialog registryOnly en={en} employees={departmentEmployees(employees,programDepartment)} alreadyAssignedIds={deptRows.map(item=>item.employeeId).filter(Boolean)} busy={busy} subtitle={en?`${program.title} · the staff of ${programDepartment.nameEn||programDepartment.name}`:`${program.title} · το προσωπικό του τμήματος ${programDepartment.name}`} onClose={()=>setMode('view')} onSave={({selected})=>saveParticipants(selected)}/>
  const categoryLine=[program.category?trainingCategoryLabel(program.category,language):'',program.deliveryKind?trainingDeliveryKindLabel(program.deliveryKind,language):''].filter(part=>part&&part!=='—').join(' · ')
- const organiser=program.organizerDepartmentId?(departmentList.find(item=>item.id===program.organizerDepartmentId)?.name||program.owner):program.owner
+ const organizerId=programOrganizerDepartmentId(program)
+ const organiser=organizerId?(departmentList.find(item=>item.id===organizerId)?.name||program.owner):program.owner
  const method=trainingMethodLabel(program.method,language)
  // «⋯» of the record card: open → edit and cancel; completed or cancelled → every change with a reason.
  const menu=manages?<OverflowMenu label={tr('Ενέργειες προγράμματος','Programme actions')} items={locked?[
@@ -168,6 +199,7 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
  const editableFiles=manages&&(!locked||filesUnlocked)
  const ownStatus=own?<Badge status={own.status}/>:null
  const resultText=own?(own.result==='review'?tr('Αναμονή ελέγχου','Review pending'):own.result==='score'?`${own.score}%`:own.result==='done'?tr('Ολοκληρώθηκε','Completed'):'—'):'—'
+ const missingRows=missing.map(item=><li key={item.id} className="training-material-missing"><FileX size={14} aria-hidden="true"/><strong title={item.title}>{item.title}</strong><small className="muted">{tr('Το αρχείο δεν μεταφέρθηκε','File not transferred')}</small>{manages&&<button type="button" className="training-material-open" disabled={busy} onClick={()=>chooseMissingFile(item)}><Upload size={13} aria-hidden="true"/>{tr('Ανέβασμα','Upload')}</button>}</li>)
  const deptLabel=ownDepartment?(en&&ownDepartment.nameEn?ownDepartment.nameEn:ownDepartment.name):''
  return <Page fill className="training-program-view-page">
   <EntityRecordShell className="training-record-shell training-program-view" avatar={<BookOpenCheck size={19}/>} eyebrow={program.id} title={program.title} subtitle={categoryLine||undefined} status={<Badge status={cancelled?'cancelled':row.state}/>} tabs={[]} activeTab="" onTabChange={()=>{}} onBack={onBack} backLabel={tr('Πίσω στην εκπαίδευση','Back to training')}>
@@ -190,11 +222,14 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
      <div className="training-program-view-block">
       <h4>{tr('Εκπαιδευτικό υλικό','Training material')}</h4>
       {editableFiles&&isDemo?<AttachmentField value={demoProgramFiles(program)} onChange={next=>onStateChange(saveDemoProgramFiles(program.id,next))}/>
-      :editableFiles&&organizationId?<AttachmentField organizationId={organizationId} entityType="training_program" entityId={program.dbId||program.id} value={[]} onChange={()=>{}}/>:
-      files.length||listed.length?<ul className="training-material-list training-program-view-files">
+      :editableFiles&&organizationId?<AttachmentField key={uploads} organizationId={organizationId} entityType="training_program" entityId={program.dbId||program.id} value={[]} onChange={()=>setFilesVersion(value=>value+1)}/>:
+      files.length||listed.length||missing.length?<ul className="training-material-list training-program-view-files">
        {files.map(file=><li key={file.id}><FileText size={14} aria-hidden="true"/><strong title={file.name}>{file.name}</strong>{file.path&&<button type="button" className="training-material-open" onClick={()=>openFile(file.path)}><ExternalLink size={13} aria-hidden="true"/>{tr('Άνοιγμα','Open')}</button>}</li>)}
        {listed.map(item=><li key={item.id}><FileText size={14} aria-hidden="true"/><strong title={item.title||''}>{item.title||item.url}</strong>{item.type&&<span>{item.type}</span>}{linkOf(item.url)?<a href={linkOf(item.url)} target="_blank" rel="noreferrer"><ExternalLink size={13} aria-hidden="true"/>{tr('Άνοιγμα','Open')}</a>:<button type="button" className="training-material-open" onClick={()=>void openDataFile(item.url)}><ExternalLink size={13} aria-hidden="true"/>{tr('Άνοιγμα','Open')}</button>}</li>)}
+       {!editableFiles&&missingRows}
       </ul>:<p className="muted">{tr('Δεν υπάρχει υλικό.','No material.')}</p>}
+      {editableFiles&&missing.length>0&&<ul className="training-material-list training-program-view-files training-material-missing-list">{missingRows}</ul>}
+      {manages&&<input ref={uploadInput} type="file" hidden aria-hidden="true" tabIndex={-1} onChange={event=>void uploadMissing(event.target.files?.[0])}/>}
       {manages&&locked&&<p className="training-program-view-note">{lockedText} {tr('Κάθε αλλαγή (στοιχεία, συμμετέχοντες, υλικό) γίνεται από το «⋯» με αιτιολογία τροποποίησης.','Every change (details, participants, material) is made from “⋯” with a reason for the amendment.')}</p>}
      </div>
      {amendments.length>0&&<div className="training-program-view-block">

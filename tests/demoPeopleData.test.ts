@@ -9,8 +9,9 @@ const correct = (q, v) => q.type === 'single_choice' ? q.options.find(o => o.id 
 
 describe('demo training assessments', () => {
   it('every demo programme has valid knowledge-assessment questions', () => {
-    // A department's own training (Department Manager, Laboratory head) has no knowledge assessment.
-    for (const program of trainingDemoState.programs.filter(p => !p.departmentManaged)) {
+    // A department's own training (Department Manager, Laboratory head) and the one imported from FileMaker (TRN-FM-…)
+    // have no knowledge assessment.
+    for (const program of trainingDemoState.programs.filter(p => !p.departmentManaged && !String(p.id).startsWith('TRN-FM-'))) {
       expect(program.assessmentQuestions.length, program.id).toBeGreaterThanOrEqual(5)
       expect(trainingAssessmentIsValid(program.assessmentQuestions), program.id).toBe(true)
     }

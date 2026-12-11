@@ -5,7 +5,8 @@ import { hospitalToday } from '../../core/dates/hospitalDate'
 import { DEFAULT_TRAINER_FEEDBACK_TEMPLATE,normalizeTrainerFeedbackTemplate } from './trainingFeedbackTemplate'
 import { loadTrainingState,saveTrainingState,type TrainingState } from './trainingData'
 import { uploadAttachment } from '../../core/attachments/attachmentService'
-import { amendmentReasonValid,DEPARTMENT_TRAINING_KIND,departmentProgramLocked } from './trainingDepartmentPrograms'
+import { amendmentReasonValid,DEPARTMENT_TRAINING_KIND,departmentProgramLocked,isDepartmentProgram,programOrganizerDepartmentId } from './trainingDepartmentPrograms'
+import { isImportedProgramKey } from './trainingMappers'
 import { loadTrainingStateAsync } from './trainingService'
 import type { TrainingDepartment } from './trainingMyView'
 import type { TrainingAmendment, TrainingAssignment, TrainingEmployee, TrainingMaterial, TrainingProgram, TrainingProgramDraft } from './trainingTypes'
@@ -23,14 +24,18 @@ const cloud=()=>{if(!hasSupabaseConfig||!configuredSupabase)throw new Error('PRO
 const numberOrNull=(value: unknown)=>value===''||value==null||!(Number(value)>0)?null:Number(value)
 
 // The programme as the department sends it: the type, the organiser and the audience follow the department; no test.
+// A programme imported from FileMaker (TRN-FM-…) keeps what the department form does not show: its type, its knowledge
+// test, its organiser and department (unless another own department is chosen); the database does the same.
 function departmentProgram(draft: TrainingProgramDraft,department: TrainingDepartment,key: string,existing: TrainingProgram|null): TrainingProgram{
- const now=new Date().toISOString(),today=hospitalToday()
- const editing=Boolean(existing||draft.id),status=editing&&(draft.status==='planned'||draft.status==='active'||draft.status==='completed')?draft.status:(draft.startDate&&draft.startDate>today?'planned':'active')
+ const now=new Date().toISOString(),today=hospitalToday(),imported=isImportedProgramKey(key)
+ const editing=Boolean(existing||draft.id),status=editing&&(draft.status==='planned'||draft.status==='active'||draft.status==='completed')?draft.status:editing&&imported&&existing?existing.status:(draft.startDate&&draft.startDate>today?'planned':'active')
+ const sameDepartment=imported&&existing&&programOrganizerDepartmentId(existing)===department.id
+ const kept=imported&&existing?{owner:sameDepartment?existing.owner:department.name,requiresAssessment:existing.requiresAssessment,passScore:existing.passScore,deliveryKind:existing.deliveryKind,organizerDepartmentId:sameDepartment?(existing.organizerDepartmentId||null):department.id,departmentManaged:existing.departmentManaged}:null
  return {...(existing||{materials:[],assessmentQuestions:[],feedbackResponses:[],trainerFeedbackTemplate:normalizeTrainerFeedbackTemplate(DEFAULT_TRAINER_FEEDBACK_TEMPLATE),createdAt:now}),
-  id:key,title:String(draft.title||'').trim(),category:draft.category||'clinical',method:draft.method||'in_person',owner:department.name,trainer:String(draft.trainer||'').trim(),
+  id:key,title:String(draft.title||'').trim(),category:draft.category||(imported?'':'clinical'),method:draft.method||(imported?'':'in_person'),owner:department.name,trainer:String(draft.trainer||'').trim(),
   audience:String(draft.audience||'').trim()||department.name,description:draft.description||'',startDate:draft.startDate||'',startTime:draft.startTime||'',dueDate:draft.dueDate||'',
   durationHours:numberOrNull(draft.durationHours),location:draft.location||'',validMonths:numberOrNull(draft.validMonths),requiresAssessment:false,passScore:null,status,
-  deliveryKind:DEPARTMENT_TRAINING_KIND,organizerDepartmentId:department.id,departmentManaged:true,departmentId:existing?.departmentId??null,updatedAt:now} as TrainingProgram
+  deliveryKind:DEPARTMENT_TRAINING_KIND,organizerDepartmentId:department.id,departmentManaged:true,departmentId:existing?.departmentId??null,...(kept||{}),updatedAt:now} as TrainingProgram
 }
 
 const reasonOrThrow=(reason: string)=>{if(!amendmentReasonValid(reason))throw new Error('TRAINING_AMENDMENT_REASON_REQUIRED');return reason.trim()}
@@ -51,7 +56,7 @@ export function changedProgramFields(before: Partial<TrainingProgram>,after: Par
 export async function saveDepartmentTrainingAsync(organizationId: string|null|undefined,draft: TrainingProgramDraft,department: TrainingDepartment,{reason=''}: {reason?: string}={}): Promise<{state: TrainingState,key: string,dbId: string|null}>{
  if(isDemoDataEnvironment()){
   const state=loadTrainingState(),existing=draft.id?state.programs.find(program=>program.id===draft.id)||null:null
-  if(existing&&!existing.departmentManaged)throw new Error('TRAINING_DEPARTMENT_SCOPE_DENIED')
+  if(existing&&!isDepartmentProgram(existing))throw new Error('TRAINING_DEPARTMENT_SCOPE_DENIED')
   const locked=departmentProgramLocked(existing),why=locked?reasonOrThrow(reason):''
   const key=existing?.id||`TRN-D-${Date.now()}`,saved=departmentProgram(draft,department,key,existing),program=existing?.status==='cancelled'?{...saved,status:'cancelled'}:saved
   const assignments=existing?state.assignments.map(row=>row.programId===key&&row.status==='assigned'?{...row,dueDate:program.dueDate}:row):state.assignments
