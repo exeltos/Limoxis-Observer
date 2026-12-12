@@ -208,6 +208,9 @@ td.quality-register-actions{width:48px;text-align:right}
 .review-decisions-table td.review-decision-title{min-width:280px;white-space:normal;font-weight:600;color:var(--lo-color-text)}
 .review-action-row textarea{box-sizing:border-box;width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--lo-color-border-strong);border-radius:9px;font:inherit;line-height:1.4;resize:none;overflow:hidden}
 .quality-audit-finding-link:disabled{opacity:.55;cursor:not-allowed}
+/* The next audit is a date to come, not a problem: neutral. */
+.quality-audit-finding-link.is-neutral{border-color:var(--lo-color-border);color:var(--lo-color-primary)}
+.quality-audit-finding-link.is-neutral:hover{background:var(--lo-color-surface-muted)}
 
 /* Audit programme (QualityAuditParts.jsx): departments down, months across. */
 .quality-programme{display:flex;flex-direction:column;gap:12px;min-height:0;padding:12px 14px;overflow:auto}
@@ -219,8 +222,9 @@ td.quality-register-actions{width:48px;text-align:right}
 .quality-programme-legend strong{color:var(--lo-color-text)}
 .quality-programme-dot{display:inline-block;width:16px;height:18px;border-radius:4px}
 .quality-programme-legend .quality-programme-dot{width:10px;height:10px;border-radius:3px}
-.quality-programme-coverage{display:grid;gap:1px;margin-left:auto;padding:6px 10px;border:1px solid var(--lo-color-border);border-radius:8px;background:var(--lo-color-surface);color:var(--lo-status-success-fg);font:inherit;font-size:12px;font-weight:700;text-align:left;cursor:pointer}
+.quality-programme-coverage{display:flex;align-items:baseline;gap:8px;margin-left:auto;padding:5px 10px;white-space:nowrap;border:1px solid var(--lo-color-border);border-radius:8px;background:var(--lo-color-surface);color:var(--lo-status-success-fg);font:inherit;font-size:12px;font-weight:700;text-align:left;cursor:pointer}
 .quality-programme-coverage.is-gap{border-color:var(--lo-status-warning-border);color:var(--lo-status-warning-fg)}
+.quality-programme-coverage-names{display:none}
 .quality-programme-coverage small{font-size:11px;font-weight:600;color:var(--lo-color-primary)}
 .quality-programme-scroll{overflow-x:auto;border:1px solid var(--lo-color-border);border-radius:12px}
 .quality-programme-dot.is-done,.quality-programme-dot.is-late,.quality-programme-dot.is-running,.quality-programme-dot.is-cancelled{border:1px solid currentColor}

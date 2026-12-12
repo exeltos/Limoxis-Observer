@@ -21,7 +21,7 @@ import { auditCompliance } from './qualityAudit'
 import { AuditReadiness } from './audits/AuditViews'
 import { SelfAssessmentPanel } from './selfAssessment/SelfAssessmentPanel'
 import { AUDIT_KINDS,AUDIT_STANDARDS,standardShort } from './audits/auditStandards'
-import { auditCoverage } from './audits/auditModel'
+import { auditCoverage,auditLeadName } from './audits/auditModel'
 import { roleTitleText } from '../../core/i18n/roleTitles'
 import { hospitalToday } from '../../core/dates/hospitalDate'
 import type { useRegistryMemory } from '../../core/navigation/useRegistryMemory'
@@ -226,7 +226,7 @@ export function AuditsList({rows,view,loading,language,t,registry,onOpen,onPlan=
  const {filters,set,clear}=view
  const [toolbarSlot,setToolbarSlot]=useState<HTMLSpanElement | null>(null)
  const filtered=useMemo(()=>filterAudits(rows,filters,en),[rows,filters,en])
- const sortBy={code:(row: AuditRow)=>row.code,title:(row: AuditRow)=>titleOf(row,en),standard:(row: AuditRow)=>row.standard,type:(row: AuditRow)=>row.auditType,date:(row: AuditRow)=>row.plannedDate,compliance:(row: AuditRow)=>auditCompliance(row).rate,owner:(row: AuditRow)=>row.leadAuditor,status:(row: AuditRow)=>row.status}
+ const sortBy={code:(row: AuditRow)=>row.code,title:(row: AuditRow)=>titleOf(row,en),standard:(row: AuditRow)=>row.standard,type:(row: AuditRow)=>row.auditType,date:(row: AuditRow)=>row.plannedDate,compliance:(row: AuditRow)=>auditCompliance(row).rate,owner:(row: AuditRow)=>auditLeadName(row),status:(row: AuditRow)=>row.status}
  const paging=useSortedPaging(filtered,JSON.stringify(filters),sortBy)
  const statuses=[...new Set(rows.map((row: AuditRow)=>row.status).filter(Boolean))]
  const departments=[...new Set(rows.map((row: AuditRow)=>departmentOf(row,en)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'el'))
@@ -247,17 +247,16 @@ export function AuditsList({rows,view,loading,language,t,registry,onOpen,onPlan=
   {mode==='list'&&<>
    <div className="scroll-table" ref={registry.scrollRef as RefObject<HTMLDivElement>}>
     <RegistryTable sort={paging.sort} onSort={paging.onSort} bare className="quality-table quality-audits-table" rows={paging.rows} empty={!loading&&!filtered.length} emptyFiltered={rows.length>0} onClearFilters={()=>clear()}
-     columns={withSort([{key:'code',label:t('code')},{key:'title',label:t('title')},{key:'standard',label:en?'Standard':'Πρότυπο'},{key:'type',label:t('auditType')},{key:'date',label:en?'Planned':'Ημερομηνία'},{key:'compliance',label:en?'Compliance':'Συμμόρφωση'},{key:'owner',label:en?'Lead auditor':'Επικεφαλής'},{key:'status',label:t('status')}],sortBy)}
+     columns={withSort([{key:'code',label:t('code')},{key:'title',label:t('title')},{key:'type',label:t('auditType')},{key:'date',label:en?'Planned':'Ημερομηνία'},{key:'compliance',label:en?'Compliance':'Συμμόρφωση'},{key:'owner',label:en?'Lead auditor':'Επικεφαλής'},{key:'status',label:t('status')}],sortBy)}
      emptyTitle={en?'No audits':'Δεν υπάρχουν επιθεωρήσεις'} emptyText={en?'Plan the year’s audits on a questionnaire; each «Partial» or «Nonconformity» becomes a finding.':'Προγραμματίστε τις επιθεωρήσεις του έτους με ερωτηματολόγιο· κάθε «Μερική» ή «Μη συμμόρφωση» γίνεται εύρημα.'}
      rowProps={row=>({...registry.rowProps(row.id),onClick:()=>onOpen(row,paging.sorted)})}
      renderRow={row=>{const score=auditCompliance(row);return <>
       <td><strong>{qualityCode(row,language)}</strong></td>
-      <td>{titleOf(row,en)}{departmentOf(row,en)&&<small>{departmentOf(row,en)}</small>}</td>
-      <td className="nowrap-cell">{row.standard?standardShort(row.standard):'—'}{Number(row.clausesScope?.length)>0&&<small>{(row.clausesScope as string[]).join(', ')}</small>}</td>
+      <td>{titleOf(row,en)}{(departmentOf(row,en)||row.standard)&&<small>{[departmentOf(row,en),row.standard?[standardShort(row.standard),...(row.clausesScope as string[]||[])].join(' '):''].filter(Boolean).join(' · ')}</small>}</td>
       <td>{vocabularyLabel(AUDIT_KINDS,row.auditType||'internal',language)}</td>
       <td className={`nowrap-cell${AUDIT_QUICK.overdue(row)?' quality-overdue':''}`}>{row.plannedMonthOnly?new Intl.DateTimeFormat(en?'en-GB':'el-GR',{month:'short',year:'numeric'}).format(new Date(`${String(row.plannedDate).slice(0,7)}-15T12:00:00Z`)):formatDay(row.plannedDate,language)||'—'}{AUDIT_QUICK.overdue(row)&&<small>{en?'Overdue':'Εκπρόθεσμη'}</small>}</td>
-      <td className="quality-compliance-cell">{score.rate==null?'—':<><strong>{score.rate}%</strong><Meter value={score.rate} tone={meterTone(score.rate)} label={`${en?'Compliance':'Συμμόρφωση'} ${score.rate}%`}/></>}{row.openFindings>0&&<small className="quality-overdue-text">{en?`${row.openFindings} open ${row.openFindings===1?'finding':'findings'}`:`${row.openFindings} ${row.openFindings===1?'ανοιχτό εύρημα':'ανοιχτά ευρήματα'}`}</small>}</td>
-      <td>{String(roleTitleText(row.leadAuditor,language)||'—')}</td>
+      <td className="quality-compliance-cell">{score.rate==null?(row.status==='completed'&&!(row.checklist||[]).length?<small>{en?'No questionnaire':'Χωρίς ερωτηματολόγιο'}</small>:'—'):<><strong>{score.rate}%</strong><Meter value={score.rate} tone={meterTone(score.rate)} label={`${en?'Compliance':'Συμμόρφωση'} ${score.rate}%`}/></>}{row.openFindings>0&&<small className="quality-overdue-text">{en?`${row.openFindings} open ${row.openFindings===1?'finding':'findings'}`:`${row.openFindings} ${row.openFindings===1?'ανοιχτό εύρημα':'ανοιχτά ευρήματα'}`}</small>}</td>
+      <td className="nowrap-cell">{String(roleTitleText(auditLeadName(row),language)||'—')}</td>
       <td><StatusBadge tone={qualityStatusTone(row.status)}>{t(row.status)}</StatusBadge></td>
      </>}}/>
    </div>
