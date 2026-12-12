@@ -11,7 +11,7 @@ import type { ReactNode, RefObject } from 'react'
 import type { IncidentAction } from './incidentActionsService'
 import { roleLabel } from '../../core/permissions/roleLabels'
 
-const KIND: Record<string, string[]> = { incidents: ['Συμβάν', 'Incident'], findings: ['Εύρημα', 'Finding'], capas: ['Διορθωτική ενέργεια', 'Corrective action'], audits: ['Επιθεώρηση', 'Audit'] }
+const KIND: Record<string, string[]> = { incidents: ['Συμβάν', 'Incident'], findings: ['Απόκλιση', 'Deviation'], capas: ['Διορθωτική ενέργεια', 'Corrective action'], audits: ['Επιθεώρηση', 'Audit'] }
 const ANSWER: Record<string, string[]> = { yes: ['Ναι', 'Yes'], no: ['Όχι', 'No'], na: ['Δ/Ε', 'N/A'] }
 
 // A Quality record as a document, for «Download» (PDF): what it is, where it

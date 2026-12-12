@@ -71,7 +71,7 @@ export function IncidentFlowPanel({ steps = [], record, capas = [], language = '
   return (
     <aside className="quality-record-aside">
       <section className="risk-panel quality-panel">
-        <header><h3>{en ? 'Flow' : 'Πορεία'}</h3><small>{en ? 'ISO 9001 §10.2' : 'ISO 9001 §10.2'}</small></header>
+        <header><h3>{en ? 'Flow' : 'Πορεία'}</h3></header>
         <ol className="quality-flow" aria-label={kind === 'finding' ? (en ? 'Deviation flow' : 'Ροή απόκλισης') : (en ? 'Incident flow' : 'Ροή συμβάντος')}>
           {steps.map(({ id, status }, index) => (
             <li key={id} className={`is-${status}${STEPS[id].tab === activeTab && status === 'current' ? ' is-open' : ''}`}>

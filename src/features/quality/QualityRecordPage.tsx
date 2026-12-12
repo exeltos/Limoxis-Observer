@@ -55,7 +55,7 @@ import { AuditPlanFields } from './audits/AuditPlanFields'
 import { useAuditTemplates,useAuditorCompetence } from './audits/useAuditTemplates'
 import { independenceBlocks } from './audits/auditModel'
 import { auditAnswersExport, auditReportDocument } from './audits/auditReport'
-import { FINDING_CLASSES, standardLabel } from './audits/auditStandards'
+import { FINDING_CLASSES, splitClauseTitle, standardLabel } from './audits/auditStandards'
 import { exportRegistry } from '../../core/export/registryExports'
 import { auditCompliance } from './qualityAudit'
 import { QualityCapaRootCause } from './QualityCapaRootCause'
@@ -78,7 +78,7 @@ import { IncidentActionsSection } from './IncidentActionsSection'
 
 const iconMap: Record<string, IconType>={incidents:AlertTriangle,findings:ShieldCheck,capas:CheckSquare2,audits:ClipboardCheck}
 
-const RECORD_KIND: Record<string, string[]>={incidents:['Συμβάν','Incident'],findings:['Εύρημα','Finding'],capas:['Διορθωτική ενέργεια','Corrective action'],audits:['Επιθεώρηση','Audit']}
+const RECORD_KIND: Record<string, string[]>={incidents:['Συμβάν','Incident'],findings:['Απόκλιση','Deviation'],capas:['Διορθωτική ενέργεια','Corrective action'],audits:['Επιθεώρηση','Audit']}
 
 export function QualityRecordPage(){
   const {recordType,recordId}=useParams() as {recordType: string,recordId: string}
@@ -116,7 +116,7 @@ export function QualityRecordPage(){
     const incident=recordType==='incidents'
     const signatures: (string | {role: string,name?: string})[]=incident?[{role:en?'Reported by':'Αναφέρων το συμβάν',name:reporterText(record,en)||''},{role:en?'Head of department / sector':'Προϊστάμενος / Τομεάρχης'},{role:en?'Quality manager':'Υπεύθυνος Ποιότητας',name:recordOwners(record).join(', ')}]:[en?'Prepared by':'Συντάχθηκε',en?'Approved by':'Εγκρίθηκε']
     if(acknowledged)signatures.push({role:en?'Acknowledged':'Έλαβε γνώση'})
-    const ok=printReport({language,kind:incident?(en?'Incident report':'Αναφορά συμβάντος'):{findings:en?'Finding':'Εύρημα',capas:en?'Corrective action':'Διορθωτική ενέργεια',audits:en?'Audit':'Επιθεώρηση'}[recordType],code:record.displayId||record.id,title:en?(record.titleEn||record.title):record.title,
+    const ok=printReport({language,kind:incident?(en?'Incident report':'Αναφορά συμβάντος'):{findings:en?'Deviation':'Απόκλιση',capas:en?'Corrective action':'Διορθωτική ενέργεια',audits:en?'Audit':'Επιθεώρηση'}[recordType],code:record.displayId||record.id,title:en?(record.titleEn||record.title):record.title,
      body:`<div class="rd-html">${documentRef.current.innerHTML}</div>`,signatures,filename:record.displayId||record.id}, { pdf: pdf === true })
     if(!ok)notify(en?'Allow pop-ups to print.':'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.','error')
   }
@@ -161,8 +161,8 @@ export function QualityRecordPage(){
     className="quality-record-shell workspace-fill"
     avatar={<Icon size={19}/>}
     eyebrow={qualityCode(record,language)}
-    title={title}
-    subtitle={[RECORD_KIND[recordType]?.[language==='en'?1:0],language==='en'?record.departmentEn||record.department:record.department].filter(Boolean).join(' · ')||undefined}
+    title={recordType==='findings'?splitClauseTitle(title).text:title}
+    subtitle={[RECORD_KIND[recordType]?.[language==='en'?1:0],language==='en'?record.departmentEn||record.department:record.department,recordType==='findings'?splitClauseTitle(title).clause:''].filter(Boolean).join(' · ')||undefined}
     status={incident?<StatusBadge tone={STAGE_TONE[incidentStage(record,linkedCapas)]||'neutral'}>{stageLabel(incidentStage(record,linkedCapas),language)}</StatusBadge>:<StatusBadge tone={qualityStatusTone(record.status)}>{t(record.status)}</StatusBadge>}
     recordNavigation={recordNavigation as RecordNavigation}
     headerActions={canPrint&&(audit
@@ -231,7 +231,7 @@ function IncidentReadDetails({record,categories,language,t}: { record: QualityRe
 const VERIFICATION_OPTIONS=(en: boolean)=>[{value:'pending',label:en?'Pending':'Εκκρεμεί'},{value:'effective',label:en?'Effective':'Αποτελεσματική'},{value:'not_effective',label:en?'Not effective':'Μη αποτελεσματική'}]
 
 // A finding as the platform's one list of values (sections, no boxes); what is not filled in is not shown.
-function FindingReadDetails({record,language,t,linked=[]}: { record: QualityRecord, language: string, t: (key: string) => string, linked?: QualityRecord[] }){
+function FindingReadDetails({record,language,t}: { record: QualityRecord, language: string, t: (key: string) => string, linked?: QualityRecord[] }){
   const en=language==='en'
   const text=(value: string | undefined,valueEn?: string)=>language==='en'?(valueEn||value):value
   const audit=record.source==='audit'||Boolean(record.findingClass)
@@ -248,11 +248,7 @@ function FindingReadDetails({record,language,t,linked=[]}: { record: QualityReco
       {label:en?'Audit finding class':'Κατάταξη ευρήματος',value:record.findingClass?vocabularyLabel(FINDING_CLASSES,record.findingClass,language):''},
       {label:en?'Description':'Περιγραφή',value:text(record.description,record.descriptionEn),wide:true},
     ])},
-    {title:en?'Assessment':'Αξιολόγηση',items:some([
-      {label:en?'Is a corrective action needed?':'Χρειάζεται διορθωτική ενέργεια;',value:record.correctiveActionNeeded==null?(linked.length?(en?'Yes':'Ναι'):(en?'Not decided yet':'Δεν έχει αποφασιστεί')):record.correctiveActionNeeded?(en?'Yes':'Ναι'):(en?'No':'Όχι')},
-      {label:en?'Why no action is needed':'Γιατί δεν χρειάζεται ενέργεια',value:record.correctiveActionNeeded===false?record.noActionReason:'',wide:true},
-      {label:en?'Assessed':'Αξιολογήθηκε',value:record.assessedAt?[record.assessedBy,formatDay(record.assessedAt.slice(0,10),language)].filter(Boolean).join(' · '):''},
-    ])},
+    // The assessment (is an action needed, why not) is on the «Assessment» tab and in «Flow»: not repeated here.
     {title:en?'Causes':'Αιτίες',items:some([
       {label:en?'Categories':'Κατηγορίες',value:causeCategoriesText(record.causeCategories||[],language),wide:true},
       {label:en?'Analysis of the causes':'Ανάλυση αιτιών',value:record.rootCause,wide:true},
@@ -309,7 +305,7 @@ function AuditReadDetails({record,language,t}: { record: QualityRecord, language
 }
 
 // The kind of record as the Recycle Bin names it.
-const QUALITY_KIND_LABEL: Record<string, [string, string]>={incidents:['Συμβάν','Incident'],findings:['Εύρημα','Finding'],capas:['Διορθωτική ενέργεια','Corrective action'],audits:['Επιθεώρηση','Audit']}
+const QUALITY_KIND_LABEL: Record<string, [string, string]>={incidents:['Συμβάν','Incident'],findings:['Απόκλιση','Deviation'],capas:['Διορθωτική ενέργεια','Corrective action'],audits:['Επιθεώρηση','Audit']}
 function QualityDetails({extra=null,autoEdit=false,view='details',recordType,record,linked=[],setRecord,t,language,canManage,notify,actor,finalized,onDeleted,organizationId}: { extra?: ReactNode, autoEdit?: boolean, view?: string, recordType: string, record: QualityRecord, linked?: QualityRecord[], setRecord: Dispatch<SetStateAction<QualityRecord | null>>, t: (key: string) => string, language: string, canManage: boolean, notify: FeedbackContextValue['notify'], actor: AuditActor, finalized: boolean, onDeleted: () => void, organizationId: string | null | undefined }){
   const {goTo}=useContextualNavigation('/quality')
   const en=language==='en'

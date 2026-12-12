@@ -97,3 +97,13 @@ export function departmentArea(department: AuditDepartment | string) {
   for (const [area, pattern] of AREA_PATTERNS) if (pattern.test(name)) return area
   return 'clinical'
 }
+
+// A finding's title starts with its standard and clause («JCI IPSG.2 · …»):
+// a list shows the words and puts the code under them.
+export function splitClauseTitle(title: string | undefined) {
+  const value = String(title || '')
+  const at = value.indexOf(' · ')
+  const head = at > 0 ? value.slice(0, at) : ''
+  const known = head && AUDIT_STANDARDS.some(entry => entry.short && entry.value !== 'other' && head.startsWith(`${entry.short} `))
+  return known ? { clause: head, text: value.slice(at + 3) } : { clause: '', text: value }
+}

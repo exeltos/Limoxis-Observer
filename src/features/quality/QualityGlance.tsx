@@ -3,6 +3,7 @@ import { meterTone } from '../../design-system/MiniCharts'
 import { formatDay } from '../../core/i18n/formatDay'
 import { EFFECTIVENESS,FINDING_SOURCES,IMPACTS,INCIDENT_CLASSES,harmLevel,reportKindOf,visibleSourceId,vocabularyLabel } from './qualityVocabulary'
 import { auditCompliance } from './qualityAudit'
+import { findingClassLabel } from './audits/auditStandards'
 import { analysisProgress } from './rootCauseAnalysis'
 import { subActionProgress } from './qualityDeviations'
 import { hospitalToday } from '../../core/dates/hospitalDate'
@@ -120,7 +121,8 @@ export function incidentSummary(record: QualityRecord,{language,t}: {language: s
 export function findingSummary(record: QualityRecord,{language,t,linked=[]}: {language: string, t: (key: string) => string, linked?: QualityRecord[]}){
   const en=language==='en'
   const open=!isClosed(record)
-  const items: {text: string, tone?: string}[]=[{text:`${t('severity')}: ${t(record.severity as string)}`,tone:['high','critical'].includes(record.severity as string)?'danger':undefined}]
+  // An audit finding is graded by its class (major / minor / observation); the others by severity: one of the two, not both.
+  const items: {text: string, tone?: string}[]=[record.findingClass?{text:`${en?'Class':'Κατάταξη'}: ${findingClassLabel(record.findingClass,language)}`,tone:record.findingClass==='major'?'danger':undefined}:{text:`${t('severity')}: ${t(record.severity as string)}`,tone:['high','critical'].includes(record.severity as string)?'danger':undefined}]
   const since=-Number(daysUntil(record.date))
   if(Number.isFinite(since))items.push({text:open?(en?`open ${Math.max(0,since)} ${plural(since,en,'ημέρα','ημέρες','day','days')}`:`ανοιχτή ${Math.max(0,since)} ${plural(since,en,'ημέρα','ημέρες','day','days')}`):(en?'closed':'κλειστή')})
   const done=linked.filter(isClosed).length
