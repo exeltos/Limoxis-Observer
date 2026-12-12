@@ -10,11 +10,35 @@ describe('incident report entry', () => {
     expect(shell).toContain("<SidebarIncidentReport label={t('sidebarNav.reportIncident')}")
     expect(readSource('src/features/quality/SidebarIncidentReport.tsx')).toContain("navigate('/quality/my-reports')")
   })
-  it('offers a named and an anonymous report on «Συμβάντα», the form opening with that choice', () => {
+  it('offers one «Νέα αναφορά» on «Συμβάντα», named, confidential or anonymous chosen at the top of the form (owner 12/12/2026)', () => {
     const page = readSource('src/features/quality/MyReportsPage.tsx')
     expect(page).toContain("newReport('named')")
-    expect(page).toContain("newReport('anonymous')")
-    expect(readSource('src/features/quality/IncidentReportPage.tsx')).toContain("location.state?.privacy === 'anonymous' ? { privacy: 'anonymous', anonymous: true }")
+    expect(page).not.toContain("newReport('anonymous')")
+    const form = readSource('src/features/quality/IncidentReportPage.tsx')
+    expect(form).toContain("location.state?.privacy === 'anonymous' ? { privacy: 'anonymous', anonymous: true }")
+    expect(form).toContain('<SegmentedControl className="quality-report-privacy"')
+    expect(form.indexOf('quality-report-privacy')).toBeLessThan(form.indexOf("set('involvedPeople'"))
+  })
+  it('keeps an anonymous report anonymous: no department filled in, no attachments (they keep the uploader)', () => {
+    const form = readSource('src/features/quality/IncidentReportPage.tsx')
+    expect(form).toContain("if (!departments.length || draft.privacy === 'anonymous') return")
+    expect(form).toContain("useEffect(() => { if (draft.privacy === 'anonymous') setFiles([]) }, [draft.privacy])")
+    expect(form).toContain("privacy !== 'anonymous' && !showFiles && !files.length")
+  })
+  it('opens the optional parts with buttons and starts the category group empty', () => {
+    const form = readSource('src/features/quality/IncidentReportPage.tsx')
+    expect(form).toContain('className="quality-report-extras"')
+    expect(form).toContain("(showPeople || draft.involvedPeople) && <Field")
+    expect(form).toContain("useState(() => (isOdipyCategory(draft.category) ? odipyGroupOf(draft.category)?.key || '' : ''))")
+  })
+  it('finds an anonymous report by its code, showing only its status', () => {
+    const page = readSource('src/features/quality/MyReportsPage.tsx')
+    expect(page).toContain('<AnonymousReportLookup organizationId={tenant?.id}')
+    const service = readSource('src/features/quality/qualityService.ts')
+    expect(service).toContain("supabase.rpc('quality_anonymous_report_status',{p_organization_id:organizationId,p_code:wanted})")
+    const sql = readSource('supabase/migrations/20261231671500_quality_anonymous_report_status.sql')
+    expect(sql).toContain('and i.is_anonymous')
+    expect(sql).toContain('not public.is_org_member(p_organization_id)')
   })
 })
 

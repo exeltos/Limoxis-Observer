@@ -618,6 +618,11 @@
       "authenticated": true,
       "reason": "Switches the nightly e-mailing of suppliers with expired certificates on or off for a hospital (and its reminder days); only whoever may send the requests (Platform Owner, Hospital Admin, Quality Manager, designated sender)."
     },
+    "quality_anonymous_report_status": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "The author of an anonymous incident report (no name is kept, so it cannot be read back) sees only its status from the code they were given; members of the hospital only, anonymous reports only."
+    },
     "quality_self_assessment_save": {
       "category": "rpc",
       "authenticated": true,

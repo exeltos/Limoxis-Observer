@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { AlertTriangle, CheckCircle2, ClipboardList, FileText, Paperclip, Plus, ShieldCheck, X } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ClipboardList, FileText, Paperclip, Plus, ShieldCheck, Users, Wrench, X } from 'lucide-react'
 import { Page } from '../../design-system/Page'
 import { Button } from '../../design-system/Button'
 import { SaveButton } from '../../design-system/SaveButton'
@@ -11,6 +11,7 @@ import { ChoiceField } from '../../design-system/ChoiceField'
 import { ManualDateField } from '../../design-system/ManualDateField'
 import { TimeField } from '../../design-system/TimeField'
 import { MoreSection } from '../../design-system/MoreSection'
+import { SegmentedControl } from '../../design-system/SegmentedControl'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { useAuth } from '../../core/auth/AuthContext'
@@ -101,22 +102,26 @@ export function IncidentReportPage() {
   const [files, setFiles] = useState<File[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
   // «Επώνυμη» or «Ανώνυμη αναφορά» from «Συμβάντα» (owner 02/12/2026) opens the form with that choice made.
-  const [draft, setDraft] = useState<IncidentReportDraft>(() => ({ ...emptyIncidentReport(), ...(location.state?.privacy === 'anonymous' ? { privacy: 'anonymous', anonymous: true } : {}), ...(incidentPrefill(location.state, language) || {}) }))
+  const [draft, setDraft] = useState<IncidentReportDraft>(() => ({ ...emptyIncidentReport(), ...(location.state?.privacy === 'anonymous' ? { privacy: 'anonymous', anonymous: true } : location.state?.privacy === 'confidential' ? { privacy: 'confidential' } : {}), ...(incidentPrefill(location.state, language) || {}) }))
   const [saving, setSaving] = useState(false)
+  const [showPeople, setShowPeople] = useState(false)
+  const [showActions, setShowActions] = useState(false)
+  const [showFiles, setShowFiles] = useState(false)
   const [sent, setSent] = useState<QualityRecord | null>(null)
   const set = (key: string, value: unknown) => setDraft(current => ({ ...current, [key]: value }))
   const patch = (next: Partial<IncidentReportDraft>) => setDraft(current => ({ ...current, ...next }))
 
   const self = useMemo(() => resolveSelfEmployee({ employeeRows, membership, profile, user, isDemo }), [employeeRows, membership, profile, user, isDemo])
+  // An anonymous report is not filled with the reporter's own department (owner, 12/12/2026): it could point to them.
   useEffect(() => {
-    if (!departments.length) return
+    if (!departments.length || draft.privacy === 'anonymous') return
     setDraft(current => {
       if (current.departmentId && departments.some(dep => (dep.id || dep.name) === current.departmentId)) return current
       const name = current.department || self?.department || ''
       const dep = departments.find(item => item.name === name || item.nameEn === name)
       return dep ? { ...current, departmentId: dep.id || dep.name, department: dep.name, departmentEn: dep.nameEn || dep.name } : current
     })
-  }, [departments, self])
+  }, [departments, self, draft.privacy === 'anonymous']) // eslint-disable-line react-hooks/exhaustive-deps
 
   const reporterName = auditActorFromAuth({ profile, user }).name
   const reporterLine = [reporterName, en ? self?.positionEn || self?.position : self?.position, draft.department || self?.department].filter(Boolean).join(' · ')
@@ -125,7 +130,7 @@ export function IncidentReportPage() {
   const actionsKey = en ? 'immediateActionsEn' : 'immediateActions'
   const isPrivate = draft.privacy !== 'named'
   // The ΟΔΙΠΥ form (owner 02/12/2026, «για να υπάρχει κατηγοριοποίηση»): whom it concerns and the category are required.
-  const [categoryGroup, setCategoryGroup] = useState(() => odipyGroupOf(draft.category)?.key || '')
+  const [categoryGroup, setCategoryGroup] = useState(() => (isOdipyCategory(draft.category) ? odipyGroupOf(draft.category)?.key || '' : ''))
   const valid = Boolean(departmentRef(draft) && draft.date && draft[titleKey].trim() && draft[descriptionKey].trim() && draft.incidentClass && draft.affects && isOdipyCategory(draft.category) && (draft.privacy !== 'confidential' || draft.visibility !== 'person' || draft.visibleTo))
   // A patient of the department (the list the account may read), or a record number typed in.
   const [patientOptions, setPatientOptions] = useState<{ value: string, label: string }[]>([])
@@ -136,6 +141,14 @@ export function IncidentReportPage() {
     return () => { alive = false }
   }, [draft.affects, tenant?.id, isDemo, en])
   const attachmentsOn = cloudAttachmentsEnabled()
+  // Anonymous: the reporter's own department, filled in for them, is taken out; the files are dropped (they carry the uploader).
+  const choosePrivacy = (value: string) => setDraft(current => {
+    const next = { ...current, privacy: value, anonymous: value === 'anonymous' }
+    if (value !== 'anonymous') return next
+    const own = self?.department && (current.department === self.department || current.departmentEn === self.department)
+    return own ? { ...next, departmentId: '', department: '', departmentEn: '' } : next
+  })
+  useEffect(() => { if (draft.privacy === 'anonymous') setFiles([]) }, [draft.privacy])
   const privacy = draft.privacy
   // Photos are made smaller first; a file still over the limit is left out with its size and a tip (uploadLimits).
   const addFiles = async (list: FileList | File[]) => {
@@ -179,7 +192,8 @@ export function IncidentReportPage() {
       }, profile?.id || user?.id)
       const recordId = created?.dbId
       let failed = 0
-      if (attachmentsOn && files.length && recordId) {
+      // An anonymous report sends no files: the file store keeps who uploaded each file (owner, 12/12/2026).
+      if (attachmentsOn && privacy !== 'anonymous' && files.length && recordId) {
         for (const file of files) {
           try { await uploadAttachment(tenant?.id, 'quality_incidents', recordId, file, { category: file.type.startsWith('image/') ? 'photo' : 'other' }) } catch (uploadError) { console.error(uploadError); failed += 1 }
         }
@@ -223,6 +237,14 @@ export function IncidentReportPage() {
       {draft.episodeSource && <PrefilledList items={[{ label: t('episodeForms.prefill.patient'), value: draft.episodeSource.patientLabel }, { label: t('episodeForms.prefill.admission'), value: draft.episodeSource.admissionLabel }, { label: t('episodeForms.prefill.episode'), value: draft.episodeSource.episodeLabel }].filter(item => item.value) as never[]} />}
       {/* The notes of the ΟΔΙΠΥ form «Αναφορά Συμβάντος». */}
       <p className="quality-report-notice">{en ? 'Filling in the report is not an acceptance of responsibility of any kind for anyone. Any material or equipment involved must be kept for examination.' : 'Η συμπλήρωση της αναφοράς δεν αποτελεί αποδοχή ευθύνης οποιουδήποτε είδους για οποιοδήποτε άτομο. Οποιοδήποτε υλικό ή εξοπλισμός ενεπλάκη στο συμβάν πρέπει να κρατηθεί για εξέταση.'}</p>
+      {/* How the report is sent, chosen once and first (owner, 12/12/2026). */}
+      <FormCard title={en ? 'Report as' : 'Αναφορά ως'} icon={ShieldCheck} wide hint={privacy === 'named' ? (en ? `The report is recorded with your details: ${reporterLine}. You can follow it in «My reports».` : `Η αναφορά καταγράφεται με τα στοιχεία σας: ${reporterLine}. Την παρακολουθείτε στις «Αναφορές μου».`) : privacy === 'confidential' ? (en ? 'Your name is kept privately and is not shown to those who handle the report. You follow it in «My reports».' : 'Το όνομά σας φυλάσσεται ιδιωτικά και δεν εμφανίζεται σε όσους χειρίζονται την αναφορά. Την παρακολουθείτε στις «Αναφορές μου».') : (en ? 'No name is stored. Keep the code you get after sending: it is the only way to refer to the report. Quality cannot ask you for details. Only the Quality Manager and the director of the responsible division can see it.' : 'Δεν καταγράφεται κανένα όνομα. Κρατήστε τον κωδικό που θα πάρετε μετά την αποστολή: είναι ο μόνος τρόπος να αναφερθείτε στην αναφορά. Η Ποιότητα δεν θα μπορεί να σας ζητήσει διευκρινίσεις. Τη βλέπουν μόνο ο Υπεύθυνος Ποιότητας και ο Διευθυντής της αρμόδιας Διεύθυνσης.')}>
+        <FormGrid columns={privacy === 'confidential' ? 2 : 1} className="quality-report-pair">
+          <SegmentedControl className="quality-report-privacy" ariaLabel={en ? 'Report as' : 'Αναφορά ως'} value={privacy || 'named'} options={[{ value: 'named', label: en ? 'Named' : 'Επώνυμη' }, { value: 'confidential', label: en ? 'Confidential' : 'Εμπιστευτική' }, { value: 'anonymous', label: en ? 'Anonymous' : 'Ανώνυμη' }]} onChange={value => choosePrivacy(String(value))} />
+          {privacy === 'confidential' && <ChoiceField label={en ? 'Who can see it' : 'Ποιος μπορεί να την δει'} value={draft.visibility} options={[{ value: 'admin', label: en ? (privacy === 'confidential' ? 'Hospital administrator and me' : 'Hospital administrator only') : (privacy === 'confidential' ? 'Διαχειριστής και εγώ' : 'Μόνο ο διαχειριστής') }, { value: 'quality', label: en ? 'Administrator and Quality' : 'Διαχειριστής και Ποιότητα' }, { value: 'person', label: en ? 'Administrator and someone else' : 'Διαχειριστής και κάποιος άλλος' }]} onChange={value => patch({ visibility: value, visibleTo: value === 'person' ? draft.visibleTo : '' })} />}
+        </FormGrid>
+        {privacy === 'confidential' && draft.visibility === 'person' && <QualityVisiblePersonField label={`${en ? 'Person who can see it' : 'Πρόσωπο που μπορεί να την δει'} *`} value={draft.visibleTo} onChange={value => set('visibleTo', value)} />}
+      </FormCard>
       <FormCard title={en ? 'Where and when' : 'Πού και πότε'} icon={ClipboardList} wide>
         <FormGrid columns={3}>
           <QualityDepartmentField required value={departmentRef(draft)} onChange={patch} />
@@ -242,21 +264,21 @@ export function IncidentReportPage() {
       <FormCard title={en ? 'What happened' : 'Τι συνέβη'} icon={FileText} wide>
         <Field label={en ? 'Short title *' : 'Σύντομος τίτλος *'}><input value={draft[titleKey]} onChange={event => set(titleKey, event.target.value)} placeholder={en ? 'Short description of the issue' : 'Σύντομη περιγραφή του θέματος'} /></Field>
         <Field label={en ? 'Description *' : 'Περιγραφή *'} hint={en ? 'Who, what, where, when, why and how; who was involved and who witnessed it; what impact it had. Record facts, not opinions.' : 'Σε ποιους, τι, πού, πότε, γιατί και πώς συνέβη· ποιοι ενεπλάκησαν και ποιοι το μαρτυρούν· τι αντίκτυπο είχε. Καταγράψτε γεγονότα και όχι απόψεις.'}><textarea rows={3} value={draft[descriptionKey]} onChange={event => set(descriptionKey, event.target.value)} /></Field>
-        <Field label={en ? 'People involved and their roles' : 'Ονοματεπώνυμο και ιδιότητες εμπλεκομένων'} hint={en ? 'For a patient: name, sex and record number.' : 'Για ασθενή: ονοματεπώνυμο, φύλο και αριθμός μητρώου.'}><textarea rows={2} value={draft.involvedPeople || ''} onChange={event => set('involvedPeople', event.target.value)} /></Field>
-        <Field label={en ? 'Immediate actions taken' : 'Άμεσες ενέργειες'}><textarea rows={2} value={draft[actionsKey]} onChange={event => set(actionsKey, event.target.value)} placeholder={en ? 'Anything you did immediately…' : 'Τυχόν άμεσες ενέργειες που έγιναν…'} /></Field>
+        {(showPeople || draft.involvedPeople) && <Field label={en ? 'People involved and their roles' : 'Ονοματεπώνυμο και ιδιότητες εμπλεκομένων'} hint={en ? 'For a patient: name, sex and record number.' : 'Για ασθενή: ονοματεπώνυμο, φύλο και αριθμός μητρώου.'}><textarea rows={2} value={draft.involvedPeople || ''} onChange={event => set('involvedPeople', event.target.value)} /></Field>}
+        {(showActions || draft[actionsKey]) && <Field label={en ? 'Immediate actions taken' : 'Άμεσες ενέργειες'}><textarea rows={2} value={draft[actionsKey]} onChange={event => set(actionsKey, event.target.value)} placeholder={en ? 'Anything you did immediately…' : 'Τυχόν άμεσες ενέργειες που έγιναν…'} /></Field>}
+        {/* The optional parts open with a button (owner, 12/12/2026: less scrolling). */}
+        <div className="quality-report-extras">
+          {!showPeople && !draft.involvedPeople && <Button variant="secondary" onClick={() => setShowPeople(true)}><Users size={15} />{en ? 'People involved' : 'Εμπλεκόμενοι'}</Button>}
+          {!showActions && !draft[actionsKey] && <Button variant="secondary" onClick={() => setShowActions(true)}><Wrench size={15} />{en ? 'Immediate actions' : 'Άμεσες ενέργειες'}</Button>}
+          {privacy !== 'anonymous' && !showFiles && !files.length && <Button variant="secondary" onClick={() => setShowFiles(true)}><Paperclip size={15} />{en ? 'Attachments' : 'Επισυνάψεις'}</Button>}
+        </div>
+        {privacy === 'anonymous' && <p className="quality-report-extras-note">{en ? 'An anonymous report has no attachments: each file keeps who uploaded it. Choose «Confidential» to send photos or documents.' : 'Η ανώνυμη αναφορά δεν έχει επισυνάψεις: κάθε αρχείο κρατά ποιος το ανέβασε. Για φωτογραφίες ή έγγραφα επιλέξτε «Εμπιστευτική».'}</p>}
       </FormCard>
-      <FormCard title={en ? 'Attachments' : 'Επισυνάψεις'} icon={Paperclip} wide hint={!cloudAttachmentsEnabled() ? (en ? 'Files are not stored in the demo.' : 'Στο demo δεν αποθηκεύονται αρχεία.') : (en ? `Optional. Photos or documents, up to ${MAX_FILES} files of ${MAX_FILE_MB} MB.` : `Προαιρετικά. Φωτογραφίες ή έγγραφα, έως ${MAX_FILES} αρχεία των ${MAX_FILE_MB} MB.`) + (isPrivate ? (en ? ' Do not include details that identify you, in the file or its name.' : ' Μην περιλαμβάνετε στοιχεία που σας αναγνωρίζουν, ούτε στο αρχείο ούτε στο όνομά του.') : '')}>
+      {privacy !== 'anonymous' && (showFiles || files.length > 0) && <FormCard title={en ? 'Attachments' : 'Επισυνάψεις'} icon={Paperclip} wide hint={!cloudAttachmentsEnabled() ? (en ? 'Files are not stored in the demo.' : 'Στο demo δεν αποθηκεύονται αρχεία.') : (en ? `Optional. Photos or documents, up to ${MAX_FILES} files of ${MAX_FILE_MB} MB.` : `Προαιρετικά. Φωτογραφίες ή έγγραφα, έως ${MAX_FILES} αρχεία των ${MAX_FILE_MB} MB.`) + (isPrivate ? (en ? ' Do not include details that identify you, in the file or its name.' : ' Μην περιλαμβάνετε στοιχεία που σας αναγνωρίζουν, ούτε στο αρχείο ούτε στο όνομά του.') : '')}>
         <input ref={fileInput} type="file" multiple hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onChange={event => { void addFiles([...(event.target.files || [])]); event.target.value = '' }} />
         {files.length > 0 && <ul className="quality-report-files">{files.map((file: File, index: number) => <li key={`${file.name}-${index}`}><Paperclip size={14} aria-hidden="true" /><span>{file.name}</span><small>{fileSize(file.size)}</small><button type="button" aria-label={en ? `Remove ${file.name}` : `Αφαίρεση ${file.name}`} onClick={() => setFiles(current => current.filter((_, at) => at !== index))}><X size={14} /></button></li>)}</ul>}
         <div><Button variant="secondary" disabled={!attachmentsOn || files.length >= MAX_FILES || saving} onClick={() => fileInput.current?.click()}><Plus size={15} />{en ? 'Add files' : 'Προσθήκη αρχείων'}</Button></div>
-      </FormCard>
-      <FormCard title={en ? 'Who sees the report' : 'Ποιος βλέπει την αναφορά'} icon={ShieldCheck} wide hint={privacy === 'named' ? (en ? `The report is recorded with your details: ${reporterLine}. You can follow it in «My reports».` : `Η αναφορά καταγράφεται με τα στοιχεία σας: ${reporterLine}. Την παρακολουθείτε στις «Αναφορές μου».`) : privacy === 'confidential' ? (en ? 'Your name is kept privately and is not shown to those who handle the report. You follow it in «My reports».' : 'Το όνομά σας φυλάσσεται ιδιωτικά και δεν εμφανίζεται σε όσους χειρίζονται την αναφορά. Την παρακολουθείτε στις «Αναφορές μου».') : (en ? 'No name is stored. Keep the code you get after sending: it is the only way to refer to the report. Quality cannot ask you for details. Only the Quality Manager and the director of the responsible division can see it.' : 'Δεν καταγράφεται κανένα όνομα. Κρατήστε τον κωδικό που θα πάρετε μετά την αποστολή: είναι ο μόνος τρόπος να αναφερθείτε στην αναφορά. Η Ποιότητα δεν θα μπορεί να σας ζητήσει διευκρινίσεις. Τη βλέπουν μόνο ο Υπεύθυνος Ποιότητας και ο Διευθυντής της αρμόδιας Διεύθυνσης.')}>
-        <FormGrid columns={privacy === 'confidential' ? 2 : 1} className="quality-report-pair">
-          <ChoiceField label={en ? 'Report as' : 'Αναφορά ως'} value={privacy} options={[{ value: 'named', label: en ? 'With my name' : 'Με το όνομά μου' }, { value: 'confidential', label: en ? 'Confidential (name kept private)' : 'Εμπιστευτική (το όνομα φυλάσσεται)' }, { value: 'anonymous', label: en ? 'Completely anonymous' : 'Εντελώς ανώνυμη' }]} onChange={value => patch({ privacy: value, anonymous: value === 'anonymous' })} />
-          {privacy === 'confidential' && <ChoiceField label={en ? 'Who can see it' : 'Ποιος μπορεί να την δει'} value={draft.visibility} options={[{ value: 'admin', label: en ? (privacy === 'confidential' ? 'Hospital administrator and me' : 'Hospital administrator only') : (privacy === 'confidential' ? 'Διαχειριστής και εγώ' : 'Μόνο ο διαχειριστής') }, { value: 'quality', label: en ? 'Administrator and Quality' : 'Διαχειριστής και Ποιότητα' }, { value: 'person', label: en ? 'Administrator and someone else' : 'Διαχειριστής και κάποιος άλλος' }]} onChange={value => patch({ visibility: value, visibleTo: value === 'person' ? draft.visibleTo : '' })} />}
-        </FormGrid>
-        {privacy === 'confidential' && draft.visibility === 'person' && <QualityVisiblePersonField label={`${en ? 'Person who can see it' : 'Πρόσωπο που μπορεί να την δει'} *`} value={draft.visibleTo} onChange={value => set('visibleTo', value)} />}
-      </FormCard>
+      </FormCard>}
       {canManage && <div className="quality-report-wide"><MoreSection moreLabel={en ? 'For Quality' : 'Για την Ποιότητα'} lessLabel={en ? 'Less' : 'Λιγότερα'}>
         <FormGrid columns={2} className="quality-report-pair">
           <ChoiceField label={t('severity')} value={draft.severity} options={severityOptions(t)} onChange={value => set('severity', value)} />

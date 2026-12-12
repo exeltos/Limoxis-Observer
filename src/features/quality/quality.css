@@ -273,6 +273,7 @@ td.quality-register-actions{width:48px;text-align:right}
 /* The report form: labels and fields of one row share one line (department, date, time; severity, owner). */
 .quality-report-form .lo-form-grid{align-items:start!important}
 .quality-report-form .lo-form-grid>*{display:flex;flex-direction:column;gap:0;margin:0!important}
+.quality-report-form .lo-form-grid>.quality-report-privacy{flex-direction:row;grid-column:1/-1;justify-self:start;width:max-content;max-width:100%}
 .record-section.quality-report-form .lo-form-grid.cols-3>*>label{display:block!important;box-sizing:border-box;height:28px!important;line-height:16px!important;padding:0 0 12px!important}
 .record-section.quality-report-form .lo-form-grid.cols-3.lo-form-grid>*>span.lo-field-label{display:block!important;height:16px!important;line-height:16px!important;padding:0!important;box-sizing:border-box}
 .quality-report-form .lo-form-grid :is(input:not([type="checkbox"]),select,button.searchable-select-trigger){height:40px!important;min-height:40px!important;box-sizing:border-box}
@@ -477,6 +478,11 @@ button.quality-column{border:0;background:none;padding:0;font:inherit;cursor:poi
 .linked-actions-due{white-space:nowrap;color:var(--text-neutral-400);font-size:12px}
 /* The notes of the ΟΔΙΠΥ form above the report (owner 02/12/2026). */
 .quality-report-notice{grid-column:1/-1;margin:0;padding:10px 14px;border-radius:9px;background:var(--surface-warning-947);color:var(--text-neutral-392);font-size:12px;line-height:1.45}
+.quality-report-extras{display:flex;flex-wrap:wrap;gap:8px}
+.quality-report-extras-note{margin:0;color:var(--text-neutral-392);font-size:12px;line-height:1.45}
+.quality-report-lookup{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--lo-color-border);font-size:13px}
+.quality-report-lookup input{width:190px}
+.quality-report-lookup output{color:var(--text-neutral-392)}
 /* «Δράσεις μετά το συμβάν» (owner 02/12/2026): the entries with their author, then the new one. */
 .quality-incident-actions{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
 .quality-incident-actions h4{margin:0;font-size:13px}

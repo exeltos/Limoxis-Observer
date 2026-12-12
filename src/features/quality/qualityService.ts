@@ -238,6 +238,21 @@ export async function loadQualityRecords(section: string,organizationId: string 
   return (await withFollowUpCodes(section,organizationId,data||[])).map((row: QualityDbRow)=>config.list?{...mapRow(section,row),checklistSummary:true}:mapRow(section,row))
 }
 
+// «Βρείτε την αναφορά σας με τον κωδικό»: the status, and only the status, of an anonymous report
+// of the hospital (quality_anonymous_report_status). Its author has no name on it, so the code is all they keep.
+export async function anonymousReportStatus(organizationId: string | null | undefined,code: string): Promise<string | null>{
+  const wanted=String(code||'').trim().toUpperCase()
+  if(!wanted)return null
+  if(isDemoDataEnvironment()){
+    const row=loadQualityLocal('incidents').find((item: QualityRecord)=>item.anonymous&&[item.id,item.code,item.displayId].some(value=>value&&String(value).toUpperCase().startsWith(wanted)))
+    return row?String(row.status||'reported'):null
+  }
+  assertReady(organizationId)
+  const {data,error}=await supabase.rpc('quality_anonymous_report_status',{p_organization_id:organizationId,p_code:wanted})
+  if(error)throw error
+  return data?uiStatus(String(data)):null
+}
+
 // The whole checklist of each audit of a list (the printed reports read the questions and the notes).
 export async function loadAuditChecklists<T extends {dbId?: string | null, checklistSummary?: boolean}>(organizationId: string | null | undefined,audits: T[]=[]): Promise<T[]>{
   const ids=audits.filter(audit=>audit.checklistSummary&&audit.dbId).map(audit=>audit.dbId as string)
