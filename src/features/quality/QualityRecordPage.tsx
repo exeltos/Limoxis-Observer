@@ -48,6 +48,7 @@ import { GovernedReasonDialog } from '../../design-system/GovernedReasonDialog'
 import { useRecordSequenceNavigation } from '../../core/navigation/useRecordSequenceNavigation'
 import { QualityCapaSteps } from './QualityCapaSteps'
 import { IncidentFlowPanel } from './IncidentFlowBar'
+import { CapaFlowPanel } from './CapaFlowPanel'
 import { QualityGlance } from './QualityGlance'
 import { AuditRunTab } from './audits/AuditRunTab'
 import { AuditPlanPanel } from './audits/AuditPlanPanel'
@@ -176,6 +177,9 @@ export function QualityRecordPage(){
           onSelect={(id: string)=>openTab(id)} onOpenCapa={capa=>goTo(`/quality/capas/${capa.id}`,{returnTo:`/quality/${recordType}/${record.id}`,returnTab:tab})}
           hasDeviation={hasDeviation} onDeviation={incident?()=>goTo('/quality/findings/new',{returnTo:`/quality/incidents/${record.id}`,returnTab:'details',state:{qualitySource:findingSourceFor(record,language)}}):null}
           onStep={next=>{if(next.id==='assess'||next.id==='close')openTab('assessment',true);else if(next.id==='capa')goTo('/quality/capas/new',{returnTo:`/quality/${recordType}/${record.id}`,returnTab:'details',state:{qualitySource:capaSourceFor(recordType,record,language)}});else if(next.capa)goTo(`/quality/capas/${next.capa.id}`,{returnTo:`/quality/${recordType}/${record.id}`,returnTab:'details'})}}/>
+      </div>:recordType==='capas'&&tab==='details'?<div className="quality-record-layout">
+        <QualityDetails key={`${tab}:${autoEdit}`} autoEdit={autoEdit} view={tab} recordType={recordType} record={record} linked={linked} setRecord={setRecord} t={t} language={language} canManage={canManage} notify={notify} actor={actor} finalized={finalized} onDeleted={goBack} organizationId={organizationId}/>
+        <CapaFlowPanel record={record} language={language} activeTab={tab} canAct={canManage&&!finalized} onOpen={(id: string,edit=false)=>openTab(id,edit)}/>
       </div>:(tab==='details'||tab==='assessment')&&<QualityDetails key={tab} view={tab} recordType={recordType} record={record} linked={linked} setRecord={setRecord} t={t} language={language} canManage={canManage} notify={notify} actor={actor} finalized={finalized} onDeleted={goBack} organizationId={organizationId} extra={audit?<AuditPlanPanel record={record} setRecord={setRecord} organizationId={organizationId} canManage={canManage} finalized={finalized} language={language} notify={notify} actor={actor}/>:null}/>}
       {tab==='details'&&incident&&record.dbId&&<div className="record-section"><IncidentActionsSection incidentId={record.dbId} language={language} isDemo={Boolean(tenant?.is_demo)} canWrite={canManage&&!finalized} demoAuthor={{name:profile?.fullName||'',role:String(role||''),department:''}}/></div>}
       {tab==='details'&&(incident||recordType==='findings'||recordType==='capas')&&<QualityFilesRow record={record} recordType={recordType} organizationId={organizationId} canAdd={!finalized&&(canAttach||canManage)} onOpen={()=>openTab(recordType==='capas'?'links':'documents')} en={language==='en'}/>}
@@ -274,6 +278,7 @@ function CapaReadDetails({record,language,t,onOpenSource}: { record: QualityReco
   const origin=!source||source.kind==='manual'?'':source.path?<button type="button" className="lo-detail-missing-link" onClick={()=>onOpenSource(source.path)}>{sourceText}</button>:sourceText
   const text=(value: string | undefined,valueEn?: string)=>language==='en'?(valueEn||value):value
   const some=(items: DetailItemData[])=>items.filter((item: DetailItemData)=>item&&item.value)
+  const checked=(record.effectivenessStatus||'pending')!=='pending'
   return <DetailList className="quality-incident-details" sections={[
     {title:en?'Action':'Ενέργεια',items:some([
       {label:en?'Came from':'Προέλευση',value:origin},
@@ -283,10 +288,11 @@ function CapaReadDetails({record,language,t,onOpenSource}: { record: QualityReco
       {label:t('owner'),value:recordOwners(record).map((name: string)=>roleTitleText(name,language)).join(', ')},
       {label:en?'Description':'Περιγραφή',value:text(record.description,record.descriptionEn),wide:true},
     ])},
-    {title:en?'Deadlines and effectiveness':'Προθεσμίες και αποτελεσματικότητα',items:some([
+    {title:checked?(en?'Deadlines and effectiveness':'Προθεσμίες και αποτελεσματικότητα'):(en?'Deadlines':'Προθεσμίες'),items:some([
       {label:t('dueDate'),value:record.dueDate?formatDay(record.dueDate,language):''},
-      {label:t('qualityRecords.effectivenessDue'),value:record.effectivenessDue?formatDay(record.effectivenessDue,language):''},
-      {label:t('qualityRecords.effectiveness'),value:vocabularyLabel(EFFECTIVENESS,record.effectivenessStatus||'pending',language)},
+      // While pending, the effectiveness is in the line above and in «Flow»; its result is kept here.
+      {label:t('qualityRecords.effectivenessDue'),value:record.effectivenessDue&&checked?formatDay(record.effectivenessDue,language):''},
+      {label:t('qualityRecords.effectiveness'),value:checked?vocabularyLabel(EFFECTIVENESS,record.effectivenessStatus as string,language):''},
     ])},
   ]}/>
 }

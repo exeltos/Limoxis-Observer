@@ -95,7 +95,8 @@ const RESOURCE_OPTIONS=[
  ...(EQUIPMENT_SHOWN?[{value:'equipment',icon:Stethoscope,label:['Εξοπλισμός','Equipment']}]:[]),
  {value:'suppliers',icon:Truck,label:['Προμηθευτές','Suppliers'],countTitle:['προμηθευτές ή πιστοποιητικά που θέλουν προσοχή','suppliers or certificates needing attention']},
 ]
-const ACTION_DEFAULTS={query:'',kind:'all',status:'all',department:'all',source:'all',quick:null,dueFrom:'',dueTo:''}
+// It opens on the open actions (the tab's number); «actions» shows them all.
+const ACTION_DEFAULTS={query:'',kind:'all',status:'all',department:'all',source:'all',quick:'open',dueFrom:'',dueTo:''}
 const AUDIT_DEFAULTS={query:'',status:'all',type:'all',standard:'all',department:'all',cycle:'all',mode:'programme',quick:null}
 
 function useQualityRecords(organizationId: string | null | undefined){

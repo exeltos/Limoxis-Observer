@@ -145,7 +145,7 @@ export function ActionsList({rows,view,loading,language,t,registry,onOpen,onOpen
     emptyTitle={en?'No actions':'Δεν υπάρχουν ενέργειες'} emptyText={en?'Corrective actions from reports, findings, deviations, risks and reviews appear here.':'Εδώ εμφανίζονται οι διορθωτικές ενέργειες από αναφορές, ευρήματα, αποκλίσεις, κινδύνους και ανασκοπήσεις.'}
     rowProps={row=>({...registry.rowProps(row.id),onClick:()=>onOpen(row,paging.sorted)})}
     renderRow={row=>{const Icon=SOURCE_ICON[row.sourceKind]||CheckSquare2;const overdue=isOverdueAction(row);return <>
-     <td><strong>{qualityCode(row,language)}</strong><small>{vocabularyLabel(CAPA_TYPES,row.actionType||'corrective',language)}</small></td>
+     <td><strong>{qualityCode(row,language)}</strong>{(row.actionType||'corrective')!=='corrective'&&<small>{vocabularyLabel(CAPA_TYPES,row.actionType as string,language)}</small>}</td>
      <td>{titleOf(row,en)}{Number(row.subActions?.length)>0&&(({done,total})=><><small>{en?`${done}/${total} steps done`:`${done}/${total} βήματα ολοκληρώθηκαν`}</small><Meter value={done*100/total} tone={done===total?'success':'neutral'} label={en?`${done}/${total} steps done`:`${done}/${total} βήματα`}/></>)(subActionProgress(row.subActions))}</td>
      <td>{(kind=>row.sourcePath&&onOpenSource
       // The source opens on its own page (the row itself opens the action).
