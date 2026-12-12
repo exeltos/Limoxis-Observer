@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { useMemo,useState } from 'react'
+import { BarChart3,ShieldCheck } from 'lucide-react'
 import { auditReadiness } from './audits/auditModel'
-import { standardShort } from './audits/auditStandards'
 import { formatDay } from '../../core/i18n/formatDay'
 import { daysUntil } from './QualityGlance'
 import { isOpenRecord } from './QualityLists'
@@ -96,7 +96,7 @@ function grouped(rows: ReportRow[],keyOf: (row: ReportRow) => string | undefined
 const shiftMonth=(key: string,by: number)=>{const [y,m]=key.split('-').map(Number);return new Date(Date.UTC(y,m-1+by,1)).toISOString().slice(0,7)}
 const PERIODS=[3,6,12]
 
-export function QualityOverview({reports,capas,audits,findings=[],language,categories,onOpen,onGo,onMeetings}: { reports: ReportRow[], objectives?: unknown[], capas: QualityRecord[], audits: QualityRecord[], findings?: QualityRecord[], language: string, categories: CategoryItem[], onOpen: (type: string, id: string) => void, onGo: (target: string) => void, onMeetings: () => void }){
+export function QualityOverview({reports,capas,audits,findings=[],language,categories,onOpen,onGo,onMeetings}: { reports: ReportRow[], objectives?: unknown[], capas: QualityRecord[], audits: QualityRecord[], findings?: QualityRecord[], language: string, categories: CategoryItem[], onOpen: (type: string, id: string) => void, onGo?: (target: string) => void, onMeetings: () => void }){
  const en=language==='en'
  const locale=en?'en-GB':'el-GR'
  const data=useMemo(()=>{
@@ -130,10 +130,11 @@ export function QualityOverview({reports,capas,audits,findings=[],language,categ
 
   // Off-track objectives are not due in 30 days: the «Objectives not met» figure counts and opens them.
   const next=[...dueSoon,...effectiveness,...auditsDue].sort((a,b)=>(a.days??0)-(b.days??0)).map(item=>({...item,meta:[item.kind,...item.meta]}))
-  const readiness=auditReadiness(audits,findings).rows.filter(row=>row.rate!=null)
   const oldRow=old.length?{key:OLD_KEY,type:'',id:'',code:'',title:L(en,'Παλιές εκκρεμότητες','Old pending items'),chip:{value:old.length,tone:'neutral'},meta:[L(en,'Πάνω από 6 μήνες ή παλιές καταχωρίσεις','Over 6 months old or older records')]}:null
-  return {decide,old,oldRow,next,readiness}
- },[reports,capas,audits,findings,language,en])
+  return {decide,old,oldRow,next}
+ },[reports,capas,audits,language,en])
+ // One readiness number (the mean of the audited standards); the standards one by one are on the audits' «Summary».
+ const readiness=useMemo(()=>{const rows=auditReadiness(audits,findings).rows.filter(row=>row.rate!=null);return rows.length?Math.round(rows.reduce((sum,row)=>sum+(row.rate as number),0)/rows.length):null},[audits,findings])
 
  // The reports by month and in groups: a period of 3, 6 or 12 months, optionally against the one before it.
  const [period,setPeriod]=useState(12)
@@ -181,6 +182,7 @@ export function QualityOverview({reports,capas,audits,findings=[],language,categ
  const clearFilters=()=>{setPickedMonths([]);setCategory(null);setDepartment(null)}
 
  const [showOld,setShowOld]=useState(false)
+ const [showAnalysis,setShowAnalysis]=useState(false)
  const open=(item: AttentionItem)=>item.key===OLD_KEY?setShowOld(!showOld):onOpen(item.type,item.id)
  const [allDecide,setAllDecide]=useState(false)
  const [allNext,setAllNext]=useState(false)
@@ -196,7 +198,13 @@ export function QualityOverview({reports,capas,audits,findings=[],language,categ
     {more(data.next.length,allNext,()=>setAllNext(!allNext))}
    </Panel>
   </div>
-  <section className="risk-panel quality-panel quality-dash-analysis">
+  {/* The analysis is for the monthly report, not the day: it opens on demand. */}
+  <div className="quality-dash-toggle">
+   <button type="button" className="quality-panel-all" aria-expanded={showAnalysis} onClick={()=>setShowAnalysis(!showAnalysis)}><BarChart3 size={14} aria-hidden="true"/>{showAnalysis?L(en,'Απόκρυψη ανάλυσης','Hide the analysis'):L(en,'Ανάλυση αναφορών','Report analysis')}</button>
+   {readiness!=null&&<button type="button" className={`quality-panel-all quality-readiness-figure is-${readiness>=90?'good':readiness>=75?'warning':'danger'}`} onClick={()=>onGo?.('readiness')}><ShieldCheck size={14} aria-hidden="true"/>{L(en,'Ετοιμότητα επιθεωρήσεων','Audit readiness')} <strong>{readiness}%</strong> →</button>}
+   {onMeetings&&<button type="button" className="quality-panel-all" onClick={onMeetings}>{L(en,'Συνεδριάσεις & αποφάσεις','Meetings & decisions')} →</button>}
+  </div>
+  {showAnalysis&&<section className="risk-panel quality-panel quality-dash-analysis">
    <header className="quality-dash-head">
     <h3>{L(en,'Αναφορές','Reports')}</h3>
     <span className="quality-period-summary">{L(en,'Στην επιλογή','In the selection')}: <b>{stats.total}</b>{stats.totalBefore!=null&&<> {L(en,'έναντι','against')} <b>{stats.totalBefore}</b>{stats.totalBefore>0&&<> ({stats.total>=stats.totalBefore?'+':'−'}{Math.abs(Math.round((stats.total-stats.totalBefore)*100/stats.totalBefore))}%)</>}</>}</span>
@@ -219,12 +227,7 @@ export function QualityOverview({reports,capas,audits,findings=[],language,categ
     <div className="quality-dash-cell"><h4>{L(en,'Ανά τμήμα','By department')}<small>{L(en,'Τα 6 με τις περισσότερες','Top 6')}</small></h4><BarList rows={stats.byDepartment} en={en} picked={department} onPick={setDepartment} empty={L(en,'Καμία αναφορά.','No reports.')}/></div>
     <div className="quality-dash-cell"><h4>{L(en,'Είδος αναφοράς','Kind of report')}</h4><BarList rows={stats.byKind} en={en} empty={L(en,'Καμία αναφορά.','No reports.')}/></div>
     <div className="quality-dash-cell"><h4>{L(en,'Έκβαση για τον ασθενή','Outcome for the patient')}<small>{L(en,`${stats.patient} συμβάντα`,`${stats.patient} incidents`)}</small></h4><BarList rows={stats.byOutcome} en={en} empty={L(en,'Κανένα κλινικό ή μη κλινικό συμβάν.','No clinical or non-clinical incident.')}/></div>
-    <div className="quality-dash-cell quality-dash-links">
-     <h4>{L(en,'Ετοιμότητα επιθεωρήσεων','Audit readiness')}</h4>
-     {data.readiness.length>0?<ul className="quality-readiness-bars">{data.readiness.map(row=><li key={row.standard}><button type="button" onClick={()=>onGo('readiness')}><span>{standardShort(row.standard)}</span><span className="quality-bar"><i className={(row.rate as number)<80?'is-low':undefined} style={{width:`${row.rate}%`}}/></span><strong>{row.rate}%</strong></button></li>)}</ul>:<p className="risk-empty-note">{L(en,'Καμία επιθεώρηση ακόμη.','No audit yet.')}</p>}
-     {onMeetings&&<button type="button" className="quality-panel-all" onClick={onMeetings}>{L(en,'Συνεδριάσεις & αποφάσεις','Meetings & decisions')} →</button>}
-    </div>
    </div>
-  </section>
+  </section>}
  </div>
 }

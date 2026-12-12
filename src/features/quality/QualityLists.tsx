@@ -218,7 +218,7 @@ export function AuditsSummary({rows,counts,view,loading,language,onFill=null,fil
 export const AUDIT_VIEWS=[
  {id:'programme',icon:CalendarDays,label:['Πρόγραμμα','Programme']},
  {id:'list',icon:ListChecks,label:['Λίστα','List']},
- {id:'readiness',icon:BarChart3,label:['Ετοιμότητα','Readiness']},
+ {id:'readiness',icon:BarChart3,label:['Σύνοψη','Summary']},
  {id:'self',icon:ClipboardCheck,label:['Αυτοαξιολόγηση','Self-assessment']},
 ]
 export function AuditsList({rows,view,loading,language,t,registry,onOpen,onPlan=null,onRound=null,findings=[],onOpenFinding=null,canManageSelf=false,onPrintSummary=null}: { rows: AuditRow[], view: ListView<AuditFilters>, loading: boolean, language: string, t: (key: string) => string, registry: ReturnType<typeof useRegistryMemory>, onOpen: (row: AuditRow, same: AuditRow[]) => void, onPlan?: Parameters<typeof AuditProgramme>[0]['onPlan'], onRound?: ((() => void)) | null, findings?: QualityRecord[], onOpenFinding?: Parameters<typeof AuditReadiness>[0]['onOpenFinding'], canManageSelf?: boolean, onPrintSummary?: Parameters<typeof AuditProgramme>[0]['onPrint'] }){

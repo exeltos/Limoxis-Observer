@@ -105,8 +105,8 @@ export function AuditDashboard({ audits = [], findings = [], language }: { audit
   </div>
 }
 
-// Readiness: every standard in one table (the latest audit of each department
-// that covered it), what is still missing, and the detail (clause coverage and
+// Readiness («Summary»): what is still missing first, then every audited standard
+// in one table (the latest audit of each department that covered it), and the detail (clause coverage and
 // the dashboard) folded under it.
 export function AuditReadiness({ audits = [], findings = [], language, onOpenFinding, onOpenAudit }: { audits?: QualityAudit[], findings?: AuditFinding[], language: string, onOpenFinding: ((finding: AuditFinding) => void) | null, onOpenAudit: (audit: QualityAudit) => void }) {
   const en = language === 'en'
@@ -119,8 +119,14 @@ export function AuditReadiness({ audits = [], findings = [], language, onOpenFin
     missing.noAuditThisYear.length > 0 && { id: 'none', tone: 'warning', text: L(en, `Χωρίς επιθεώρηση φέτος: ${missing.noAuditThisYear.join(', ')}`, `No audit this year: ${missing.noAuditThisYear.join(', ')}`) },
     missing.noNext.length > 0 && { id: 'next', tone: 'warning', text: L(en, `Χωρίς επόμενη επιθεώρηση: ${missing.noNext.join(', ')}`, `No next audit: ${missing.noNext.join(', ')}`) },
   ].filter(Boolean)
+  // Only the standards the hospital audits: one never audited is an empty row.
+  const rows = data.rows.filter(row => row.departments > 0)
   return <div className="audit-view audit-readiness">
-    {data.rows.length ? <div className="quality-programme-scroll">
+    <section className="audit-readiness-missing">
+      <h4>{L(en, 'Τι λείπει', 'What is missing')}</h4>
+      {items.length ? <ul>{items.map(item => <li key={item.id} className={`is-${item.tone}`}>{item.go ? <button type="button" onClick={item.go}>{item.text}</button> : item.text}</li>)}</ul> : <p>{L(en, 'Τίποτα: όλα τα τμήματα έχουν επιθεώρηση φέτος και επόμενη στο πρόγραμμα.', 'Nothing: every department was audited this year and has its next audit planned.')}</p>}
+    </section>
+    {rows.length ? <div className="quality-programme-scroll">
       <table className="quality-programme-table audit-readiness-table">
         <thead><tr>
           <th scope="col">{L(en, 'Πρότυπο', 'Standard')}</th>
@@ -131,7 +137,7 @@ export function AuditReadiness({ audits = [], findings = [], language, onOpenFin
           <th scope="col">{L(en, 'Πιο αδύναμα κεφάλαια', 'Weakest chapters')}</th>
           <th scope="col">{L(en, 'Τελευταία', 'Latest')}</th>
         </tr></thead>
-        <tbody>{data.rows.map(row => <tr key={row.standard}>
+        <tbody>{rows.map(row => <tr key={row.standard}>
           <th scope="row">{standardLabel(row.standard, language) || standardShort(row.standard)}</th>
           <td className="audit-readiness-rate">{row.rate == null ? '—' : <><strong>{row.rate}%</strong><Meter value={row.rate} tone={meterTone(row.rate)} label={`${standardShort(row.standard)} ${row.rate}%`} /></>}</td>
           <td>{row.departments}</td>
@@ -142,10 +148,6 @@ export function AuditReadiness({ audits = [], findings = [], language, onOpenFin
         </tr>)}</tbody>
       </table>
     </div> : <div className="inline-empty">{L(en, 'Δεν υπάρχει ακόμη ολοκληρωμένη επιθεώρηση με απαντήσεις.', 'No completed audit with answers yet.')}</div>}
-    <section className="audit-readiness-missing">
-      <h4>{L(en, 'Τι λείπει', 'What is missing')}</h4>
-      {items.length ? <ul>{items.map(item => <li key={item.id} className={`is-${item.tone}`}>{item.go ? <button type="button" onClick={item.go}>{item.text}</button> : item.text}</li>)}</ul> : <p>{L(en, 'Τίποτα: όλα τα τμήματα έχουν επιθεώρηση φέτος και επόμενη στο πρόγραμμα.', 'Nothing: every department was audited this year and has its next audit planned.')}</p>}
-    </section>
     <MoreSection moreLabel={L(en, 'Κάλυψη άρθρων ανά πρότυπο', 'Clause coverage by standard')} lessLabel={L(en, 'Λιγότερα', 'Less')}><AuditCoverage audits={audits} language={language} /></MoreSection>
     <MoreSection moreLabel={L(en, 'Πίνακας και τάση 12 μηνών', 'Dashboard and 12-month trend')} lessLabel={L(en, 'Λιγότερα', 'Less')}><AuditDashboard audits={audits} findings={findings} language={language} /></MoreSection>
   </div>
