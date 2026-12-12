@@ -59,7 +59,9 @@ describe('analysis per tab', () => {
 
   it('the page asks for the parts of its tab, compare-year and owner comparison included', () => {
     const page = read('src/features/analysis/AnalysisPage.jsx')
-    expect(page).toContain("const tabParts=analysisPartsForTab(tab).join(',')")
+    expect(page).toContain("const tabParts=[...new Set([...analysisPartsForTab(tab),...groupParts])].join(',')")
+    // The owner's reports read the parts of the whole group (an empty group shows one empty state, not empty sub-tabs).
+    expect(page).toContain("const groupParts=platform&&activeGroup?activeGroup.tabs.flatMap(([id])=>analysisPartsForTab(id)):[]")
     expect(page).toContain('const args={...mainScope,...range,departmentId:effectiveDepartment,parts}')
     expect(page).toContain("const ownerArgs=ownerCompareScope?{...ownerCompareScope,...range,departmentId:'',parts}:null")
   })

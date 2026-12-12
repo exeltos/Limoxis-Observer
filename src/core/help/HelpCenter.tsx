@@ -14,6 +14,7 @@ import { platformHelp, platformHelpNavigation } from './helpPlatform'
 import { useLanguage } from '../i18n/LanguageContext'
 import { useTenant } from '../tenant/TenantContext'
 import { navigationFor } from '../../app/navigation'
+import { menuFlagsFor } from '../tenant/menuFlags'
 import type { HelpBook, HelpNavigationItem } from './helpTypes'
 
 const APP_ORIGIN='https://www.limoxis.com'
@@ -92,7 +93,7 @@ export function HelpCenter({open,onClose,onResetScreenGuides=null}: HelpCenterPr
 
  const book: HelpBook=platformMode?platformHelp[language==='en'?'en':'el']:(language==='en'?helpManualEn:helpManual)
  const tx=uiText[language==='en'?'en':'el']
- const nav=navigationFor({role,addOns:membership?.capabilities??[],customCapabilities:membership?.customCapabilities??[],hasAssignments:Boolean(membership?.assignments?.length),dialysisUnit:Boolean(membership?.dialysisUnit)})
+ const nav=navigationFor({role,addOns:membership?.capabilities??[],customCapabilities:membership?.customCapabilities??[],hasAssignments:Boolean(membership?.assignments?.length),dialysisUnit:Boolean(membership?.dialysisUnit),...menuFlagsFor(membership,tenant)})
  const visible=((platformMode?platformHelpNavigation:nav) as HelpNavigationItem[]).map(x=>({...x,manual:book[x.to]})).filter(x=>x.manual)
  const normalizedQuery=query.trim().toLowerCase()
  const filtered=visible.filter(x=>`${x.manual.title} ${x.manual.summary} ${x.manual.chapters.flat().join(' ')}`.toLowerCase().includes(normalizedQuery))
@@ -102,9 +103,9 @@ export function HelpCenter({open,onClose,onResetScreenGuides=null}: HelpCenterPr
  const hits=searching?visible.flatMap(x=>x.manual.chapters.map((c,i)=>({to:x.to,section:x.manual.title,index:i,title:c[0],text:c[1]})).filter(c=>`${c.title} ${c.text}`.toLowerCase().includes(normalizedQuery))).slice(0,40):[]
  const snippet=(text: string)=>{const at=text.toLowerCase().indexOf(normalizedQuery);if(at<0)return text.slice(0,160);const from=Math.max(0,at-60);return `${from?'…':''}${text.slice(from,at+100)}${at+100<text.length?'…':''}`}
  const hashKey=hash.replace(/^#/,'').split('?')[0]
- // The owner's «Legislation & sources» spans the legislation, the Library's guides and the external sources (#management?group=sources); LIRA & AI is #management?group=lira.
+ // The owner's «Legislation & sources» spans the legislation, the Library's guides, the external and clinical sources (#management?group=sources|clinical) and the LIRA sources (#management?group=lira).
  const managementGroup=hashKey==='management'?new URLSearchParams(hash.split('?')[1]||'').get('group'):null
- const platformKey=pathname.startsWith('/platform/legislation')||pathname.startsWith('/platform/library')||managementGroup==='sources'?'/platform/legislation':managementGroup==='lira'?'/platform#management?group=lira':`${pathname}#${hashKey}`
+ const platformKey=pathname.startsWith('/platform/legislation')||pathname.startsWith('/platform/library')||['sources','clinical','lira'].includes(managementGroup as string)?'/platform/legislation':`${pathname}#${hashKey}`
  const currentSection=platformMode?(book[platformKey]?platformKey:(book[pathname]?pathname:'/platform')):(visible.find(x=>pathname===x.to||(x.to!=='/'&&pathname.startsWith(`${x.to}/`)))?.to??'/')
  const extras=platformMode?null:(helpExtras[selected]||helpExtras['/'])
  const checks=extras?.checks?.[language==='en'?'en':'el']||[]

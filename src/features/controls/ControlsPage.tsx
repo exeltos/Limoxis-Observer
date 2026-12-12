@@ -1,6 +1,6 @@
 import './controlsScreens.css'
 import { useCallback,useEffect,useMemo,useState } from 'react'
-import { CalendarX2,ClipboardCheck,Clock,Gauge,LayoutGrid,ListChecks,PlayCircle } from 'lucide-react'
+import { ClipboardCheck,Clock,Eye,Gauge,LayoutGrid,ListChecks,PlayCircle } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Page } from '../../design-system/Page'
 import { RecordActions } from '../../design-system/RecordActions'
@@ -21,30 +21,28 @@ import { CanonicalTabs } from '../../design-system/CanonicalTabs'
 import { RegistryTable } from '../../design-system/RegistryTable'
 import { controlTypeCode } from './controlVocabulary'
 import { useTableSort } from '../../design-system/useTableSort'
-import { ControlAdherencePanel,RateMeter,useAdherenceCounts,useControlAdherenceReport } from './ControlAdherencePanel'
+import { AdherenceFigure,ControlAdherencePanel,useAdherenceCounts,useControlAdherenceReport } from './ControlAdherencePanel'
 import { ControlsKpis,timeFitSummary } from './ControlsKpis'
 import { ControlDepartmentCards } from './ControlDepartmentCards'
 import { ControlMissedDialog } from './ControlMissedDialog'
 import { controlRates,departmentCards,weekendClosedDepartments } from './controlDepartmentCards'
 import { DEFAULT_PERIOD,isToday,normalizePeriod,periodAdherence,periodShort,reportEnd } from './controlAdherence'
 import { ControlPeriodPicker } from './ControlPeriodPicker'
-import { assignmentProgress,assignmentStatus,controlFrequencyLabel,frequencyLabel,getAssignment,canRecordAnytime,isControlDue,recordWindow } from './controlScheduling'
-import { dueState,zonedParts } from './controlDueRules'
+import { assignmentNextDue,assignmentProgress,assignmentStatus,controlFrequencyLabel,frequencyLabel,getAssignment,canRecordAnytime,isControlDue,isDueToday,nextRecordWindow,recordWindow } from './controlScheduling'
+import { heldHint,heldText } from './controlWindowText'
+import { overdueAssignments,overdueFigure,programmeAssignments } from './controlOverdue'
 import { filterControlRows,scopeControlRows } from './controlFilters'
 import { progressText } from './controlProgress'
 import { expiryCounts,expiryItems,isExpiryControl } from './controlExpiry'
-import { ControlExpiryPanel } from './ControlExpiryPanel'
 import { ControlTimeFitPanel,useControlTimeFitReport } from './ControlTimeFitPanel'
-import { removeExpiryItem } from './controlExpiryRemoval'
 import { loadControlCategories,loadControlLastEntryAt,loadControlNames,loadControlProgramme,saveControlDefinition } from './controlCloudService'
 import { compareControlPriority,controlCriticality,criticalityLabel } from './controlCriticality'
 import './controlEvidence.css'
-import { ExportMenu, type ExportItem } from '../../design-system/ExportMenu'
+import { ExportMenu } from '../../design-system/ExportMenu'
 import { printReport, type ReportFact } from '../../core/export/reportDocument'
 import { controlsExport,exportRegistry } from '../../core/export/registryExports'
 import { controlsText } from './controlsText'
 import { useViewPreference } from '../../core/preferences/viewPreferences'
-import { Eye } from 'lucide-react'
 import type { RefObject } from 'react'
 import type { ControlAssignment, ControlDraft, ControlFrequency, ControlRecord, ControlRow } from './controlTypes'
 import type { AdherenceLine } from './controlAdherence'
@@ -61,23 +59,29 @@ const NO_HIDDEN: string[]=[]
 
 function controlState(item:ControlRecord,departments:string[],now=new Date()){
  const states=departments.map(dep=>assignmentStatus(item,dep,now))
+ // An inactive control (or one paused in every department shown) is in pause, not «on schedule».
+ if(item.status==='inactive'||states.every(state=>state==='paused'))return 'paused'
  if(states.includes('overdue'))return 'overdue'
  if(states.includes('dueSoon'))return 'dueSoon'
  return 'scheduled'
 }
-function earliestNext(item:ControlRecord,departments:string[]){
- return departments.map(dep=>getAssignment(item,dep)?.nextDueAt).filter(Boolean).sort((a,b)=>new Date(a).getTime()-new Date(b).getTime())[0]||null
+// The deadline that applies now: a timed daily slot whose window closed shows the next slot (assignmentNextDue).
+function earliestNext(item:ControlRecord,departments:string[],now=new Date()){
+ return departments.map(dep=>getAssignment(item,dep)?.nextDueAt?assignmentNextDue(item,dep,now):null).filter(Boolean).sort((a,b)=>new Date(a).getTime()-new Date(b).getTime())[0]||null
 }
 function hasDraft(item:ControlRecord,departments:string[]){
  return departments.some(dep=>Boolean(getAssignment(item,dep)?.hasDraft))
 }
+// The tabs of «Controls» (owner, 11/12/2026): «Departments» (the cards, the landing view), «Programme», «Adherence»
+// and «Execution times»; «Expiry» lives on the expiry check's own page. An old tab (saved, or ?tab= in a link) opens where it went.
+const VIEWS=new Set(['departments','programme','adherence','times'])
+const tabView=(value:unknown)=>VIEWS.has(String(value))?String(value):'departments'
 export function ControlsPage(){
  const {role,membership,tenant,canAccessRecord}=useTenant()
- const {profile,user}=useAuth()
- const actor=useMemo(()=>controlActorFromAuth({profile,user}),[profile,user])
+ const {user}=useAuth()
  const {t,language}=useLanguage();const tx=controlsText[language==='en'?'en':'el']
  const {departments:libraryDepartments}=useDepartments(),depName=(dep:unknown)=>departmentNameLabel(libraryDepartments,dep,language)
- const {confirm,notify,notifyError}=useFeedback()
+ const {notify,notifyError}=useFeedback()
  const navigate=useNavigate(),registry=useRegistryMemory('controls') as ControlsRegistry
  const savedView=registry.loadViewState({query:'',department:'all',status:'all',view:'departments',period:DEFAULT_PERIOD})
  const [query,setQuery]=useState(savedView.query),[department,setDepartment]=useState(savedView.department),[status,setStatus]=useState(savedView.status)
@@ -87,13 +91,17 @@ export function ControlsPage(){
  const [page,setPage]=useState(1),[pageSize,setPageSize]=useState(15)
  // The planned and done executions are in the main calendar (filter «Controls»); an old calendar view or ?tab=calendar link opens it there.
  const calendarRequested=savedView.view==='calendar'||(typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('tab')==='calendar')
- const [expiryExport,setExpiryExport]=useState<ExportItem[]|null>(null)
  // The missed executions of a control (its departments in the list), from its adherence.
  const [missedOf,setMissedOf]=useState<{lines:AdherenceLine[],title:string}|null>(null)
- const [view,setView]=useState(savedView.view&&savedView.view!=='calendar'?savedView.view:'departments')
+ const linkParams=typeof window!=='undefined'?new URLSearchParams(window.location.search):new URLSearchParams()
+ const [view,setView]=useState(()=>tabView(linkParams.get('tab')||savedView.view))
+ // A link to the expiry list (?tab=expiry) opens the expiry check's own page, where the list now is.
+ const [expiryRequested]=useState(()=>linkParams.get('tab')==='expiry')
  useEffect(()=>{if(calendarRequested)navigate('/calendar?filter=controls',{replace:true})},[calendarRequested,navigate])
  // «Controls due today» on the home page opens the list of what is due today.
  useEffect(()=>{if(typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('due')==='today'){setStatus('today');setView('programme')}},[])
+ // A link to one department (?department=ΜΕΘ) opens the programme narrowed to it.
+ useEffect(()=>{const dep=typeof window!=='undefined'?new URLSearchParams(window.location.search).get('department'):null;if(dep){setDepartment(dep);setView('programme')}},[])
  const addOns=membership?.capabilities??[],custom=membership?.customCapabilities??[]
  const canManage=can(role,CAPABILITIES.MANAGE_CONTROLS,addOns,custom)
  const canExecute=can(role,CAPABILITIES.EXECUTE_CONTROL,addOns,custom)
@@ -120,17 +128,14 @@ export function ControlsPage(){
  const [hiddenList,setHiddenList]=useViewPreference(tenant?.id,user?.id,'controls.hiddenDepartments',NO_HIDDEN)
  const hidden=useMemo(()=>new Set(Array.isArray(hiddenList)?hiddenList:[]),[hiddenList])
  const [picking,setPicking]=useState(false)
- // «Expiry»: «N expired» / «N expiring» in the totals narrow the list to them (a second click shows all again).
- const [expiryState,setExpiryState]=useState<string|null>(null)
  // «Today» on a weekend: the departments that only work Monday–Friday leave every tab too.
  const closedToday=useMemo(()=>(isToday(period)?weekendClosedDepartments(accessibleControls,new Date()):new Set<string>()),[period,accessibleControls])
  const scopedControls=useMemo(()=>hidden.size||closedToday.size?accessibleControls.map(row=>({...row,departments:row.departments.filter(dep=>!hidden.has(dep)&&!closedToday.has(dep))})).filter(row=>row.departments.length>0):accessibleControls,[accessibleControls,hidden,closedToday])
  const hiddenCount=useMemo(()=>new Set(accessibleControls.flatMap(row=>row.departments).filter(dep=>hidden.has(dep))).size,[accessibleControls,hidden])
  const toggleHidden=(dep:string)=>{const next=new Set(hidden);if(next.has(dep))next.delete(dep);else next.add(dep);setHiddenList([...next].sort())}
  const departments=[...new Set(scopedControls.flatMap(x=>x.departments))]
-  const expirySources=useMemo(()=>scopedControls.filter(({item})=>isExpiryControl(item)).filter(row=>department==='all'||row.departments.includes(department)).map(({item,departments:deps})=>({record:item,departments:department==='all'?deps:deps.filter(dep=>dep===department)})),[scopedControls,department])
- // «Expiry»: what has expired or expires soon, and the departments with something expired.
- const expirySummary=useMemo(()=>{const items=expirySources.flatMap(({record,departments:deps})=>expiryItems(record,deps)),deps=[...new Set(items.map(item=>item.department))];return {...expiryCounts(items),departments:deps.length,withExpired:deps.filter(dep=>items.some(item=>item.department===dep&&item.state==='expired')).length}},[expirySources])
+  // ?tab=expiry: the expiry check with the most items to act on (the first one when none alerts).
+  useEffect(()=>{if(!expiryRequested||loading)return;const target=accessibleControls.filter(({item})=>isExpiryControl(item)).map(({item,departments:deps})=>({item,alerting:expiryCounts(expiryItems(item,deps)).alerting||0})).sort((a,b)=>b.alerting-a.alerting)[0];if(target)navigate(`/controls/${target.item.id}?tab=expiry`,{replace:true})},[expiryRequested,loading,accessibleControls,navigate])
  // Every tab (list, KPIs, adherence, calendar, exports) counts only the
  // departments the filters keep (controlFilters).
  const kpiRows=useMemo(()=>scopeControlRows(scopedControls,{department}),[scopedControls,department])
@@ -147,11 +152,11 @@ export function ControlsPage(){
  const {counts:periodCounts,failed:periodCountsFailed}=useAdherenceCounts(tenant?.id,period,programme,periodEnd)
  const adherenceOf=useCallback((list:ControlRow[])=>periodCountsFailed?periodAdherence([],period,new Map(),periodEnd||new Date()):periodAdherence(list,period,periodCounts,periodEnd||new Date()),[period,periodCounts,periodCountsFailed,periodEnd])
  const fmt=(v:string|null|undefined)=>formatDateTime(v,language)
- // A department with one department sees its list straight away: no cards to choose from.
+ // A user with one department sees its list straight away: no departments to choose from.
  const showCards=new Set(accessibleControls.flatMap(x=>x.departments)).size>1
- // «Times»: the set times of the daily controls against when they are really done (central roles).
- const showTimes=canManage&&!isDepartmentManager
- const activeView=(view==='departments'&&!showCards)||(view==='times'&&!showTimes)?'programme':view
+ // «Times»: the set times of the daily controls against when they are really done (the administrators only, owner 11/12/2026).
+ const showTimes=role===ROLES.HOSPITAL_ADMIN||role===ROLES.PLATFORM_OWNER
+ const activeView=(view==='departments'&&!showCards)||(view==='times'&&!showTimes)?'programme':tabView(view)
  const scopedAdherence=useMemo(()=>adherenceOf(scopedControls),[adherenceOf,scopedControls])
  const pickAdherence=useMemo(()=>(picking?adherenceOf(accessibleControls):null),[picking,adherenceOf,accessibleControls])
  const cards=useMemo(()=>picking?departmentCards(accessibleControls,pickAdherence!.lines,asOf(),language):departmentCards(scopedControls,scopedAdherence.lines,asOf(),language),[picking,accessibleControls,pickAdherence,scopedControls,scopedAdherence,language,asOf])
@@ -162,27 +167,40 @@ export function ControlsPage(){
   control:row=>language==='el'?row.item.title:row.item.titleEn||row.item.title,
   departments:row=>row.departments.length===1?row.departments[0]:row.departments.length,
   frequency:row=>controlFrequencyLabel(row.item,row.departments,language),
-  rate:row=>rates.get(row.item.id)??null,
-  next:row=>{const at=earliestNext(row.item,row.departments);return at?new Date(at).toISOString():null},
-  status:row=>stateRank[row.state]??2,
+  rate:row=>rates.get(row.item.id)?.onTimeRate??null,
+  next:row=>{const at=earliestNext(row.item,row.departments,asOf());return at?new Date(at).toISOString():null},
+  status:row=>stateRank[row.state]??(row.state==='paused'?3:2),
  })
  useEffect(()=>{setPage(1)},[sort])
  const totalPages=Math.max(1,Math.ceil(rows.length/pageSize));const safePage=Math.min(page,totalPages);const pagedRows=sortedRows.slice((safePage-1)*pageSize,safePage*pageSize)
  // A column for «Record» when a department can record from the list (its own controls).
  const recordColumn=canExecute&&rows.some(({item,departments:deps})=>deps.length===1&&isControlDue(item,deps[0]))
- function openDepartment(dep:string|null){setDepartment(dep);setStatus('all');setView('programme')}
- const overdue=kpiRows.filter(({item,departments:deps})=>controlState(item,deps,asOf())==='overdue').length
- const dueSoon=kpiRows.filter(({item,departments:deps})=>controlState(item,deps,asOf())==='dueSoon').length
-  const adherenceReport=useControlAdherenceReport(rows,tx,language,tenant?.id,programme,periodEnd,period)
+ function openDepartment(dep:string|null){setDepartment(dep||'all');setStatus('all');setPage(1);setView('programme')}
+ // «Εκπρόθεσμοι»: one definition everywhere (controlOverdue, the homes and the database): the checks × departments
+ // overdue, «σε M τμήματα» when the list covers more than one department; «πλησιάζουν» counted the same way.
+ const overdueNow=overdueFigure(overdueAssignments(programmeAssignments(kpiRows),asOf()))
+ const overdue=overdueNow.count
+ const overdueDepartments=new Set(kpiRows.flatMap(row=>row.departments)).size>1?overdueNow.departments:null
+ // «για σήμερα»: the same rule as the home's tile and the status «Due today» (isDueToday), checks × departments.
+ const dueToday=programmeAssignments(kpiRows).filter(({row,department:dep})=>isDueToday(row.item,dep,asOf())).length
+  // «Adherence» counts every check of the scope and the search, never the status filter (it is only on «Programme»).
+  const adherenceRows=useMemo(()=>filterControlRows(scopedControls,{query,department,now:asOf()}),[scopedControls,query,department,asOf])
+  const adherenceReport=useControlAdherenceReport(adherenceRows,tx,language,tenant?.id,programme,periodEnd,period)
  const timeFitReport=useControlTimeFitReport(showTimes&&view==='times'?rows:[],showTimes&&view==='times'?tenant?.id:null,language,programme,until)
+ // «Times»: the lines with a proposal or all of them; the totals follow the same choice.
+ const [timeOnlyChanges,setTimeOnlyChanges]=useState(true)
+ const timeFitFigures={...timeFitSummary(timeOnlyChanges?timeFitReport.lines.filter(line=>line.changed):timeFitReport.lines),changes:timeFitReport.lines.filter(line=>line.changed).length,lines:timeFitReport.lines.length,loading:timeFitReport.loading}
  // A failed count shows no rate rather than a false 0%.
  const periodTotals=useMemo(()=>adherenceOf(kpiRows).totals,[kpiRows,adherenceOf])
 
- // One period for the cards, the list's column and «Adherence»: beside the search.
+ // One period for the departments, the list's column and «Adherence»: beside the search. «Times» is always the last 30 days.
  const periodSelect=<ControlPeriodPicker value={period} onChange={setPeriod} language={language} label={tx.period}/>
+ const fixedPeriod=<span className="controls-period-fixed">{language==='en'?'Last 30 days':'Τελευταίες 30 ημέρες'}</span>
  function programmeExport(){
-  const stateText=(assignment:Pick<ControlAssignment,'status'|'nextDueAt'>|null|undefined)=>{if(assignment?.status==='paused')return language==='en'?'Paused':'Σε παύση';if(!assignment?.nextDueAt)return '—';const state=dueState(assignment.nextDueAt);return state==='overdue'?tx.overdue:state==='dueSoon'?tx.dueSoon:tx.within}
-  return controlsExport(rows,{en:language==='en',frequencyLabel:f=>frequencyLabel(f as unknown as ControlFrequency,language),stateLabel:stateText,criticality:controlCriticality,criticalityLabel:level=>criticalityLabel(level,language)})
+  // The state and the deadline as the list shows them: the department's schedule (2 hours before for a daily check),
+  // a timed daily slot whose window closed at its next slot.
+  const stateText=(assignment:Pick<ControlAssignment,'status'|'nextDueAt'>|null|undefined,item?:object,department?:string)=>{if(assignment?.status==='paused')return language==='en'?'Paused':'Σε παύση';if(!assignment?.nextDueAt||!item||!department)return '—';const state=assignmentStatus(item as ControlRecord,department,asOf());return state==='overdue'?tx.overdue:state==='dueSoon'?tx.dueSoon:tx.within}
+  return controlsExport(rows,{en:language==='en',frequencyLabel:f=>frequencyLabel(f as unknown as ControlFrequency,language),stateLabel:stateText,nextDue:(item:object,department:string)=>assignmentNextDue(item as ControlRecord,department,asOf()),criticality:controlCriticality,criticalityLabel:level=>criticalityLabel(level,language)})
  }
  function exportProgramme(){exportRegistry(programmeExport())}
  // The same list on the shared document layout (landscape), to print or keep as PDF.
@@ -195,16 +213,14 @@ export function ControlsPage(){
  function pageAction(action:string){if(action===UI_ACTIONS.CREATE&&canCreate){registry.saveViewState({query,department,status,view,period});navigate('/controls/new')}}
  function openControl(item:Pick<ControlRecord,'id'>,tab=''){registry.saveViewState({query,department,status,view,period});registry.openRecord(navigate,`/controls/${item.id}${tab?`?tab=${tab}`:''}`,item.id,rows.map(x=>x.item.id))}
 
- return <Page fill className="registry-fill-page controls-registry-page" title={t('controls')} subtitle={canManage&&!isDepartmentManager?tx.centralSubtitle:tx.departmentSubtitle} actions={<div className="row-actions">{activeView==='times'?<ExportMenu onPrint={()=>timeFitReport.exportPrint(false)} onPdf={()=>timeFitReport.exportPrint(true)} onExcel={timeFitReport.exportCsv} disabled={!timeFitReport.lines.length}/>:activeView==='adherence'?<ExportMenu onPrint={()=>adherenceReport.exportPdf(false)} onPdf={()=>adherenceReport.exportPdf(true)} onExcel={adherenceReport.exportCsv} disabled={!adherenceReport.lines.length} pdfBusy={adherenceReport.exporting}/>:<ExportMenu menuWidth={activeView==='expiry'?440:220} disabled={activeView==='expiry'?!expiryExport:!rows.length} onPrint={activeView==='expiry'?undefined:()=>printProgramme(false)} onPdf={activeView==='expiry'?undefined:()=>printProgramme(true)} onExcel={activeView==='expiry'?undefined:exportProgramme} items={activeView==='expiry'&&expiryExport?expiryExport:[]}/>}{canCreate&&<RecordActions actions={[UI_ACTIONS.CREATE]} onAction={pageAction}/>}</div>}>
-  <CanonicalTabs items={[...(showCards?[{value:'departments',label:tx.departments,icon:LayoutGrid}]:[]),{value:'programme',label:tx.programmeTab,icon:ListChecks},{value:'adherence',label:tx.adherenceTab,icon:Gauge},{value:'expiry',label:language==='en'?'Expiry':'Λήξεις',icon:CalendarX2},...(showTimes?[{value:'times',label:language==='en'?'Execution times':'Ώρες εκτέλεσης',icon:Clock}]:[])]} value={activeView} onChange={setView} ariaLabel={t('controls')}/>
-  {activeView==='programme'&&!showCards&&!firstLoad&&<ControlDepartmentCards single cards={cards} period={period} language={language}/>}
+ return <Page fill className="registry-fill-page controls-registry-page" title={t('controls')} subtitle={canManage&&!isDepartmentManager?tx.centralSubtitle:tx.departmentSubtitle} actions={<div className="row-actions">{activeView==='times'?<ExportMenu onPrint={()=>timeFitReport.exportPrint(false)} onPdf={()=>timeFitReport.exportPrint(true)} onExcel={timeFitReport.exportCsv} disabled={!timeFitReport.lines.length}/>:activeView==='adherence'?<ExportMenu onPrint={()=>adherenceReport.exportPdf(false)} onPdf={()=>adherenceReport.exportPdf(true)} onExcel={adherenceReport.exportCsv} disabled={!adherenceReport.lines.length} pdfBusy={adherenceReport.exporting}/>:<ExportMenu disabled={!rows.length} onPrint={()=>printProgramme(false)} onPdf={()=>printProgramme(true)} onExcel={exportProgramme}/>}{canCreate&&<RecordActions actions={[UI_ACTIONS.CREATE]} onAction={pageAction}/>}</div>}>
+  <CanonicalTabs items={[...(showCards?[{value:'departments',label:tx.departments,icon:LayoutGrid}]:[]),{value:'programme',label:tx.programmeTab,icon:ListChecks},{value:'adherence',label:tx.adherenceTab,icon:Gauge},...(showTimes?[{value:'times',label:language==='en'?'Execution times':'Ώρες εκτέλεσης',icon:Clock}]:[])]} value={activeView} onChange={value=>{setPicking(false);setView(value)}} ariaLabel={t('controls')}/>
+  {/* Υβριδικό προσωπικό: ποιος εργάζεται σήμερα στα Κεντρικά εργαστήρια / στην Αιμοδοσία (τίποτα χωρίς Αιμοδοσία). */}
   <section className="surface registry-workspace workspace-column workspace-fill controls-registry-workspace">
-   <FilterBar query={query} onQueryChange={activeView==='departments'?undefined:setQuery} placeholder={activeView==='expiry'?tx.searchExpiry:tx.search} activeAdvancedCount={Number(department!=='all')+Number(status!=='all')} onClear={clearFilters} end={<>{activeView==='departments'&&!firstLoad&&<button type="button" className={`filter-trigger controls-pick-departments${picking||hiddenCount?' active':''}`} aria-pressed={picking} onClick={()=>setPicking(!picking)}><Eye size={16} aria-hidden="true"/><span>{picking?(language==='en'?'Done':'Τέλος'):(language==='en'?'Show / hide':'Εμφάνιση / απόκρυψη')}</span>{!picking&&hiddenCount>0&&<b>{hiddenCount}</b>}</button>}<ControlsKpis view={activeView} language={language} loading={firstLoad} overdue={overdue} dueSoon={dueSoon} adherence={activeView==='adherence'?adherenceReport.totals:periodTotals} expiry={expirySummary} timeFit={{...timeFitSummary(timeFitReport.lines),loading:timeFitReport.loading}} status={status} onStatus={value=>{setStatus(status===value?'all':value);setView('programme')}} expiryState={expiryState} onExpiryState={value=>setExpiryState(expiryState===value?null:value)}/>{activeView==='expiry'?null:periodSelect}</>} activeFilters={department!=='all'&&showCards?[{key:'department',label:`${tx.department}: ${department}`,onRemove:()=>setDepartment('all')}]:[]}><>{showCards&&<FilterSelect label={tx.department} value={department} onChange={setDepartment}><option value="all">{language==='en'?'All departments':'Όλα τα τμήματα'}</option>{departments.map(dep=><option key={dep} value={dep}>{depName(dep)}</option>)}</FilterSelect>}{activeView==='programme'&&<FilterSelect label={tx.status} value={status} onChange={setStatus}><option value="all">{language==='en'?'All':'Όλες'}</option><option value="today">{language==='en'?'Due today':'Για σήμερα'}</option><option value="overdue">{tx.overdue}</option><option value="dueSoon">{tx.dueSoon}</option></FilterSelect>}</></FilterBar>
-   {activeView==='departments'?<ControlDepartmentCards cards={cards} departmentName={depName} total={scopedControls.length} overdue={scopedControls.filter(({item,departments:deps})=>controlState(item,deps,asOf())==='overdue').length} totals={scopedAdherence.totals} period={period} loading={firstLoad} language={language} onOpen={openDepartment} picking={picking} hidden={hidden} onToggle={toggleHidden} hiddenCount={hiddenCount} onShowAll={()=>setHiddenList([])} closedCount={picking?0:[...closedToday].filter(dep=>!hidden.has(dep)).length}/>:<>
-   {activeView==='times'?<ControlTimeFitPanel report={timeFitReport} organizationId={tenant?.id} language={language} canChange={canManage} onChanged={reload} onOpen={openControl}/>:activeView==='expiry'?<ControlExpiryPanel actorName={actor.name} onExportChange={setExpiryExport} query={query} stateFilter={expiryState} sources={expirySources} canRemove={()=>canExecute} onRemove={item=>removeExpiryItem({item,organizationId:tenant!.id,actor,language,confirm,notify,notifyError,reload})} language={language} locale={language==='en'?'en-GB':'el-GR'}/>:activeView==='adherence'?<ControlAdherencePanel report={adherenceReport} tx={tx} language={language} onOpen={openControl}/>:<>
-   <RegistryTable sort={sort} onSort={onSort} wrapperRef={registry.scrollRef} error={loadError} onRetry={reload} className="controls-table" columns={[{key:'control',label:tx.control,sortable:true},{key:'departments',label:tx.departments,sortable:true},{key:'frequency',label:tx.frequency,sortable:true},{key:'rate',label:`${tx.adherenceRate} · ${periodShort(period,language).toLowerCase()}`,sortable:true},{key:'next',label:tx.next,sortable:true},{key:'status',label:tx.status,sortable:true},...(recordColumn?[{key:'record',label:'',ariaLabel:language==='en'?'Record':'Καταχώριση',className:'controls-record-cell'}]:[])]} rows={firstLoad?[]:pagedRows} loading={firstLoad} rowKey={row=>row.item.id} emptyTitle={loading?(language==='en'?'Loading checks…':'Φόρτωση ελέγχων…'):scopedControls.length?undefined:tx.emptyTitle} emptyText={loading?undefined:scopedControls.length?undefined:(language==='en'?`A check defines what is checked, where and how often; its executions build the adherence report.${canCreate?' Use «Create» at the top right to add the first one.':''}`:`Ένας έλεγχος ορίζει τι ελέγχεται, πού και πόσο συχνά· οι εκτελέσεις του δίνουν την τήρηση του προγράμματος.${canCreate?' Για να προσθέσετε τον πρώτο, πατήστε «Δημιουργία» πάνω δεξιά.':''}`)} emptyFiltered={!loading&&!loadError&&scopedControls.length>0} onClearFilters={clearFilters} emptyIcon={loading?undefined:ClipboardCheck} renderRow={({item,departments:deps})=>{const state=controlState(item,deps,asOf()),draft=hasDraft(item,deps),depPreview=deps.slice(0,3).map(depName).join(' · '),more=deps.length>3?' …':'',progress=deps.length===1?progressText(assignmentProgress(item,deps[0]),language):'',expiry=isExpiryControl(item)?expiryCounts(expiryItems(item,deps)):null;return <tr key={item.id} {...registry.rowProps(item.id)} onClick={()=>openControl(item)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openControl(item)}}}><td><strong>{language==='el'?item.title:item.titleEn}</strong><small>{[item.category,item.equipment||item.location].filter(Boolean).join(' · ')}{controlCriticality(item)==='high'&&<span className="control-criticality-badge">{criticalityLabel('high',language)} {language==='en'?'criticality':'κρισιμότητα'}</span>}{(expiry?.expired??0)>0&&<span className="control-criticality-badge signal">{expiry!.expired} {language==='en'?'expired':(expiry!.expired===1?'ληγμένο':'ληγμένα')}</span>}{(expiry?.expiring??0)>0&&<span className="control-criticality-badge is-strong">{expiry!.expiring} {language==='en'?'expiring':(expiry!.expiring===1?'λήγει':'λήγουν')}</span>}</small></td><td>{deps.length===1?depName(deps[0]):<><strong>{deps.length} {language==='en'?'departments':'τμήματα'}</strong><small>{depPreview}{more}</small></>}</td><td>{controlFrequencyLabel(item,deps,language)}</td><td>{(()=>{const lines=adherenceReport.lines.filter(line=>line.item.id===item.id),n=lines.reduce((sum,line)=>sum+line.missed,0);const rate=rates.get(item.id)??null;return <><RateMeter rate={n>0&&rate===100?99:rate}/>{n>0&&<button type="button" className="control-missed-link" onClick={e=>{e.stopPropagation();setMissedOf({lines,title:language==='el'?item.title:item.titleEn||item.title})}}>{language==='en'?`${n} missed`:`${n} ${n===1?'χαμένος':'χαμένοι'}`}</button>}</>})()}</td><td>{fmt(earliestNext(item,deps))}</td><td><div className="control-status-stack">{draft&&<SignalBadge tone="info">{tx.temporary}</SignalBadge>}<StatusBadge className="control-state-badge" tone={state==='overdue'?'danger':state==='dueSoon'?'warning':'success'}>{state==='overdue'?tx.overdue:state==='dueSoon'?tx.dueSoon:tx.within}</StatusBadge>{progress&&<small className="control-progress-text">{progress}</small>}</div></td>{recordColumn&&<td className="controls-record-cell">{canExecute&&deps.length===1&&isControlDue(item,deps[0])&&(()=>{const win=canRecordAnytime(role)?{gated:false}:recordWindow(item,deps[0]);const clock=(d:Date|null|undefined)=>d?`${String(zonedParts(d).hour).padStart(2,'0')}:${String(zonedParts(d).minute).padStart(2,'0')}`:'';if(win.gated&&win.state!=='open')return <button type="button" className="controls-record-now is-waiting" disabled title={win.state==='before'?(language==='en'?`The entry opens at ${clock(win.opens)} (1 hour before its time). For anything else, contact the hospital administrator.`:`Η καταχώριση ανοίγει στις ${clock(win.opens)} (1 ώρα πριν την ώρα του ελέγχου). Για οτιδήποτε άλλο, επικοινωνήστε με τον Διαχειριστή.`):(language==='en'?'The time of this check has passed. Contact the hospital administrator.':'Η ώρα του ελέγχου πέρασε. Επικοινωνήστε με τον Διαχειριστή.')} onClick={e=>e.stopPropagation()}><PlayCircle size={14} aria-hidden="true"/>{win.state==='before'?(language==='en'?`From ${clock(win.opens)}`:`Από ${clock(win.opens)}`):(language==='en'?'Closed':'Έκλεισε')}</button>;return <button type="button" className="controls-record-now" onClick={e=>{e.stopPropagation();registry.saveViewState({query,department,status,view,period});navigate(`/controls/${item.id}?department=${encodeURIComponent(deps[0])}&execute=1`,{state:{returnTo:'/controls'}})}}><PlayCircle size={14} aria-hidden="true"/>{language==='en'?'Record':'Καταχώριση'}</button>})()}</td>}</tr>}}/>
+   <FilterBar query={query} onQueryChange={activeView==='departments'?undefined:setQuery} placeholder={tx.search} activeAdvancedCount={Number(department!=='all')+Number(status!=='all')} onClear={clearFilters} end={<>{activeView==='departments'&&!firstLoad&&<button type="button" className={`filter-trigger controls-pick-departments${picking||hiddenCount?' active':''}`} aria-pressed={picking} onClick={()=>setPicking(!picking)}><Eye size={16} aria-hidden="true"/><span>{picking?(language==='en'?'Done':'Τέλος'):(language==='en'?'Show / hide':'Εμφάνιση / απόκρυψη')}</span>{!picking&&hiddenCount>0&&<b>{hiddenCount}</b>}</button>}<ControlsKpis view={activeView} language={language} loading={firstLoad} overdue={overdue} overdueDepartments={overdueDepartments} dueToday={dueToday} adherence={activeView==='adherence'?adherenceReport.totals:periodTotals} today={isToday(period)} timeFit={timeFitFigures} status={status} onStatus={value=>{setStatus(status===value?'all':value);setView('programme')}}/>{activeView==='times'?fixedPeriod:periodSelect}</>} activeFilters={department!=='all'&&showCards?[{key:'department',label:`${tx.department}: ${depName(department)}`,onRemove:()=>setDepartment('all')}]:[]}><>{showCards&&<FilterSelect label={tx.department} value={department} onChange={setDepartment}><option value="all">{language==='en'?'All departments':'Όλα τα τμήματα'}</option>{departments.map(dep=><option key={dep} value={dep}>{depName(dep)}</option>)}</FilterSelect>}{activeView==='programme'&&<FilterSelect label={tx.status} value={status} onChange={setStatus}><option value="all">{language==='en'?'All':'Όλες'}</option><option value="today">{language==='en'?'Due today':'Για σήμερα'}</option><option value="overdue">{tx.overdue}</option><option value="dueSoon">{tx.dueSoon}</option></FilterSelect>}</></FilterBar>
+   {activeView==='departments'?<ControlDepartmentCards cards={cards} departmentName={depName} total={scopedControls.length} overdue={overdueFigure(overdueAssignments(programmeAssignments(scopedControls),asOf())).count} totals={scopedAdherence.totals} period={period} loading={firstLoad} language={language} onOpen={openDepartment} picking={picking} hidden={hidden} onToggle={toggleHidden} hiddenCount={hiddenCount} onShowAll={()=>setHiddenList([])} closedCount={picking?0:[...closedToday].filter(dep=>!hidden.has(dep)).length}/>:activeView==='times'?<ControlTimeFitPanel report={timeFitReport} organizationId={tenant?.id} language={language} canChange={canManage} onChanged={reload} onOpen={openControl} onlyChanges={timeOnlyChanges} onOnlyChanges={setTimeOnlyChanges}/>:activeView==='adherence'?<ControlAdherencePanel report={adherenceReport} tx={tx} language={language} onOpen={openControl}/>:<>
+   <RegistryTable sort={sort} onSort={onSort} wrapperRef={registry.scrollRef} error={loadError} onRetry={reload} className="controls-table" columns={[{key:'control',label:tx.control,sortable:true},{key:'departments',label:tx.departments,sortable:true},{key:'frequency',label:tx.frequency,sortable:true},{key:'rate',label:`${tx.onTimeAdherence} · ${periodShort(period,language).toLowerCase()}`,sortable:true},{key:'next',label:tx.next,sortable:true},{key:'status',label:tx.status,sortable:true},...(recordColumn?[{key:'record',label:'',ariaLabel:language==='en'?'Record':'Καταχώριση',className:'controls-record-cell'}]:[])]} rows={firstLoad?[]:pagedRows} loading={firstLoad} rowKey={row=>row.item.id} emptyTitle={loading?(language==='en'?'Loading checks…':'Φόρτωση ελέγχων…'):scopedControls.length?undefined:tx.emptyTitle} emptyText={loading?undefined:scopedControls.length?undefined:(language==='en'?`A check defines what is checked, where and how often; its executions build the adherence report.${canCreate?' Use «Create» at the top right to add the first one.':''}`:`Ένας έλεγχος ορίζει τι ελέγχεται, πού και πόσο συχνά· οι εκτελέσεις του δίνουν την τήρηση του προγράμματος.${canCreate?' Για να προσθέσετε τον πρώτο, πατήστε «Δημιουργία» πάνω δεξιά.':''}`)} emptyFiltered={!loading&&!loadError&&scopedControls.length>0} onClearFilters={clearFilters} emptyIcon={loading?undefined:ClipboardCheck} renderRow={({item,departments:deps})=>{const state=controlState(item,deps,asOf()),draft=hasDraft(item,deps),depPreview=deps.slice(0,3).map(depName).join(' · '),more=deps.length>3?' …':'',progress=deps.length===1?progressText(assignmentProgress(item,deps[0]),language):'',expiry=isExpiryControl(item)?expiryCounts(expiryItems(item,deps)):null,openTab=(expiry?.expired??0)+(expiry?.expiring??0)>0?'expiry':'';return <tr key={item.id} {...registry.rowProps(item.id)} onClick={()=>openControl(item,openTab)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openControl(item,openTab)}}}><td><strong>{language==='el'?item.title:item.titleEn}</strong><small>{[item.category,item.equipment||item.location].filter(Boolean).join(' · ')}{controlCriticality(item)==='high'&&<span className="control-criticality-badge">{criticalityLabel('high',language)} {language==='en'?'criticality':'κρισιμότητα'}</span>}{(expiry?.expired??0)>0&&<span className="control-criticality-badge signal">{expiry!.expired} {language==='en'?'expired':(expiry!.expired===1?'ληγμένο':'ληγμένα')}</span>}{(expiry?.expiring??0)>0&&<span className="control-criticality-badge is-strong">{expiry!.expiring} {language==='en'?'expiring':(expiry!.expiring===1?'λήγει':'λήγουν')}</span>}</small></td><td>{deps.length===1?depName(deps[0]):<><strong>{deps.length} {language==='en'?'departments':'τμήματα'}</strong><small>{depPreview}{more}</small></>}</td><td>{controlFrequencyLabel(item,deps,language)}</td><td>{(()=>{const lines=adherenceReport.lines.filter(line=>line.item.id===item.id),n=lines.reduce((sum,line)=>sum+line.missed,0);return <><AdherenceFigure row={rates.get(item.id)||{}} language={language}/>{n>0&&<button type="button" className="control-missed-link" onClick={e=>{e.stopPropagation();setMissedOf({lines,title:language==='el'?item.title:item.titleEn||item.title})}}>{language==='en'?`${n} missed`:`${n} ${n===1?'χαμένος':'χαμένοι'}`}</button>}</>})()}</td><td>{fmt(earliestNext(item,deps,asOf()))}</td><td><div className="control-status-stack">{draft&&<SignalBadge tone="info">{tx.temporary}</SignalBadge>}<StatusBadge className="control-state-badge" tone={state==='overdue'?'danger':state==='dueSoon'?'warning':state==='paused'?'neutral':'success'}>{state==='overdue'?tx.overdue:state==='dueSoon'?tx.dueSoon:state==='paused'?tx.paused:tx.within}</StatusBadge>{progress&&<small className="control-progress-text">{progress}</small>}</div></td>{recordColumn&&<td className="controls-record-cell">{canExecute&&deps.length===1&&isControlDue(item,deps[0])&&(()=>{const win=canRecordAnytime(role)?{gated:false}:recordWindow(item,deps[0]);if(win.gated&&win.state!=='open')return <button type="button" className="controls-record-now is-waiting" disabled title={heldHint(win,language,nextRecordWindow(item,deps[0]))} onClick={e=>e.stopPropagation()}><PlayCircle size={14} aria-hidden="true"/>{heldText(win,language)}</button>;return <button type="button" className="controls-record-now" onClick={e=>{e.stopPropagation();registry.saveViewState({query,department,status,view,period});navigate(`/controls/${item.id}?department=${encodeURIComponent(deps[0])}&execute=1`,{state:{returnTo:'/controls'}})}}><PlayCircle size={14} aria-hidden="true"/>{language==='en'?'Record':'Καταχώριση'}</button>})()}</td>}</tr>}}/>
    {rows.length>0&&<RegistryPagination language={language} page={safePage} totalPages={totalPages} totalItems={rows.length} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={size=>{setPageSize(size);setPage(1)}}/>}
-   </>}
    </>}
   </section>
   {missedOf&&<ControlMissedDialog lines={missedOf.lines} title={missedOf.title} language={language} onClose={()=>setMissedOf(null)}/>}

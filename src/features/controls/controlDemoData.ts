@@ -1,13 +1,25 @@
 // Demo dates are written relative to now, so they never need the Demo clock.
 import { emptyInPreview } from '../../core/preview/emptyPreview'
 import { seededRandom } from '../../core/data/demoSeed'
-import { nextDueAfterExecution,periodBounds } from './controlDueRules'
+import { nextDueAfterExecution,periodBounds,zonedInstant,zonedParts } from './controlDueRules'
 import type { ControlAssignmentRow, ControlDefinitionRow, ControlDraftRow, ControlExecutionRow } from './controlTypes'
 const iso=(offsetHours:number)=>{
  const d=new Date()
  d.setTime(d.getTime()+offsetHours*60*60*1000)
  return d.toISOString()
 }
+
+// A Demo entry `day` days back at a wall-clock time in Athens (minutes after midnight), so it falls in the check's
+// window (owner, 11/12/2026: the Demo's on-time adherence shows realistic figures, mostly on time).
+const localToday=zonedParts(new Date())
+const atLocal=(day:number,minutes:number)=>zonedInstant(localToday.year,localToday.month,localToday.day-day,minutes).toISOString()
+// Minutes around a set time: inside its window (1 hour before to 1 hour after), or, for a late entry, past it.
+const onTimeJitter=(rand:()=>number)=>Math.round(rand()*80)-40
+const LATE_MINUTES=75
+
+// The surgical ward's latest fridge reading: today's, once its time has passed (else yesterday's).
+const surgeryLatest=Date.now()>=new Date(atLocal(0,9*60+25)).getTime()?atLocal(0,9*60+25):atLocal(1,9*60+25)
+const surgeryHistoryFrom=surgeryLatest===atLocal(0,9*60+25)?1:2
 
 const departmentRow=(name:string)=>({id:name,name})
 
@@ -124,7 +136,7 @@ export const controlExecutionRows:ControlExecutionRow[]=[
   response_data:{structuredData:null,actorName:'Ελένη Παπαδοπούλου',actorEmail:'infection@demo.hospital',previousLastCompletedAt:iso(-48-3),previousNextDueAt:iso(-24-3)},
   notes:'',
   has_finding:false,
-  performed_at:iso(-24-3),
+  performed_at:atLocal(1,9*60+12),
   performed_by:'',
   edited_at:null,
   edited_by:null,
@@ -143,7 +155,7 @@ export const controlExecutionRows:ControlExecutionRow[]=[
   response_data:{structuredData:null,actorName:'Ελένη Παπαδοπούλου',actorEmail:'infection@demo.hospital',previousLastCompletedAt:iso(-72-3),previousNextDueAt:iso(-48-3)},
   notes:'Υπέρβαση ανώτατου ορίου, ενημερώθηκε ο τεχνικός.',
   has_finding:true,
-  performed_at:iso(-48-3),
+  performed_at:atLocal(2,9*60-18),
   performed_by:'',
   edited_at:null,
   edited_by:null,
@@ -162,7 +174,7 @@ export const controlExecutionRows:ControlExecutionRow[]=[
   response_data:{structuredData:null,actorName:'Νίκος Δημητρίου',actorEmail:'laboratory@demo.hospital',previousLastCompletedAt:iso(-33),previousNextDueAt:iso(-9)},
   notes:'',
   has_finding:false,
-  performed_at:iso(-9),
+  performed_at:surgeryLatest,
   performed_by:'',
   edited_at:null,
   edited_by:null,
@@ -181,7 +193,7 @@ export const controlExecutionRows:ControlExecutionRow[]=[
   response_data:{structuredData:null,actorName:'Ελένη Παπαδοπούλου',actorEmail:'infection@demo.hospital',previousLastCompletedAt:iso(-24*10),previousNextDueAt:iso(-24*3)},
   notes:'',
   has_finding:false,
-  performed_at:iso(-24*3),
+  performed_at:atLocal(3,9*60+20),
   performed_by:'',
   edited_at:null,
   edited_by:null,
@@ -191,16 +203,19 @@ export const controlExecutionRows:ControlExecutionRow[]=[
  },
 ]
 
-// Demo history: a month of routine executions behind the recent ones above, with
-// a few missed and one late slot, so programme adherence has something to show.
-const historyRun=(assignment:ControlAssignmentRow,definition:ControlDefinitionRow,department:string,actorName:string,days:number[],{missed=[],late={}}:{missed?:number[],late?:Record<number,number>}={})=>days.filter(day=>!missed.includes(day)).map(day=>{
- const at=iso(-24*day-3),lateHours=late[day]||0
- return {id:`ctrl-exec-${assignment.id}-d${day}`,assignment_id:assignment.id,control_id:definition.id,organization_id:'demo-hospital',department_id:department,status:'completed',value_text:definition.response_config?.mode==='numeric'?'4.6':'',response_data:{structuredData:null,actorName,actorEmail:'',previousLastCompletedAt:null,previousNextDueAt:iso(-24*day-3-lateHours)},notes:'',has_finding:false,performed_at:at,performed_by:'',edited_at:null,edited_by:null,cancelled_at:null,cancelled_by:null,cancellation_reason:''}
-})
+// Demo history: a month of routine executions behind the recent ones above, around the set time (09:00), with
+// a few missed and a few late slots, so programme adherence has something to show.
+const historyRun=(assignment:ControlAssignmentRow,definition:ControlDefinitionRow,department:string,actorName:string,days:number[],{missed=[],late=[]}:{missed?:number[],late?:number[]}={})=>{
+ const rand=seededRandom(`fridge|${assignment.id}`)
+ return days.filter(day=>!missed.includes(day)).map(day=>{
+  const at=atLocal(day,9*60+(late.includes(day)?LATE_MINUTES:onTimeJitter(rand)))
+  return {id:`ctrl-exec-${assignment.id}-d${day}`,assignment_id:assignment.id,control_id:definition.id,organization_id:'demo-hospital',department_id:department,status:'completed',value_text:definition.response_config?.mode==='numeric'?'4.6':'',response_data:{structuredData:null,actorName,actorEmail:'',previousLastCompletedAt:null,previousNextDueAt:atLocal(day,10*60)},notes:'',has_finding:false,performed_at:at,performed_by:'',edited_at:null,edited_by:null,cancelled_at:null,cancelled_by:null,cancellation_reason:''}
+ })
+}
 const range=(from:number,to:number)=>Array.from({length:to-from+1},(_,i)=>from+i)
 controlExecutionRows.push(
- ...historyRun(assignment1,definition1,'ΜΕΘ','Ελένη Παπαδοπούλου',range(3,29),{missed:[8,17],late:{12:5}}),
- ...historyRun(assignment2,definition1,'Χειρουργική','Νίκος Δημητρίου',range(1,29),{missed:[5,6,14,22,26]}),
+ ...historyRun(assignment1,definition1,'ΜΕΘ','Ελένη Παπαδοπούλου',range(3,29),{missed:[8,17],late:[5,12,24]}),
+ ...historyRun(assignment2,definition1,'Χειρουργική','Νίκος Δημητρίου',range(surgeryHistoryFrom,29),{missed:[14,26],late:[9,21]}),
  ...historyRun(assignment3,definition2,'Χειρουργική','Νίκος Δημητρίου',[10]),
 )
 
@@ -238,39 +253,47 @@ const expiryRows=(seed:string)=>{
  return EXPIRY_STOCK.map(([item,quantity,lot],index)=>({item,quantity:String(quantity),lot,expiry:dayFromNow(offsets[(index+Math.floor(rand()*offsets.length))%offsets.length]),finding:'',findingOther:''}))
   .slice(0,5+Math.floor(rand()*4))
 }
+// The set time of a check, minutes after midnight (09:00 when it has none).
+const setMinutes=(definition:ControlDefinitionRow)=>{const [h,m]=String(definition.frequency_config?.times?.[0]||'09:00').split(':').map(Number);return h*60+(m||0)}
 for(const [assignment,definition,department,actorName,interval,firstDay] of programmeAssignments){
- const rand=seededRandom(`controls|${assignment.id}`)
+ const rand=seededRandom(`controls|${assignment.id}`),clock=seededRandom(`clock|${assignment.id}`)
  const lastDay=Math.round((Date.now()-new Date(assignment.last_completed_at as string).getTime())/86_400_000)
  for(let day=firstDay??lastDay;day<=HISTORY_DAYS;day+=interval){
   const finding=rand()<(definition.id===definition3.id?0.16:0.09)
   const stock=definition.id===definition3.id&&day===(firstDay??lastDay)?{rows:expiryRows(assignment.id)}:null
-  controlExecutionRows.push({id:`ctrl-exec-${assignment.id}-y${day}`,assignment_id:assignment.id,control_id:definition.id,organization_id:'demo-hospital',department_id:department,status:'completed',value_text:finding?FINDING_VALUE[definition.id][0]:OK_VALUE[definition.id],response_data:{structuredData:stock,actorName,actorEmail:'',previousLastCompletedAt:iso(-24*(day+interval)-3),previousNextDueAt:iso(-24*day-3)},notes:finding?FINDING_VALUE[definition.id][1]:'',has_finding:finding,performed_at:iso(-24*day-3),performed_by:'',edited_at:null,edited_by:null,cancelled_at:null,cancelled_by:null,cancellation_reason:''})
+  controlExecutionRows.push({id:`ctrl-exec-${assignment.id}-y${day}`,assignment_id:assignment.id,control_id:definition.id,organization_id:'demo-hospital',department_id:department,status:'completed',value_text:finding?FINDING_VALUE[definition.id][0]:OK_VALUE[definition.id],response_data:{structuredData:stock,actorName,actorEmail:'',previousLastCompletedAt:iso(-24*(day+interval)-3),previousNextDueAt:iso(-24*day-3)},notes:finding?FINDING_VALUE[definition.id][1]:'',has_finding:finding,performed_at:atLocal(day,setMinutes(definition)+onTimeJitter(clock)),performed_by:'',edited_at:null,edited_by:null,cancelled_at:null,cancelled_by:null,cancellation_reason:''})
  }
 }
 
 // The weekly ward audits since 1 January 2025: most items pass, now and then one does not.
 for(const [assignment,department,actorName,lastDay] of [[assignment6,'ΜΕΘ','Ελένη Παπαδοπούλου',6],[assignment7,'Παθολογική','Νίκος Δημητρίου',3]] as [ControlAssignmentRow,string,string,number][]){
- const rand=seededRandom(`audit|${assignment.id}`)
+ const rand=seededRandom(`audit|${assignment.id}`),clock=seededRandom(`clock|${assignment.id}`)
  for(let week=0;lastDay+week*7<=HISTORY_DAYS;week++){
   const day=lastDay+week*7
   const rows=AUDIT_ITEMS.map(([item,itemEn],index)=>{const no=rand()<0.1;return {id:`audit-${index+1}`,item,itemEn,required:true,answer:index===4&&rand()<0.5?'na':no?'no':'yes',note:no?'Διορθώθηκε επί τόπου.':''}})
   const answered=rows.filter(r=>r.answer!=='na'),yes=answered.filter(r=>r.answer==='yes').length
-  controlExecutionRows.push({id:`ctrl-exec-${assignment.id}-w${week}`,assignment_id:assignment.id,control_id:definition4.id,organization_id:'demo-hospital',department_id:department,status:'completed',value_text:`${yes}/${answered.length} συμμόρφωση (${Math.round(yes*100/answered.length)}%)`,response_data:{structuredData:{template:'checklist',rows},actorName,actorEmail:''},notes:'',has_finding:rows.some(r=>r.answer==='no'),performed_at:iso(-24*day-2),performed_by:'',edited_at:null,edited_by:null,cancelled_at:null,cancelled_by:null,cancellation_reason:''})
+  controlExecutionRows.push({id:`ctrl-exec-${assignment.id}-w${week}`,assignment_id:assignment.id,control_id:definition4.id,organization_id:'demo-hospital',department_id:department,status:'completed',value_text:`${yes}/${answered.length} συμμόρφωση (${Math.round(yes*100/answered.length)}%)`,response_data:{structuredData:{template:'checklist',rows},actorName,actorEmail:''},notes:'',has_finding:rows.some(r=>r.answer==='no'),performed_at:atLocal(day,setMinutes(definition4)+onTimeJitter(clock)),performed_by:'',edited_at:null,edited_by:null,cancelled_at:null,cancelled_by:null,cancellation_reason:''})
  }
 }
 
-// The four-a-day control: 30 days of four entries, and today's entries spread
-// between the start of the day and now.
+// The four-a-day control (07:00, 11:00, 15:00, 19:00): 40 days of entries around the set times, now and then one
+// late or the evening one missed, and today's entries for the slots already open (the internal ward one short).
 {
- const dayStart=periodBounds(definition5.frequency_config,new Date()).start.getTime()
- const todayAt=(i:number,count:number)=>new Date(dayStart+((Date.now()-dayStart)*(i+1))/(count+1)).toISOString()
- for(const [id,department,actorName,todayCount] of [['ctrl-asg-hand-rub-icu','ΜΕΘ','Ελένη Παπαδοπούλου',4],['ctrl-asg-hand-rub-internal','Παθολογική','Νίκος Δημητρίου',3]] as [string,string,string,number][]){
+ const SLOTS=[7*60,11*60,15*60,19*60]
+ for(const [id,department,actorName,todayShort] of [['ctrl-asg-hand-rub-icu','ΜΕΘ','Ελένη Παπαδοπούλου',0],['ctrl-asg-hand-rub-internal','Παθολογική','Νίκος Δημητρίου',1]] as [string,string,string,number][]){
+  const rand=seededRandom(`hand-rub|${id}`)
   const entries:string[]=[]
-  for(let day=40;day>=1;day-=1)for(const hour of [7,11,15,19])entries.push(new Date(dayStart-day*86_400_000+(hour-1)*3_600_000+15*60_000).toISOString())
-  for(let i=0;i<todayCount;i+=1)entries.push(todayAt(i,todayCount))
+  for(let day=40;day>=1;day-=1)SLOTS.forEach((slot,index)=>{
+   const roll=rand()
+   // A missed slot is the evening one: an earlier gap would make the day's later entries count against the earlier times.
+   if(index===SLOTS.length-1&&roll<0.08)return
+   entries.push(atLocal(day,slot+(roll>0.95?LATE_MINUTES:onTimeJitter(rand))))
+  })
+  const now=Date.now(),open=SLOTS.filter(slot=>new Date(atLocal(0,slot-60)).getTime()<=now)
+  open.slice(0,Math.max(0,open.length-todayShort)).forEach(slot=>entries.push(new Date(Math.min(new Date(atLocal(0,slot+onTimeJitter(rand))).getTime(),now-60_000)).toISOString()))
   entries.forEach((at,index)=>controlExecutionRows.push({id:`ctrl-exec-${id}-${index}`,assignment_id:id,control_id:definition5.id,organization_id:'demo-hospital',department_id:department,status:'completed',value_text:'Συμμορφώνεται',response_data:{structuredData:null,actorName,actorEmail:''},notes:'',has_finding:false,performed_at:at,performed_by:'',edited_at:null,edited_by:null,cancelled_at:null,cancelled_by:null,cancellation_reason:''}))
-  const last=entries[entries.length-1]
-  controlAssignmentRows.push({id,control_id:definition5.id,organization_id:'demo-hospital',department_id:department,department:departmentRow(department),status:'scheduled',last_completed_at:last,next_due_at:nextDueAfterExecution(definition5.frequency_config,new Date(last),todayCount)})
+  const last=entries[entries.length-1],doneToday=entries.filter(at=>new Date(at)>=periodBounds(definition5.frequency_config,new Date()).start).length
+  controlAssignmentRows.push({id,control_id:definition5.id,organization_id:'demo-hospital',department_id:department,department:departmentRow(department),status:'scheduled',last_completed_at:last,next_due_at:nextDueAfterExecution(definition5.frequency_config,new Date(last),doneToday||1)})
  }
 }
 

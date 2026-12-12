@@ -23,7 +23,7 @@ import { MetricCard } from '../../design-system/MetricCard'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { roleLabel } from '../../core/permissions/roleLabels'
 import {
-  BULK_ROLES,
+  BULK_ROLE_CHOICES,
   MAX_RUN,
   applyRoleToSelected,
   buildItems,
@@ -44,6 +44,7 @@ import {
 } from './bulkAccountsModel'
 import { createBulkAccounts, previewBulkAccounts, resendAccountAccess } from './bulkAccountsService'
 import { BulkAccountsConfirmDialog } from './BulkAccountsConfirmDialog'
+import { useLaboratoryDepartment } from '../../core/workplace/useLaboratoryDepartment'
 import '../../design-system/ChoiceChips.css'
 import './platformDeletion.css'
 import './bulkAccounts.css'
@@ -62,6 +63,8 @@ export function BulkAccountsPanel({ organization, language = 'el', roster, loadi
   const tx = (el: string, enText: string) => (en ? enText : el)
   const { notify, notifyError } = useFeedback()
   const rows = roster.employees
+  // The Laboratory department: its Heads / Users are created as the laboratory roles (buildItems).
+  const labDepartmentId = useLaboratoryDepartment(organization?.id || null).department?.id || null
   const departments = roster.departments
   const rowsById = useMemo(() => new Map<string, RosterRow>(rows.map((row: RosterRow) => [row.employeeId, row])), [rows])
   const batch = useMemo(() => latestBatch(rows), [rows])
@@ -117,7 +120,7 @@ export function BulkAccountsPanel({ organization, language = 'el', roster, loadi
   }
 
   async function openConfirm() {
-    const items = buildItems(selected, drafts)
+    const items = buildItems(selected, drafts, labDepartmentId)
     setConfirmedExisting(new Set())
     setConfirm({ items, preview: null })
     try {
@@ -443,7 +446,7 @@ function RosterRow({ row, language, departments, draft, selected, onToggle, onRo
           <>
             <select className={`bulk-accounts-select${role ? ' is-set' : ''}${missingRole ? ' is-missing' : ''}`} value={role} aria-label={tx(`Ρόλος: ${row.name}`, `Role: ${row.name}`)} onChange={event => onRole(event.target.value)}>
               <option value="">{tx('Επιλέξτε ρόλο…', 'Choose role…')}</option>
-              {BULK_ROLES.map(value => (
+              {BULK_ROLE_CHOICES.map(value => (
                 <option key={value} value={value}>
                   {roleLabel(value, language)}
                 </option>
@@ -607,7 +610,7 @@ function BulkRoleBar({ language, selected, drafts, rowsById, departments, open, 
             {missing.length > 0 && <span className="bulk-accounts-muted">{tx(`χωρίς ρόλο: ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? '…' : ''}`, `without role: ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? '…' : ''}`)}</span>}
           </div>
           <div className="bulk-accounts-rolelist" role="radiogroup">
-            {BULK_ROLES.map(value => (
+            {BULK_ROLE_CHOICES.map(value => (
               <button key={value} type="button" role="radio" aria-checked={role === value} className={`bulk-accounts-roleopt${role === value ? ' is-on' : ''}`} onClick={() => setRole(value)}>
                 <span className="bulk-accounts-radio" aria-hidden="true" />
                 {roleLabel(value, language)}

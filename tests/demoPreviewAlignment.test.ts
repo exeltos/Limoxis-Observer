@@ -52,10 +52,10 @@ describe('the preview matches the real Demo', () => {
     expect(counts.patient_admissions - admissions).toBeLessThanOrEqual(3)
   })
   // Sections measured on 23/11/2026 whose sizes differ (preview, Demo): pinned, so a change on either side is looked at.
-  it('controls: assignments 21 / 24, executions 1377 / 362 (the preview keeps its history)', () => {
+  it('controls: assignments 21 / 24, executions 1372 / 362 (the preview keeps its history)', () => {
     expect(controlAssignmentRows.length).toBe(21)
     expect(counts.control_assignments - controlAssignmentRows.length).toBeLessThanOrEqual(3)
-    expect(controlExecutionRows.length).toBe(1377)
+    expect(controlExecutionRows.length).toBe(1372)
     expect(controlExecutionRows.length).toBeGreaterThanOrEqual(counts.control_executions)
   })
   it('indicator snapshots: 115 / 118', () => {

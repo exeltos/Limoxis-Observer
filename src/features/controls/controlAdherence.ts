@@ -1,18 +1,24 @@
 // Control programme adherence: how many executions a schedule called for in a
 // period, how many were recorded, how many met their due time, and how many
-// were missed. A schedule restarts from each completion (next due = completion
-// + interval), so "expected" is the nominal count for the period from the
-// frequency, not a replay of the due dates. Which entries count and which were
+// were missed. «Expected» follows the calendar (owner, 11/12/2026): a daily
+// control expects its set times of every day of the period (Monday–Friday for
+// a weekdays-only one), a weekly one every week that ends (Sunday) in it, a
+// monthly or yearly one every month or year that ends in it; while the period
+// runs, only what is already due (its deadline has passed, or it was done
+// early). Missed = expected − done; the headline rate is the on-time
+// adherence: on-time entries / expected. Which entries count and which were
 // on time follow the due rules (controlDueRules.executionMarks): the first N
 // entries of a day by their slot deadline; otherwise by the deadline the
 // previous entry set. Extra entries never count.
 import { executionMarks, isDailyFrequency, isWeekdaysOnly, periodUnit, requiredPerPeriod, slotDeadline, slotStarts, zonedInstant, zonedParts } from './controlDueRules'
 import { assignmentProgress } from './controlScheduling'
+import { ADHERENCE_TARGET } from './adherenceTarget'
 import type { ControlExecution, ControlFrequency, ControlRecord, ControlRow } from './controlTypes'
 
 type Instant = Date | string | number
 // The counts of a period: due, done (counted: never more than due), on time,
-// late and missed, and the rates (null when nothing was due or done).
+// late and missed, and the rates of the due ones done (rate) and done on time
+// (onTimeRate, the headline), null when nothing was due.
 export interface AdherenceCounts { expected: number, performed: number, counted: number, onTime: number, late: number, missed: number, rate: number | null, onTimeRate: number | null }
 // The totals of several lines (the programme's leave out the late ones).
 export type AdherenceTotals = Omit<AdherenceCounts, 'late'> & { late?: number }
@@ -47,29 +53,90 @@ export function slotLength(frequency: ControlFrequency = {}) {
   return DAY * interval
 }
 
-// A monthly (weekly, yearly) control counts a whole calendar period it covers even though the nominal month (30.44 days) is a
-// little longer than 30 or 31 days: a calendar month expects 1, a year 12 (not 11), a quarter 3.
-const SLACK = 0.05
-export function expectedOccurrences(frequency: ControlFrequency, from: Instant, to: Instant) {
-  const span = new Date(to).getTime() - new Date(from).getTime()
-  if (!(span > 0)) return 0
-  if (isWeekdaysOnly(frequency)) return Math.floor(weekdayTime(from, to) / slotLength(frequency))
-  return Math.floor(span / slotLength(frequency) + (frequency?.kind === 'daily' ? 0 : SLACK))
+const civilNumber = (d: LocalDay) => Math.round(Date.UTC(d.year, d.month - 1, d.day) / DAY)
+const civilOf = (n: number): LocalDay => { const t = new Date(n * DAY); return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day: t.getUTCDate() } }
+const isWeekendNumber = (n: number) => { const weekday = new Date(n * DAY).getUTCDay(); return weekday === 0 || weekday === 6 }
+const positive = (value: unknown) => { const n = Math.floor(Number(value)); return Number.isFinite(n) && n >= 1 ? n : 1 }
+
+// The calendar unit of a schedule (day, week Monday–Sunday, month, year) holding a local day, as a running number.
+function unitIndex(unit: string, d: LocalDay) {
+  if (unit === 'month') return d.year * 12 + d.month - 1
+  if (unit === 'year') return d.year
+  const n = civilNumber(d)
+  return unit === 'week' ? Math.floor((n + 3) / 7) : n
+}
+// The last second of unit `i` (Athens): its deadline.
+function unitDeadline(unit: string, i: number) {
+  const next = unit === 'month' ? { year: Math.floor((i + 1) / 12), month: ((i + 1) % 12) + 1, day: 1 } : unit === 'year' ? { year: i + 1, month: 1, day: 1 } : civilOf(unit === 'week' ? (i + 1) * 7 - 3 : i + 1)
+  return zonedInstant(next.year, next.month, next.day, 0).getTime() - 1000
 }
 
-// The part of [from, to] that falls on Monday to Friday (Athens), in milliseconds.
-function weekdayTime(from: Instant, to: Instant) {
-  const end = new Date(to).getTime()
-  let total = 0
-  for (let t = new Date(from).getTime(); t < end;) {
-    const p = zonedParts(t)
-    const next = Math.min(end, zonedInstant(p.year, p.month, p.day + 1, 0).getTime())
-    const weekday = new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay()
-    if (weekday !== 0 && weekday !== 6) total += next - t
-    t = next
+// The slots of a daily control due in (from, to]: those whose deadline falls in it, day by day (Saturday and Sunday
+// skipped for a weekdays-only control). Only the first and last day are looked at slot by slot.
+function dueSlots(frequency: ControlFrequency, from: number, to: number) {
+  const n0 = civilNumber(zonedParts(from)), n1 = civilNumber(zonedParts(to))
+  const slots = requiredPerPeriod(frequency)
+  let count = 0
+  for (let n = n0; n <= n1; n += 1) {
+    if (isWeekdaysOnly(frequency) && isWeekendNumber(n)) continue
+    if (n > n0 && n < n1) { count += slots; continue }
+    for (let i = 0; i < slots; i += 1) { const t = slotDeadline(frequency, civilOf(n), i).getTime(); if (t > from && t <= to) count += 1 }
   }
-  return total
+  return count
 }
+
+// Expected executions in (from, to], by the calendar (owner, 11/12/2026): a daily control its set times of each day
+// (only those whose deadline has passed by `to`), a weekly one each week whose Sunday falls in it, a monthly or yearly
+// one each month or year that ends in it, «every N days» each N-th day. «Every N» weeks, months or years counts every
+// N-th unit from the one holding `anchor` (when the schedule started: its first deadline is the end of that unit, as
+// in the database), or, without one, the units that end a block of N (every 3 months: March, June, September, December).
+export function expectedOccurrences(frequency: ControlFrequency, from: Instant, to: Instant, anchor: Instant | null = null) {
+  const start = new Date(from).getTime(), end = new Date(to).getTime()
+  if (!(end > start)) return 0
+  if (isDailyFrequency(frequency)) return dueSlots(frequency, start, end)
+  const unit = periodUnit(frequency)
+  const k = positive(frequency?.interval)
+  const i0 = unitIndex(unit, zonedParts(start)), i1 = unitIndex(unit, zonedParts(end))
+  const a = anchor ? unitIndex(unit, zonedParts(anchor)) : null
+  let count = 0
+  for (let i = i0; i <= i1; i += 1) {
+    if (k > 1 && (a == null ? (i + 1) % k !== 0 : (((i - a) % k) + k) % k !== 0)) continue
+    if (i > i0 && i < i1) { count += 1; continue }
+    const deadline = unitDeadline(unit, i)
+    if (deadline > start && deadline <= end) count += 1
+  }
+  return count
+}
+
+// The unit holding `end` (today, this week, month or year) may not have ended by then (the period still runs, or is
+// shorter than the unit: a weekly control on a single day): what is not yet due in it counts once it is done (done
+// early), never more than it asks. The entries already done in it beyond what was due by `end`, up to what is still to come.
+function doneAhead(frequency: ControlFrequency, start: number, end: number, doneInUnit: number) {
+  if (!(doneInUnit > 0)) return 0
+  if (!isDailyFrequency(frequency)) {
+    const unit = periodUnit(frequency)
+    return unitDeadline(unit, unitIndex(unit, zonedParts(end))) > end ? 1 : 0
+  }
+  const n = civilNumber(zonedParts(end))
+  if (isWeekdaysOnly(frequency) && isWeekendNumber(n)) return 0
+  const deadlines = Array.from({ length: requiredPerPeriod(frequency) }, (_, i) => slotDeadline(frequency, civilOf(n), i).getTime()).filter((t) => t > start)
+  const passed = deadlines.filter((t) => t <= end).length
+  return Math.min(deadlines.length - passed, Math.max(0, doneInUnit - passed))
+}
+
+// The start of the unit (day, week, month, year) holding `at`.
+function unitStartOf(frequency: ControlFrequency, at: number) {
+  const unit = periodUnit(frequency)
+  const i = unitIndex(unit, zonedParts(at))
+  const d = unit === 'month' ? { year: Math.floor(i / 12), month: (i % 12) + 1, day: 1 } : unit === 'year' ? { year: i, month: 1, day: 1 } : civilOf(unit === 'week' ? i * 7 - 3 : i)
+  return zonedInstant(d.year, d.month, d.day, 0).getTime()
+}
+
+// The rates of a line or a total: done (never above what was due) and done on time, of what was due.
+export const adherenceRates = (expected: number, performed: number, onTime: number) => ({
+  rate: expected ? Math.round((Math.min(performed, expected) / expected) * 100) : null,
+  onTimeRate: expected ? Math.round((Math.min(onTime, expected) / expected) * 100) : null,
+})
 
 // Counted and on-time executions of one assignment's history within [start, end].
 export function countAdherence(history: HistoryEntry[], frequency: ControlFrequency, start: Date, end: Date) {
@@ -87,11 +154,19 @@ export function assignmentStart(assignment: { createdAt?: string | null } | null
 // One assignment (control × department) over [from, to]. `counts`
 // ({ performed, onTime }) comes from the database (control_adherence_counts,
 // which applies the same start, end and grace); without it the history is counted.
-export function assignmentAdherence({ frequency, history = [], startedAt = null, counts = null }: { frequency: ControlFrequency, history?: HistoryEntry[], startedAt?: string | null, counts?: { performed: number, onTime: number } | null }, { from, to, now = new Date() }: { from: Instant, to: Instant, now?: Instant }) {
+// `currentDone`: the entries of the unit not yet ended at the end (today, this week…), from the database's
+// period progress while the period runs; without it the history is counted. Missed = expected − done.
+export function assignmentAdherence({ frequency, history = [], startedAt = null, counts = null, currentDone = null }: { frequency: ControlFrequency, history?: HistoryEntry[], startedAt?: string | null, counts?: { performed: number, onTime: number } | null, currentDone?: number | null }, { from, to, now = new Date() }: { from: Instant, to: Instant, now?: Instant }) {
   const start = new Date(Math.max(new Date(from).getTime(), startedAt ? new Date(startedAt).getTime() : -Infinity))
   const end = new Date(Math.min(new Date(to).getTime(), new Date(now).getTime()))
-  const expected = expectedOccurrences(frequency, start, end)
   const { performed, onTime } = counts || countAdherence(history, frequency, start, end)
+  let expected = expectedOccurrences(frequency, start, end, startedAt)
+  // What was done ahead of its deadline in the unit not yet ended at the end is due too.
+  if (end > start) {
+    const unitFrom = new Date(Math.max(unitStartOf(frequency, end.getTime()), start.getTime()))
+    const inUnit = currentDone ?? countAdherence(history, frequency, unitFrom, end).performed
+    expected += doneAhead(frequency, start.getTime(), end.getTime(), Math.min(inUnit, performed))
+  }
   const counted = Math.min(performed, expected)
   return {
     expected,
@@ -100,10 +175,12 @@ export function assignmentAdherence({ frequency, history = [], startedAt = null,
     onTime,
     late: performed - onTime,
     missed: Math.max(0, expected - performed),
-    rate: expected ? Math.round((counted / expected) * 100) : null,
-    onTimeRate: performed ? Math.round((onTime / performed) * 100) : null,
+    ...adherenceRates(expected, performed, onTime),
   }
 }
+
+// Inactive and archived controls, and departments where a control is paused, are left out of the adherence.
+export const inAdherence = (item: Pick<ControlRecord, 'status'> | null | undefined, assignment: { status?: string } | null | undefined) => Boolean(assignment) && item?.status !== 'inactive' && item?.status !== 'archived' && assignment?.status !== 'paused'
 
 // Rows for the programme: one per control and department, plus totals.
 // countsByAssignment: Map(assignment id → { performed, onTime }) from the
@@ -113,9 +190,13 @@ export function programmeAdherence(rows: ControlRow[] | null | undefined, period
   for (const { item, departments } of rows || []) {
     for (const department of departments) {
       const assignment = item.assignments?.[department]
-      if (!assignment) continue
+      if (!inAdherence(item, assignment)) continue
       const counts = countsByAssignment ? countsByAssignment.get(assignment.dbId) || { performed: 0, onTime: 0 } : null
-      const result = assignmentAdherence({ frequency: assignment.frequency || item.frequency, history: assignment.history || [], startedAt: assignmentStart(assignment, item), counts }, period)
+      // With the database's counts, the running unit's entries are its period progress while the period runs (the
+      // history is partial); a closed period counts the loaded history.
+      const running = new Date(period.to).getTime() >= new Date(period.now ?? Date.now()).getTime()
+      const currentDone = countsByAssignment && running ? assignmentProgress(item, department, new Date(period.now ?? Date.now()))?.done ?? 0 : null
+      const result = assignmentAdherence({ frequency: assignment.frequency || item.frequency, history: assignment.history || [], startedAt: assignmentStart(assignment, item), counts, currentDone }, period)
       if (!result.expected && !result.performed) continue
       lines.push({ item, department, frequency: assignment.frequency || item.frequency, ...result })
     }
@@ -123,41 +204,59 @@ export function programmeAdherence(rows: ControlRow[] | null | undefined, period
   return { lines, totals: adherenceTotals(lines) }
 }
 
-// The totals of adherence lines (worst line first).
-function adherenceTotals(lines: AdherenceLine[]): AdherenceTotals {
-  lines.sort((a, b) => (a.rate ?? 101) - (b.rate ?? 101) || String(a.item.title).localeCompare(String(b.item.title), 'el'))
+// The totals of lines: each line counts what it did of what it was due (never more), so the totals keep
+// missed = expected − done and the rates of what was due.
+export function linesTotals(lines: (Pick<AdherenceLine, 'expected' | 'performed' | 'onTime'> & { missed?: number })[]) {
   const expected = lines.reduce((sum, line) => sum + line.expected, 0)
   const counted = lines.reduce((sum, line) => sum + Math.min(line.performed, line.expected), 0)
   const performed = lines.reduce((sum, line) => sum + line.performed, 0)
   const onTime = lines.reduce((sum, line) => sum + line.onTime, 0)
+  const onTimeCounted = lines.reduce((sum, line) => sum + Math.min(line.onTime, line.expected), 0)
   return {
     expected,
     performed,
     counted,
     onTime,
-    missed: lines.reduce((sum, line) => sum + line.missed, 0),
+    late: performed - onTime,
+    missed: lines.reduce((sum, line) => sum + (line.missed || 0), 0),
     rate: expected ? Math.round((counted / expected) * 100) : null,
-    onTimeRate: performed ? Math.round((onTime / performed) * 100) : null,
+    onTimeRate: expected ? Math.round((onTimeCounted / expected) * 100) : null,
   }
+}
+// The worst on-time adherence first.
+const byHeadline = (a: { onTimeRate: number | null, title: string }, b: { onTimeRate: number | null, title: string }) => (a.onTimeRate ?? 101) - (b.onTimeRate ?? 101) || a.title.localeCompare(b.title, 'el')
+
+// The totals of adherence lines (worst line first).
+function adherenceTotals(lines: AdherenceLine[]): AdherenceTotals {
+  lines.sort((a, b) => byHeadline({ onTimeRate: a.onTimeRate, title: String(a.item.title) }, { onTimeRate: b.onTimeRate, title: String(b.item.title) }))
+  return linesTotals(lines)
 }
 
 // Today: the entries a daily control asks for today and how many are done
 // (weekly, monthly and yearly controls have no share of a day; a weekdays-only
-// control asks nothing at the weekend). null when the day asks nothing.
+// control asks nothing at the weekend; an inactive control or a paused
+// department nothing). `due`: what is due so far, the set times whose
+// deadline has passed or that were done early; `later`: the rest of the day.
+// null when the day asks nothing.
 export function todayProgress(item: ControlRecord, department: string, now: Instant = new Date()) {
   const assignment = item.assignments?.[department]
-  if (!assignment || assignment.status === 'paused') return null
+  if (!inAdherence(item, assignment)) return null
   const frequency = assignment.frequency || item.frequency || {}
   if (periodUnit(frequency) !== 'day') return null
   const p = zonedParts(now)
   const weekday = new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay()
   if (isWeekdaysOnly(frequency) && (weekday === 0 || weekday === 6)) return null
   const progress = assignmentProgress(item, department, now)
-  return progress?.required ? { required: progress.required, done: progress.done } : null
+  if (!progress?.required) return null
+  const day = { year: p.year, month: p.month, day: p.day }
+  const passed = Array.from({ length: progress.required }, (_, index) => slotDeadline(frequency, day, index)).filter((deadline) => deadline < new Date(now)).length
+  const due = Math.max(passed, Math.min(progress.done, progress.required))
+  return { required: progress.required, done: progress.done, passed, due, later: progress.required - due }
 }
 
-// «Today» in the adherence lines: due = what the day asks, done = what is
-// recorded so far, on time from the day's counts.
+// «Today» in the adherence lines: due = what is due so far (the set times
+// whose deadline has passed, or done early), done = what is recorded so far,
+// on time from the day's counts.
 export function todayAdherence(rows: ControlRow[] | null | undefined, countsByAssignment: Counts | null = null, now: Date = new Date()) {
   const lines: AdherenceLine[] = []
   const from = periodRange('today', now).from
@@ -170,18 +269,16 @@ export function todayAdherence(rows: ControlRow[] | null | undefined, countsByAs
       const counts = countsByAssignment ? countsByAssignment.get(assignment.dbId) || { performed: 0, onTime: 0 } : countAdherence(assignment.history || [], frequency, from, now)
       // Today asks only what is already due: a set time whose deadline has not
       // come yet is neither missed nor counted against the day.
-      const p = zonedParts(now), day = { year: p.year, month: p.month, day: p.day }
-      const deadlines = Array.from({ length: progress.required }, (_, index) => slotDeadline(frequency, day, index))
-      const passed = deadlines.filter((deadline) => deadline < now).length
+      const p = zonedParts(now)
+      const { passed, due: expected } = progress
       const performed = progress.done
-      const expected = Math.max(passed, Math.min(performed, progress.required))
-      const missed = Math.max(0, passed - performed)
+      const missed = Math.max(0, expected - performed)
       const onTime = Math.min(counts.onTime, performed)
       const today = isoDay(p)
       const minutes = entryDaysFromHistory(assignment.history || []).get(today) || []
       const dueTimes = slotStarts(frequency).slice(0, passed)
       const times = missed ? uncoveredTimes({ ...frequency, times: dueTimes.map((m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`) }, minutes) : []
-      lines.push({ item, department, frequency, expected, performed, counted: Math.min(performed, expected), onTime, late: performed - onTime, missed, missedDays: missed ? [{ day: today, missing: missed, times: times.length === missed ? times : [] }] : [], rate: expected ? Math.round((Math.min(performed, expected) / expected) * 100) : null, onTimeRate: performed ? Math.round((onTime / performed) * 100) : null })
+      lines.push({ item, department, frequency, expected, performed, counted: Math.min(performed, expected), onTime, late: performed - onTime, missed, missedDays: missed ? [{ day: today, missing: missed, times: times.length === missed ? times : [] }] : [], ...adherenceRates(expected, performed, onTime) })
     }
   }
   return { lines, totals: adherenceTotals(lines) }
@@ -275,7 +372,7 @@ export function periodRange(key: string, now: Date = new Date()) {
   return { from, to, now }
 }
 
-export const adherenceTone = (rate: number | null | undefined) => (rate == null ? 'neutral' : rate >= 90 ? 'good' : rate >= 75 ? 'fair' : 'low')
+export const adherenceTone = (rate: number | null | undefined) => (rate == null ? 'neutral' : rate >= ADHERENCE_TARGET ? 'good' : rate >= 75 ? 'fair' : 'low')
 
 // The adherence rows grouped by control (worst first): each group carries the
 // control's totals across its departments, counted like the programme totals.
@@ -296,29 +393,11 @@ function groupLinesBy<L extends GroupedLine>(lines: L[], keyOf: (line: L) => str
     if (!groups.has(key)) groups.set(key, { ...headOf(line), key, lines: [] })
     groups.get(key)!.lines.push(line)
   }
-  return [...groups.values()].map((group): AdherenceGroup<L> => {
-    const expected = group.lines.reduce((sum, line) => sum + line.expected, 0)
-    const counted = group.lines.reduce((sum, line) => sum + Math.min(line.performed, line.expected), 0)
-    const performed = group.lines.reduce((sum, line) => sum + line.performed, 0)
-    const onTime = group.lines.reduce((sum, line) => sum + line.onTime, 0)
-    return {
-      ...group,
-      totals: {
-        expected,
-        performed,
-        counted,
-        onTime,
-        late: performed - onTime,
-        missed: group.lines.reduce((sum, line) => sum + line.missed, 0),
-        rate: expected ? Math.round((counted / expected) * 100) : null,
-        onTimeRate: performed ? Math.round((onTime / performed) * 100) : null,
-      },
-    }
-  }).sort((a, b) => (a.totals.rate ?? 101) - (b.totals.rate ?? 101) || String(a.item.title).localeCompare(String(b.item.title), 'el'))
+  return [...groups.values()].map((group): AdherenceGroup<L> => ({ ...group, totals: linesTotals(group.lines) }))
+    .sort((a, b) => byHeadline({ onTimeRate: a.totals.onTimeRate, title: String(a.item.title) }, { onTimeRate: b.totals.onTimeRate, title: String(b.item.title) }))
 }
 
 const isoDay = (d: LocalDay) => `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`
-const nextDay = (d: LocalDay): LocalDay => { const n = new Date(Date.UTC(d.year, d.month - 1, d.day + 1)); return { year: n.getUTCFullYear(), month: n.getUTCMonth() + 1, day: n.getUTCDate() } }
 
 // The regular entries of a history per local day (Athens): Map('YYYY-MM-DD' →
 // minutes after midnight of each entry).
@@ -357,41 +436,46 @@ const entriesOf = (value: unknown) => (Array.isArray(value) ? value.length : Num
 
 // The days of a period a daily control was short of its entries, with the
 // set times missed, and the weeks a weekly one had none:
-// [{ day: 'YYYY-MM-DD', missing, times?, week? }], oldest first. Only whole
-// days (weeks) that have ended count; monthly and yearly controls name no days.
-// entryDays: Map(day → minutes[] or a count).
+// [{ day: 'YYYY-MM-DD', missing, times?, week? }], oldest first. The same
+// calendar as the expected count: a day names its set times whose deadline has
+// passed (the last day of a closed period included; today only those already
+// due), a week is named when its Sunday falls in the period. Monthly, yearly,
+// «every N» ones name no days. entryDays: Map(day → minutes[] or a count).
 export function missedDays(frequency: ControlFrequency = {}, entryDays: Map<string, number[] | number> = new Map(), { from, to }: { from: Instant, to: Instant }, startedAt: Instant | null = null) {
   const unit = periodUnit(frequency)
   if (unit !== 'day' && unit !== 'week') return []
   // «Every N days» is none of the two: it names no day (the days between its executions are not missed).
   if (unit === 'day' && !isDailyFrequency(frequency)) return []
-  const start = new Date(Math.max(new Date(from).getTime(), startedAt ? new Date(startedAt).getTime() : -Infinity))
+  if (unit === 'week' && positive(frequency.interval) > 1) return []
+  const start = Math.max(new Date(from).getTime(), startedAt ? new Date(startedAt).getTime() : -Infinity)
   const end = new Date(to).getTime()
-  const required = unit === 'day' ? requiredPerPeriod(frequency) : 1
-  const length = unit === 'day' ? 1 : 7
   const out: MissedDay[] = []
-  let d: LocalDay = zonedParts(start)
-  d = { year: d.year, month: d.month, day: d.day }
-  if (unit === 'week') { const weekday = (new Date(Date.UTC(d.year, d.month - 1, d.day)).getUTCDay() + 6) % 7; if (weekday) for (let i = weekday; i < 7; i += 1) d = nextDay(d) }
-  else if (zonedInstant(d.year, d.month, d.day, 0) < start) d = nextDay(d)
-  for (;;) {
-    let e = d
-    for (let i = 0; i < length; i += 1) e = nextDay(e)
-    if (zonedInstant(e.year, e.month, e.day, 0).getTime() > end) break
-    const weekday = new Date(Date.UTC(d.year, d.month - 1, d.day)).getUTCDay()
-    if (!(unit === 'day' && isWeekdaysOnly(frequency) && (weekday === 0 || weekday === 6))) {
+  if (!(end > start)) return out
+  if (unit === 'week') {
+    for (let i = unitIndex('week', zonedParts(start)); i <= unitIndex('week', zonedParts(end)); i += 1) {
+      const deadline = unitDeadline('week', i)
+      if (deadline <= start || deadline > end) continue
       let entries = 0
-      for (let x = d, i = 0; i < length; i += 1, x = nextDay(x)) entries += entriesOf(entryDays.get(isoDay(x)))
-      if (entries < required) {
-        if (unit === 'week') out.push({ day: isoDay(d), missing: 1, week: true })
-        else {
-          const value = entryDays.get(isoDay(d))
-          const times = Array.isArray(value) || !value ? uncoveredTimes(frequency, (value || []) as number[]) : []
-          out.push({ day: isoDay(d), missing: required - entries, times: times.length === required - entries ? times : [] })
-        }
-      }
+      for (let n = i * 7 - 3; n < i * 7 + 4; n += 1) entries += entriesOf(entryDays.get(isoDay(civilOf(n))))
+      if (!entries) out.push({ day: isoDay(civilOf(i * 7 - 3)), missing: 1, week: true })
     }
-    d = e
+    return out
+  }
+  const starts = slotStarts(frequency)
+  const n0 = civilNumber(zonedParts(start)), n1 = civilNumber(zonedParts(end))
+  for (let n = n0; n <= n1; n += 1) {
+    if (isWeekdaysOnly(frequency) && isWeekendNumber(n)) continue
+    const d = civilOf(n)
+    // The set times of the day due in the period: all of them, but on its first and last day.
+    const due = n > n0 && n < n1 ? starts.map((_, i) => i) : starts.map((_, i) => i).filter((i) => { const t = slotDeadline(frequency, d, i).getTime(); return t > start && t <= end })
+    if (!due.length) continue
+    const value = entryDays.get(isoDay(d))
+    const entries = entriesOf(value)
+    if (entries >= due.length) continue
+    const missing = due.length - entries
+    const shown = due.length === starts.length ? frequency : { ...frequency, times: due.map((i) => hhmm(starts[i])) }
+    const times = Array.isArray(value) || !value ? uncoveredTimes(shown, (value || []) as number[]) : []
+    out.push({ day: isoDay(d), missing, times: times.length === missing ? times : [] })
   }
   return out
 }

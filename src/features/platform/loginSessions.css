@@ -14,7 +14,10 @@
 .login-locks-list>strong{font-size:13.5px}
 .login-lock-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--lo-color-text);font-size:13px}
 .login-lock-row>span{display:inline-flex;align-items:center;gap:6px}
-.login-sessions-end{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+/* «Ενεργές / Αποτυχημένες προσπάθειες» (the same switch as the kinds of source), then the totals. */
+.login-sessions-end{display:flex;align-items:center;gap:12px;flex-wrap:nowrap;justify-content:flex-end}
+/* The search gives way so the switch and the totals stay on one line at 1440 (owner, 10/12/2026). */
+.filter-primary-row:has(.login-sessions-end)>.filter-search{flex:1 1 200px;min-width:180px}
 .login-when{white-space:nowrap;font-variant-numeric:tabular-nums}
 .login-sessions-table td small{display:block;color:var(--lo-color-muted);font-size:12px}
 .login-ip{font-variant-numeric:tabular-nums;font-family:var(--lo-font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:12.5px}
@@ -24,6 +27,9 @@
 .login-status.is-danger{background:var(--lo-color-danger-soft,var(--surface-danger-959));color:var(--lo-color-danger)}
 .login-status.is-neutral{background:var(--lo-color-primary-soft);color:var(--lo-color-primary)}
 .login-actions{width:44px;text-align:right}
+/* The status chips wrap and the «⋯» column keeps its width, so the menu is never cut off at the right edge (owner, 10/12/2026). */
+.login-sessions-table .login-status{white-space:normal;line-height:1.25}
+.login-sessions-table th.login-actions{width:44px;min-width:44px}
 .login-sessions-note{order:-1;margin:0;padding:9px 16px;border-bottom:1px solid var(--lo-color-border);color:var(--lo-color-muted);font-size:12.5px}
 
 .platform-live-sessions header{display:flex;align-items:center;justify-content:space-between}
@@ -40,7 +46,7 @@
 .platform-live-time{display:flex;flex-direction:column;align-items:flex-end;font-size:12.5px;white-space:nowrap}
 .platform-live-time small{color:var(--lo-color-muted);font-size:11.5px}
 .platform-live-more{display:inline-flex;align-items:center;gap:4px;margin:2px 18px 14px}
-.login-sessions-table td:first-child strong,.login-sessions-table td:nth-child(3){white-space:nowrap}
+.login-sessions-table td:first-child strong{white-space:nowrap}
 .login-sessions-table .lo-visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* Οργανισμός › Δραστηριότητα: the search gives way so the view switch and the totals stay on one line. */
 .platform-diagnostics-view .platform-diagnostics-registry .filter-search{flex:1 1 200px;min-width:180px}

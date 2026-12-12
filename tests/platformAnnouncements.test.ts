@@ -147,6 +147,6 @@ describe('platform announcements: where it shows (owner, 12/11/2026)', () => {
     const tx = el => el
     expect(audienceSummary({ audience: [], allHospitals: true, showInDemo: true }, String, tx)).toBe('Όλα τα νοσοκομεία και τα demo')
     expect(audienceSummary({ audience: [], allHospitals: true, showInDemo: false }, String, tx)).toBe('Όλα τα νοσοκομεία')
-    expect(audienceSummary({ audience: ['X'], allHospitals: false, showInDemo: true }, String, tx)).toBe('Όλα τα demo, X')
+    expect(audienceSummary({ audience: ['X'], allHospitals: false, showInDemo: true }, String, tx)).toBe('Όλα τα Demo, X')
   })
 })

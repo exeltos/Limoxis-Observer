@@ -20,18 +20,29 @@
 .platform-demo-create-dialog .platform-form-shell>.platform-form-section:last-child{margin-bottom:0!important}
 .platform-user-record-shell{width:100%;max-width:none}
 .platform-user-record-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
-.platform-user-record-link-row{display:grid;grid-template-columns:minmax(260px,1fr) auto;gap:10px;align-items:center}
+.platform-user-record-link-row{display:grid;grid-template-columns:minmax(260px,1fr) auto;gap:10px;align-items:end;margin-top:14px}
 .platform-invitation-link-note{margin:0 0 10px;font-size:12.5px;line-height:1.5;color:var(--lo-color-muted)}
 .platform-invitation-link{width:100%;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--lo-color-text);background:var(--surface-neutral-969)}
 @media(max-width:760px){.platform-user-record-grid{grid-template-columns:1fr}.platform-user-record-link-row{grid-template-columns:1fr}}
 .platform-settings-page .platform-settings-duration-control{align-items:center;border:1px solid var(--lo-color-border);border-radius:var(--lo-radius-control);overflow:hidden;background:var(--lo-color-surface)}
 .platform-demo-record-form .platform-form-shell{max-width:none}
+.platform-demo-record-form>.platform-record-edit-fieldset,.platform-demo-record-form>.operating-profile{padding-bottom:14px;border-bottom:1px solid var(--lo-color-border)}
+.platform-demo-record-form>.operating-profile{margin:14px 0}
 .platform-demo-access-grid{display:grid;grid-template-columns:minmax(230px,1.25fr) minmax(300px,1.55fr) minmax(160px,.8fr) minmax(160px,.8fr);gap:11px 13px;align-items:start}
 @media(max-width:1180px){.platform-demo-access-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.platform-demo-access-grid{grid-template-columns:1fr}}
 .diagnostics-table-wrap{margin-top:12px}
 .diagnostics-table thead th{white-space:nowrap;vertical-align:middle}
 .diagnostics-table tbody td{vertical-align:middle}
+/* Δραστηριότητα › Συμβάντα & σφάλματα (owner, 10/12/2026): organization, area and user keep room for their text; the description takes the rest. */
+.platform-events-table th.platform-events-date{width:130px}
+.platform-events-table th.platform-events-organization{min-width:280px}
+.platform-events-table th.platform-events-status{width:130px}
+.platform-events-table th.platform-events-area{min-width:150px}
+.platform-events-table th.platform-events-user{min-width:150px}
+.platform-events-table th.platform-events-description{min-width:240px}
+@media (max-width:1200px){.platform-events-table th:is(.platform-events-organization,.platform-events-area,.platform-events-user){min-width:130px}}
+.platform-events-table td:first-child strong,.platform-events-table .status-badge{white-space:nowrap}
 .platform-form-section-actions{display:flex;gap:6px;align-items:center}
 .platform-settings-duration-control{display:flex;align-items:center;gap:8px}
 .platform-settings-duration-control input{max-width:150px}

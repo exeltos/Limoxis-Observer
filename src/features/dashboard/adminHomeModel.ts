@@ -15,7 +15,7 @@ export const DECISION_ITEMS: readonly DecisionItem[] = Object.freeze([
   ['supplierRenewalsToApprove', 'Ανανεώσεις πιστοποιητικών προς έγκριση αποστολής', 'Certificate renewals awaiting approval to send', '/quality', 'suppliers'],
   ['supplierRenewalsToReview', 'Πιστοποιητικά προμηθευτών προς έλεγχο', 'Supplier certificates to review', '/quality', 'suppliers'],
   ['expiredCertificates', 'Ληγμένα πιστοποιητικά χωρίς ανανέωση', 'Expired certificates not renewed', '/quality', 'suppliers'],
-  ['criticalUncommunicated', 'Κρίσιμα εργαστηριακά αποτελέσματα χωρίς ενημέρωση', 'Critical laboratory results not communicated', '/laboratory', 'laboratory'],
+  ['criticalUncommunicated', 'Κρίσιμα αποτελέσματα χωρίς επικοινωνία', 'Critical results not communicated', '/laboratory', 'laboratory'],
   ['overdueControls', 'Εκπρόθεσμοι έλεγχοι', 'Overdue checks', '/controls', 'controls'],
   ['overdueCapa', 'Εκπρόθεσμες διορθωτικές ενέργειες', 'Overdue corrective actions', '/quality', 'quality'],
   ['pendingApprovals', 'Αντιμικροβιακές αγωγές προς έγκριση', 'Antimicrobial therapies awaiting approval', '/pharmacy', 'pharmacy'],
@@ -45,7 +45,7 @@ export const HOME_DECISION_ITEMS: readonly DecisionItem[] = Object.freeze([
   ['expiredCertificates', 'Ληγμένα πιστοποιητικά προμηθευτών', 'Expired supplier certificates', '/quality?tab=resources', 'suppliers'],
   // The severe open incidents (owner, 24/11/2026: the Quality Manager's home is this home now; Codex on PR #705).
   ['severeOpenIncidents', 'Σοβαρά ανοικτά συμβάντα', 'Severe open incidents', '/quality', 'quality'],
-  ['criticalUncommunicated', 'Κρίσιμα χωρίς ενημέρωση', 'Critical results not communicated', '/laboratory', 'laboratory'],
+  ['criticalUncommunicated', 'Κρίσιμα αποτελέσματα χωρίς επικοινωνία', 'Critical results not communicated', '/laboratory', 'laboratory'],
   ['pendingApprovals', 'Αντιμικροβιακές προς έγκριση', 'Antimicrobials to approve', '/pharmacy', 'pharmacy'],
   ['missedObjectives', 'Στόχοι που δεν επιτυγχάνονται', 'Objectives not met', '/quality/measures', ''],
   ['pendingMinutes', 'Πρακτικά σε εκκρεμότητα', 'Minutes pending', '/meetings', 'governance'],
@@ -92,7 +92,8 @@ export function adminHomeTiles(metrics: Metrics = {}, sources: AdminTileSources 
     detail: isolation === 0 ? tr('κανείς σε απομόνωση', 'no one in isolation') : isolation != null ? tr(`${isolation} σε απομόνωση`, `${isolation} in isolation`) : tr('ασθενείς σε επιτήρηση', 'patients under surveillance') })
   if (sources.awaitingReview !== null) add('laboratory', 'awaitingReview', sources.awaitingReview, { label: tr('Δείγματα προς έλεγχο', 'Samples to review'), to: '/surveillance?tab=episodes&review=1',
     tone: Number(sources.awaitingReview) > 0 ? 'danger' : null, detail: tr('θετικά χωρίς απόφαση', 'positive, no decision yet') })
-  const departments = sources.overdueControlDepartments
+  // «N σε M τμήματα»: the departments of the same count (dashboard_metrics), else the calendar's.
+  const departments = metric('overdueControlDepartments') ?? sources.overdueControlDepartments
   add('controls', 'overdueControls', metric('overdueControls'), { label: tr('Εκπρόθεσμοι έλεγχοι', 'Overdue checks'), to: '/controls', tone: Number(metrics.overdueControls) > 0 ? 'danger' : null,
     detail: departments ? (en ? `in ${plural(departments, 'department', 'departments')}` : `σε ${plural(departments, 'τμήμα', 'τμήματα')}`) : tr('εκτός προθεσμίας', 'past their due date') })
   const open = sources.openCapa

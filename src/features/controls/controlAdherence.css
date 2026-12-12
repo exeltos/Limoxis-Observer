@@ -11,6 +11,8 @@
 .control-adherence-meter.good>i>b{background:var(--lo-status-success-fg)}.control-adherence-meter.good>strong{color:var(--lo-status-success-fg)}
 .control-adherence-meter.fair>i>b{background:var(--lo-color-warning)}.control-adherence-meter.fair>strong{color:var(--lo-status-warning-fg)}
 .control-adherence-meter.low>i>b{background:var(--lo-status-danger-fg)}.control-adherence-meter.low>strong{color:var(--lo-status-danger-fg)}
+/* Under the on-time adherence: what was done of what was due. */
+.control-adherence-done-rate{display:block;margin-top:2px;font-size:11.5px;color:var(--lo-color-muted)}
 /* Rows grouped by control, like the calendar. */
 .control-adherence-table tbody tr{cursor:pointer}
 .control-adherence-table tr.control-adherence-group td{background:var(--lo-color-surface-muted)!important;border-top:1px solid var(--lo-color-border)}

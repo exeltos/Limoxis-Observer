@@ -61,7 +61,9 @@ export async function readStoredDashboardMetrics(organizationId: string | null |
 // One call (dashboard_metrics, 20261127100000) returns every count; the
 // separate counts below are kept for a database without it yet.
 async function readDashboardMetrics(organizationId: string,departmentIds: string[] | null): Promise<DashboardMetrics>{
-  const [metrics,dueToday,selfAssessments]=await Promise.all([readAllMetrics(organizationId,departmentIds),departmentIds?.length?countControlsDueToday(organizationId,departmentIds):null,departmentIds?.length?countSelfAssessmentsOpen(organizationId,departmentIds):null])
+  const [metrics,selfAssessments]=await Promise.all([readAllMetrics(organizationId,departmentIds),departmentIds?.length?countSelfAssessmentsOpen(organizationId,departmentIds):null])
+  // «Έλεγχοι για σήμερα» comes with the counts (dashboard_metrics, 20261231671000); a database without it yet is counted here.
+  const dueToday=departmentIds?.length&&metrics.controlsDueToday==null?await countControlsDueToday(organizationId,departmentIds):null
   const withDue=dueToday===null?metrics:{...metrics,controlsDueToday:dueToday}
   return selfAssessments===null?withDue:{...withDue,selfAssessmentsOpen:selfAssessments}
 }
@@ -77,11 +79,30 @@ async function readAllMetrics(organizationId: string,departmentIds: string[] | n
   }
   return readDashboardCounts(organizationId,departmentIds)
 }
-// A department's controls to record today: due by the end of today (Athens), overdue ones included, paused ones not.
+// The assignments with their control, as the overdue and «for today» rule reads them (controlOverdue).
+const ASSIGNMENT_COLUMNS='department_id,status,next_due_at,frequency_config,control:control_definitions(status,category,frequency_config)'
+async function readControlAssignments(organizationId: string,departmentIds: string[] | null){
+  let query=cloudClient().from('control_assignments').select(ASSIGNMENT_COLUMNS).eq('organization_id',organizationId).neq('status','paused')
+  if(departmentIds?.length)query=query.in('department_id',departmentIds)
+  const {data,error}=await query
+  if(error)return null
+  const {dbAssignments}=await import('../controls/controlOverdue')
+  return dbAssignments((data||[]) as never)
+}
+// A department's controls to record today (the list «/controls?due=today»): due by today 23:59 Athens, overdue ones
+// included, in use and not paused.
 async function countControlsDueToday(organizationId: string,departmentIds: string[]){
-  const {periodBounds}=await import('../controls/controlDueRules')
-  const end=periodBounds({kind:'daily'},new Date()).end.toISOString()
-  return countOf(cloudClient().from('control_assignments').select('id',{count:'exact',head:true}).eq('organization_id',organizationId).in('department_id',departmentIds).eq('status','scheduled').lt('next_due_at',end))
+  const rows=await readControlAssignments(organizationId,departmentIds)
+  if(!rows)return null
+  const {dueTodayAssignments}=await import('../controls/controlOverdue')
+  return dueTodayAssignments(rows,new Date()).length
+}
+// «Εκπρόθεσμοι έλεγχοι» and their departments, as the Controls page counts them.
+async function countOverdueControls(organizationId: string,departmentIds: string[] | null){
+  const rows=await readControlAssignments(organizationId,departmentIds)
+  if(!rows)return null
+  const {overdueAssignments,overdueFigure}=await import('../controls/controlOverdue')
+  return overdueFigure(overdueAssignments(rows,new Date()))
 }
 
 async function readDashboardCounts(organizationId: string,departmentIds: string[] | null): Promise<DashboardMetrics>{
@@ -97,7 +118,6 @@ async function readDashboardCounts(organizationId: string,departmentIds: string[
     ['inpatients',countOf(departmental('patients').is('discharge_date',null))],
     ['activeSurveillance',countOf(departmental('surveillance_cases').eq('status','active'))],
     ['isolationReviewsDue',countOf(departmental('isolation_episodes').eq('status','active').lte('review_due_at',now))],
-    ['overdueControls',countOf(departmental('control_assignments').lt('next_due_at',now).not('status','in','("completed","cancelled")'))],
     ['pendingSamples',countOf(departmental('laboratory_samples').not('status','in','("completed","validated","cancelled","rejected")'))],
     ['newSamplesToday',countOf(q('laboratory_samples').gte('created_at',startOfToday()).lte('created_at',endOfToday()))],
     ['positiveLab',countOf(q('microbiology_results').eq('result_status','positive'))],
@@ -120,6 +140,7 @@ async function readDashboardCounts(organizationId: string,departmentIds: string[
     ['openDecisions',countOf(q('committee_decisions').not('status','in','("completed","closed","cancelled")'))],
   ]
   // Each pair holds a promise; await the counts themselves, not the pairs.
-  const entries=await Promise.all(pending.map(async([key,count])=>[key,await count]))
-  return Object.fromEntries(entries.filter(([,value])=>value!==null)) as DashboardMetrics
+  const [entries,overdue]=await Promise.all([Promise.all(pending.map(async([key,count])=>[key,await count])),countOverdueControls(organizationId,departmentIds)])
+  const overdueEntries=overdue?[['overdueControls',overdue.count],['overdueControlDepartments',overdue.departments]]:[]
+  return Object.fromEntries([...entries,...overdueEntries].filter(([,value])=>value!==null)) as DashboardMetrics
 }

@@ -1,6 +1,7 @@
 import { LIBRARY_TOPICS, LINK_GROUPS } from './libraryCatalogue'
 import { hospitalDay, hospitalToday } from '../../core/dates/hospitalDate'
 import type { LibraryDraft, LibraryItem, LibraryNews, LibrarySource } from './libraryTypes'
+import { currentBrand } from '../../core/brand/brand'
 
 // «Βιβλιοθήκη» (Library): the rules of the screen, kept apart from React so they are tested on their own.
 
@@ -137,7 +138,7 @@ ul{margin:0;padding-left:20px}li{margin:0 0 5px}.sources li{margin:0 0 3px;font-
 <h1>${escapeHtml(item.name)}</h1>${description ? `<p class="lead">${escapeHtml(description)}</p>` : ''}
 ${points.length ? `<h2>${L('Τι κάνουμε', 'What we do')}</h2><ul>${points.map(point => `<li>${escapeHtml(point)}</li>`).join('')}</ul>` : ''}
 ${sources.length ? `<h2>${L('Πηγές', 'Sources')}</h2><ul class="sources">${sources.map(source => `<li>${escapeHtml(source)}</li>`).join('')}</ul>` : ''}
-<div class="footer"><span>${escapeHtml(item.url || '')}</span><span>${L('Εκτύπωση', 'Printed')} ${escapeHtml(printed)} · Limoxis Observer</span></div>
+<div class="footer"><span>${escapeHtml(item.url || '')}</span><span>${L('Εκτύπωση', 'Printed')} ${escapeHtml(printed)} · ${escapeHtml(currentBrand().name)}</span></div>
 </body></html>`
 }
 

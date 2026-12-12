@@ -28,15 +28,16 @@ describe('control programme adherence', () => {
       { at: ago(40) },                                              // outside the period
     ]
     const result = assignmentAdherence({ frequency: { kind: 'daily', timesPerDay: 1 }, history }, { from: ago(10), to: now, now })
-    expect(result).toMatchObject({ expected: 10, performed: 3, onTime: 3, late: 0, missed: 7, rate: 30, onTimeRate: 100 })
+    // On time is of what was due (owner, 11/12/2026): 3 on time of 10 due.
+    expect(result).toMatchObject({ expected: 10, performed: 3, onTime: 3, late: 0, missed: 7, rate: 30, onTimeRate: 30 })
   })
 
-  it('marks a slot late once its window (±1 hour, in Athens time) has passed', () => {
-    // 08:00 and 16:00: on time 07:00–09:00 and 15:00–17:00 (Athens, UTC+3 in October).
+  it('marks a slot late once the next set time of the day has passed (in Athens time)', () => {
+    // 08:00 and 16:00: on time 07:00–16:00 and 15:00–24:00 (Athens, UTC+3 in October).
     const history = [
       { at: '2026-10-05T04:00:00Z' }, { at: '2026-10-05T12:30:00Z' },  // 07:00 and 15:30: both on time
-      { at: '2026-10-06T07:30:00Z' },                                  // 10:30: the morning slot, late
-      { at: '2026-10-06T13:45:00Z' },                                  // 16:45: the second slot, on time
+      { at: '2026-10-06T13:30:00Z' },                                  // 16:30: the morning slot, late
+      { at: '2026-10-06T14:45:00Z' },                                  // 17:45: the second slot, on time
     ]
     const result = assignmentAdherence({ frequency: { kind: 'daily', times: ['08:00', '16:00'] }, history }, { from: '2026-10-04T21:00:00Z', to: '2026-10-06T21:00:00Z', now })
     expect(result).toMatchObject({ expected: 4, performed: 4, onTime: 3, late: 1, missed: 0, rate: 100 })
@@ -58,7 +59,8 @@ describe('control programme adherence', () => {
     ]
     const { lines, totals } = programmeAdherence(rows, { from: ago(28), to: now, now })
     expect(lines.map((line) => line.item.id)).toEqual(['B', 'A'])
-    expect(totals).toMatchObject({ expected: 8, performed: 5, missed: 3, rate: 63 })
+    // Four weeks ended (their Sundays) in the period, and this week is due too once done: A 4 of 5, B 1 of 5.
+    expect(totals).toMatchObject({ expected: 10, performed: 5, missed: 5, rate: 50 })
   })
 
   it('offers fixed reporting periods', () => {

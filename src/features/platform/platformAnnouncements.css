@@ -55,12 +55,22 @@
 .platform-announcement-editor .lo-checkbox-field{margin:0}
 @media(max-width:760px){.platform-announcement-editor{grid-template-columns:minmax(0,1fr)}}
 /* The maintenance message: a separate, pinned item above the announcements. */
-.platform-maintenance-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 16px;border:1px solid var(--lo-color-border);border-radius:12px;background:var(--lo-color-surface);color:var(--lo-color-text);font:inherit;text-align:left;cursor:pointer}
-.platform-registry-shell>.platform-maintenance-item{margin:0;border:0;border-bottom:1px solid var(--lo-color-border);border-radius:0}
+.platform-maintenance-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;flex:0 0 auto;margin:0 0 12px;padding:6px 14px 6px 8px;border:1px solid var(--lo-color-border);border-radius:12px;background:var(--lo-color-surface);cursor:pointer}
 .platform-maintenance-item:hover{border-color:color-mix(in srgb,var(--lo-color-primary) 35%,var(--lo-color-border))}
-.platform-maintenance-item:disabled{cursor:default;opacity:.7}
-.platform-maintenance-item-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--lo-status-warning-bg);color:var(--lo-status-warning-fg)}
+.platform-maintenance-item-open{display:flex;align-items:center;gap:10px;min-width:0;padding:4px 6px;border:0;border-radius:8px;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.platform-maintenance-item-open:disabled{cursor:default;opacity:.7}
+.platform-maintenance-item-icon{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--surface-neutral-971);color:var(--lo-color-muted)}
+.platform-maintenance-item.is-on .platform-maintenance-item-icon{background:var(--lo-status-warning-bg);color:var(--lo-status-warning-fg)}
 .platform-maintenance-item-copy{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-width:0}
-.platform-maintenance-item-copy strong{font-size:14px}
+.platform-maintenance-item-copy strong{font-size:13.5px}
 .platform-maintenance-item-copy small{font-size:12.5px;color:var(--lo-color-muted)}
 .platform-maintenance-item>svg{color:var(--lo-color-muted)}
+/* The on / off switch: the state in words beside it. */
+.platform-maintenance-switch{display:inline-flex;align-items:center;gap:8px;min-width:96px;padding:4px 6px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:12.5px;font-weight:650;color:var(--lo-color-muted);cursor:pointer}
+.platform-maintenance-switch:disabled{cursor:default;opacity:.7}
+.platform-maintenance-switch-track{position:relative;width:34px;height:20px;border-radius:999px;background:var(--lo-color-border);transition:background .15s}
+.platform-maintenance-switch-track>span{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--lo-color-surface);box-shadow:0 1px 2px rgb(15 23 42 / .2);transition:transform .15s}
+.platform-maintenance-switch[aria-checked="true"]{color:var(--lo-status-warning-fg)}
+.platform-maintenance-switch[aria-checked="true"] .platform-maintenance-switch-track{background:var(--lo-status-warning-fg)}
+.platform-maintenance-switch[aria-checked="true"] .platform-maintenance-switch-track>span{transform:translateX(14px)}
+.platform-maintenance-switch:focus-visible,.platform-maintenance-item-open:focus-visible{outline:2px solid var(--border-brand-761);outline-offset:1px}

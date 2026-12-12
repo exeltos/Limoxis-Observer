@@ -69,12 +69,20 @@ export function DetailSection({ title, items = [], collapseMissing = false, onEd
   )
 }
 
-export function DetailList({ sections = [], className = '' }: { sections?: Array<(DetailSectionProps & { key?: string }) | null | false | undefined>; className?: string }) {
+// stacked: the label above its value (the view state of a form, lined up with the inputs of its edit state).
+export function DetailList({ sections = [], className = '', stacked = false }: { sections?: Array<(DetailSectionProps & { key?: string }) | null | false | undefined>; className?: string; stacked?: boolean }) {
   return (
-    <div className={`lo-detail-sections ${className}`.trim()}>
+    <div className={`lo-detail-sections${stacked ? ' is-stacked' : ''} ${className}`.trim()}>
       {sections.filter(Boolean).map((section, index) => <DetailSection key={(section.key || section.title || index) as Key} {...section} />)}
     </div>
   )
+}
+
+// The ticks of a form in its view state (owner 10/12/2026): only the ticked ones, as text with a small «✓»;
+// none ticked reads `none` («Κανένας», «Όχι»).
+export function DetailTicks({ items = [], none }: { items?: ReactNode[]; none: ReactNode }) {
+  if (!items.length) return <>{none}</>
+  return <ul className="lo-detail-ticks">{items.map((item, index) => <li key={index}><span aria-hidden="true">✓</span>{item}</li>)}</ul>
 }
 
 // The same list from RecordDetailsGrid-style fields ({ id, label, value, meta, hidden }),

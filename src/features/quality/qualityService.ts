@@ -8,6 +8,7 @@ import { expectVersion, guardedSingle } from '../../core/data/recordVersion'
 import { DETAIL_TABLES, INCIDENT_DETAIL_SELECT, incidentDetailRows, incidentDetailsFromRow, keptDetails } from './incidentDetails'
 import { CHECKLIST_COLUMNS, CHECKLIST_FIELDS, CHECKLIST_SELECT, CHECKLIST_SUMMARY_SELECT, ROOT_CAUSE_SELECT, TEAM_FIELDS, teamFromRows, teamRows, SUB_ACTION_FIELDS, analysisFromRow, analysisRows, checklistFromRows, checklistRows, diffChildRows, newRowId, progressFromRows, progressRow, sameAnalysis, subActionRows, subActionsFromRows } from './qualityRelations'
 import { hospitalToday } from '../../core/dates/hospitalDate'
+import { suggestedReportKind } from './qualityVocabulary'
 import type { AuditChecklistItem, AuditChecklistRow, AuditRoundItem, AuditRoundTemplate, CapaProgressEntry, ChildRow, IncidentDetailKey, QualityDbRow, QualityDraft, QualityRecord } from './qualityTypes'
 
 // The calls below run with a configured client: the demo and an unconfigured build return before them.
@@ -100,7 +101,8 @@ export function mapRow(section: string,row: QualityDbRow): QualityRecord{
     reportedByEmployeeId:row.reported_by_employee_id||null,
     reportedById:row.reported_by||null,
     anonymous:Boolean(row.is_anonymous),privacy:row.privacy||(row.is_anonymous?'anonymous':'named'),visibility:row.visibility||'',visibleTo:row.visible_to||null,
-    reportKind:row.report_kind||'',
+    // A new report keeps the kind the system gave it in report_kind until Quality classifies it (awaiting_classification).
+    reportKind:row.awaiting_classification?'report':row.report_kind||'',suggestedKind:row.awaiting_classification?row.report_kind||'':'',
     sentinel:Boolean(row.is_sentinel),
     rcaDueDate:row.rca_due_date||'',
     linkedPatient:row.linked_patient_id||'',
@@ -238,6 +240,21 @@ export async function loadQualityRecords(section: string,organizationId: string 
   return (await withFollowUpCodes(section,organizationId,data||[])).map((row: QualityDbRow)=>config.list?{...mapRow(section,row),checklistSummary:true}:mapRow(section,row))
 }
 
+// «Βρείτε την αναφορά σας με τον κωδικό»: the status, and only the status, of an anonymous report
+// of the hospital (quality_anonymous_report_status). Its author has no name on it, so the code is all they keep.
+export async function anonymousReportStatus(organizationId: string | null | undefined,code: string): Promise<string | null>{
+  const wanted=String(code||'').trim().toUpperCase()
+  if(!wanted)return null
+  if(isDemoDataEnvironment()){
+    const row=loadQualityLocal('incidents').find((item: QualityRecord)=>item.anonymous&&[item.id,item.code,item.displayId].some(value=>value&&String(value).toUpperCase().startsWith(wanted)))
+    return row?String(row.status||'reported'):null
+  }
+  assertReady(organizationId)
+  const {data,error}=await supabase.rpc('quality_anonymous_report_status',{p_organization_id:organizationId,p_code:wanted})
+  if(error)throw error
+  return data?uiStatus(String(data)):null
+}
+
 // The whole checklist of each audit of a list (the printed reports read the questions and the notes).
 export async function loadAuditChecklists<T extends {dbId?: string | null, checklistSummary?: boolean}>(organizationId: string | null | undefined,audits: T[]=[]): Promise<T[]>{
   const ids=audits.filter(audit=>audit.checklistSummary&&audit.dbId).map(audit=>audit.dbId as string)
@@ -299,6 +316,9 @@ async function syncChildRows({table,parentColumn,parentId,organizationId,rows,fi
 // How private a staff report is: 'named' (default), 'confidential' (the reporter is kept but not shown)
 // or 'anonymous' (no reporter). The columns are sent only for a private report, so a named report
 // still saves before the privacy migration is applied.
+// The database keeps a classified kind only: a new report stores the kind the system gives it and waits for Quality
+// (owner, 12/12/2026). 'report' was refused by the database, so a report from the form could not be sent.
+function reportKindColumns(kind: string,record: QualityDraft){return kind==='report'?{report_kind:suggestedReportKind(record),awaiting_classification:true}:{report_kind:kind,awaiting_classification:false}}
 function reportPrivacy(draft: QualityDraft){return draft.privacy||(draft.anonymous?'anonymous':'named')}
 function reportPrivacyColumns(draft: QualityDraft){
   const privacy=reportPrivacy(draft)
@@ -454,7 +474,7 @@ export async function createQualityRecord(section: string,organizationId: string
     const common: Omit<QualityRecord, 'status'>={id:code,displayId:compactCode(code),title:draft.title||draft.titleEn||'',titleEn:draft.titleEn||draft.title||'',department,departmentEn:draft.departmentEn||department,departmentId:draft.departmentId||'',owner:ownerLabels(draft)[0]||'',owners:ownerLabels(draft),ownerId:draft.ownerId||null,lifecycleStatus:'active',attachments:[],history:draft.history||[]}
     // Each section below sets the status.
     let record=common as QualityRecord
-    if(section==='incidents'){const details=keptDetails(draft);record={...common,severity:draft.severity||'',incidentClass:draft.incidentClass||'',reachedPatient:Boolean(draft.reachedPatient),harmOccurred:Boolean(draft.harmOccurred),linkedPatient:draft.linkedPatient||'',linkedSurveillance:draft.linkedSurveillance||'',linkedAdmission:draft.linkedAdmission||'',category:draft.category||'clinical',eventType:details.eventType,fall:details.fall,sharp:details.sharp,blueCode:details.blueCode,obstetric:details.obstetric,eventTime:draft.eventTime||'',impact:draft.impact||'none',date:draft.date||hospitalToday(),status:draft.status||'reported',description:draft.description||'',descriptionEn:draft.descriptionEn||draft.description||'',immediateActions:draft.immediateActions||draft.immediateActionsEn||'',rootCause:draft.rootCause||'',contributingFactors:draft.contributingFactors||'',reportedBy:reportPrivacy(draft)==='named'?draft.reportedByLabel||'':'',reportedById:reportPrivacy(draft)==='anonymous'?null:userId||null,anonymous:reportPrivacy(draft)==='anonymous',privacy:reportPrivacy(draft),visibility:draft.visibility||'',visibleTo:draft.visibleTo||null,reportKind:draft.reportKind||'clinical',sentinel:Boolean(draft.sentinel),rcaDueDate:draft.rcaDueDate||''}}
+    if(section==='incidents'){const details=keptDetails(draft);record={...common,severity:draft.severity||'',incidentClass:draft.incidentClass||'',reachedPatient:Boolean(draft.reachedPatient),harmOccurred:Boolean(draft.harmOccurred),linkedPatient:draft.linkedPatient||'',linkedSurveillance:draft.linkedSurveillance||'',linkedAdmission:draft.linkedAdmission||'',category:draft.category||'clinical',eventType:details.eventType,fall:details.fall,sharp:details.sharp,blueCode:details.blueCode,obstetric:details.obstetric,eventTime:draft.eventTime||'',impact:draft.impact||'none',date:draft.date||hospitalToday(),status:draft.status||'reported',description:draft.description||'',descriptionEn:draft.descriptionEn||draft.description||'',immediateActions:draft.immediateActions||draft.immediateActionsEn||'',rootCause:draft.rootCause||'',contributingFactors:draft.contributingFactors||'',reportedBy:reportPrivacy(draft)==='named'?draft.reportedByLabel||'':'',reportedById:reportPrivacy(draft)==='anonymous'?null:userId||null,anonymous:reportPrivacy(draft)==='anonymous',privacy:reportPrivacy(draft),visibility:draft.visibility||'',visibleTo:draft.visibleTo||null,reportKind:draft.reportKind||'clinical',suggestedKind:draft.reportKind==='report'?suggestedReportKind(draft):'',sentinel:Boolean(draft.sentinel),rcaDueDate:draft.rcaDueDate||''}}
     if(section==='findings')record={...common,severity:draft.severity||'medium',date:draft.date||hospitalToday(),status:draft.status||'open',description:draft.description||'',descriptionEn:draft.descriptionEn||draft.description||'',source:draft.source||'manual',sourceId:draft.sourceId||'',...AUDIT_FINDING_DEFAULTS(draft)}
     if(section==='capas')record={...common,severity:draft.priority||'medium',priority:draft.priority||'medium',actionType:draft.actionType||'corrective',dueDate:draft.dueDate||'',effectivenessDue:draft.effectivenessDue||'',effectivenessStatus:draft.effectivenessStatus||'pending',status:draft.status||'open',description:draft.description||'',descriptionEn:draft.descriptionEn||draft.description||'',source:draft.source||'other',sourceId:draft.sourceId||'',subActions:draft.subActions||[],rootCauseAnalysis:null,progress:[]}
     if(section==='audits')record={...common,auditType:draft.auditType||'internal',plannedDate:draft.plannedDate||'',completedDate:'',status:draft.status||'planned',leadAuditor:draft.leadAuditor||'',leadAuditorId:draft.leadAuditorId||null,checklist:draft.checklist||[],checklistSource:draft.checklistSource||'',scope:draft.scope||'',scopeEn:draft.scopeEn||draft.scope||'',findingIds:[],...AUDIT_PROGRAMME_DEFAULTS(draft)}
@@ -469,7 +489,7 @@ export async function createQualityRecord(section: string,organizationId: string
   // The id is chosen here, so the details can follow even an anonymous report.
   const id=newRowId()
   let payload: Record<string, unknown>={id,organization_id:organizationId,code,title:(draft.title||draft.titleEn||'').trim(),...englishColumns(draft,section),department_id:isUuid(draft.departmentId)?draft.departmentId:null,history:draft.history||[],...(section==='audits'?{}:{owner_id:isUuid(draft.ownerId)?draft.ownerId:null}),owner_label:ownerLabels(draft)[0]||null,owner_labels:ownerLabels(draft)}
-  if(section==='incidents') payload={...payload,occurred_at:`${draft.date||hospitalToday()}T12:00:00Z`,event_time:draft.eventTime||null,...(draft.incidentClass?{incident_class:draft.incidentClass}:{}),reached_patient:Boolean(draft.reachedPatient),harm_occurred:Boolean(draft.harmOccurred),category:draft.category||'clinical',linked_patient_id:isUuid(draft.linkedPatient)?draft.linkedPatient:null,linked_surveillance_id:isUuid(draft.linkedSurveillance)?draft.linkedSurveillance:null,linked_admission_id:isUuid(draft.linkedAdmission)?draft.linkedAdmission:null,event_type:draft.eventType||null,impact:draft.impact||'none',severity:draft.severity||null,status:draft.status||'reported',description:draft.description||draft.descriptionEn||null,immediate_actions:draft.immediateActions||draft.immediateActionsEn||null,root_cause:draft.rootCause||null,contributing_factors:draft.contributingFactors||null,reported_by:reportPrivacy(draft)==='anonymous'?null:userId||null,reported_by_label:reportPrivacy(draft)==='named'?draft.reportedByLabel||null:null,is_anonymous:reportPrivacy(draft)==='anonymous',...reportPrivacyColumns(draft),report_kind:draft.reportKind||'clinical',is_sentinel:Boolean(draft.sentinel),rca_due_date:draft.rcaDueDate||null}
+  if(section==='incidents') payload={...payload,occurred_at:`${draft.date||hospitalToday()}T12:00:00Z`,event_time:draft.eventTime||null,...(draft.incidentClass?{incident_class:draft.incidentClass}:{}),reached_patient:Boolean(draft.reachedPatient),harm_occurred:Boolean(draft.harmOccurred),category:draft.category||'clinical',linked_patient_id:isUuid(draft.linkedPatient)?draft.linkedPatient:null,linked_surveillance_id:isUuid(draft.linkedSurveillance)?draft.linkedSurveillance:null,linked_admission_id:isUuid(draft.linkedAdmission)?draft.linkedAdmission:null,event_type:draft.eventType||null,impact:draft.impact||'none',severity:draft.severity||null,status:draft.status||'reported',description:draft.description||draft.descriptionEn||null,immediate_actions:draft.immediateActions||draft.immediateActionsEn||null,root_cause:draft.rootCause||null,contributing_factors:draft.contributingFactors||null,reported_by:reportPrivacy(draft)==='anonymous'?null:userId||null,reported_by_label:reportPrivacy(draft)==='named'?draft.reportedByLabel||null:null,is_anonymous:reportPrivacy(draft)==='anonymous',...reportPrivacyColumns(draft),...reportKindColumns(draft.reportKind||'clinical',draft),is_sentinel:Boolean(draft.sentinel),rca_due_date:draft.rcaDueDate||null}
   if(section==='findings') payload={...payload,identified_at:`${draft.date||hospitalToday()}T12:00:00Z`,severity:draft.severity||'medium',status:draft.status||'open',description:draft.description||draft.descriptionEn||null,source_type:draft.source||'manual',source_id:draft.sourceId||null,...findingAuditPayload(draft),...findingDetailsPayload(draft),follow_up_audit_id:await auditIdOf(organizationId,draft.followUpAuditId)}
   if(section==='capas') payload={...payload,source_type:draft.source||'other',source_id:draft.sourceId||null,action_type:draft.actionType||'corrective',priority:draft.priority||'medium',status:draft.status||'open',description:draft.description||draft.descriptionEn||null,due_date:draft.dueDate||null,effectiveness_due:draft.effectivenessDue||null,effectiveness_status:draft.effectivenessStatus||'pending'}
   if(section==='audits') payload={...payload,...auditTypePayload(draft.auditType as string),scope:draft.scope||draft.scopeEn||null,planned_date:draft.plannedDate||null,status:draft.status||'planned',lead_auditor_id:isUuid(draft.leadAuditorId)?draft.leadAuditorId:null,lead_auditor_label:draft.leadAuditor||null,checklist_source:draft.checklistSource||null,...auditProgrammePayload(draft),follow_up_of:await auditIdOf(organizationId,draft.followUpOf)}
@@ -531,7 +551,7 @@ function buildPersistPayload(section: string,record: QualityDraft){
     ...(record.patientReference!==undefined?{patient_reference:record.patientReference||null}:{}),
     ...(record.room!==undefined?{room:record.room||null}:{}),
     ...(record.notes!==undefined?{notes:record.notes||null}:{}),
-    ...(record.reportKind?{report_kind:record.reportKind}:{}),
+    ...(record.reportKind?reportKindColumns(record.reportKind,record):{}),
     is_sentinel:Boolean(record.sentinel),
     rca_due_date:record.rcaDueDate||null,
   })

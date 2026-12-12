@@ -16,7 +16,7 @@ const hhmm=athensTime
 type LiveState = { sessions: LoginSession[], attempts: LoginAttempt[], locks: LoginLock[], now: number, failed?: boolean }
 
 // Επισκόπηση › «Συνδεδεμένοι τώρα»: who is signed in right now, from which IP and device and since when,
-// plus the failed sign-ins of the last 24 hours and the active locks (Ιστορικό & υγεία › Συνδέσεις has the full list).
+// plus the failed sign-ins of the last 24 hours and the active locks (Δραστηριότητα › Συνδέσεις has the full list).
 export function PlatformLiveSessionsCard({tx,en=false,onNavigate,users=[]}: {tx: Translate,en?: boolean,onNavigate: (to: string)=>void,users?: PlatformUserRef[]}){
   // Each person opens their record (not the Platform Owner, who has none); Back returns to the Overview.
   const {userOf,openUser}=useRecordLinks({users,returnTo:'/platform'})

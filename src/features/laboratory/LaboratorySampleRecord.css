@@ -88,6 +88,8 @@
 .laboratory-record-shell .lab-communication-row strong{font-size:13.5px;color:var(--lo-color-text)}
 .laboratory-record-shell .lab-communication-row span{font-size:12.5px;color:var(--lo-color-muted)}
 .laboratory-record-shell .lab-inline-warning{display:flex;align-items:center;gap:9px;padding:11px 12px;border-radius:10px;background:var(--surface-warning-965);color:var(--text-warning-337);font-size:13px;font-weight:700}
+/* The same line for the laboratory worker, who does not record the communication: a plain grey note. */
+.laboratory-record-shell .lab-inline-note{padding:11px 12px;border-radius:10px;background:var(--lo-color-surface-subtle,var(--surface-neutral-963-2));color:var(--lo-color-muted);font-size:13px}
 
 /* Attachments & history */
 .laboratory-record-shell .lab-inline-action{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid var(--lo-color-border);border-radius:12px;background:var(--lo-color-surface-subtle,var(--surface-neutral-963-2))}

@@ -1,0 +1,26 @@
+/* Υβριδικό προσωπικό: «Πού εργάζεστε σήμερα;» και το ιστορικό των χώρων εργασίας. */
+.workplace-gate{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:16px;background:linear-gradient(160deg,var(--surface-brand-145),var(--surface-brand-202) 55%,var(--surface-brand-271))}
+.workplace-gate-card{display:grid;gap:12px;justify-items:center;width:min(560px,100%);padding:28px 24px 22px;border-radius:18px;background:var(--lo-color-surface);box-shadow:var(--lo-shadow-popover);text-align:center}
+.workplace-gate-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--surface-brand-939);color:var(--text-brand-351)}
+.workplace-gate-card h2{margin:0;font-size:21px;color:var(--text-brand-125)}
+.workplace-gate-card>p{margin:0;max-width:440px;font-size:13.5px;color:var(--lo-color-muted)}
+.workplace-gate-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;margin-top:4px}
+.workplace-gate-option{position:relative;display:grid;gap:6px;justify-items:center;align-content:start;min-height:150px;padding:22px 14px 16px;border:2px solid var(--lo-color-border);border-radius:14px;background:var(--lo-color-surface);color:var(--text-brand-125);font:inherit;cursor:pointer;text-align:center}
+.workplace-gate-option svg{color:var(--text-brand-351)}
+.workplace-gate-option strong{font-size:17px}
+.workplace-gate-option small{font-size:12.5px;line-height:1.4;color:var(--lo-color-muted)}
+.workplace-gate-option:hover,.workplace-gate-option:focus-visible{border-color:var(--border-brand-351);background:var(--surface-brand-939);outline:none}
+.workplace-gate-option.is-current{border-color:var(--border-brand-351)}
+.workplace-gate-option:disabled{cursor:default;opacity:.7}
+.workplace-gate-now{position:absolute;top:8px;right:10px;font-size:11px;color:var(--text-brand-351)}
+.workplace-gate-cancel{border:0;background:none;color:var(--text-brand-351);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+@media (max-width:520px){.workplace-gate-options{grid-template-columns:1fr}.workplace-gate-option{min-height:0}}
+
+
+.workplace-history{display:grid;gap:6px;margin-top:8px}
+.workplace-history-list{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.workplace-history-list li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--lo-color-border);font-size:13px}
+.workplace-history-list time{min-width:130px;color:var(--lo-color-muted)}
+.workplace-hint{margin:4px 0 0;font-size:12.5px;color:var(--lo-color-muted)}
+.workplace-second-field{margin-top:8px}
+.workplace-second-field select{max-width:420px}

@@ -36,6 +36,8 @@
 .management-section>.bundle-library-panel{min-height:0;display:flex;flex-direction:column;height:100%}
 .library-categories-v2{gap:5px}
 .library-category-copy{display:grid;gap:2px;min-width:0}
+/* Long list names take two lines instead of being cut («Αντιβιοτικά / αντιμικροβιακά», owner, 10/12/2026). */
+.library-categories-v2 .library-category-copy strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:1.25;text-align:left}
 .library-categories-v2 button>b{font-size:8.5px;color:var(--muted)}
 .announcement-editor>.entry-form-grid{padding:15px}
 .announcement-editor-wide{width:min(920px,calc(100vw - 34px))}
@@ -188,3 +190,5 @@ input[type="time"].announcement-control::-webkit-calendar-picker-indicator,
 .environmental-embedded .data-table th,.environmental-embedded .data-table td{padding-left:12px!important;padding-right:12px!important}
 .environmental-embedded .data-table th:last-child,.environmental-embedded .data-table td:last-child{width:92px!important;text-align:right!important}
 @media(max-width:1200px){.management-section .library-layout{grid-template-columns:300px minmax(0,1fr)!important}}
+/* 901–1050px: the rail stays a single column beside the list (an older rule split it into two columns). */
+@media (min-width:901px) and (max-width:1050px){.management-section .library-categories-v2{display:flex}}

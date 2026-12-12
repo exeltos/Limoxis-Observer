@@ -2,6 +2,7 @@
 // one list of calendar events: { id, date (YYYY-MM-DD), time, kind, title,
 // detail, department, path, state }. state is 'overdue', 'due' or 'planned'.
 import { calculateNextDue } from '../controls/controlScheduling'
+import { currentDue } from '../controls/controlDueRules'
 import { controlTypeCode } from '../controls/controlVocabulary'
 import { suggestionCalendarItems as suggestionCalendarItemsJs } from '../documents/protocolReview/protocolReviewModel'
 import { standardShort } from '../quality/audits/auditStandards'
@@ -20,7 +21,7 @@ type CalendarTraining = { programs?: { id: string, status?: string, title: strin
 type DocumentFamily = { activePublished?: Partial<ReturnType<typeof groupDocumentFamilies>[number]['activePublished'] & object> | null, root?: { id?: string } | null, versions?: ReturnType<typeof groupDocumentFamilies>[number]['versions'] }
 type ProtocolSuggestion = Awaited<ReturnType<typeof loadProtocolSuggestionsAsync>>[number]
 type CalendarSupplier = ReturnType<typeof withSupplierStatus>[number]
-type CalendarCommittee = { id: string, name?: string } & Partial<Pick<Committee, 'shortName' | 'meetings' | 'decisions'>>
+type CalendarCommittee = { id: string, name?: string } & Partial<Pick<Committee, 'shortName' | 'meetings' | 'decisions' | 'memberRefs'>>
 // A control line of the programme calendar (programmeCalendar); the frequency is not read here.
 type ExecutionCell = { inactive?: boolean, frequent?: boolean, marks?: { day: number, late?: boolean }[], missed?: number[] }
 type ExecutionLine = { item: CalendarControl, department: string, months?: (ExecutionCell | null | undefined)[] }
@@ -173,9 +174,11 @@ function controlEvents(controls: CalendarControl[],range: Range | null,today: st
    const kind=controlKind(control)
    const base={kind,title,department,path:`/controls/${control.id}`,criticality:control.responseConfig?.criticality||'medium'}
    const plannedDetail=kind==='cultures'?CULTURE_DETAIL[en?'en':'el'].planned:''
-   let due=new Date(assignment.nextDueAt)
+   // A timed daily slot whose window closed without an entry is missed: the check is due at its next slot.
+   const nextDueAt=currentDue(assignment.nextDueAt,frequency,now)!
+   let due=new Date(nextDueAt)
    const first=toDay(due)
-   push(list,{...base,id:`ctrl:${assignment.dbId||control.id}:${first}`,date:first,time:toTime(assignment.nextDueAt),state:due.getTime()<now.getTime()?'overdue':stateOf(first,today),detail:plannedDetail||(daily?(en?'Daily':'Καθημερινός'):'')},range)
+   push(list,{...base,id:`ctrl:${assignment.dbId||control.id}:${first}`,date:first,time:toTime(nextDueAt),state:due.getTime()<now.getTime()?'overdue':stateOf(first,today),detail:plannedDetail||(daily?(en?'Daily':'Καθημερινός'):'')},range)
    if(daily||!range)continue
    for(let i=0;i<60;i+=1){
     due=new Date(calculateNextDue(frequency,due))

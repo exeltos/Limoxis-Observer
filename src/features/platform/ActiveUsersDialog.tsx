@@ -10,6 +10,8 @@ import { roleLabel } from '../../core/permissions/roleLabels'
 import { readSpreadsheet } from '../../core/import/spreadsheetImport'
 import { downloadXlsx } from '../../core/export/xlsxExport'
 import { ROLES } from './platformOrganizationShared'
+import { useLaboratoryDepartment } from '../../core/workplace/useLaboratoryDepartment'
+import { assignableRoles, roleAssignment } from '../../core/workplace/labDepartmentModel'
 import { TEMPORARY_PASSWORD_DAYS, checkPerson, errorText, fold, markDuplicates, strongTemporaryPassword, isDivisionRole, mergeVerdicts, needsDepartment, planFile, USERNAME_RULES, type UsernameRule, previewCounts, resultsSheet, templateSheet } from './activeUsersModel'
 import { loadDivisions } from '../interviews/interviewsService'
 import { createActiveUsers, previewActiveUsers } from './activeUsersService'
@@ -39,6 +41,7 @@ export function ActiveUsersDialog({ mode = 'single', organization, departments =
   const tx = (el: string, enText: string) => (en ? enText : el)
   const { confirm, notifyError } = useFeedback()
   const [draft, setDraft] = useState<ActiveUserDraft>(EMPTY)
+  const labDepartmentId = useLaboratoryDepartment(organization?.id || null, { isDemo: false }).department?.id || null
   const [fileName, setFileName] = useState('')
   const [readError, setReadError] = useState('')
   const [plan, setPlan] = useState<FilePlan | null>(null)
@@ -154,7 +157,9 @@ export function ActiveUsersDialog({ mode = 'single', organization, departments =
 
   async function createSingle() {
     setSingleError('')
-    const person = checkPerson({ ...draft, line: 1, department: '' }, departments)
+    // «Προϊστάμενος/Χρήστης Τμήματος» of the Laboratory department is the Laboratory head / staff (owner 10/12/2026).
+    const assigned = needsDepartment(draft.role) ? roleAssignment(draft.role, draft.departmentId, labDepartmentId) : { role: draft.role, departmentId: draft.departmentId }
+    const person = checkPerson({ ...draft, role: assigned.role, departmentId: assigned.departmentId || '', line: 1, department: '' }, departments)
     if (person.errors.length) {
       setSingleError(errorText(person.errors[0], en))
       return
@@ -383,7 +388,7 @@ export function ActiveUsersDialog({ mode = 'single', organization, departments =
             <label className="field">
               <span>{tx('Ρόλος', 'Role')} *</span>
               <select value={draft.role} onChange={e => setDraft(x => ({ ...x, role: e.target.value }))}>
-                {ROLES.map(role => (
+                {assignableRoles(ROLES).map(role => (
                   <option key={role} value={role}>
                     {roleLabel(role, language)}
                   </option>

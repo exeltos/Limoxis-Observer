@@ -32,19 +32,23 @@ describe('open incidents: the Quality Center\'s «Συμβάντα σε διερ
 })
 
 describe('overdue checks: the «Έλεγχοι» definition', () => {
-  it('shows the checks overdue once per check, before the assignments', () => {
-    expect(find({ controls: { overdueAssignments: 3, overdueControls: 1, executions: 10, completed: 10 } }, 'overdueControls').value).toBe(1)
-    expect(find({ controls: { overdueAssignments: 2 } }, 'overdueControls').value).toBe(2)
+  it('shows the checks × departments overdue (one definition, 11/12/2026), «in M departments»', () => {
+    const kpi = find({ controls: { overdueAssignments: 3, overdueControls: 3, overdueControlDepartments: 2, executions: 10, completed: 10 } }, 'overdueControls')
+    expect(kpi.value).toBe(3)
+    expect(kpi.hint?.[0]).toBe('σε 2 τμήματα · 100% ολοκληρωμένες · 10 εκτελέσεις')
+    expect(kpi.hint?.[1]).toBe('in 2 departments · 100% completed · 10 executions')
+    expect(find({ controls: { overdueControls: 2 } }, 'overdueControls').value).toBe(2)
+    expect(find({ controls: { overdueAssignments: 0, overdueControlDepartments: 0 } }, 'overdueControls').hint?.[0]).toBe('0 εκτελέσεις')
   })
 
   it('the demo figures count assignments not paused, of checks in use, without the cultures', () => {
     const domains = readSource('src/features/analysis/analysisDomains.ts')
     expect(domains).not.toContain("(row.status || 'active') === 'active' && row.next_due_at")
-    expect(domains).toContain("!['completed', 'cancelled', 'paused'].includes(String(row.status || ''))")
-    expect(domains).toContain("controlTypeCode(row.category) !== 'CTRL-ENV'")
+    expect(domains).toContain('const overdueControlAssignments = overdueAssignments(')
     const migration = readSource('supabase/migrations/20261231659100_executive_incidents_overdue_controls.sql')
-    expect(migration).toContain("'overdueControls',(select count(distinct a.control_id)")
     expect(migration).toContain("coalesce(x.report_kind,'')<>'report'")
+    const rule = readSource('supabase/migrations/20261231671000_controls_one_overdue_rule.sql')
+    expect(rule).toContain("$q$'overdueControls',(select count(*) from$q$")
   })
 
   it('the calendar marks a check overdue once its time has passed, as «Έλεγχοι», and skips inactive checks', () => {

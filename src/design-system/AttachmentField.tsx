@@ -1,8 +1,9 @@
-import { useEffect, useState, type ChangeEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Eye, FilePlus2, LoaderCircle, Paperclip, Pencil, Trash2 } from 'lucide-react'
 import { useLanguage,translate} from '../core/i18n/LanguageContext'
 import { useFeedback } from '../core/feedback/FeedbackContext'
 import { cloudAttachmentsEnabled, loadAttachments, uploadAttachment, updateAttachmentMetadata, deleteAttachment, getAttachmentUrl } from '../core/attachments/attachmentService'
+import { ATTACHMENT_MAX_BYTES, fileTooLargeErrorMessage, isFileTooLargeError, prepareUploadFile, uploadContextOf, uploadLimitHint, type UploadContext } from '../core/attachments/uploadLimits'
 import { ActionButton } from './ActionButton'
 import { OverflowMenu } from './OverflowMenu'
 import { ObserverDialog, DialogActions } from './ObserverDialog'
@@ -35,6 +36,8 @@ interface AttachmentEditor {
   description: string
   stagedAttachment: AttachmentFile | null
   dataUrl?: string
+  // A file over the limit: the message stays in the dialog (and as a toast) until another file is chosen.
+  sizeError?: string
 }
 
 const defaultCategories: CategoryList=[
@@ -78,6 +81,10 @@ interface AttachmentFieldProps {
   organizationId?: string | null
   entityType?: string | null
   entityId?: string | null
+  // Beside the add-file button (e.g. the training material's add-link button).
+  extraActions?: ReactNode
+  // Where the files go, for the advice of a file over the limit (the training material points to its add-link button).
+  uploadContext?: UploadContext
 }
 
 export function AttachmentField({
@@ -89,6 +96,8 @@ export function AttachmentField({
   organizationId=null,
   entityType=null,
   entityId=null,
+  extraActions=null,
+  uploadContext,
 }: AttachmentFieldProps){
   const {t,language}=useLanguage()
   const {confirm,notify}=useFeedback()
@@ -129,25 +138,38 @@ export function AttachmentField({
       stagedAttachment:null,
     })
   }
+  // A file over the limit (50 MB, uploadLimits): said at once, in the dialog and as a toast, with how to make it fit.
+  const sizeContext=uploadContext||uploadContextOf(entityType)
+  function rejectLarge(error: unknown){
+    const message=isFileTooLargeError(error)?fileTooLargeErrorMessage(error,language,sizeContext):''
+    setEditor(current=>current?{...current,file:null,name:'',dataUrl:'',stagedAttachment:null,sizeError:message}:current)
+    notify(message||t('actionFailed')||'Upload failed.','danger')
+  }
   async function chooseFile(event: ChangeEvent<HTMLInputElement>){
-    const file=event.target.files?.[0]||null
+    const picked=event.target.files?.[0]||null
     event.target.value=''
-    if(!file||busy)return
-    setEditor(current=>current?{...current,file,name:file.name,dataUrl:'',stagedAttachment:null}:current)
+    if(!picked||busy)return
+    setEditor(current=>current?{...current,file:picked,name:picked.name,dataUrl:'',stagedAttachment:null,sizeError:''}:current)
     if(cloudMode){
       setBusy(true)
       try{
         const snapshot=editor
+        const file=picked
         const added=await uploadAttachment(organizationId,entityType,entityId,file,{category:snapshot?.category||effectiveCategories[0]?.[0]||'other',description:(snapshot?.description||'').trim()})
         setEditor(current=>current?{...current,file:null,id:added.id,name:added.name||file.name,stagedAttachment:added}:current)
-      }catch{
-        setEditor(current=>current?{...current,file:null,name:'',stagedAttachment:null}:current)
-        notify(t('actionFailed')||'Upload failed.','danger')
+      }catch(error){
+        rejectLarge(error)
       }finally{
         setBusy(false)
       }
       return
     }
+    // Kept in the page (the demo, a form before its record exists): the same photo compression and limit.
+    let file=picked
+    setBusy(true)
+    try{file=await prepareUploadFile(picked)}catch(error){setBusy(false);rejectLarge(error);return}
+    setBusy(false)
+    setEditor(current=>current?{...current,file,name:file.name}:current)
     if(file.size<=4*1024*1024){
       setBusy(true)
       const reader=new FileReader()
@@ -273,7 +295,7 @@ export function AttachmentField({
     {cloudMode&&cloudError&&<div className="data-access-state error" role="alert">{t('loadFailed')||'Could not load attachments.'}</div>}
 
     {/* Nothing attached: one quiet line with the button beside it, not a heading, a count and a grey box. */}
-    {!cloudLoading&&!cloudError&&files.length===0&&<div className="attachment-empty-row"><Paperclip size={16} aria-hidden="true"/><span>{t('noAttachments')}</span>{!disabled&&<ActionButton tone="neutral" label={t('addAttachment')} disabled={busy} onClick={beginAdd}><FilePlus2 size={15}/><span>{employeeDocumentMode?(translate('copy.attachmentCopy.addDocument',language==='en'?'en':'el')):t('addAttachment')}</span></ActionButton>}</div>}
+    {!cloudLoading&&!cloudError&&files.length===0&&<div className="attachment-empty-row"><Paperclip size={16} aria-hidden="true"/><span>{t('noAttachments')}</span>{!disabled&&<ActionButton tone="neutral" label={t('addAttachment')} disabled={busy} onClick={beginAdd}><FilePlus2 size={15}/><span>{employeeDocumentMode?(translate('copy.attachmentCopy.addDocument',language==='en'?'en':'el')):t('addAttachment')}</span></ActionButton>}{!disabled&&extraActions}</div>}
 
     {!cloudLoading&&files.length>0&&<div className="attachment-list">
       {files.map(file=><div key={file.id} className="attachment-row attachment-row-v2">
@@ -291,7 +313,7 @@ export function AttachmentField({
       </div>)}
     </div>}
 
-    {!disabled&&!cloudLoading&&files.length>0&&<div className="attachment-add-row"><ActionButton tone="neutral" label={t('addAttachment')} disabled={busy} onClick={beginAdd}><FilePlus2 size={15}/><span>{employeeDocumentMode?(translate('copy.attachmentCopy.addDocument',language==='en'?'en':'el')):t('addAttachment')}</span></ActionButton></div>}
+    {!disabled&&!cloudLoading&&files.length>0&&<div className="attachment-add-row"><ActionButton tone="neutral" label={t('addAttachment')} disabled={busy} onClick={beginAdd}><FilePlus2 size={15}/><span>{employeeDocumentMode?(translate('copy.attachmentCopy.addDocument',language==='en'?'en':'el')):t('addAttachment')}</span></ActionButton>{extraActions}</div>}
 
     {editor&&<ObserverDialog
       eyebrow={employeeDocumentMode?(translate('copy.attachmentCopy.employeeDocuments',language==='en'?'en':'el')):t('attachments')}
@@ -308,6 +330,7 @@ export function AttachmentField({
         </label>}
         {editor.mode==='edit'&&<div className="attachment-current-file"><span>{t('file')}</span><strong>{editor.name}</strong></div>}
         <label className="field"><span>{employeeDocumentMode?employeeDocumentTypeLabel:t('documentCategory')}</span><select disabled={busy} value={editor.category} onChange={e=>setEditor(x=>x&&({...x,category:e.target.value}))}>{effectiveCategories.map(([value,label])=><option key={value} value={value}>{employeeDocumentMode?label:t(label)}</option>)}</select></label>
+        {editor.mode==='add'&&(editor.sizeError?<p className="attachment-size-error" role="alert">{editor.sizeError}</p>:<p className="attachment-size-hint">{uploadLimitHint(ATTACHMENT_MAX_BYTES,language)}</p>)}
         <label className="attachment-editor-description field"><span>{t('description')}</span><textarea disabled={busy} rows={3} value={editor.description} onChange={e=>setEditor(x=>x&&({...x,description:e.target.value}))} placeholder={employeeDocumentMode?(translate('copy.attachmentCopy.optionalTitleIssuerOrNote',language==='en'?'en':'el')):t('attachmentDescriptionPlaceholder')}/></label>
         {busy&&<div className="attachment-upload-progress" role="status" aria-live="polite"><LoaderCircle size={22}/><span>{editor.mode==='add'?t('uploading'):t('saving')}</span></div>}
       </div>

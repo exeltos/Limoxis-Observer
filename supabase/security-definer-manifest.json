@@ -1,6 +1,16 @@
 {
   "$comment": "SECURITY DEFINER functions in public that anon or authenticated may execute. Checked by tools/check-security-definer.mjs (npm run audit:security-definer). rls-helper: returns only what the caller may do; rpc: must check the caller itself; public-token: callable before sign-in, guarded by a random access token or exposing no organisation data.",
   "functions": {
+    "complete_laboratory_proposal": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Laboratory positive proposals: the department completes a proposal of the central laboratory (existing or new patient, admission, laboratory sample with its positive result) in one transaction. Checks auth.uid(), the network lock, the laboratory module (MODULE_LOCKED), and that the caller is the Platform Owner, Hospital Admin or Infection Control (any department), or a department role (department_manager, department_user, link_nurse) of the proposal's department (current_user_has_department_scope) while it is pending."
+    },
+    "dismiss_laboratory_proposal": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Laboratory positive proposals: «Not for this department» with a reason; the proposal then shows for Infection Control. Checks auth.uid(), the network lock, the laboratory module, and that the caller is the Platform Owner, Hospital Admin, Infection Control or a department role of the proposal's department."
+    },
     "dialysis_unit_candidates": {
       "category": "rpc",
       "authenticated": true,
@@ -510,6 +520,11 @@
       "authenticated": true,
       "reason": "Shows or hides the LIRA button for every user of one organization; checks that the caller is the platform owner or that organization's admin and writes the audit log."
     },
+    "set_organization_rosters": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Turns the department shift rosters on or off for one organization; checks that the caller is the platform owner or that organization's admin and writes the audit log."
+    },
     "set_organization_screen_guides": {
       "category": "rpc",
       "authenticated": true,
@@ -603,6 +618,11 @@
       "authenticated": true,
       "reason": "Switches the nightly e-mailing of suppliers with expired certificates on or off for a hospital (and its reminder days); only whoever may send the requests (Platform Owner, Hospital Admin, Quality Manager, designated sender)."
     },
+    "quality_anonymous_report_status": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "The author of an anonymous incident report (no name is kept, so it cannot be read back) sees only its status from the code they were given; members of the hospital only, anonymous reports only."
+    },
     "quality_self_assessment_save": {
       "category": "rpc",
       "authenticated": true,
@@ -695,6 +715,33 @@
       "authenticated": true,
       "reason": "Hospital Admin of the organisation (is_org_admin, Platform Owner included) links one legacy FileMaker name text to an employee of the same organisation: updates only the employee link columns of the whitelisted tables, never the text, and writes system_audit_log."
     },
+    "app_address_network_allowed": {
+      "category": "public-token",
+      "anon": true,
+      "authenticated": true,
+      "noCallerCheck": true,
+      "reason": "Before sign-in, on a hospital's own app address: true unless that address belongs to a hospital with the network lock and the request IP is outside all its networks, so the app sends the visitor to the main address instead of a sign-in form. Returns only this boolean (no hospital, no networks); missing headers answer true. Only a convenience: the lock itself is private.network_access_block() and username-login."
+    },
+    "current_network_access": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "The caller's own state only (auth.uid()): whether they are outside their hospital's app address or networks, and that hospital's address, so the app signs them out with a clear message."
+    },
+    "platform_organization_network_access": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Platform Owner only (current_user_is_platform_owner()): reads a hospital's app address, allowed networks and access-from-anywhere users."
+    },
+    "platform_save_organization_network_access": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Platform Owner only (current_user_is_platform_owner()): saves a hospital's app address, its address/network locks and allowed networks."
+    },
+    "platform_set_network_exemption": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Platform Owner only (current_user_is_platform_owner()): grants or removes access from anywhere (outside the hospital networks) for one member."
+    },
     "platform_release_login_lock": {
       "category": "rpc",
       "authenticated": true,
@@ -729,6 +776,61 @@
       "category": "rpc",
       "authenticated": true,
       "reason": "Surveillance › «Προς έλεγχο»: which of the hospital's samples are a NICU neonate's positive blood culture taken 72 hours or more after admission (sample id and hours only; no name, nothing of the register), for the «Πιθανή όψιμη λοίμωξη · ΜΕΝΝ» tag. Callers: the Platform Owner or the roles that read every laboratory sample of the organisation (Hospital Admin, IPC Lead/Member, Doctor Reviewer, Laboratory); nothing when the laboratory module is locked."
+    },
+    "set_organization_laboratory_department": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Laboratory department (the department kind «Εργαστήριο»): sets which active department of the organisation is the Laboratory, marks it as the only laboratory department and moves the laboratory-role members' department scope to it; Platform Owner or organisation admin, audit logged."
+    },
+    "set_organization_blood_bank_department": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Hybrid staff (Central laboratories and Blood bank): sets which active department of the organisation is the Blood bank and moves the hybrid members' department scope to it; Platform Owner or organisation admin, audit logged."
+    },
+    "hybrid_members": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Hybrid staff: lists the organisation's hybrid members (membership and user id only) for the user list and the user record; Platform Owner or Hospital Admin of the organisation."
+    },
+    "set_member_hybrid": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Hybrid staff (older app): marks or unmarks a laboratory member as hybrid with the Blood bank as their second department, through set_member_second_department; needs the Blood bank set; Platform Owner or Hospital Admin of the organisation, never on their own membership; audit logged."
+    },
+    "choose_my_workplace": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Hybrid staff, «Πού εργάζεστε σήμερα;»: (older app) the caller records where they work now (laboratory = main department, blood_bank = second department) through choose_my_workplace_department; only for the caller's own active membership with a second department, refused outside the hospital network and, for laboratory roles, while the laboratory module is locked; audit logged."
+    },
+    "workplace_on_duty": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Hybrid staff: who is on duty in Central laboratories and in the Blood bank on a day (each user's latest choice that day, with their name). Callers: the Platform Owner or members who read the workplace choices (Hospital Admin, IPC, Quality Manager, laboratory roles, members of the Blood bank department); nothing while the laboratory module is locked."
+    },
+    "set_member_second_department": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Hybrid staff, «Εργάζεται και σε δεύτερο τμήμα»: sets or clears a department-role member's second department (an active department of the organisation, not their main one), keeps is_hybrid in step and adds or removes that department scope; Platform Owner or Hospital Admin of the organisation, never on their own membership; audit logged."
+    },
+    "second_department_members": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Hybrid staff: lists the organisation's members with a second department (membership, user, department id and name) for the user list and the user record; Platform Owner or Hospital Admin of the organisation."
+    },
+    "my_workplace_state": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Hybrid staff, «Πού εργάζεστε σήμερα;»: the caller's own active membership only: whether they have a second department, their main and second department (id, name, kind) and their latest workplace choice."
+    },
+    "choose_my_workplace_department": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Hybrid staff, «Πού εργάζεστε σήμερα;»: the caller records which of their two departments (main or second) they work in now, as a new history row with the server's time and Athens date; only for the caller's own active membership with a second department, refused outside the hospital network and, for laboratory roles, while the laboratory module is locked; audit logged."
+    },
+    "member_workplace_history": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Hybrid staff: a user's workplace choices with the department name, newest first (user record «Χώροι εργασίας»); the user themselves, the Hospital Admin of the organisation or the Platform Owner."
     }
   }
 }

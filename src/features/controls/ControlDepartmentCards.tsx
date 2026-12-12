@@ -1,74 +1,60 @@
 import { CheckSquare, ChevronRight, ListChecks, Square } from 'lucide-react'
-import { formatDay } from '../../core/i18n/formatDay'
-import { RateMeter } from './ControlAdherencePanel'
-import { DEFAULT_PERIOD, isToday, periodShort } from './controlAdherence'
+import { adherenceTone, DEFAULT_PERIOD, periodShort } from './controlAdherence'
 import type { DepartmentCard } from './controlDepartmentCards'
 
 // What a card shows of a department.
-type CardView = Pick<DepartmentCard, 'department' | 'controls' | 'overdue' | 'todayDone' | 'todayRequired' | 'lastAt' | 'rate'>
+type CardView = Pick<DepartmentCard, 'department' | 'controls' | 'overdue' | 'todayDone' | 'todayDue' | 'todayLater' | 'rate' | 'onTimeRate'> & Partial<Pick<DepartmentCard, 'todayRate' | 'expected' | 'counted'>>
+// The period's figures of a card: done and on time, of what was due.
+type Figures = { rate?: number | null, onTimeRate?: number | null, expected?: number, counted?: number }
 
-// The adherence a card shows under its numbers: of the chosen period, or done today.
-// The missed executions, with their dates, are in «Adherence».
-function CardFigures({ figures, period, language }: { figures: { rate?: number | null }, period: string, language: string }) {
-  const en = language === 'en'
-  return <>
-    <span className="control-department-card-rate"><span>{isToday(period) ? (en ? 'Done today' : 'Έγιναν σήμερα') : `${en ? 'Adherence' : 'Τήρηση'} · ${periodShort(period, language)}`}</span><RateMeter rate={figures.rate} /></span>
-  </>
+// The headline of a card (owner, 11/12/2026, third pass: three lines, no scrolling): the adherence of the chosen
+// period (done of what was due), coloured by the 90% target (adherenceTarget), with «έγιναν X/Y» and a bar. The
+// period is the one chosen above the cards; the on-time adherence is in the totals and in «Adherence».
+function CardFigures({ figures, period, language }: { figures: Figures, period: string, language: string }) {
+  const en = language === 'en', rate = figures.rate, tone = adherenceTone(rate)
+  return <span className="control-department-card-rate" title={`${en ? 'Adherence' : 'Τήρηση'} · ${periodShort(period, language)}${figures.onTimeRate != null ? ` · ${en ? 'on time' : 'εμπρόθεσμα'} ${figures.onTimeRate}%` : ''}`}>
+    <strong className={`control-department-card-percent ${tone}`}>{rate == null ? '—' : `${rate}%`}</strong>
+    {figures.expected ? <small>{en ? 'done' : 'έγιναν'} {figures.counted ?? 0}/{figures.expected}</small> : null}
+    <i className={`control-department-card-meter ${tone}`} aria-hidden="true"><b style={{ width: `${rate ?? 0}%` }} /></i>
+  </span>
 }
 
-const todayText = (done: number, required: number) => (required ? `${done}/${required}` : '—')
+// «8/9 today»: done of what is due so far; what is still to come today is in its tooltip.
+const todayText = (done: number, due: number, later: number) => (due || later ? `${done}/${due}` : '—')
+const laterTitle = (later: number, en: boolean) => (later > 0 ? `+${later} ${en ? 'later today' : 'αργότερα σήμερα'}` : undefined)
 
-// The «Departments» tab: a card per department (more departments simply add
-// rows of cards). The first card opens the whole list; any other opens the
-// list of that department's controls. `single`: the one card of a department
-// above its own list (a department manager), wide and not a link.
-interface ControlDepartmentCardsProps { cards?: CardView[], total?: number, overdue?: number, totals?: { rate?: number | null } | null, period?: string, loading?: boolean, language?: string, onOpen?: (department: string | null) => void, single?: boolean, picking?: boolean, hidden?: Set<string> | null, onToggle?: (department: string) => void, hiddenCount?: number, onShowAll?: () => void, closedCount?: number, departmentName?: (name: string) => string }
-export function ControlDepartmentCards({ cards = [], total = 0, overdue = 0, totals = null, period = DEFAULT_PERIOD, loading = false, language = 'el', onOpen, single = false, picking = false, hidden = null, onToggle, hiddenCount = 0, onShowAll, closedCount = 0, departmentName: depName = name => name }: ControlDepartmentCardsProps) {
+// The «Departments» tab, the landing view of «Controls» (owner, 11/12/2026: the cards as they were): a card per
+// department (more departments simply add rows of cards). The first card opens the whole list; any other opens the
+// «Programme» list of that department's checks. `picking`: «Departments I see», every card with a tick.
+interface ControlDepartmentCardsProps { cards?: CardView[], total?: number, overdue?: number, totals?: { rate?: number | null, onTimeRate?: number | null, expected?: number, performed?: number, counted?: number } | null, period?: string, loading?: boolean, language?: string, onOpen?: (department: string | null) => void, picking?: boolean, hidden?: Set<string> | null, onToggle?: (department: string) => void, hiddenCount?: number, onShowAll?: () => void, closedCount?: number, departmentName?: (name: string) => string }
+export function ControlDepartmentCards({ cards = [], total = 0, overdue = 0, totals = null, period = DEFAULT_PERIOD, loading = false, language = 'el', onOpen, picking = false, hidden = null, onToggle, hiddenCount = 0, onShowAll, closedCount = 0, departmentName: depName = name => name }: ControlDepartmentCardsProps) {
   const en = language === 'en'
-  const numbers = (card: CardView) => <span className="control-department-card-numbers">
-    <span><b>{card.controls}</b>{en ? 'checks' : 'έλεγχοι'}</span>
-    <span className={card.overdue ? 'is-late' : ''}><b>{card.overdue}</b>{en ? 'overdue' : 'εκπρόθεσμοι'}</span>
-    <span><b>{todayText(card.todayDone, card.todayRequired)}</b>{en ? 'today' : 'σήμερα'}</span>
+  const numbers = (card: Pick<CardView, 'controls' | 'overdue' | 'todayDone' | 'todayDue' | 'todayLater'>) => <span className="control-department-card-numbers">
+    <span><b>{card.controls}</b> {en ? 'checks' : 'έλεγχοι'}</span>
+    <span className={card.overdue ? 'is-late' : ''}><b>{card.overdue}</b> {en ? 'overdue' : 'εκπρόθεσμοι'}</span>
+    <span title={laterTitle(card.todayLater, en)}><b>{todayText(card.todayDone, card.todayDue, card.todayLater)}</b> {en ? 'today' : 'σήμερα'}</span>
   </span>
-  const foot = (card: CardView) => <span className="control-department-card-foot">{card.lastAt ? `${en ? 'Last entry' : 'Τελευταία καταγραφή'}: ${formatDay(card.lastAt, language)}` : en ? 'No entry yet' : 'Καμία καταγραφή ακόμη'}</span>
-  if (single) {
-    const card = cards[0]
-    if (!card) return null
-    return <div className={`control-department-card is-single${card.overdue ? ' has-late' : ''}`}>
-      <span className="control-department-card-head"><strong>{depName(card.department)}</strong></span>
-      {numbers(card)}
-      <span className="control-department-card-figures"><CardFigures figures={card} period={period} language={language} /></span>
-      {foot(card)}
-    </div>
-  }
   if (loading) return <div className="control-department-cards" aria-busy="true">{Array.from({ length: 8 }, (_, i) => <div key={i} className="control-department-card is-loading" />)}</div>
-  const todayDone = cards.reduce((sum, card) => sum + card.todayDone, 0), todayRequired = cards.reduce((sum, card) => sum + card.todayRequired, 0)
+  const todayDone = cards.reduce((sum, card) => sum + card.todayDone, 0), todayDue = cards.reduce((sum, card) => sum + card.todayDue, 0), todayLater = cards.reduce((sum, card) => sum + card.todayLater, 0)
   // «Departments I see»: while choosing, every department's card carries a tick; a card without one is hidden.
   if (picking) return <div className="control-department-cards is-picking">
     {cards.map((card) => { const shown = !hidden?.has(card.department); return <button key={card.department} type="button" aria-pressed={shown} className={`control-department-card${shown ? '' : ' is-hidden'}`} onClick={() => onToggle?.(card.department)}>
       <span className="control-department-card-head">{shown ? <CheckSquare size={18} aria-hidden="true" className="control-department-pick" /> : <Square size={18} aria-hidden="true" className="control-department-pick" />}<strong>{depName(card.department)}</strong></span>
-      {numbers(card)}
       <CardFigures figures={card} period={period} language={language} />
-      {foot(card)}
+      {numbers(card)}
     </button> })}
   </div>
   const hiddenLine = hiddenCount > 0 && <p className="control-department-hidden-line">{en ? `${hiddenCount} hidden ${hiddenCount === 1 ? 'department' : 'departments'}` : `${hiddenCount} ${hiddenCount === 1 ? 'κρυμμένο τμήμα' : 'κρυμμένα τμήματα'}`} · <button type="button" onClick={onShowAll}>{en ? 'Show' : 'Εμφάνιση'}</button></p>
   return <div className="control-department-cards">
     <button type="button" className="control-department-card is-all" onClick={() => onOpen?.('all')}>
       <span className="control-department-card-head"><ListChecks size={18} aria-hidden="true" /><strong>{en ? 'All checks' : 'Όλοι οι έλεγχοι'}</strong><ChevronRight size={18} aria-hidden="true" /></span>
-      <span className="control-department-card-numbers">
-        <span><b>{total}</b>{en ? 'checks' : 'έλεγχοι'}</span>
-        <span className={overdue ? 'is-late' : ''}><b>{overdue}</b>{en ? 'overdue' : 'εκπρόθεσμοι'}</span>
-        <span><b>{todayText(todayDone, todayRequired)}</b>{en ? 'today' : 'σήμερα'}</span>
-      </span>
-      {totals && <CardFigures figures={totals} period={period} language={language} />}
-      <span className="control-department-card-foot">{en ? `The whole list · ${cards.length} departments` : `Όλη η λίστα · ${cards.length} τμήματα`}</span>
+      {totals && <CardFigures figures={{ rate: totals.rate, onTimeRate: totals.onTimeRate, expected: totals.expected, counted: totals.counted ?? Math.min(totals.performed ?? 0, totals.expected ?? 0) }} period={period} language={language} />}
+      {numbers({ controls: total, overdue, todayDone, todayDue, todayLater })}
     </button>
     {cards.map((card) => <button key={card.department} type="button" className={`control-department-card${card.overdue ? ' has-late' : ''}`} onClick={() => onOpen?.(card.department)}>
       <span className="control-department-card-head"><strong>{depName(card.department)}</strong><ChevronRight size={18} aria-hidden="true" /></span>
-      {numbers(card)}
       <CardFigures figures={card} period={period} language={language} />
-      {foot(card)}
+      {numbers(card)}
     </button>)}
     {!cards.length && <div className="inline-empty">{en ? 'No departments with checks.' : 'Δεν υπάρχουν τμήματα με ελέγχους.'}</div>}
     {hiddenLine}

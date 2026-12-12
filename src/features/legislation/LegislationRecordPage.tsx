@@ -21,7 +21,7 @@ import { exportRegistry } from '../../core/export/registryExports'
 import { useContextualNavigation } from '../../core/navigation/useContextualNavigation'
 import { useLegislationAccess } from './legislationAccess'
 import { loadRegister, saveRegisterRow } from './legislationService'
-import { COMPLIANCE, buildRegister, isFoodText, complianceLabel, complianceTone, kindLabel, legislationCapaSource, registerStateLabel, registerStateTone, textStatusLabel, textStatusTone, todayIso, topicLabel } from './legislationModel'
+import { COMPLIANCE, buildRegister, isFoodText, complianceLabel, complianceTone, codeLabel, kindLabel, legislationCapaSource, registerStateLabel, registerStateTone, textStatusLabel, textStatusTone, todayIso, topicLabel, versionLabel } from './legislationModel'
 import { ComplianceBar } from './LegislationPage'
 import './legislation.css'
 import { LinkedActions } from '../quality/LinkedActions'
@@ -95,7 +95,7 @@ export function LegislationRecordPage({ kitchen = false }: { kitchen?: boolean }
   </div>
   const footer = !locked && entry.row && <div className="inline-edit-footer"><SaveButton loading={saving} disabled={saving} onClick={() => persist(draft)}>{en ? 'Save' : 'Αποθήκευση'}</SaveButton></div>
 
-  return <Page fill><EntityRecordShell className="quality-record-shell leg-record-shell workspace-fill" avatar={<Scale size={19} />} eyebrow={`${text.code} · v${text.version}`} title={text.title}
+  return <Page fill><EntityRecordShell className="quality-record-shell leg-record-shell workspace-fill" avatar={<Scale size={19} />} eyebrow={`${codeLabel(text.code, language)} · ${versionLabel(text.version, language)}`} title={text.title}
     subtitle={[kindLabel(text.kind, language), text.reference, text.issuer].filter(Boolean).join(' · ')}
     status={<span className="leg-status"><StatusBadge tone={registerStateTone(entry.state)}>{registerStateLabel(entry.state, language)}</StatusBadge>{text.status !== 'in_force' && <StatusBadge tone={textStatusTone(text.status)}>{textStatusLabel(text.status, language)}</StatusBadge>}</span>}
     headerActions={headerActions} tabs={tabs} activeTab={tab} onTabChange={setTab} onBack={goBack}>
@@ -142,7 +142,7 @@ export function LegislationRecordPage({ kitchen = false }: { kitchen?: boolean }
     </RecordTabPanel>}
     {tab === 'versions' && <RecordTabPanel title={en ? 'Versions' : 'Εκδόσεις'} subtitle={en ? 'Every version the platform published.' : 'Κάθε έκδοση που δημοσίευσε η πλατφόρμα.'}>
       <ol className="leg-versions">{[...history].reverse().map(item => <li key={item.version} className={item.version > (entry.row?.acceptedVersion || 0) && entry.row ? 'is-new' : ''}>
-        <strong>v{item.version} · {formatDay(item.publishedAt, language)}</strong>
+        <strong>{versionLabel(item.version, language)} · {formatDay(item.publishedAt, language)}</strong>
         <span>{item.changeNote || (item.version === 1 ? (en ? 'First publication.' : 'Πρώτη δημοσίευση.') : '—')}</span>
         <small>{en ? `${item.changedRequirements.length} requirements new or changed` : `${item.changedRequirements.length} απαιτήσεις νέες ή αλλαγμένες`}{entry.row && item.version === entry.row.acceptedVersion ? ` · ${en ? 'reviewed by the hospital' : 'επανεξετάστηκε από το νοσοκομείο'}` : ''}</small>
       </li>)}</ol>

@@ -7,6 +7,7 @@ import { RegistryPagination } from '../../design-system/RegistryPagination'
 import { RegistryTable } from '../../design-system/RegistryTable'
 import { useSortedPaging,withSort } from './useSortedPaging'
 import { StatusBadge } from '../../design-system/StatusBadge'
+import { splitClauseTitle } from './audits/auditStandards'
 import { formatDay } from '../../core/i18n/formatDay'
 import { translate } from '../../core/i18n/LanguageContext'
 import { matchesSearch } from '../../core/i18n/searchMatch'
@@ -19,7 +20,7 @@ import { capaPrefill,deviationQueue } from './qualityDeviations'
 import { REGISTER_SOURCES,filterRegister,registerCounts,registerDateKey,registerRows } from './qualityRegister'
 import { INCIDENT_STAGES } from './qualityRecordRules'
 import { daysUntil } from './QualityGlance'
-import { CAUSE_CATEGORIES,DEVIATION_KINDS,FINDING_SOURCES,REPORT_KINDS,causeCategoriesText,incidentCategoryLabel,vocabularyLabel } from './qualityVocabulary'
+import { suggestedReportKind,CAUSE_CATEGORIES,DEVIATION_KINDS,FINDING_SOURCES,REPORT_KINDS,causeCategoriesText,incidentCategoryLabel,vocabularyLabel } from './qualityVocabulary'
 import { roleTitleText } from '../../core/i18n/roleTitles'
 import type { RefObject } from 'react'
 import type { useRegistryMemory } from '../../core/navigation/useRegistryMemory'
@@ -77,7 +78,8 @@ export function useDeviationQueue(organizationId: string | null | undefined,enab
 }
 
 const REPORT_DEFAULTS={query:'',kind:'all',stage:'all',department:'all',category:'all',quick:null,period:'all',origin:'all',dateFrom:'',dateTo:''}
-const DEVIATION_DEFAULTS={query:'',scope:'registry',source:'all',department:'all',priority:'all',status:'all',deviationKind:'all',cause:'all',recurring:'all',dateFrom:'',dateTo:'',quick:null}
+// It opens on what is still to do (open and in progress, the tab's number); «deviations» shows them all.
+const DEVIATION_DEFAULTS={query:'',scope:'registry',source:'all',department:'all',priority:'all',status:'active',deviationKind:'all',cause:'all',recurring:'all',dateFrom:'',dateTo:'',quick:null}
 const departmentsOf=(rows: RegisterRow[],language: string)=>[...new Set(rows.map((row: RegisterRow)=>language==='en'?row.departmentEn:row.department).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'el'))
 
 function useClassifiedRegister(incidents: QualityRecord[],capas: QualityRecord[],language: string,mode: string){
@@ -138,7 +140,7 @@ export function filterDeviations(rows: RegisterRow[],filters: DeviationFilters,l
   // Everything the row shows (owner, 19/11/2026: the searches find everything).
   .filter((row: RegisterRow)=>matchesSearch(filters.query,[row.code,row.title,row.titleEn,row.owner,roleTitleText(row.owner,language),row.department,row.departmentEn,row.item?.reportedBy,row.item?.notes,row.deviationKind?vocabularyLabel(DEVIATION_KINDS,row.deviationKind,language):findingSourceText(row.source,language),row.recurring?(language==='en'?'Recurring':'Επαναλαμβανόμενη'):'',formatDay(row.date,language),row.type==='finding'?translate(String(row.status||''),language):(language==='en'?'To assess':'Προς αξιολόγηση'),row.severity?translate(String(row.severity),language):'']))
   .filter((row: RegisterRow)=>filters.source==='all'||row.source===filters.source)
-  .filter((row: RegisterRow)=>filters.status==='all'||(row.type==='finding'&&row.status===filters.status))
+  .filter((row: RegisterRow)=>filters.status==='all'||(row.type==='finding'&&(filters.status==='active'?row.status!=='closed':row.status===filters.status)))
   .filter((row: RegisterRow)=>filters.priority==='all'||row.severity===filters.priority)
   .filter((row: RegisterRow)=>filters.department==='all'||(language==='en'?row.departmentEn:row.department)===filters.department)
   .filter((row: RegisterRow)=>!filters.deviationKind||filters.deviationKind==='all'||row.deviationKind===filters.deviationKind)
@@ -293,7 +295,7 @@ export function ReportRegister({view,loading,language,t,categories,registry,onOp
     rowProps={row=>({...(registry?.rowProps(row.id)||{}),className:`${registry?.rowProps(row.id)?.className||''}${row.sentinel&&row.stage!=='closed'?' quality-row-sentinel':''}`.trim(),onClick:()=>onOpenReport(row,paging.sorted)})}
     renderRow={row=>{const Icon=KIND_ICON[row.kind as string]||FileWarning;return <>
      <td className="code-cell"><strong>{row.code}</strong>{row.sentinel?<StatusBadge tone="danger" icon={AlertOctagon}>{en?'Serious adverse':'Σοβαρό ανεπιθύμητο'}</StatusBadge>:row.severity&&<small>{t(row.severity)}</small>}</td>
-     <td>{en?row.titleEn:row.title}{row.category&&row.kind!=='report'&&<small>{incidentCategoryLabel(row.category,categories,language)}</small>}</td>
+     <td>{en?row.titleEn:row.title}{row.category&&row.kind!=='report'&&<small>{incidentCategoryLabel(row.category,categories,language)}</small>}{row.kind==='report'&&row.record&&<small className="quality-register-suggested">{en?'Suggested':'Πρόταση'}: {kindText(suggestedReportKind(row.record),language)}{row.category?` · ${incidentCategoryLabel(row.category,categories,language)}`:''}</small>}</td>
      {!inbox&&<td><span className="quality-register-kind"><Icon size={14} aria-hidden="true"/>{kindText(row.kind,language)}</span></td>}
      <td>{(en?row.departmentEn:row.department)||'—'}</td>
      <td className="nowrap-cell">{formatDay(row.date,language)||'—'}{ageText(row,language)&&<small>{ageText(row,language)}</small>}</td>
@@ -313,17 +315,17 @@ export function DeviationQueue({view,loading,language,t,registry,onOpenRow,onCre
  const sortBy={code:(row: RegisterRow)=>row.code,title:(row: RegisterRow)=>(en?row.titleEn:row.title),source:(row: RegisterRow)=>row.deviationKind?vocabularyLabel(DEVIATION_KINDS,row.deviationKind,language):findingSourceText(row.source,language),department:(row: RegisterRow)=>(en?row.departmentEn:row.department),date:(row: RegisterRow)=>registerDateKey(row),status:(row: RegisterRow)=>row.status,priority:(row: RegisterRow)=>severityRank[row.severity as string]||0}
  const paging=useSortedPaging(items,`${JSON.stringify(filters)}:${view.days}`,sortBy)
  const pendingView=filters.scope==='pending'
- const advanced=['source','department','priority','status','deviationKind','cause','recurring'].filter(key=>filters[key]&&filters[key]!=='all').length+(filters.dateFrom?1:0)+(filters.dateTo?1:0)+(view.days!==90?1:0)
+ const advanced=['source','department','priority','status','deviationKind','cause','recurring'].filter(key=>filters[key]&&filters[key]!==(DEVIATION_DEFAULTS as Record<string, unknown>)[key]).length+(filters.dateFrom?1:0)+(filters.dateTo?1:0)+(view.days!==90?1:0)
  // Totals beside the search, counted on the list as filtered (without the status and quick figure); each one filters it.
  const base=view.base.filter((row: RegisterRow)=>row.type==='finding')
  const showRegistry=(extra: Record<string, string | null>)=>{set('scope','registry');set('quick',null);set('status','all');Object.entries(extra).forEach(([key,value])=>set(key,value))}
  const plain=!pendingView&&filters.status==='all'&&!filters.quick
  const totals=<RegistryTotals label={en?'Totals':'Σύνολα'} items={[
   {key:'all',always:true,value:base.length,label:en?'deviations':'αποκλίσεις',active:plain,onClick:()=>showRegistry({})},
-  {key:'open',value:base.filter((row: RegisterRow)=>row.status==='open').length,label:en?'open':'ανοιχτές',active:!pendingView&&filters.status==='open',onClick:()=>showRegistry({status:filters.status==='open'?'all':'open'})},
-  {key:'progress',value:base.filter((row: RegisterRow)=>row.status==='inProgress').length,label:en?'in progress':'σε εξέλιξη',active:!pendingView&&filters.status==='inProgress',onClick:()=>showRegistry({status:filters.status==='inProgress'?'all':'inProgress'})},
+  {key:'open',value:base.filter((row: RegisterRow)=>row.status==='open').length,label:en?'open':'ανοιχτές',active:!pendingView&&filters.status==='open',onClick:()=>showRegistry({status:filters.status==='open'?'active':'open'})},
+  {key:'progress',value:base.filter((row: RegisterRow)=>row.status==='inProgress').length,label:en?'in progress':'σε εξέλιξη',active:!pendingView&&filters.status==='inProgress',onClick:()=>showRegistry({status:filters.status==='inProgress'?'active':'inProgress'})},
   {key:'withoutCapa',value:base.filter((row: RegisterRow)=>row.status!=='closed'&&!row.hasCapa).length,label:en?'without action':'χωρίς ενέργεια',active:!pendingView&&filters.quick==='withoutCapa',onClick:()=>showRegistry({quick:filters.quick==='withoutCapa'?null:'withoutCapa'})},
-  {key:'pending',value:view.counts.pending,label:en?'automatic signals':'αυτόματα σήματα',active:pendingView,onClick:()=>{set('quick',null);set('status','all');set('scope',pendingView?'registry':'pending')}},
+  {key:'pending',value:view.counts.pending,label:en?'suggestions from checks':'προτάσεις από ελέγχους',active:pendingView,onClick:()=>{set('quick',null);set('status',pendingView?'active':'all');set('scope',pendingView?'registry':'pending')}},
  ]}/>
  const statusTone=(status: string)=>status==='closed'?'success':status==='inProgress'?'info':'warning'
  const needsAction=(row: RegisterRow)=>row.type==='finding'&&!row.hasCapa&&row.status!=='closed'
@@ -334,7 +336,7 @@ export function DeviationQueue({view,loading,language,t,registry,onOpenRow,onCre
    <FilterSelect label={en?'Cause':'Αιτία'} value={filters.cause} onChange={(value: string)=>set('cause',value)}><option value="all">{en?'All':'Όλες'}</option>{CAUSE_CATEGORIES.filter(item=>view.rows.some((row: RegisterRow)=>(row.causeCategories||[]).includes(item.value))).map(item=><option key={item.value} value={item.value}>{item.label[en?1:0]}</option>)}</FilterSelect>
    <FilterSelect label={en?'Recurring':'Επαναλαμβανόμενη'} value={filters.recurring} onChange={(value: string)=>set('recurring',value)}><option value="all">{en?'All':'Όλες'}</option><option value="yes">{en?'Yes':'Ναι'}</option><option value="no">{en?'No':'Όχι'}</option></FilterSelect>
    <FilterSelect label={en?'Source':'Πηγή'} value={filters.source} onChange={(value: string)=>set('source',value)}><option value="all">{en?'All':'Όλες'}</option>{DEVIATION_SOURCES.map(item=><option key={item.value} value={item.value}>{item.label[en?1:0]}</option>)}</FilterSelect>
-   <FilterSelect label={en?'Status':'Κατάσταση'} value={filters.status} onChange={(value: string)=>set('status',value)}><option value="all">{en?'All':'Όλες'}</option><option value="open">{en?'Open':'Ανοιχτή'}</option><option value="inProgress">{en?'In progress':'Σε εξέλιξη'}</option><option value="closed">{en?'Closed':'Κλειστή'}</option></FilterSelect>
+   <FilterSelect label={en?'Status':'Κατάσταση'} value={filters.status} onChange={(value: string)=>set('status',value)}><option value="active">{en?'Open and in progress':'Ανοιχτές και σε εξέλιξη'}</option><option value="all">{en?'All':'Όλες'}</option><option value="open">{en?'Open':'Ανοιχτή'}</option><option value="inProgress">{en?'In progress':'Σε εξέλιξη'}</option><option value="closed">{en?'Closed':'Κλειστή'}</option></FilterSelect>
    <FilterSelect label={t('priority')} value={filters.priority} onChange={(value: string)=>set('priority',value)}><option value="all">{t('all')}</option>{['critical','high','medium','low'].map((value: string)=><option key={value} value={value}>{t(value)}</option>)}</FilterSelect>
    <FilterSelect label={t('department')} value={filters.department} onChange={(value: string)=>set('department',value)}><option value="all">{t('allDepartments')}</option>{view.departments.map((value: string)=><option key={value} value={value}>{value}</option>)}</FilterSelect>
    <FilterDate label={en?'From':'Από'} value={filters.dateFrom||''} onChange={(value: string)=>set('dateFrom',value)}/>
@@ -348,11 +350,11 @@ export function DeviationQueue({view,loading,language,t,registry,onOpenRow,onCre
     rowProps={row=>({...(registry?.rowProps(row.type==='finding'?row.id:row.key)||{}),onClick:()=>onOpenRow(row,paging.sorted)})}
     renderRow={row=>{const Icon=SOURCE_ICON[row.source]||FileWarning;return <>
      <td className="code-cell"><strong>{row.code}</strong></td>
-     <td>{en?row.titleEn:row.title}{row.type==='finding'&&!row.hasCapa&&row.status!=='closed'&&<small>{en?'No corrective action linked':'Χωρίς συνδεδεμένη διορθωτική ενέργεια'}</small>}{row.type==='deviation'&&row.item.notes&&<small>{row.item.notes}</small>}</td>
+     <td>{(()=>{const title=splitClauseTitle(en?row.titleEn:row.title);return <>{title.text}{title.clause&&<small>{title.clause}</small>}</>})()}{row.type==='deviation'&&row.item.notes&&<small>{row.item.notes}</small>}</td>
      <td><span className="quality-register-kind"><Icon size={14} aria-hidden="true"/>{row.deviationKind?vocabularyLabel(DEVIATION_KINDS,row.deviationKind,language):findingSourceText(row.source,language)}</span>{row.recurring&&<small>{en?'Recurring':'Επαναλαμβανόμενη'}</small>}</td>
      <td>{(en?row.departmentEn:row.department)||'—'}</td>
      <td className="nowrap-cell">{formatDay(row.date,language)||'—'}</td>
-     <td>{row.type==='finding'?<StatusBadge tone={statusTone(row.status)}>{t(row.status)}</StatusBadge>:<StatusBadge tone="warning">{en?'To assess':'Προς αξιολόγηση'}</StatusBadge>}</td>
+     <td>{row.type==='finding'?<><StatusBadge tone={statusTone(row.status)}>{t(row.status)}</StatusBadge>{needsAction(row)&&<small className="quality-overdue-text">{en?'no action':'χωρίς ενέργεια'}</small>}</>:<StatusBadge tone="warning">{en?'To assess':'Προς αξιολόγηση'}</StatusBadge>}</td>
      <td><StatusBadge tone={row.severity==='critical'?'danger':row.severity==='high'?'warning':'neutral'}>{t(row.severity as string)}</StatusBadge></td>
      {showActions&&<td className="quality-register-actions" onClick={event=>event.stopPropagation()}>
       <OverflowMenu label={en?'Actions':'Ενέργειες'} items={[

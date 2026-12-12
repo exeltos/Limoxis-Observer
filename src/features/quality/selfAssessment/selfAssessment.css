@@ -24,7 +24,7 @@
 .self-gaps li { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
 .self-gaps-more { color: var(--text-muted, var(--lo-color-muted)); }
 .self-note { width: 100%; }
-.self-new-hint { margin: 0; font-size: 13px; color: var(--text-muted, var(--lo-color-muted)); }
+.self-new-hint { margin: 0; font-size: 13px; color: var(--text-muted, var(--lo-color-muted)); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 /* New self-assessment: one screen. The fields on a line, then a single row (title, area buttons, search) above the departments, which take the room left and scroll only when they do not fit. */
 .self-create-page { display: flex; flex-direction: column; gap: 12px; min-height: 0; height: 100%; }

@@ -19,7 +19,7 @@ const RECENT_EXPORT_DAYS=30
 const isRecent=(value: string|null|undefined)=>value&&Date.now()-new Date(value).getTime()<RECENT_EXPORT_DAYS*86400000
 const openLink=(url: string|null)=>{if(!url)return;const a=document.createElement('a');a.href=url;a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 
-// Organization record, "Export & deletion": a full ZIP copy for the hand-over,
+// Organization record, "Copy & deletion": a full ZIP copy for the hand-over,
 // and deletion after a grace period (platform setting, default 30 days). The
 // deletion needs an export from the last 30 days, or a reason to go without
 // one; until the date the organization is closed, and it can be cancelled.
@@ -50,7 +50,7 @@ export function OrganizationOffboardingPanel({organization,language='el',onChang
   const recentExport=state.exports.find(item=>isRecent(item.created_at))||null
   const due=state.deletion&&new Date(state.deletion.deletion_scheduled_at).getTime()<=Date.now()
   return <section className="platform-form-section offboarding-panel">
-    <header><div><strong>{tx('Αντίγραφο & διαγραφή','Export & deletion')}</strong><span>{tx('Πλήρες αντίγραφο του οργανισμού για παράδοση και προγραμματισμένη οριστική διαγραφή με περίοδο χάριτος.','A full copy of the organization for hand-over, and scheduled permanent deletion with a grace period.')}</span></div></header>
+    <header><div><strong>{tx('Αντίγραφο & διαγραφή','Copy & deletion')}</strong><span>{tx('Πλήρες αντίγραφο του οργανισμού για παράδοση και προγραμματισμένη οριστική διαγραφή με περίοδο χάριτος.','A full copy of the organization for hand-over, and scheduled permanent deletion with a grace period.')}</span></div></header>
     {state.deletion&&<div className="offboarding-scheduled" role="status"><CalendarClock size={18}/><div><strong>{due?tx('Η περίοδος χάριτος έληξε','The grace period has ended'):tx(`Προς διαγραφή στις ${fmtDate(state.deletion.deletion_scheduled_at,false)}`,`To be deleted on ${fmtDate(state.deletion.deletion_scheduled_at,true)}`)}</strong><div>{tx('Αιτιολογία','Reason')}: {state.deletion.deletion_reason||'—'}{state.deletion.deletion_export_waived_reason?` · ${tx('Χωρίς αντίγραφο','No export')}: ${state.deletion.deletion_export_waived_reason}`:''}</div></div><span className="offboarding-spacer"/>
       <Button variant="secondary" disabled={Boolean(working)} onClick={cancel}><Undo2 size={15}/>{tx('Ακύρωση διαγραφής','Cancel deletion')}</Button>
       {due&&<Button variant="danger" className="button-destructive" disabled={Boolean(working)} onClick={onDeleteNow}>{tx('Οριστική διαγραφή','Delete permanently')}</Button>}

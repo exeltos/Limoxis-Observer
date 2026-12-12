@@ -1,6 +1,7 @@
 import type { Database } from '../supabase/database.types'
 import type { OperatingProfile } from '../organization/operatingProfile'
 import type { RoleUxPolicy } from '../permissions/roleUxPolicy'
+import type { HybridWorkplace } from '../workplace/useHybridWorkplace'
 
 type OrganizationRow = Database['public']['Tables']['organizations']['Row']
 
@@ -33,8 +34,14 @@ export interface Membership {
   departmentNames?: string[]
   // Το τμήμα του χρήστη είναι μονάδα αιμοκάθαρσης (departments.is_dialysis): το μενού κρύβει τους «Ασθενείς» της νοσηλείας και η αρχική δείχνει την αιμοκάθαρση της ημέρας.
   dialysisUnit?: boolean
+  // Τα τμήματα του εύρους που έχουν ενεργό μητρώο (department_registers) / ενεργό προμηθευτή (quality_suppliers.department_ids):
+  // το μενού δείχνει «Μητρώα» και «Προμηθευτές» μόνο όταν το τμήμα του χρήστη έχει. Κενό (undefined) = άγνωστο: δείχνονται.
+  registerDepartmentIds?: string[]
+  supplierDepartmentIds?: string[]
   // Το τμήμα (όνομα) της προεπισκόπησης στο νοσοκομείο-δείγμα.
   previewDepartment?: string | null
+  // Προϊστάμενος εργαστηρίου στο δείγμα: το τμήμα (όνομα) του προσωπικού του («Εργαζόμενοι»).
+  previewStaffDepartment?: string | null
   // Διευθυντής Διεύθυνσης: η Διεύθυνση (hr_divisions) και, στο δείγμα, τα τμήματά της με το όνομά τους.
   divisionId?: string | null
   divisionName?: string
@@ -46,6 +53,8 @@ export interface Membership {
   custom_role_id?: string | null
   screen_guides?: boolean | null
   platformSynthetic?: boolean
+  // Υβριδικό προσωπικό: το τμήμα της ημέρας (το κύριο ή το δεύτερο), όταν ο χρήστης έχει δεύτερο τμήμα.
+  workplace?: 'main' | 'second' | null
 }
 
 export interface RolePreview {
@@ -91,5 +100,10 @@ export interface TenantContextValue {
   uxPolicy: RoleUxPolicy
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- εγγραφή οποιασδήποτε ενότητας
   canAccessRecord: (record: Record<string, any> | null | undefined) => boolean
+  // Εργαζόμενος (καρτέλα «Εργαζόμενοι»): το εύρος προσωπικού του ρόλου (ο Προϊστάμενος εργαστηρίου: μόνο το τμήμα του).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- εγγραφή εργαζομένου
+  canAccessEmployee: (record: Record<string, any> | null | undefined) => boolean
   canSeeSensitiveEmployeeHealth: boolean
+  // Υβριδικό προσωπικό (δεύτερο τμήμα): το τμήμα της ημέρας και η αλλαγή του.
+  workplace?: HybridWorkplace
 }

@@ -49,7 +49,7 @@ const TAB_GROUPS: [string,string,string,string[]][]=[
  ['clinical','Επιτήρηση & μικροβιολογία','Surveillance & microbiology',['surveillance','laboratory','antimicrobials','pps']],
  ['prevention','Πρόληψη & έλεγχοι','Prevention & checks',['prevention','controls']],
  ['organisation','Οργανισμός','Organization',['occupational','quality','qualityfood','training','governance']],
- ['reports','Αναφορές & AI','Reports & AI',['reporting','lira']],
+ ['reports','Διερευνήσεις εξάρσεων','Outbreak investigations',['reporting','lira']],
 ]
 export function analysisGroups(visibleTabs: AnalysisTab[]){
  const byId=new Map(visibleTabs.map(tab=>[tab[0],tab]))

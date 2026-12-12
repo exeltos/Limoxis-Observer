@@ -22,6 +22,7 @@ import { ActionButton } from '../../../design-system/ActionButton'
 import '../../../design-system/AttachmentField.css'
 import { useLanguage } from '../../../core/i18n/LanguageContext'
 import { useFeedback } from '../../../core/feedback/FeedbackContext'
+import { fileTooLargeErrorMessage, isFileTooLargeError, prepareUploadFile } from '../../../core/attachments/uploadLimits'
 import { useTenant } from '../../../core/tenant/TenantContext'
 import { MultiSelect } from '../../../design-system/MultiSelect'
 import { formatDay } from '../../../core/i18n/formatDay'
@@ -141,7 +142,7 @@ function SupplierRecord({ supplierId }: { supplierId?: string }) {
     const previous = supplierFiles.files.find(file => file.id === (draft.certifications || []).find(entry => entry.id === cert.id)?.attachmentId) || null
     let uploaded: SupplierFile | null = null
     if (pendingFile) {
-      try { uploaded = await attachSupplierFile(supplierFiles.cloud, tenant?.id, draft.id, pendingFile, cert.kind as string) } catch (error) { console.error(error); notify(en ? 'The file could not be uploaded.' : 'Δεν ήταν δυνατή η αποστολή του αρχείου.', 'error'); return false }
+      try { uploaded = await attachSupplierFile(supplierFiles.cloud, tenant?.id, draft.id, pendingFile, cert.kind as string) } catch (error) { console.error(error); notify(isFileTooLargeError(error) ? fileTooLargeErrorMessage(error, language) : en ? 'The file could not be uploaded.' : 'Δεν ήταν δυνατή η αποστολή του αρχείου.', 'error'); return false }
       cert.attachmentId = uploaded.id
     }
     const ok = await saveItem('certifications', cert)
@@ -357,11 +358,17 @@ function criteriaSummary(item: Evaluation, en: boolean) {
 function DocumentFileField({ item, set, files, onView, en }: { item: SupplierListEntry, set: (next: Partial<SupplierListEntry>) => void, files: SupplierFile[], onView?: (file: SupplierFile) => void, en: boolean }) {
   const current = files.find(file => file.id === item.attachmentId) || null
   const picker = useRef<HTMLInputElement | null>(null)
+  // A file over 50 MB is refused at once, with its size and a tip (uploadLimits); a photo is made smaller first.
+  const [tooLarge, setTooLarge] = useState('')
+  async function choose(file: File | undefined) {
+    if (!file) return
+    try { set({ pendingFile: await prepareUploadFile(file) }); setTooLarge('') } catch (error) { setTooLarge(isFileTooLargeError(error) ? fileTooLargeErrorMessage(error, en ? 'en' : 'el') : '') }
+  }
   return <div className="resource-document-file"><span className="resource-document-file-label">{en ? 'File' : 'Αρχείο'}</span><div className="resource-document-file-row">
     {item.pendingFile ? <strong>{item.pendingFile.name}</strong> : current ? <button type="button" className="resource-file-link" onClick={() => onView?.(current)}>{current.name}</button> : <small>{en ? 'No file yet' : 'Χωρίς αρχείο'}</small>}
     <Button variant="secondary" onClick={() => picker.current?.click()}><FilePlus2 size={15} aria-hidden="true" />{current || item.pendingFile ? (en ? 'Replace the file' : 'Αλλαγή αρχείου') : (en ? 'Choose a file' : 'Επιλογή αρχείου')}</Button>
-    <input ref={picker} type="file" hidden onChange={event => { const file = event.target.files?.[0]; if (file) set({ pendingFile: file }) }} />
-  </div></div>
+    <input ref={picker} type="file" hidden onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void choose(file) }} />
+  </div>{tooLarge && <p className="attachment-size-error" role="alert">{tooLarge}</p>}</div>
 }
 
 // The supplier's equipment is not shown for now (equipment is hidden in the Quality Center); kept in the code.

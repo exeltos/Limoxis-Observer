@@ -1,6 +1,7 @@
 import './controlsScreens.css'
 import { useCallback,useEffect,useMemo,useState } from 'react'
-import { Building2, CalendarX2, ClipboardCheck, FileClock, ListChecks, LockKeyhole, PlayCircle, Pencil, FileText, RotateCcw, Trash2 } from 'lucide-react'
+import { ArrowLeft, Building2, CalendarX2, ClipboardCheck, Clock, FileClock, ListChecks, LockKeyhole, PlayCircle, Pencil, FileText, RotateCcw, Trash2 } from 'lucide-react'
+import { Button } from '../../design-system/Button'
 import { useLocation,useNavigate,useParams,useSearchParams } from 'react-router-dom'
 import { Page } from '../../design-system/Page'
 import { EntityRecordShell } from '../../design-system/EntityRecordShell'
@@ -33,16 +34,17 @@ import { expiryCounts,expiryItems,isExpiryControl,prefilledExpiryRows,recordsFin
 import { removeExpiryItem } from './controlExpiryRemoval'
 import { controlActorFromAuth } from './controlActor'
 import { printControlForm,structuredSummary } from './controlStructured'
-import { assignmentFrequency,assignmentProgress,assignmentStatus,controlFrequencyLabel,frequencyLabel,canRecordAnytime,getAssignment,recordWindow,scheduleVariants,timesWithWindows } from './controlScheduling'
+import { assignmentFrequency,assignmentNextDue,assignmentProgress,assignmentStatus,controlFrequencyLabel,frequencyLabel,canRecordAnytime,getAssignment,nextRecordWindow,recordWindow,scheduleVariants,timesWithWindows } from './controlScheduling'
+import { contactText,heldHint as heldHintOf,heldText as heldTextOf,nextWindowText } from './controlWindowText'
 import { slotStarts,slotWindowMinutes,zonedInstant,zonedParts } from './controlDueRules'
-import { RateMeter,doneOf,useAdherenceLines } from './ControlAdherencePanel'
+import { AdherenceFigure,RateMeter,doneOf,useAdherenceLines } from './ControlAdherencePanel'
 import { ControlMissedDialog,missedText } from './ControlMissedDialog'
-import { DEFAULT_PERIOD,periodRange,periodShort } from './controlAdherence'
+import { DEFAULT_PERIOD,isToday,periodRange,periodShort,reportEnd } from './controlAdherence'
 import { ControlPeriodPicker } from './ControlPeriodPicker'
 import { progressCompleteMessage,progressText } from './controlProgress'
 import { controlOverallStatus,controlRecordPermissions,pickControlDepartment } from './controlRecordAccess'
 import { roleLabel } from '../../core/permissions/roleLabels'
-import { completeControlExecution,deleteControlDefinition,loadControlByCode,loadControlHistoryPage,loadControlsOnTimeFrom,saveControlDefinition,updateControlExecution,voidControlExecution } from './controlCloudService'
+import { completeControlExecution,deleteControlDefinition,loadControlByCode,loadControlHistoryPage,loadControlLastEntryAt,loadControlsOnTimeFrom,saveControlDefinition,updateControlExecution,voidControlExecution } from './controlCloudService'
 import { useRecordSequenceNavigation } from '../../core/navigation/useRecordSequenceNavigation'
 import { LinkedActions as LinkedActionsJs } from '../quality/LinkedActions'
 import './controlRecord.css'
@@ -142,8 +144,13 @@ export function ControlRecordPage(){
  },[tenant?.id,historyOpen,historyAssignmentIds,historyPage,historyPageSize,historyKey,historyOrder,period,record,notifyError])
  // The rates and the missed executions per department, read only for the two tabs that show them.
  const adherenceRows=useMemo(()=>record?[{item:record,departments:record.departments.filter(dep=>canAccessRecord({department:dep,departmentId:record.departmentIdByName?.[dep]||null}))}]:[],[record,canAccessRecord])
+ // The same end as the Controls list (owner, 11/12/2026): while the entries are still kept elsewhere, every rate but
+ // today's ends on the last day with entries, so the list and the control show the same rate.
+ const [lastEntryAt,setLastEntryAt]=useState<string|null>(null)
+ useEffect(()=>{if(!tenant?.id)return undefined;let active=true;loadControlLastEntryAt(tenant.id).then(at=>{if(active)setLastEntryAt(at)}).catch(()=>{});return()=>{active=false}},[tenant?.id,record])
+ const until=useMemo(()=>{if(!lastEntryAt)return null;const end=reportEnd(lastEntryAt);return Date.now()-end.getTime()>60000?end:null},[lastEntryAt])
  // Read on every tab: the printed control carries the departments' adherence of the period.
- const adherence=useAdherenceLines(adherenceRows,tenant?.id,period,record,null)
+ const adherence=useAdherenceLines(adherenceRows,tenant?.id,period,record,isToday(period)?null:until)
 
  if(loading)return <Page title={en?'Checks':'Έλεγχοι'}><div className="inline-empty">{en?'Loading check…':'Φόρτωση ελέγχου…'}</div></Page>
  if(!record)return <Page title={en?'Checks':'Έλεγχοι'}><div className="inline-empty">{en?'Check not found.':'Δεν βρέθηκε ο έλεγχος.'}</div></Page>
@@ -164,9 +171,8 @@ export function ControlRecordPage(){
  // only the hospital administrator and the platform owner record at any time.
  const windowOf=(dep:string):RecordWindow=>canRecordAnytime(role)?{gated:false}:recordWindow(record,dep)
  const heldBack=(dep:string)=>{const win=windowOf(dep);return win.gated&&win.state!=='open'}
- const clock=(d:Date|null|undefined)=>d?`${String(zonedParts(d).hour).padStart(2,'0')}:${String(zonedParts(d).minute).padStart(2,'0')}`:''
- const heldText=(dep:string)=>{const win=windowOf(dep);return win.state==='before'?(en?`From ${clock(win.opens)}`:`Από ${clock(win.opens)}`):(en?'Closed':'Έκλεισε')}
- const heldHint=(dep:string)=>{const win=windowOf(dep);return win.state==='before'?(en?`The entry opens at ${clock(win.opens)} (1 hour before its time). For anything else, contact the hospital administrator.`:`Η καταχώριση ανοίγει στις ${clock(win.opens)} (1 ώρα πριν την ώρα του ελέγχου). Για οτιδήποτε άλλο, επικοινωνήστε με τον Διαχειριστή.`):(en?'The time of this check has passed. Contact the hospital administrator.':'Η ώρα του ελέγχου πέρασε. Επικοινωνήστε με τον Διαχειριστή.')}
+ const heldText=(dep:string)=>heldTextOf(windowOf(dep),language)
+ const heldHint=(dep:string)=>heldHintOf(windowOf(dep),language,nextRecordWindow(record,dep))
  const fmt=(v:string|null|undefined)=>formatDateTime(v,language)
  const status=controlOverallStatus(record,visibleDepartments)
  const hasDraft=assignments.some(x=>Boolean(x.assignment?.hasDraft))
@@ -212,7 +218,7 @@ export function ControlRecordPage(){
     meta:[[en?'Check type':'Είδος ελέγχου',controlTypeLabel(record.category,language,lists.controlTypes)||'—'],[en?'Criticality':'Κρισιμότητα',criticalityLabel(controlCriticality(record),language)],[en?'Evidence':'Τεκμήριο',requiresEvidence(record)?(en?'Required on every entry':'Υποχρεωτικό σε κάθε καταχώριση'):(en?'Optional':'Προαιρετικό')],[en?'Responsible':'Υπεύθυνος',shownOwner(record)||'—'],[en?'Frequency':'Συχνότητα',controlFrequencyLabel(record,visibleDepartments,language)],...(!differentSchedules?[[en?'Execution times':'Ώρες εκτέλεσης',timesWithWindows(assignmentFrequency(record,visibleDepartments[0]))||'—']]:[]),[en?'Period':'Περίοδος',periodName]],
     sections:[
      {title:en?'Goal and instructions':'Στόχος και οδηγίες',facts:texts,factColumns:1},
-     {title:`${en?'Departments':'Τμήματα'} · ${periodName}`,table:{columns:[en?'Department':'Τμήμα',en?'Responsible':'Υπεύθυνος',en?'Schedule':'Πρόγραμμα',en?'Done':'Έγιναν',en?'Missed':'Χάθηκαν',en?'Adherence':'Τήρηση',en?'Last entry':'Τελευταία καταχώριση'],rows:assignments.map(({department:dep,assignment:current})=>{const line=lineOf(dep);return [depName(dep),personLabel(record.assignees?.[dep],language)||shownOwner(record)||'—',[frequencyLabel(assignmentFrequency(record,dep),language),timesWithWindows(assignmentFrequency(record,dep))].filter(Boolean).join(' · '),line?`${Math.min(line.performed,line.expected)} / ${line.expected}`:'—',line?String(line.missed):'—',line?.rate==null?'—':`${line.rate}%`,current?.lastCompletedAt?fmt(current.lastCompletedAt):'—']})}},
+     {title:`${en?'Departments':'Τμήματα'} · ${periodName}`,table:{columns:[en?'Department':'Τμήμα',en?'Responsible':'Υπεύθυνος',en?'Schedule':'Πρόγραμμα',en?'Done':'Έγιναν',en?'Missed':'Χάθηκαν',en?'On-time adherence':'Εμπρόθεσμη τήρηση',en?'Last entry':'Τελευταία καταχώριση'],rows:assignments.map(({department:dep,assignment:current})=>{const line=lineOf(dep);return [depName(dep),personLabel(record.assignees?.[dep],language)||shownOwner(record)||'—',[frequencyLabel(assignmentFrequency(record,dep),language),timesWithWindows(assignmentFrequency(record,dep))].filter(Boolean).join(' · '),line?`${Math.min(line.performed,line.expected)} / ${line.expected}${line.rate==null?'':` (${line.rate}%)`}`:'—',line?String(line.missed):'—',line?.onTimeRate==null?'—':`${line.onTimeRate}%`,current?.lastCompletedAt?fmt(current.lastCompletedAt):'—']})}},
      {title:`${en?'Executions':'Εκτελέσεις'} · ${periodName}`,note:(loaded.total||0)>(loaded.rows||[]).length?(en?`The first ${PRINT_LIMIT} of ${loaded.total}.`:`Οι πρώτες ${PRINT_LIMIT} από ${loaded.total}.`):undefined,
       table:{columns:[en?'Date / time':'Ημερομηνία / ώρα',en?'Department':'Τμήμα',en?'Result':'Αποτέλεσμα',en?'Recorded by':'Καταχώρισε',en?'Notes':'Σημειώσεις'],rows:executions.length?executions.map(h=>{const row:HistoryRow={...h,department:departmentOf.get(h.assignmentId as string)||''};return [fmt(row.at),row.department,[row.isExtra?(en?'Extra':'Έκτακτη'):'',structuredSummary(row,{record,language}),row.resultText].filter(Boolean).join(' · '),row.by||'—',row.notes||'']}):[[{text:en?'No executions in the period.':'Δεν υπάρχουν εκτελέσεις στην περίοδο.',colSpan:5}]]}},
     ],
@@ -265,7 +271,7 @@ export function ControlRecordPage(){
   }catch(error){
    // Someone else completed the period meanwhile: say so and show the new count.
    if((error as SaveError)?.code==='control_period_complete'){await reload();notify(progressCompleteMessage((error as SaveError)!.progress||assignmentProgress(record,department),language),'warning');return}
-   if(/control_outside_window/.test(String((error as SaveError)?.message||''))){await reload();notify(en?'This check can be recorded only inside the window of its time. Contact the hospital administrator.':'Ο έλεγχος καταχωρείται μόνο μέσα στο παράθυρο της ώρας του. Επικοινωνήστε με τον Διαχειριστή.','warning');return}
+   if(/control_outside_window/.test(String((error as SaveError)?.message||''))){await reload();notify(`${en?'This check can be recorded only inside the window of its time.':'Ο έλεγχος καταχωρείται μόνο μέσα στο παράθυρο της ώρας του.'} ${contactText(language)}`,'warning');return}
    notifyError(error,'save',{operation:'control_execution_create'});throw error
   }
  }
@@ -297,8 +303,14 @@ export function ControlRecordPage(){
  if(editing&&canModifyDefinition)return <ControlEditor initial={record} departmentOnly={editsOwnDepartmentOnly} fixedDepartment={editsOwnDepartmentOnly?(record.createdForDepartment||visibleDepartments[0]||''):''} onCancel={()=>navigate(recordUrl,{replace:true})} onSave={saveDefinition}/>
 
  if(executing){
-  if(canExecute&&heldBack(department))return <Page title={en?'Checks':'Έλεγχοι'}><div className="inline-empty"><strong>{heldText(department)}</strong><span>{heldHint(department)}</span></div></Page>
-  if(!canExecute)return <Page title={en?'Checks':'Έλεγχοι'}><div className="inline-empty">{en?'This check is not available for execution right now.':'Ο έλεγχος δεν είναι διαθέσιμος για καταχώριση αυτή τη στιγμή.'}</div></Page>
+  // Outside the window of its time, or nothing to record now (owner, 11/12/2026): not a dead end; the check, its next
+  // window («Επόμενη: αύριο 08:00–10:00»), the way back and who to ask (the infection control team).
+  if(!canExecute||heldBack(department)){
+   const held=canExecute,win:RecordWindow=held?windowOf(department):{gated:true,state:'closed'}
+   const next=win.state==='before'&&win.opens&&win.closes?{opens:win.opens,closes:win.closes}:nextRecordWindow(record,department)
+   const why=win.state==='before'?(en?'The entry opens 1 hour before its time.':'Η καταχώριση ανοίγει 1 ώρα πριν την ώρα του ελέγχου.'):held||next?(en?'The time of this check has passed.':'Η ώρα του ελέγχου πέρασε.'):(en?'This check is not available for execution right now.':'Ο έλεγχος δεν είναι διαθέσιμος για καταχώριση αυτή τη στιγμή.')
+   return <Page title={en?'Checks':'Έλεγχοι'}><div className="inline-empty control-held-screen"><Clock size={22} aria-hidden="true"/><strong>{language==='el'?record.title:record.titleEn||record.title}</strong><span>{[department&&depName(department),held||next?heldTextOf(win,language):''].filter(Boolean).join(' · ')}</span>{next&&<span className="control-held-next">{nextWindowText(next,new Date(),language)}</span>}<span>{why} {contactText(language)}</span><Button variant="secondary" onClick={()=>navigate(returnTo||recordUrl,{replace:true})}><ArrowLeft size={15}/> {en?'Back':'Επιστροφή'}</Button></div></Page>
+  }
   return <Page fill><EntityRecordShell className="control-record-shell control-execution-record-shell workspace-fill" avatar={<ClipboardCheck size={19}/>} eyebrow={en?'Check':'Έλεγχος'} recordId={record.id} title={`${en?'Record check':'Καταχώριση ελέγχου'} · ${language==='el'?record.title:record.titleEn}`} subtitle={`${department} · ${frequencyLabel(assignmentFrequency(record,department),language)}`} tabs={[]} headerActions={entryExport?<ExportMenu items={entryExport}/>:null} onBack={()=>navigate(returnTo||recordUrl,{replace:true})}>
    <div className="record-section control-execution-page-card"><ControlExecutionEditor organizationId={tenant!.id} record={record} department={department} onExportChange={setEntryExport} onDraftSaved={async()=>{await reload()}} onSave={saveExecution}/></div>
   </EntityRecordShell></Page>
@@ -357,7 +369,7 @@ export function ControlRecordPage(){
     <SectionHeader title={en?'Departments of this check':'Τμήματα του ελέγχου'} subtitle={`${assignments.length} ${en?(assignments.length===1?'department':'departments'):(assignments.length===1?'τμήμα':'τμήματα')}`} actions={periodChips}/>
     <RegistryTable sortable={false}
      className="control-ov-department-table"
-     columns={[{key:'department',label:en?'Department':'Τμήμα'},{key:'responsible',label:en?'Responsible':'Υπεύθυνος'},{key:'schedule',label:en?'Schedule':'Πρόγραμμα'},...(differentLimits?[{key:'limits',label:en?'Limits':'Όρια'}]:[]),{key:'status',label:en?'Status':'Κατάσταση'},{key:'rate',label:`${en?'Adherence':'Τήρηση'} · ${periodShort(period,language).toLowerCase()}`},{key:'next',label:en?'Next entry':'Επόμενη καταχώριση'},{key:'last',label:en?'Last entry':'Τελευταία καταχώριση'},...(expiryControl&&assignments.some(({department:dep})=>!recordsFindingsOnly(record,dep))?[{key:'list',label:en?'Department list':'Λίστα τμήματος'}]:[]),{key:'action',label:'',ariaLabel:en?'Actions':'Ενέργειες',className:'control-ov-action-col'}]}
+     columns={[{key:'department',label:en?'Department':'Τμήμα'},{key:'responsible',label:en?'Responsible':'Υπεύθυνος'},{key:'schedule',label:en?'Schedule':'Πρόγραμμα'},...(differentLimits?[{key:'limits',label:en?'Limits':'Όρια'}]:[]),{key:'status',label:en?'Status':'Κατάσταση'},{key:'rate',label:`${en?'On-time adherence':'Εμπρόθεσμη τήρηση'} · ${periodShort(period,language).toLowerCase()}`},{key:'next',label:en?'Next entry':'Επόμενη καταχώριση'},{key:'last',label:en?'Last entry':'Τελευταία καταχώριση'},...(expiryControl&&assignments.some(({department:dep})=>!recordsFindingsOnly(record,dep))?[{key:'list',label:en?'Department list':'Λίστα τμήματος'}]:[]),{key:'action',label:'',ariaLabel:en?'Actions':'Ενέργειες',className:'control-ov-action-col'}]}
      rows={assignments}
      rowKey={row=>row.department}
      emptyTitle={en?'No departments':'Δεν υπάρχουν τμήματα'}
@@ -366,9 +378,9 @@ export function ControlRecordPage(){
       <td>{personLabel(record.assignees?.[dep],language)||shownOwner(record)||'—'}</td>
       <td>{frequencyLabel(assignmentFrequency(record,dep),language)}{(assignmentFrequency(record,dep).times||[]).length>0&&<small>{timesWithWindows(assignmentFrequency(record,dep))}</small>}</td>
       {differentLimits&&<td>{limitsText(assignmentResponse(record,dep))||'—'}</td>}
-      <td><div className="control-status-stack">{draft&&<SignalBadge tone="info">{en?'Draft':'Πρόχειρη'}</SignalBadge>}{!(state==='overdue'&&heldBack(dep)&&windowOf(dep).state==='closed')&&<SignalBadge tone={state==='overdue'?'danger':state==='dueSoon'?'warning':'success'}>{state==='overdue'?(en?'Overdue':'Εκπρόθεσμος'):state==='dueSoon'?(en?'Due soon':'Πλησιάζει'):(en?'On schedule':'Εντός προγράμματος')}</SignalBadge>}<small className="control-progress-text">{progressText(assignmentProgress(record,dep),language)}</small></div></td>
-      <td>{lineOf(dep)?<><RateMeter rate={lineOf(dep)!.rate}/>{lineOf(dep)!.missed>0&&<button type="button" className="control-missed-link" onClick={()=>setMissedOf({lines:[lineOf(dep)!],title:`${language==='el'?record.title:record.titleEn||record.title} · ${dep}`})}>{en?`${lineOf(dep)!.missed} missed`:`${lineOf(dep)!.missed} ${lineOf(dep)!.missed===1?'χαμένος':'χαμένοι'}`}</button>}</>:'—'}</td>
-      <td className={state==='overdue'?'control-ov-late':''}>{fmt(current?.nextDueAt)}</td>
+      <td><div className="control-status-stack">{draft&&<SignalBadge tone="info">{en?'Draft':'Πρόχειρη'}</SignalBadge>}<SignalBadge tone={state==='overdue'?'danger':state==='dueSoon'?'warning':'success'}>{state==='overdue'?(en?'Overdue':'Εκπρόθεσμος'):state==='dueSoon'?(en?'Due soon':'Πλησιάζει'):(en?'On schedule':'Εντός προγράμματος')}</SignalBadge><small className="control-progress-text">{progressText(assignmentProgress(record,dep),language)}</small></div></td>
+      <td>{lineOf(dep)?<><AdherenceFigure row={lineOf(dep)!} language={language}/>{lineOf(dep)!.missed>0&&<button type="button" className="control-missed-link" onClick={()=>setMissedOf({lines:[lineOf(dep)!],title:`${language==='el'?record.title:record.titleEn||record.title} · ${dep}`})}>{en?`${lineOf(dep)!.missed} missed`:`${lineOf(dep)!.missed} ${lineOf(dep)!.missed===1?'χαμένος':'χαμένοι'}`}</button>}</>:'—'}</td>
+      <td className={state==='overdue'?'control-ov-late':''}>{fmt(current?.nextDueAt?assignmentNextDue(record,dep):null)}</td>
       <td>{fmt(current?.lastCompletedAt)}</td>
       {expiryControl&&assignments.some(({department:d})=>!recordsFindingsOnly(record,d))&&<td>{!recordsFindingsOnly(record,dep)&&<ActionButton label={en?`List of ${dep}`:`Λίστα: ${dep}`} tone="neutral" onClick={()=>setListDepartment(dep)}><ListChecks size={15}/><span>{en?'List':'Λίστα'} ({prefilledExpiryRows(record,dep).length})</span></ActionButton>}</td>}
       <td className="control-ov-action-col">{allowed&&assignments.length>1&&heldBack(dep)&&<ActionButton label={heldHint(dep)} title={heldHint(dep)} tone="primary" disabled onClick={()=>{}}><PlayCircle size={15}/><span>{heldText(dep)}</span></ActionButton>}{allowed&&assignments.length>1&&!heldBack(dep)&&<ActionButton label={draft?(en?'Continue draft entry':'Συνέχιση προσωρινής καταχώρισης'):(en?'Record check':'Καταχώριση ελέγχου')} tone="primary" onClick={()=>navigate(`/controls/${controlId}?department=${encodeURIComponent(dep)}&execute=1`)}><PlayCircle size={15}/><span>{draft?(en?'Continue':'Συνέχιση'):(en?'Record':'Καταχώριση')}</span></ActionButton>}</td>
@@ -378,7 +390,7 @@ export function ControlRecordPage(){
    {listDepartment&&<ControlDepartmentListDialog record={record} department={listDepartment} language={language} onClose={()=>setListDepartment(null)}/>}
   </div>}
   {currentTab==='expiry'&&expiryControl&&<ControlExpiryPanel actorName={actor.name} onExportChange={setExpiryExport} sources={[{record,departments:visibleDepartments}]} canRemove={(_,dep)=>canExecuteDepartment(dep)} onRemove={item=>removeExpiryItem({item,organizationId:tenant!.id,actor,language,confirm,notify,notifyError,reload})} language={language} locale={locale}/>}
-  {currentTab==='history'&&<section className="record-tab-panel control-history-panel workspace-fill"><div className="control-history-toolbar"><FilterBar end={periodSelect} activeAdvancedCount={(historyDepartment!=='all'?1:0)+(withMissed?1:0)} onClear={()=>{setHistoryDepartment('all');setHistoryPage(1);setWithMissed(false)}}>{assignments.length>1&&<FilterSelect label={en?'Department':'Τμήμα'} value={historyDepartment} onChange={value=>{setHistoryDepartment(value);setHistoryPage(1)}}><option value="all">{en?'All departments':'Όλα τα τμήματα'}</option>{assignments.map(({department:dep})=><option key={dep} value={dep}>{dep}</option>)}</FilterSelect>}<FilterSelect label={en?'Executions':'Εκτελέσεις'} value={withMissed?'missed':'done'} onChange={value=>setWithMissed(value==='missed')}><option value="done">{en?'Recorded only':'Μόνο καταχωρισμένες'}</option><option value="missed">{en?'With the missed':'Με τα χαμένα'}</option></FilterSelect></FilterBar></div>{adherence.lines.length>0&&<div className="control-history-adherence" aria-label={en?'Adherence per department':'Τήρηση ανά τμήμα'}>{adherence.lines.map(line=><button type="button" key={line.department} className={`control-history-adherence-item${historyDepartment===line.department?' is-active':''}`} aria-pressed={historyDepartment===line.department} onClick={()=>{setHistoryDepartment(historyDepartment===line.department?'all':line.department);setHistoryPage(1)}}><span>{line.department}</span><RateMeter rate={line.rate}/><small>{doneOf(line)} {en?'of':'από'} {line.expected}</small></button>)}</div>}<div className="record-tab-panel-body"><RegistryTable sort={{key:'at',dir:historyOrder}} onSort={()=>{setHistoryOrder(order=>order==='desc'?'asc':'desc');setHistoryPage(1)}}
+  {currentTab==='history'&&<section className="record-tab-panel control-history-panel workspace-fill"><div className="control-history-toolbar"><FilterBar end={periodSelect} activeAdvancedCount={(historyDepartment!=='all'?1:0)+(withMissed?1:0)} onClear={()=>{setHistoryDepartment('all');setHistoryPage(1);setWithMissed(false)}}>{assignments.length>1&&<FilterSelect label={en?'Department':'Τμήμα'} value={historyDepartment} onChange={value=>{setHistoryDepartment(value);setHistoryPage(1)}}><option value="all">{en?'All departments':'Όλα τα τμήματα'}</option>{assignments.map(({department:dep})=><option key={dep} value={dep}>{dep}</option>)}</FilterSelect>}<FilterSelect label={en?'Executions':'Εκτελέσεις'} value={withMissed?'missed':'done'} onChange={value=>setWithMissed(value==='missed')}><option value="done">{en?'Recorded only':'Μόνο καταχωρισμένες'}</option><option value="missed">{en?'With the missed':'Με τα χαμένα'}</option></FilterSelect></FilterBar></div>{adherence.lines.length>0&&<div className="control-history-adherence" aria-label={en?'Adherence per department':'Τήρηση ανά τμήμα'}>{adherence.lines.map(line=><button type="button" key={line.department} className={`control-history-adherence-item${historyDepartment===line.department?' is-active':''}`} aria-pressed={historyDepartment===line.department} onClick={()=>{setHistoryDepartment(historyDepartment===line.department?'all':line.department);setHistoryPage(1)}}><span>{line.department}</span><RateMeter rate={line.onTimeRate}/><small>{en?'done':'έγιναν'} {doneOf(line)} {en?'of':'από'} {line.expected}</small></button>)}</div>}<div className="record-tab-panel-body"><RegistryTable sort={{key:'at',dir:historyOrder}} onSort={()=>{setHistoryOrder(order=>order==='desc'?'asc':'desc');setHistoryPage(1)}}
     wrapperClassName="scroll-table"
     className="control-history-table"
     columns={[{key:'at',label:en?'Date / time':'Ημερομηνία / ώρα',sortable:true},{key:'department',label:en?'Department':'Τμήμα'},{key:'slot',label:en?'Check time':'Ώρα ελέγχου'},{key:'result',label:en?'Result':'Αποτέλεσμα'},{key:'by',label:en?'Recorded by':'Καταχώρισε'},{key:'notes',label:en?'Notes':'Σημειώσεις'},{key:'actions',label:'',className:'control-history-menu-col'}]}

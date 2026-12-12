@@ -1,5 +1,6 @@
 import type { DepartmentHomeOverview } from './departmentHomeModel'
 import { delta } from './departmentHomeModel'
+import { inDepartmentsText } from '../controls/controlOverdue'
 
 // The figures of a period with their change from the comparison period: «Το τμήμα μου» of the Department Manager and,
 // for the whole hospital, the administrator's home (owner, 24/11/2026). A figure of a module the hospital has locked is
@@ -13,7 +14,8 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 export const numberText = (value: number | null | undefined, en: boolean) => value == null ? '—' : new Intl.NumberFormat(en ? 'en-GB' : 'el-GR', { maximumFractionDigits: 1 }).format(value)
 export const percentText = (value: number | null | undefined, en: boolean) => value == null ? '—' : `${new Intl.NumberFormat(en ? 'en-GB' : 'el-GR', { maximumFractionDigits: 0 }).format(Math.round(value))}%`
 
-export function periodTiles(o: DepartmentHomeOverview | null, { language, moduleEnabled }: { language: string, moduleEnabled: (module: string) => boolean }): PeriodTile[] {
+// wholeHospital: the administrator's home, where the overdue checks read «σε Ν τμήματα».
+export function periodTiles(o: DepartmentHomeOverview | null, { language, moduleEnabled, wholeHospital = false }: { language: string, moduleEnabled: (module: string) => boolean, wholeHospital?: boolean }): PeriodTile[] {
   const en = language === 'en'
   const tr = (el: string, enText: string) => en ? enText : el
   const c = o?.compare
@@ -42,7 +44,7 @@ export function periodTiles(o: DepartmentHomeOverview | null, { language, module
   // small line keeps the controls overdue now.
   if (moduleEnabled('controls')) tiles.push({
     key: 'controls', label: tr('Καθυστερημένες καταχωρίσεις', 'Late entries'), value: numberText(o?.lateControls, en), tone: n(o?.lateControls) > 0 ? 'danger' : null, to: '/controls',
-    detail: tr(`σήμερα: ${n(o?.overdueControls)} ${n(o?.overdueControls) === 1 ? 'εκπρόθεσμος' : 'εκπρόθεσμοι'}`, `today: ${n(o?.overdueControls)} overdue`),
+    detail: `${tr(`σήμερα: ${n(o?.overdueControls)} ${n(o?.overdueControls) === 1 ? 'εκπρόθεσμος' : 'εκπρόθεσμοι'}`, `today: ${n(o?.overdueControls)} overdue`)}${wholeHospital && n(o?.overdueControls) > 0 && o?.overdueControlDepartments != null ? ` ${inDepartmentsText(o.overdueControlDepartments, language)}` : ''}`,
     change: { value: delta(o?.lateControls, c?.lateControls), worseUp: true },
   })
   return tiles

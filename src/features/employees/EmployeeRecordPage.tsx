@@ -30,6 +30,7 @@ import { useAuth } from '../../core/auth/AuthContext'
 import {
   createEmployeeAccountAsync,
   deleteEmployeeAsync,
+  loadEmployeePositionsInUseAsync,
 } from './employeeService'
 import { useEmployeeRecordData } from './useEmployeeRecordData'
 import { loadDepartments } from '../management/departmentsService'
@@ -62,8 +63,10 @@ export function EmployeeRecordPage({ selfMode = false }) {
   const { goBack, restored } = useContextualNavigation('/employees')
   const { t, language, locale } = useLanguage()
   const { confirm, notify } = useFeedback()
-  const { role, membership, canAccessRecord, canSeeSensitiveEmployeeHealth, isDemo, tenant } =
+  const { role, membership, canAccessRecord: canAccessAnyRecord, canAccessEmployee, canSeeSensitiveEmployeeHealth, isDemo, tenant } =
     useTenant()
+  // The role's staff scope (the Laboratory head: the own department only).
+  const canAccessRecord = canAccessEmployee ?? canAccessAnyRecord
   const { user, profile } = useAuth()
   const {
     data: employeeRows,
@@ -124,12 +127,12 @@ export function EmployeeRecordPage({ selfMode = false }) {
         active = false
       }
     }
-    Promise.all([loadDepartments(tenant.id), loadManagementLibraries(tenant.id)])
-      .then(([departmentRows, libraries]) => {
+    Promise.all([loadDepartments(tenant.id), loadManagementLibraries(tenant.id), loadEmployeePositionsInUseAsync(tenant.id).catch(() => [])])
+      .then(([departmentRows, libraries, positionsInUse]) => {
         if (!active) return
         setDepartments((departmentRows || []).filter(row => row.is_active !== false))
         setProfessionalCategories(libraries?.professionalCategories || [])
-        setPositionOptions(libraries?.positions || [])
+        setPositionOptions(withEmployeeValues(libraries?.positions || [], positionsInUse, 'position', 'positionEn'))
       })
       .catch(() => {
         if (active) {

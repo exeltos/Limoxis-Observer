@@ -19,8 +19,8 @@ export const HEALTH_REGIONS=['1η ΥΠΕ Αττικής','2η ΥΠΕ Πειρα�
 
 // Roles an evaluator can be given. The department roles get one of the Demo
 // departments (the data pack always creates these eight).
-export const DEMO_EVALUATOR_ROLES=['hospital_admin','infection_control_lead','infection_control_member','department_manager','link_nurse','department_user','laboratory','pharmacy','quality_manager','occupational_physician','hr_office','committee_secretariat','doctor_reviewer']
-export const DEMO_DEPARTMENT_ROLES=new Set(['department_manager','link_nurse','department_user','laboratory'])
+export const DEMO_EVALUATOR_ROLES=['hospital_admin','infection_control_lead','infection_control_member','department_manager','link_nurse','department_user','laboratory','laboratory_head','pharmacy','quality_manager','occupational_physician','hr_office','committee_secretariat','doctor_reviewer']
+export const DEMO_DEPARTMENT_ROLES=new Set(['department_manager','link_nurse','department_user','laboratory','laboratory_head'])
 export const DEMO_DEPARTMENTS=[['ΜΕΘ','Μονάδα Εντατικής Θεραπείας'],['ΠΑΘ','Παθολογική Κλινική'],['ΧΕΙΡ','Χειρουργική Κλινική'],['ΚΑΡΔ','Καρδιολογική Κλινική'],['ΟΡΘ','Ορθοπαιδική Κλινική'],['ΝΕΦ','Νεφρολογική Κλινική'],['ΠΑΙΔ','Παιδιατρική Κλινική'],['ΜΕΝΝ','Μονάδα Εντατικής Νοσηλείας Νεογνών']]
 
 const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]+$/

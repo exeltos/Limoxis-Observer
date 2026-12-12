@@ -171,12 +171,19 @@ const CATEGORY_KIND: Record<string, string> = {
   clinical: 'clinical', medication: 'clinical', fall: 'clinical', pressureinjury: 'clinical', infection: 'clinical', identification: 'clinical', surgery: 'clinical', transfusion: 'clinical', diagnosis: 'clinical',
   equipment: 'nonClinical', process: 'nonClinical', staff: 'nonClinical', facility: 'nonClinical', security: 'nonClinical', supplier: 'nonClinical', it: 'nonClinical', other: 'nonClinical',
   complaint: 'complaint', complaintcare: 'complaint', complaintcommunication: 'complaint', complaintwaiting: 'complaint', complainthygiene: 'complaint',
+  suggestion: 'suggestion',
 }
 // A category of the ΟΔΙΠΥ form: patient care, patient safety and clinical outcomes are clinical, the rest are not.
 const odipyKind = (key: string | undefined) => { const group = odipyGroupOf(key); return !group || !isOdipyCategory(key) ? null : ['care', 'safety', 'outcome'].includes(group.key) ? 'clinical' : 'nonClinical' }
 export const categoryKind = (key: string | undefined) => odipyKind(key) || CATEGORY_KIND[String(key || '').toLowerCase()] || null
 // The kind an older record has, from its category (records before kinds existed).
 export const reportKindOf = (record: QualityDraft | null | undefined) => record?.reportKind || categoryKind(record?.category) || 'clinical'
+// The kind the system gives a new report (owner, 12/12/2026): from what the reporter chose («Παράπονο», «Πρόταση
+// βελτίωσης») or from the ΟΔΙΠΥ category group (patient care and safety are clinical, the rest are not). Quality
+// sees the report already classified and confirms or changes it.
+export const suggestedReportKind = (record: QualityDraft | null | undefined) => (record?.suggestedKind as string) || categoryKind(record?.category) || 'nonClinical'
+// A deviation is suggested for a report on a procedure (it was not followed) or one that harmed (owner, 12/12/2026).
+export const deviationSuggested = (record: QualityDraft | null | undefined) => Boolean(record) && ((isOdipyCategory(record?.category) && odipyGroupOf(record?.category)?.key === 'process') || record?.incidentClass === 'harmful' || Boolean(record?.harmOccurred))
 
 export const incidentCategoryCode = (key: string) => `INC-${String(key || '').toUpperCase()}`
 
@@ -202,7 +209,10 @@ export function incidentCategoryLabel(value: string | undefined, items: Category
   const item = findLibraryItem(items, incidentCategoryCode(value)) || findLibraryItem(items, value)
   if (item) return libraryLabel(item, language)
   const builtIn = DEFAULT_INCIDENT_CATEGORIES.find(([key]) => key === value)
-  return builtIn ? (language === 'en' ? builtIn[2] : builtIn[1]) : value
+  if (builtIn) return language === 'en' ? builtIn[2] : builtIn[1]
+  // «Παράπονο» and «Πρόταση βελτίωσης» of the report form are their own category.
+  const subject = value === 'complaint' || value === 'suggestion' ? REPORT_KINDS.find(kind => kind.value === value) : null
+  return subject ? pick(subject.label, language) : value
 }
 
 // [{value,label}] for ModeSwitch / SearchableSelect from one of the lists above.

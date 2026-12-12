@@ -26,7 +26,7 @@ describe('Platform Owner UI audit',()=>{
     const registry=read('src/features/platform/PlatformOrganizationsRegistry.jsx')
     expect(registry).toContain('className="platform-registry-shell"')
     expect(registry).toContain('<FilterBar')
-    expect(registry).toContain('className="data-table sticky-table"')
+    expect(registry).toContain('<RegistryTable')
     expect(registry).toContain('platform-owner-clickable-row')
     expect(source).not.toContain('className="platform-back-button"')
   })

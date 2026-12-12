@@ -1,6 +1,6 @@
 import { useEffect,useMemo,useState } from 'react'
 import { KpiFigures } from '../../design-system/KpiCard'
-import { AlertOctagon,AlertTriangle,BarChart3,Building2,CalendarDays,CheckSquare2,ClipboardCheck,ClipboardSignature,GraduationCap,ListChecks,SearchCheck,ShieldAlert,Scale,ShieldCheck,Smile,Stethoscope,Target,Truck,Users,Landmark } from 'lucide-react'
+import { AlertOctagon,AlertTriangle,BarChart3,Building2,CalendarDays,CheckSquare2,ClipboardCheck,ClipboardList,ClipboardSignature,GraduationCap,ListChecks,SearchCheck,ShieldAlert,Scale,ShieldCheck,Smile,Stethoscope,Target,Truck,Users,Landmark } from 'lucide-react'
 import { FilterBar,FilterDate,FilterSelect } from '../../design-system/FilterBar'
 import { RegistryTotals } from '../../design-system/RegistryTotals'
 import { RegistryPagination } from '../../design-system/RegistryPagination'
@@ -20,8 +20,9 @@ import { AuditProgramme } from './QualityAuditParts'
 import { auditCompliance } from './qualityAudit'
 import { AuditReadiness } from './audits/AuditViews'
 import { SelfAssessmentPanel } from './selfAssessment/SelfAssessmentPanel'
+import { QuestionnairesTable } from './audits/AuditQuestionnairesPage'
 import { AUDIT_KINDS,AUDIT_STANDARDS,standardShort } from './audits/auditStandards'
-import { auditCoverage } from './audits/auditModel'
+import { auditCoverage,auditLeadName } from './audits/auditModel'
 import { roleTitleText } from '../../core/i18n/roleTitles'
 import { hospitalToday } from '../../core/dates/hospitalDate'
 import type { useRegistryMemory } from '../../core/navigation/useRegistryMemory'
@@ -145,7 +146,7 @@ export function ActionsList({rows,view,loading,language,t,registry,onOpen,onOpen
     emptyTitle={en?'No actions':'Δεν υπάρχουν ενέργειες'} emptyText={en?'Corrective actions from reports, findings, deviations, risks and reviews appear here.':'Εδώ εμφανίζονται οι διορθωτικές ενέργειες από αναφορές, ευρήματα, αποκλίσεις, κινδύνους και ανασκοπήσεις.'}
     rowProps={row=>({...registry.rowProps(row.id),onClick:()=>onOpen(row,paging.sorted)})}
     renderRow={row=>{const Icon=SOURCE_ICON[row.sourceKind]||CheckSquare2;const overdue=isOverdueAction(row);return <>
-     <td><strong>{qualityCode(row,language)}</strong><small>{vocabularyLabel(CAPA_TYPES,row.actionType||'corrective',language)}</small></td>
+     <td><strong>{qualityCode(row,language)}</strong>{(row.actionType||'corrective')!=='corrective'&&<small>{vocabularyLabel(CAPA_TYPES,row.actionType as string,language)}</small>}</td>
      <td>{titleOf(row,en)}{Number(row.subActions?.length)>0&&(({done,total})=><><small>{en?`${done}/${total} steps done`:`${done}/${total} βήματα ολοκληρώθηκαν`}</small><Meter value={done*100/total} tone={done===total?'success':'neutral'} label={en?`${done}/${total} steps done`:`${done}/${total} βήματα`}/></>)(subActionProgress(row.subActions))}</td>
      <td>{(kind=>row.sourcePath&&onOpenSource
       // The source opens on its own page (the row itself opens the action).
@@ -218,46 +219,49 @@ export function AuditsSummary({rows,counts,view,loading,language,onFill=null,fil
 export const AUDIT_VIEWS=[
  {id:'programme',icon:CalendarDays,label:['Πρόγραμμα','Programme']},
  {id:'list',icon:ListChecks,label:['Λίστα','List']},
- {id:'readiness',icon:BarChart3,label:['Ετοιμότητα','Readiness']},
+ {id:'readiness',icon:BarChart3,label:['Σύνοψη','Summary']},
  {id:'self',icon:ClipboardCheck,label:['Αυτοαξιολόγηση','Self-assessment']},
+ {id:'questionnaires',icon:ClipboardList,label:['Ερωτηματολόγια','Questionnaires']},
 ]
 export function AuditsList({rows,view,loading,language,t,registry,onOpen,onPlan=null,onRound=null,findings=[],onOpenFinding=null,canManageSelf=false,onPrintSummary=null}: { rows: AuditRow[], view: ListView<AuditFilters>, loading: boolean, language: string, t: (key: string) => string, registry: ReturnType<typeof useRegistryMemory>, onOpen: (row: AuditRow, same: AuditRow[]) => void, onPlan?: Parameters<typeof AuditProgramme>[0]['onPlan'], onRound?: ((() => void)) | null, findings?: QualityRecord[], onOpenFinding?: Parameters<typeof AuditReadiness>[0]['onOpenFinding'], canManageSelf?: boolean, onPrintSummary?: Parameters<typeof AuditProgramme>[0]['onPrint'] }){
  const en=language==='en'
  const {filters,set,clear}=view
  const [toolbarSlot,setToolbarSlot]=useState<HTMLSpanElement | null>(null)
  const filtered=useMemo(()=>filterAudits(rows,filters,en),[rows,filters,en])
- const sortBy={code:(row: AuditRow)=>row.code,title:(row: AuditRow)=>titleOf(row,en),standard:(row: AuditRow)=>row.standard,type:(row: AuditRow)=>row.auditType,date:(row: AuditRow)=>row.plannedDate,compliance:(row: AuditRow)=>auditCompliance(row).rate,owner:(row: AuditRow)=>row.leadAuditor,status:(row: AuditRow)=>row.status}
+ const sortBy={code:(row: AuditRow)=>row.code,title:(row: AuditRow)=>titleOf(row,en),standard:(row: AuditRow)=>row.standard,type:(row: AuditRow)=>row.auditType,date:(row: AuditRow)=>row.plannedDate,compliance:(row: AuditRow)=>auditCompliance(row).rate,owner:(row: AuditRow)=>auditLeadName(row),status:(row: AuditRow)=>row.status}
  const paging=useSortedPaging(filtered,JSON.stringify(filters),sortBy)
  const statuses=[...new Set(rows.map((row: AuditRow)=>row.status).filter(Boolean))]
  const departments=[...new Set(rows.map((row: AuditRow)=>departmentOf(row,en)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'el'))
- const advanced=['status','type','department','standard','cycle'].filter(key=>filters[key]&&filters[key]!=='all').length
+ const advanced=(filters.mode==='questionnaires'?['standard']:['status','type','department','standard','cycle']).filter(key=>filters[key]&&filters[key]!=='all').length
  const cycles=[...new Set(rows.map(auditCycleKey).filter(Boolean))].sort().reverse()
  const mode=AUDIT_VIEWS.some(item=>item.id===filters.mode)?filters.mode:'programme'
  return <>
-  <FilterBar query={filters.query} onQueryChange={value=>set('query',value)} placeholder={en?'Search audits…':'Αναζήτηση επιθεωρήσεων…'} activeAdvancedCount={advanced} onClear={()=>clear()} end={mode==='self'?<span className="quality-self-end" ref={setToolbarSlot}/>:null}>
+  <FilterBar query={filters.query} onQueryChange={value=>set('query',value)} placeholder={mode==='questionnaires'?(en?'Search questionnaires…':'Αναζήτηση ερωτηματολογίων…'):(en?'Search audits…':'Αναζήτηση επιθεωρήσεων…')} activeAdvancedCount={advanced} onClear={()=>clear()} end={mode==='self'||mode==='questionnaires'?<span className="quality-self-end" ref={setToolbarSlot}/>:null}>
    <FilterSelect label={en?'Standard':'Πρότυπο'} value={filters.standard||'all'} onChange={value=>set('standard',value)}><option value="all">{t('all')}</option>{AUDIT_STANDARDS.map(item=><option key={item.value} value={item.value}>{item.label[en?1:0]}</option>)}</FilterSelect>
+   {mode!=='questionnaires'&&<>
    <FilterSelect label={t('status')} value={filters.status} onChange={value=>set('status',value)}><option value="all">{t('all')}</option>{statuses.map(value=><option key={value} value={value}>{t(value)}</option>)}</FilterSelect>
    <FilterSelect label={t('auditType')} value={filters.type} onChange={value=>set('type',value)}><option value="all">{t('all')}</option>{AUDIT_KINDS.map(item=><option key={item.value} value={item.value}>{item.label[en?1:0]}</option>)}</FilterSelect>
    <FilterSelect label={t('department')} value={filters.department} onChange={value=>set('department',value)}><option value="all">{t('allDepartments')}</option>{departments.map(value=><option key={value} value={value}>{value}</option>)}</FilterSelect>
    <FilterSelect label={en?'Round':'Κύκλος'} value={filters.cycle||'all'} onChange={value=>set('cycle',value)}><option value="all">{t('all')}</option>{cycles.map(key=><option key={key} value={key}>{auditCycleName(key,en)}</option>)}</FilterSelect>
+   </>}
   </FilterBar>
   {mode==='programme'&&<AuditProgramme audits={filtered} language={language} onOpen={audit=>onOpen(audit as AuditRow,filtered)} onPlan={onPlan} onRound={onRound} onPrint={onPrintSummary}/>}
+  {mode==='questionnaires'&&<QuestionnairesTable query={filters.query} standard={filters.standard} toolbarSlot={toolbarSlot} onClearFilters={()=>clear()}/>}
   {mode==='self'&&<SelfAssessmentPanel query={filters.query} canManage={canManageSelf} toolbarSlot={toolbarSlot}/>}
   {mode==='readiness'&&<AuditReadiness audits={filtered} findings={findings} language={language} onOpenAudit={audit=>onOpen(audit as AuditRow,filtered)} onOpenFinding={onOpenFinding}/>}
   {mode==='list'&&<>
    <div className="scroll-table" ref={registry.scrollRef as RefObject<HTMLDivElement>}>
     <RegistryTable sort={paging.sort} onSort={paging.onSort} bare className="quality-table quality-audits-table" rows={paging.rows} empty={!loading&&!filtered.length} emptyFiltered={rows.length>0} onClearFilters={()=>clear()}
-     columns={withSort([{key:'code',label:t('code')},{key:'title',label:t('title')},{key:'standard',label:en?'Standard':'Πρότυπο'},{key:'type',label:t('auditType')},{key:'date',label:en?'Planned':'Ημερομηνία'},{key:'compliance',label:en?'Compliance':'Συμμόρφωση'},{key:'owner',label:en?'Lead auditor':'Επικεφαλής'},{key:'status',label:t('status')}],sortBy)}
+     columns={withSort([{key:'code',label:t('code')},{key:'title',label:t('title')},{key:'type',label:t('auditType')},{key:'date',label:en?'Planned':'Ημερομηνία'},{key:'compliance',label:en?'Compliance':'Συμμόρφωση'},{key:'owner',label:en?'Lead auditor':'Επικεφαλής'},{key:'status',label:t('status')}],sortBy)}
      emptyTitle={en?'No audits':'Δεν υπάρχουν επιθεωρήσεις'} emptyText={en?'Plan the year’s audits on a questionnaire; each «Partial» or «Nonconformity» becomes a finding.':'Προγραμματίστε τις επιθεωρήσεις του έτους με ερωτηματολόγιο· κάθε «Μερική» ή «Μη συμμόρφωση» γίνεται εύρημα.'}
      rowProps={row=>({...registry.rowProps(row.id),onClick:()=>onOpen(row,paging.sorted)})}
      renderRow={row=>{const score=auditCompliance(row);return <>
       <td><strong>{qualityCode(row,language)}</strong></td>
-      <td>{titleOf(row,en)}{departmentOf(row,en)&&<small>{departmentOf(row,en)}</small>}</td>
-      <td className="nowrap-cell">{row.standard?standardShort(row.standard):'—'}{Number(row.clausesScope?.length)>0&&<small>{(row.clausesScope as string[]).join(', ')}</small>}</td>
+      <td>{titleOf(row,en)}{(departmentOf(row,en)||row.standard)&&<small>{[departmentOf(row,en),row.standard?[standardShort(row.standard),...(row.clausesScope as string[]||[])].join(' '):''].filter(Boolean).join(' · ')}</small>}</td>
       <td>{vocabularyLabel(AUDIT_KINDS,row.auditType||'internal',language)}</td>
       <td className={`nowrap-cell${AUDIT_QUICK.overdue(row)?' quality-overdue':''}`}>{row.plannedMonthOnly?new Intl.DateTimeFormat(en?'en-GB':'el-GR',{month:'short',year:'numeric'}).format(new Date(`${String(row.plannedDate).slice(0,7)}-15T12:00:00Z`)):formatDay(row.plannedDate,language)||'—'}{AUDIT_QUICK.overdue(row)&&<small>{en?'Overdue':'Εκπρόθεσμη'}</small>}</td>
-      <td className="quality-compliance-cell">{score.rate==null?'—':<><strong>{score.rate}%</strong><Meter value={score.rate} tone={meterTone(score.rate)} label={`${en?'Compliance':'Συμμόρφωση'} ${score.rate}%`}/></>}{row.openFindings>0&&<small className="quality-overdue-text">{en?`${row.openFindings} open ${row.openFindings===1?'finding':'findings'}`:`${row.openFindings} ${row.openFindings===1?'ανοιχτό εύρημα':'ανοιχτά ευρήματα'}`}</small>}</td>
-      <td>{String(roleTitleText(row.leadAuditor,language)||'—')}</td>
+      <td className="quality-compliance-cell">{score.rate==null?(row.status==='completed'&&!(row.checklist||[]).length?<small>{en?'No questionnaire':'Χωρίς ερωτηματολόγιο'}</small>:'—'):<><strong>{score.rate}%</strong><Meter value={score.rate} tone={meterTone(score.rate)} label={`${en?'Compliance':'Συμμόρφωση'} ${score.rate}%`}/></>}{row.openFindings>0&&<small className="quality-overdue-text">{en?`${row.openFindings} open ${row.openFindings===1?'finding':'findings'}`:`${row.openFindings} ${row.openFindings===1?'ανοιχτό εύρημα':'ανοιχτά ευρήματα'}`}</small>}</td>
+      <td className="nowrap-cell">{String(roleTitleText(auditLeadName(row),language)||'—')}</td>
       <td><StatusBadge tone={qualityStatusTone(row.status)}>{t(row.status)}</StatusBadge></td>
      </>}}/>
    </div>

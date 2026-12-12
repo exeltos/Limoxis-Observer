@@ -4,7 +4,8 @@ import { StatusBadge } from '../../design-system/StatusBadge'
 import { Meter } from '../../design-system/MiniCharts'
 import { formatDay } from '../../core/i18n/formatDay'
 import { subActionProgress } from './qualityDeviations'
-import { EFFECTIVENESS, qualityCode, qualityStatusTone, vocabularyLabel } from './qualityVocabulary'
+import { deviationSuggested, EFFECTIVENESS, qualityCode, qualityStatusTone, vocabularyLabel } from './qualityVocabulary'
+import { odipyGroupOf } from './odipyCategories'
 import type { QualityRecord } from './qualityTypes'
 
 // The flow of an incident beside its details: reported → assessment → CAPA →
@@ -64,13 +65,13 @@ export function nextIncidentStep(steps: FlowStep[], { record, capas, en, kind = 
   return { id: 'close', label: en ? 'Close the incident' : 'Κλείσιμο συμβάντος' }
 }
 
-export function IncidentFlowPanel({ steps = [], record, capas = [], language = 'el', t, activeTab, canAct = false, kind = 'incident', onSelect, onStep, onOpenCapa, onDeviation }: { steps?: FlowStep[], record: QualityRecord, capas?: QualityRecord[], language?: string, t: (key: string) => string, activeTab: string, canAct?: boolean, kind?: string, onSelect: (id: string) => void, onStep: (next: NonNullable<ReturnType<typeof nextIncidentStep>>) => void, onOpenCapa: (capa: QualityRecord) => void, onDeviation?: (() => void) | null }) {
+export function IncidentFlowPanel({ steps = [], record, capas = [], language = 'el', t, activeTab, canAct = false, kind = 'incident', onSelect, onStep, onOpenCapa, onDeviation, hasDeviation = false }: { hasDeviation?: boolean, steps?: FlowStep[], record: QualityRecord, capas?: QualityRecord[], language?: string, t: (key: string) => string, activeTab: string, canAct?: boolean, kind?: string, onSelect: (id: string) => void, onStep: (next: NonNullable<ReturnType<typeof nextIncidentStep>>) => void, onOpenCapa: (capa: QualityRecord) => void, onDeviation?: (() => void) | null }) {
   const en = language === 'en'
   const next = canAct ? nextIncidentStep(steps, { record, capas, en, kind }) : null
   return (
     <aside className="quality-record-aside">
       <section className="risk-panel quality-panel">
-        <header><h3>{en ? 'Flow' : 'Πορεία'}</h3><small>{en ? 'ISO 9001 §10.2' : 'ISO 9001 §10.2'}</small></header>
+        <header><h3>{en ? 'Flow' : 'Πορεία'}</h3></header>
         <ol className="quality-flow" aria-label={kind === 'finding' ? (en ? 'Deviation flow' : 'Ροή απόκλισης') : (en ? 'Incident flow' : 'Ροή συμβάντος')}>
           {steps.map(({ id, status }, index) => (
             <li key={id} className={`is-${status}${STEPS[id].tab === activeTab && status === 'current' ? ' is-open' : ''}`}>
@@ -86,9 +87,15 @@ export function IncidentFlowPanel({ steps = [], record, capas = [], language = '
           {next.hint && <small>{next.hint}</small>}
         </div>}
         {/* An incident can also open a deviation (owner, 02/12/2026), as it opens a corrective action. */}
-        {canAct && kind === 'incident' && onDeviation && <div className="quality-next-step">
-          <Button variant="secondary" onClick={onDeviation}><FileWarning size={15} />{en ? 'Deviation from this incident' : 'Απόκλιση από αυτό το συμβάν'}</Button>
-        </div>}
+        {/* «Προτείνεται απόκλιση» (owner, 12/12/2026): a procedure not followed or harm done, while no deviation is linked yet. */}
+        {canAct && kind === 'incident' && onDeviation && (() => {
+          const suggested = deviationSuggested(record) && !hasDeviation
+          return <div className={`quality-next-step${suggested ? ' is-suggested' : ''}`}>
+            {suggested && <strong className="quality-deviation-hint">{en ? 'Deviation suggested' : 'Προτείνεται απόκλιση'}</strong>}
+            <Button variant="secondary" onClick={onDeviation}><FileWarning size={15} />{en ? 'Deviation from this incident' : 'Απόκλιση από αυτό το συμβάν'}</Button>
+            {suggested && <small>{odipyGroupOf(record.category)?.key === 'process' ? (en ? 'A procedure was not followed: it opens already filled in and linked.' : 'Δεν τηρήθηκε διαδικασία: ανοίγει ήδη συμπληρωμένη και συνδεδεμένη.') : (en ? 'The incident caused harm: it opens already filled in and linked.' : 'Το συμβάν προκάλεσε βλάβη: ανοίγει ήδη συμπληρωμένη και συνδεδεμένη.')}</small>}
+          </div>
+        })()}
       </section>
       {capas.length > 0 && <section className="risk-panel quality-panel">
         <header><h3>{en ? 'Corrective actions' : 'Διορθωτικές ενέργειες'}{capas.length > 0 && <span className="quality-panel-count">{capas.length}</span>}</h3></header>

@@ -1,5 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { serveWithCors } from '../_shared/cors.ts'
+import { emailBrandFor } from '../_shared/emailBrand.ts'
+import { clientIp } from '../_shared/loginSecurity.ts'
+import { blockedReply, callerNetworkBlock } from '../_shared/networkAccess.ts'
 import { ALLOWED_ROLES, ROLE_LABELS, generateUserName, linkOrCreateEmployee, resolveMemberDepartment, setMemberDepartment } from '../_shared/organizationAccount.ts'
 
 const DEFAULT_APP_URL='https://www.limoxis.com'
@@ -21,6 +24,8 @@ serveWithCors(async(req)=>{
   const {data:profile}=await admin.from('profiles').select('is_platform_owner,full_name').eq('id',callerData.user.id).maybeSingle();let authorized=Boolean(profile?.is_platform_owner)
   if(!authorized){const {data:m}=await admin.from('organization_members').select('role,status').eq('organization_id',organizationId).eq('user_id',callerData.user.id).maybeSingle();authorized=m?.role==='hospital_admin'&&m?.status==='active'}
   if(!authorized)return reply({error:'Not authorized'},403)
+  // Outside the hospital's address or networks the caller cannot manage users either (the service role skips the database gate).
+  {const {block,policies}=await callerNetworkBlock(admin,req,callerData.user.id,clientIp(req.headers));if(block)return reply(blockedReply(block,policies),403)}
   const {data:org}=await admin.from('organizations').select('id,name,is_demo').eq('id',organizationId).maybeSingle();if(!org)return reply({error:'Organization not found'},404)
   // A Demo's own Hospital Admin adds the evaluators, up to the platform limit (max_demo_users).
   let demoEntitlementId:string|null=null
@@ -38,7 +43,7 @@ serveWithCors(async(req)=>{
   // The roles of a department see only their department: it is settled before any account exists.
   const department=await resolveMemberDepartment(admin,{organizationId,role,departmentId,employeeDbId})
   if('error' in department)return reply({error:department.error==='DEPARTMENT_REQUIRED'?'Ο ρόλος χρειάζεται τμήμα.':department.error==='DEPARTMENT_NOT_FOUND'?'Το τμήμα δεν βρέθηκε στον οργανισμό.':department.error,code:department.error},400)
-  const normalizedEmail=String(email).trim().toLowerCase();const username=await generateUserName(admin,fullName);const appUrl=(Deno.env.get('APP_URL')||Deno.env.get('APP_BASE_URL')||req.headers.get('origin')||DEFAULT_APP_URL).replace(/\/$/,'');const redirectTo=`${appUrl}/activate`
+  const normalizedEmail=String(email).trim().toLowerCase();const username=await generateUserName(admin,fullName);const appUrl=(await emailBrandFor(admin,organizationId,(Deno.env.get('APP_URL')||Deno.env.get('APP_BASE_URL')||req.headers.get('origin')||DEFAULT_APP_URL).replace(/\/$/,''))).appUrl;const redirectTo=`${appUrl}/activate`
   const {data:invited,error:inviteError}=await admin.auth.admin.inviteUserByEmail(normalizedEmail,{redirectTo,data:{full_name:fullName,username,role,role_label:ROLE_LABELS[role]||role,organization_id:organizationId,organization_name:org.name,invited_by:profile?.full_name||'',is_platform_owner:false}})
   let userId:string;let createdMembership=false
   if(inviteError||!invited?.user){

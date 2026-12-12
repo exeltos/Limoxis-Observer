@@ -391,8 +391,7 @@
 .topbar-user-menu-separator{height:1px;margin:4px 2px;background:var(--lo-color-border)}
 .topbar-user-menu-list .topbar-user-menu-logout{color:var(--text-danger)}
 .role-preview-control:empty{display:none}
-/* The Platform Owner's level: platform or one hospital (a Demo too). */
-.topbar-level-platform{box-shadow:inset 3px 0 0 var(--shadow-brand-531)}
+/* The Platform Owner inside one hospital (a Demo too). */
 .topbar-level-hospital{box-shadow:inset 3px 0 0 var(--shadow-brand-318)}
 /* On a narrower screen the user's name folds into the avatar, so the bar stays on one line. */
 @media(max-width:1100px){.user-chip-button>div:not(.avatar){display:none}}
@@ -2872,6 +2871,7 @@ button.danger:not(.button-primary):not(.button-secondary):not(.button-danger):no
 
 /* Platform Owner · final record interaction geometry */
 .platform-form-section>header{min-height:42px}
+.platform-form-section>header:not(:has(>span,>div>span)){min-height:0}
 .platform-form-section>header>div:first-child{display:flex;min-width:0;flex-direction:column;gap:4px}
 .platform-form-section-actions .button{min-height:40px}
 .platform-form-section-actions .entity-record-icon-button{flex:0 0 auto}
@@ -2964,7 +2964,8 @@ button.danger:not(.button-primary):not(.button-secondary):not(.button-danger):no
 .platform-user-record-grid .field{min-width:0}
 .platform-user-record-grid input,.platform-user-record-grid select{width:100%;min-height:40px}
 .platform-user-record-grid input[readonly],.platform-user-record-grid select:disabled{background:var(--lo-color-surface-soft,var(--surface-neutral-975));color:var(--lo-color-text);opacity:1;cursor:default}
-.platform-user-record-link-row .platform-role-select{width:100%;min-height:40px}
+.platform-user-record-link-row .platform-role-select{width:100%}
+.platform-user-record-link-row .platform-role-select .searchable-select-control>input{height:34px;min-height:34px}
 .platform-user-record-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
 @media(max-width:760px){.platform-user-record-link-row .button{width:100%}.platform-user-record-header-actions{width:100%}.platform-user-record-header-actions .button{flex:1}}
 

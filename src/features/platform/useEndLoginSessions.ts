@@ -10,7 +10,7 @@ import type { LoginSession } from './platformTypes'
 // The sign-in a «⋯» ends: the session, its user and how it is named in the confirmation.
 type EndableSession = Partial<Pick<LoginSession,'sessionId'|'userId'|'fullName'|'username'|'lastIp'|'ip'|'userAgent'>>
 
-// The «⋯» of an open sign-in (Ιστορικό & υγεία › Συνδέσεις, Οργανισμός › Δραστηριότητα › Συνδέσεις):
+// The «⋯» of an open sign-in (Δραστηριότητα › Συνδέσεις, Οργανισμός › Δραστηριότητα › Συνδέσεις):
 // end this session, or sign the user out of every device, after a confirmation.
 export function useEndLoginSessions({tx,en=false,onDone}: {tx: Translate,en?: boolean,onDone?: ()=>unknown}){
   const {confirm,notify,notifyError}=useFeedback()

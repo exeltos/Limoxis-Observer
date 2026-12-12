@@ -1,5 +1,5 @@
 import type { LoginSession } from './platformTypes'
-// Sign-ins (Ιστορικό & υγεία › Συνδέσεις): device, duration and status of a session, in words.
+// Sign-ins (Δραστηριότητα › Συνδέσεις): device, duration and status of a session, in words.
 
 // «Chrome · Windows», «Safari · iPhone» from the browser's user agent.
 export function deviceLabel(userAgent: unknown,en=false){
@@ -27,7 +27,7 @@ export function durationText(row: Partial<Pick<LoginSession,'startedAt'|'endedAt
 
 export function sessionStatus(row: Partial<Pick<LoginSession,'online'|'active'|'endedReason'>>,en=false){
   if(row?.online)return {tone:'good',label:en?'Online now':'Συνδεδεμένος τώρα'}
-  if(row?.active)return {tone:'neutral',label:en?'Open (idle)':'Ανοιχτή (αδράνεια)'}
+  if(row?.active)return {tone:'neutral',label:en?'Open, idle':'Ανοιχτή, σε αδράνεια'}
   if(row?.endedReason==='ended_by_owner')return {tone:'danger',label:en?'Ended by the Owner':'Τερματίστηκε από τον Ιδιοκτήτη'}
   if(row?.endedReason==='signed_out')return {tone:'muted',label:en?'Signed out':'Αποσυνδέθηκε'}
   return {tone:'muted',label:en?'Expired':'Έληξε'}

@@ -1152,6 +1152,7 @@ td>.lo-meter{margin-top:5px}
 /* Attachment field with nothing attached: one line, the button on the right. */
 .attachment-empty-row{display:flex;align-items:center;gap:10px;padding:4px 2px;color:var(--lo-color-muted);font-size:13px}
 .attachment-empty-row>span{flex:1 1 auto}
+.attachment-add-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .observer-dialog:focus{outline:none}
 
 /* Automatic translation: a quiet tag beside an English text the system translated. */

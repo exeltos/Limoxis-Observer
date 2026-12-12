@@ -47,12 +47,16 @@ const TASKS: Record<string, Task[]> = {
     ['overdueControls', 'Εκπρόθεσμοι έλεγχοι', 'Overdue checks', '/controls'],
     [
       'criticalUncommunicated',
-      'Κρίσιμα εργαστηριακά αποτελέσματα',
-      'Critical laboratory results',
+      'Κρίσιμα αποτελέσματα χωρίς επικοινωνία',
+      'Critical results not communicated',
       '/laboratory',
     ],
   ],
+  // The worker cannot record the communication: the critical results are the head's (owner 10/12/2026).
   laboratory: [
+    ['pendingSamples', 'Εκκρεμή δείγματα', 'Pending samples', '/laboratory'],
+  ],
+  laboratory_head: [
     ['pendingSamples', 'Εκκρεμή δείγματα', 'Pending samples', '/laboratory'],
     [
       'criticalUncommunicated',

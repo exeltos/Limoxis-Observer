@@ -46,17 +46,19 @@ describe('Management Center review', () => {
     expect(read('src/features/management/ClinicalScalesPanel.jsx')).toContain('setRows(demoClinicalScaleDefinitions.map')
   })
 
-  it('the clinical sources update center is a tab of «Νομοθεσία & πηγές», not buttons on the Lists (owner, 23/11/2026)', () => {
+  it('the clinical sources update center is a kind of «Νομοθεσία & πηγές › Πηγές», not buttons on the Lists (owner, 23/11/2026; 09/12/2026)', () => {
     const page = read('src/features/management/ManagementPage.jsx')
     const tabs = read('src/features/platform/PlatformLegalTabs.jsx')
     expect(page).not.toContain('const updateActions=')
     expect(page).not.toContain('updateCenterOpen')
     expect(page).toContain("const clinicalView=global&&isPlatformOwner&&group==='clinical'")
-    expect(page).toContain('<Page fill actions={clinicalView?null:sourcesActions}')
-    expect(page).toContain("<PlatformLegalTabs active={clinicalView?'clinical':'references'} clinicalCount={isPlatformOwner?pendingUpdates.length:undefined}/>")
+    expect(page).toContain("<PlatformLegalTabs active={clinicalView?'clinical':activeGroup==='lira'?'lira':'references'} clinicalCount={isPlatformOwner?pendingUpdates.length:undefined}/>")
+    expect(page).toContain('<PlatformUpdateCenter lead={<PlatformSourceKindSwitch active="clinical"/>}')
     expect(tabs).toContain('...(clinicalCount !== undefined ? { clinical: clinicalCount } : {})')
     expect(tabs).toContain("clinical: '/platform#management?group=clinical'")
-    expect(tabs).toContain("{ id: 'clinical', label: en ? 'Clinical sources' : 'Κλινικές πηγές', icon: History, count: count(shown.clinical) }")
+    // One «Πηγές» tab: the legislation, external and clinical sources through a switch, one at a time.
+    expect(tabs).toContain("{ id: 'sources', label: en ? 'Sources' : 'Πηγές', icon: Radar, count: count((shown.checks || 0) + (shown.clinical || 0)) }")
+    expect(tabs).toContain("{ value: 'clinical', label: en ? 'Clinical' : 'Κλινικές' }")
     expect(read('src/features/platform/PlatformGlobalManagement.jsx')).toContain("'clinical'")
   })
 

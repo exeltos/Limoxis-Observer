@@ -41,8 +41,10 @@ interface BinRecord { module: string; kind: string; label?: string; detail?: str
 // Οι πίνακες της διαγραφής ορίζονται δυναμικά (part.table): client χωρίς τύπους.
 const cloud = () => supabase as unknown as SupabaseClient
 
-// Everyone with a role in the hospital has a bin: their own deletions.
-export const canUseRecycleBin = (role: unknown) => Boolean(role)
+// Everyone with a role in the hospital has a bin: their own deletions. Not the Laboratory worker: the bin of the
+// laboratory is the Laboratory head's (owner 10/12/2026).
+const NO_BIN_ROLES: unknown[] = ['laboratory']
+export const canUseRecycleBin = (role: unknown) => Boolean(role) && !NO_BIN_ROLES.includes(role)
 
 // Who deletes what: the Platform Owner, the Hospital Admin and the Infection
 // Control Lead any record; anyone else only a record they entered (bin_delete

@@ -23,6 +23,7 @@ import { can, CAPABILITIES, ROLES } from '../../core/permissions/roles'
 import { DetailList } from '../../design-system/DetailList'
 import { HistoryTimeline } from '../../design-system/HistoryTimeline'
 import { useEmployeesData } from '../employees/useEmployeesData'
+import { InvolvedPeopleField, involvedPeopleList } from './InvolvedPeopleField'
 import { incidentDetailFacts } from './incidentDetails'
 import { roleTitleText } from '../../core/i18n/roleTitles'
 import { formatDateTime, formatDay } from '../../core/i18n/formatDay'
@@ -33,7 +34,7 @@ import { SearchableSelect } from '../../design-system/SearchableSelect'
 import { TimeField } from '../../design-system/TimeField'
 import { useLibraries } from '../management/useLibraries'
 import { AFFECTS,isOdipyCategory,odipyGroupOf,odipyGroupOptions,odipyItem,odipyItemOptions } from './odipyCategories'
-import { CAPA_TYPES, CAUSE_CATEGORIES, DEVIATION_KINDS, EFFECTIVENESS, NEVER_EVENTS, NEVER_EVENT_GROUPS, PATIENT_INFORMED, neverEventGroupOf, causeCategoriesText, FINDING_SOURCES, IMPACTS, INCIDENT_CLASSES, REPORT_KINDS, harmLevel, incidentCategoryLabel, qualityCode, incidentCategoryOptions, qualityStatusTone, rcaDueDate, reportKindOf, reporterText, severityOptions, concernsPerson, isLegacyRecordNumber, visibleSourceId, vocabularyLabel, vocabularyOptions } from './qualityVocabulary'
+import { suggestedReportKind, CAPA_TYPES, CAUSE_CATEGORIES, DEVIATION_KINDS, EFFECTIVENESS, NEVER_EVENTS, NEVER_EVENT_GROUPS, PATIENT_INFORMED, neverEventGroupOf, causeCategoriesText, FINDING_SOURCES, IMPACTS, INCIDENT_CLASSES, REPORT_KINDS, harmLevel, incidentCategoryLabel, qualityCode, incidentCategoryOptions, qualityStatusTone, rcaDueDate, reportKindOf, reporterText, severityOptions, concernsPerson, isLegacyRecordNumber, visibleSourceId, vocabularyLabel, vocabularyOptions } from './qualityVocabulary'
 import { CheckboxField } from '../../design-system/CheckboxField'
 import { QualityDepartmentField, QualityOwnerField, departmentRef } from './QualityFields'
 import { loadQualityRecord, loadQualityRecords, qualityTable, removeQualityRecordLocal, saveQualityRecord } from './qualityService'
@@ -47,6 +48,7 @@ import { GovernedReasonDialog } from '../../design-system/GovernedReasonDialog'
 import { useRecordSequenceNavigation } from '../../core/navigation/useRecordSequenceNavigation'
 import { QualityCapaSteps } from './QualityCapaSteps'
 import { IncidentFlowPanel } from './IncidentFlowBar'
+import { CapaFlowPanel } from './CapaFlowPanel'
 import { QualityGlance } from './QualityGlance'
 import { AuditRunTab } from './audits/AuditRunTab'
 import { AuditPlanPanel } from './audits/AuditPlanPanel'
@@ -54,7 +56,7 @@ import { AuditPlanFields } from './audits/AuditPlanFields'
 import { useAuditTemplates,useAuditorCompetence } from './audits/useAuditTemplates'
 import { independenceBlocks } from './audits/auditModel'
 import { auditAnswersExport, auditReportDocument } from './audits/auditReport'
-import { FINDING_CLASSES, standardLabel } from './audits/auditStandards'
+import { FINDING_CLASSES, splitClauseTitle, standardLabel } from './audits/auditStandards'
 import { exportRegistry } from '../../core/export/registryExports'
 import { auditCompliance } from './qualityAudit'
 import { QualityCapaRootCause } from './QualityCapaRootCause'
@@ -77,7 +79,7 @@ import { IncidentActionsSection } from './IncidentActionsSection'
 
 const iconMap: Record<string, IconType>={incidents:AlertTriangle,findings:ShieldCheck,capas:CheckSquare2,audits:ClipboardCheck}
 
-const RECORD_KIND: Record<string, string[]>={incidents:['Συμβάν','Incident'],findings:['Εύρημα','Finding'],capas:['Διορθωτική ενέργεια','Corrective action'],audits:['Επιθεώρηση','Audit']}
+const RECORD_KIND: Record<string, string[]>={incidents:['Συμβάν','Incident'],findings:['Απόκλιση','Deviation'],capas:['Διορθωτική ενέργεια','Corrective action'],audits:['Επιθεώρηση','Audit']}
 
 export function QualityRecordPage(){
   const {recordType,recordId}=useParams() as {recordType: string,recordId: string}
@@ -115,7 +117,7 @@ export function QualityRecordPage(){
     const incident=recordType==='incidents'
     const signatures: (string | {role: string,name?: string})[]=incident?[{role:en?'Reported by':'Αναφέρων το συμβάν',name:reporterText(record,en)||''},{role:en?'Head of department / sector':'Προϊστάμενος / Τομεάρχης'},{role:en?'Quality manager':'Υπεύθυνος Ποιότητας',name:recordOwners(record).join(', ')}]:[en?'Prepared by':'Συντάχθηκε',en?'Approved by':'Εγκρίθηκε']
     if(acknowledged)signatures.push({role:en?'Acknowledged':'Έλαβε γνώση'})
-    const ok=printReport({language,kind:incident?(en?'Incident report':'Αναφορά συμβάντος'):{findings:en?'Finding':'Εύρημα',capas:en?'Corrective action':'Διορθωτική ενέργεια',audits:en?'Audit':'Επιθεώρηση'}[recordType],code:record.displayId||record.id,title:en?(record.titleEn||record.title):record.title,
+    const ok=printReport({language,kind:incident?(en?'Incident report':'Αναφορά συμβάντος'):{findings:en?'Deviation':'Απόκλιση',capas:en?'Corrective action':'Διορθωτική ενέργεια',audits:en?'Audit':'Επιθεώρηση'}[recordType],code:record.displayId||record.id,title:en?(record.titleEn||record.title):record.title,
      body:`<div class="rd-html">${documentRef.current.innerHTML}</div>`,signatures,filename:record.displayId||record.id}, { pdf: pdf === true })
     if(!ok)notify(en?'Allow pop-ups to print.':'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.','error')
   }
@@ -140,6 +142,9 @@ export function QualityRecordPage(){
   // Reloads when the record changes too: an audit that just created its findings lists them.
   useEffect(()=>{let active=true;if(!linkedSection||!record?.id){setLinked([]);return()=>{active=false}};loadQualityRecords(linkedSection,organizationId).then(rows=>{if(active)setLinked(rows.filter((x: QualityRecord)=>x.sourceId===record.id))}).catch(()=>{if(active)setLinked([])});return()=>{active=false}},[linkedSection,record?.id,record?.updatedAt,record?.history?.length,organizationId])
   const linkedCapas=recordType==='incidents'?linked:[]
+  // Whether a deviation was already opened from this incident: «Προτείνεται απόκλιση» is shown only until then.
+  const [hasDeviation,setHasDeviation]=useState(false)
+  useEffect(()=>{let active=true;if(recordType!=='incidents'||!record?.id){setHasDeviation(false);return()=>{active=false}};loadQualityRecords('findings',organizationId).then(rows=>{if(active)setHasDeviation(rows.some((x: QualityRecord)=>x.sourceId===record.id))}).catch(()=>{if(active)setHasDeviation(false)});return()=>{active=false}},[recordType,record?.id,organizationId])
   const finalized=isFinalizedQualityRecord(record)
   const recordInScope=!record||canAccessRecord({...record,department:record.department})
   if(loading||loadedFor!==recordKey)return <RouteLoading/>
@@ -157,8 +162,8 @@ export function QualityRecordPage(){
     className="quality-record-shell workspace-fill"
     avatar={<Icon size={19}/>}
     eyebrow={qualityCode(record,language)}
-    title={title}
-    subtitle={[RECORD_KIND[recordType]?.[language==='en'?1:0],language==='en'?record.departmentEn||record.department:record.department].filter(Boolean).join(' · ')||undefined}
+    title={recordType==='findings'?splitClauseTitle(title).text:title}
+    subtitle={[RECORD_KIND[recordType]?.[language==='en'?1:0],language==='en'?record.departmentEn||record.department:record.department,recordType==='findings'?splitClauseTitle(title).clause:''].filter(Boolean).join(' · ')||undefined}
     status={incident?<StatusBadge tone={STAGE_TONE[incidentStage(record,linkedCapas)]||'neutral'}>{stageLabel(incidentStage(record,linkedCapas),language)}</StatusBadge>:<StatusBadge tone={qualityStatusTone(record.status)}>{t(record.status)}</StatusBadge>}
     recordNavigation={recordNavigation as RecordNavigation}
     headerActions={canPrint&&(audit
@@ -170,8 +175,11 @@ export function QualityRecordPage(){
         <QualityDetails key={`${tab}:${autoEdit}`} autoEdit={autoEdit} view={tab} recordType={recordType} record={record} linked={linked} setRecord={setRecord} t={t} language={language} canManage={canManage} notify={notify} actor={actor} finalized={finalized} onDeleted={goBack} organizationId={organizationId}/>
         <IncidentFlowPanel kind={finding?'finding':'incident'} steps={finding?findingFlow(record,linked):incidentFlow(record,linkedCapas)} record={record} capas={finding?linked:linkedCapas} language={language} t={t} activeTab={tab} canAct={canManage&&!finalized}
           onSelect={(id: string)=>openTab(id)} onOpenCapa={capa=>goTo(`/quality/capas/${capa.id}`,{returnTo:`/quality/${recordType}/${record.id}`,returnTab:tab})}
-          onDeviation={incident?()=>goTo('/quality/findings/new',{returnTo:`/quality/incidents/${record.id}`,returnTab:'details',state:{qualitySource:findingSourceFor(record,language)}}):null}
+          hasDeviation={hasDeviation} onDeviation={incident?()=>goTo('/quality/findings/new',{returnTo:`/quality/incidents/${record.id}`,returnTab:'details',state:{qualitySource:findingSourceFor(record,language)}}):null}
           onStep={next=>{if(next.id==='assess'||next.id==='close')openTab('assessment',true);else if(next.id==='capa')goTo('/quality/capas/new',{returnTo:`/quality/${recordType}/${record.id}`,returnTab:'details',state:{qualitySource:capaSourceFor(recordType,record,language)}});else if(next.capa)goTo(`/quality/capas/${next.capa.id}`,{returnTo:`/quality/${recordType}/${record.id}`,returnTab:'details'})}}/>
+      </div>:recordType==='capas'&&tab==='details'?<div className="quality-record-layout">
+        <QualityDetails key={`${tab}:${autoEdit}`} autoEdit={autoEdit} view={tab} recordType={recordType} record={record} linked={linked} setRecord={setRecord} t={t} language={language} canManage={canManage} notify={notify} actor={actor} finalized={finalized} onDeleted={goBack} organizationId={organizationId}/>
+        <CapaFlowPanel record={record} language={language} activeTab={tab} canAct={canManage&&!finalized} onOpen={(id: string,edit=false)=>openTab(id,edit)}/>
       </div>:(tab==='details'||tab==='assessment')&&<QualityDetails key={tab} view={tab} recordType={recordType} record={record} linked={linked} setRecord={setRecord} t={t} language={language} canManage={canManage} notify={notify} actor={actor} finalized={finalized} onDeleted={goBack} organizationId={organizationId} extra={audit?<AuditPlanPanel record={record} setRecord={setRecord} organizationId={organizationId} canManage={canManage} finalized={finalized} language={language} notify={notify} actor={actor}/>:null}/>}
       {tab==='details'&&incident&&record.dbId&&<div className="record-section"><IncidentActionsSection incidentId={record.dbId} language={language} isDemo={Boolean(tenant?.is_demo)} canWrite={canManage&&!finalized} demoAuthor={{name:profile?.fullName||'',role:String(role||''),department:''}}/></div>}
       {tab==='details'&&(incident||recordType==='findings'||recordType==='capas')&&<QualityFilesRow record={record} recordType={recordType} organizationId={organizationId} canAdd={!finalized&&(canAttach||canManage)} onOpen={()=>openTab(recordType==='capas'?'links':'documents')} en={language==='en'}/>}
@@ -203,20 +211,20 @@ function IncidentReadDetails({record,categories,language,t}: { record: QualityRe
   return <DetailList className="quality-incident-details" sections={[
     {title:en?'Incident':'Συμβάν',items:[
       {label:t('department'),value:en?record.departmentEn||record.department:record.department},
-      {label:en?'Kind':'Είδος',value:vocabularyLabel(REPORT_KINDS,kind,language)},
+      {label:en?'Kind':'Είδος',value:kind==='report'?`${vocabularyLabel(REPORT_KINDS,kind,language)} · ${en?'suggested':'πρόταση'}: ${vocabularyLabel(REPORT_KINDS,suggestedReportKind(record),language)}`:vocabularyLabel(REPORT_KINDS,kind,language)},
       {label:en?'Category':'Κατηγορία συμβάντος',value:incidentCategoryLabel(record.category||'clinical',categories,language)},
       record.affects?{label:en?'Concerns':'Αφορά σε',value:vocabularyLabel(AFFECTS,record.affects,language)}:null,
       {label:en?'Description':'Περιγραφή',value:text(record.description,record.descriptionEn),wide:true},
       record.immediateActions||record.immediateActionsEn?{label:en?'Immediate actions taken':'Άμεσες ενέργειες που πραγματοποιήθηκαν',value:text(record.immediateActions,record.immediateActionsEn),wide:true}:null,
       record.patientReference?{label:en?'Patient record no.':'Κωδικός ασθενή',value:record.patientReference}:null,
       record.room?{label:en?'Room':'Θάλαμος',value:record.room}:null,
-      record.involvedPeople?{label:en?'People involved':'Εμπλεκόμενοι',value:record.involvedPeople,wide:true}:null,
+      record.involvedPeople?{label:en?'People involved':'Εμπλεκόμενοι',value:involvedPeopleList(record.involvedPeople).join(' · '),wide:true}:null,
       record.rootCause?{label:en?'Causes':'Αίτια',value:record.rootCause,wide:true}:null,
       record.notes?{label:en?'Notes':'Σημειώσεις',value:record.notes,wide:true}:null,
     ]},
     facts.length?{title:en?'Incident details':'Στοιχεία συμβάντος',items:facts.map(([label,value])=>({label,value}))}:null,
     {title:en?'Report and ownership':'Αναφορά και ιδιοκτησία',items:[
-      {label:t('qualityRecords.reportedBy'),value:reporterText(record,en)},
+      {label:t('qualityRecords.reportedBy'),value:reporterText(record,en)||(en?'No reporter name':'Χωρίς όνομα αναφέροντα')},
       {label:en?'Responsible person(s)':'Υπεύθυνος / Υπεύθυνοι',value:recordOwners(record).map((name: string)=>roleTitleText(name,language)).join(', ')},
       {label:t('date'),value:formatDay(record.date,language)},
       {label:en?'Time':'Ώρα',value:record.eventTime},
@@ -227,7 +235,7 @@ function IncidentReadDetails({record,categories,language,t}: { record: QualityRe
 const VERIFICATION_OPTIONS=(en: boolean)=>[{value:'pending',label:en?'Pending':'Εκκρεμεί'},{value:'effective',label:en?'Effective':'Αποτελεσματική'},{value:'not_effective',label:en?'Not effective':'Μη αποτελεσματική'}]
 
 // A finding as the platform's one list of values (sections, no boxes); what is not filled in is not shown.
-function FindingReadDetails({record,language,t,linked=[]}: { record: QualityRecord, language: string, t: (key: string) => string, linked?: QualityRecord[] }){
+function FindingReadDetails({record,language,t}: { record: QualityRecord, language: string, t: (key: string) => string, linked?: QualityRecord[] }){
   const en=language==='en'
   const text=(value: string | undefined,valueEn?: string)=>language==='en'?(valueEn||value):value
   const audit=record.source==='audit'||Boolean(record.findingClass)
@@ -244,11 +252,7 @@ function FindingReadDetails({record,language,t,linked=[]}: { record: QualityReco
       {label:en?'Audit finding class':'Κατάταξη ευρήματος',value:record.findingClass?vocabularyLabel(FINDING_CLASSES,record.findingClass,language):''},
       {label:en?'Description':'Περιγραφή',value:text(record.description,record.descriptionEn),wide:true},
     ])},
-    {title:en?'Assessment':'Αξιολόγηση',items:some([
-      {label:en?'Is a corrective action needed?':'Χρειάζεται διορθωτική ενέργεια;',value:record.correctiveActionNeeded==null?(linked.length?(en?'Yes':'Ναι'):(en?'Not decided yet':'Δεν έχει αποφασιστεί')):record.correctiveActionNeeded?(en?'Yes':'Ναι'):(en?'No':'Όχι')},
-      {label:en?'Why no action is needed':'Γιατί δεν χρειάζεται ενέργεια',value:record.correctiveActionNeeded===false?record.noActionReason:'',wide:true},
-      {label:en?'Assessed':'Αξιολογήθηκε',value:record.assessedAt?[record.assessedBy,formatDay(record.assessedAt.slice(0,10),language)].filter(Boolean).join(' · '):''},
-    ])},
+    // The assessment (is an action needed, why not) is on the «Assessment» tab and in «Flow»: not repeated here.
     {title:en?'Causes':'Αιτίες',items:some([
       {label:en?'Categories':'Κατηγορίες',value:causeCategoriesText(record.causeCategories||[],language),wide:true},
       {label:en?'Analysis of the causes':'Ανάλυση αιτιών',value:record.rootCause,wide:true},
@@ -274,6 +278,7 @@ function CapaReadDetails({record,language,t,onOpenSource}: { record: QualityReco
   const origin=!source||source.kind==='manual'?'':source.path?<button type="button" className="lo-detail-missing-link" onClick={()=>onOpenSource(source.path)}>{sourceText}</button>:sourceText
   const text=(value: string | undefined,valueEn?: string)=>language==='en'?(valueEn||value):value
   const some=(items: DetailItemData[])=>items.filter((item: DetailItemData)=>item&&item.value)
+  const checked=(record.effectivenessStatus||'pending')!=='pending'
   return <DetailList className="quality-incident-details" sections={[
     {title:en?'Action':'Ενέργεια',items:some([
       {label:en?'Came from':'Προέλευση',value:origin},
@@ -283,10 +288,11 @@ function CapaReadDetails({record,language,t,onOpenSource}: { record: QualityReco
       {label:t('owner'),value:recordOwners(record).map((name: string)=>roleTitleText(name,language)).join(', ')},
       {label:en?'Description':'Περιγραφή',value:text(record.description,record.descriptionEn),wide:true},
     ])},
-    {title:en?'Deadlines and effectiveness':'Προθεσμίες και αποτελεσματικότητα',items:some([
+    {title:checked?(en?'Deadlines and effectiveness':'Προθεσμίες και αποτελεσματικότητα'):(en?'Deadlines':'Προθεσμίες'),items:some([
       {label:t('dueDate'),value:record.dueDate?formatDay(record.dueDate,language):''},
-      {label:t('qualityRecords.effectivenessDue'),value:record.effectivenessDue?formatDay(record.effectivenessDue,language):''},
-      {label:t('qualityRecords.effectiveness'),value:vocabularyLabel(EFFECTIVENESS,record.effectivenessStatus||'pending',language)},
+      // While pending, the effectiveness is in the line above and in «Flow»; its result is kept here.
+      {label:t('qualityRecords.effectivenessDue'),value:record.effectivenessDue&&checked?formatDay(record.effectivenessDue,language):''},
+      {label:t('qualityRecords.effectiveness'),value:checked?vocabularyLabel(EFFECTIVENESS,record.effectivenessStatus as string,language):''},
     ])},
   ]}/>
 }
@@ -305,10 +311,11 @@ function AuditReadDetails({record,language,t}: { record: QualityRecord, language
 }
 
 // The kind of record as the Recycle Bin names it.
-const QUALITY_KIND_LABEL: Record<string, [string, string]>={incidents:['Συμβάν','Incident'],findings:['Εύρημα','Finding'],capas:['Διορθωτική ενέργεια','Corrective action'],audits:['Επιθεώρηση','Audit']}
+const QUALITY_KIND_LABEL: Record<string, [string, string]>={incidents:['Συμβάν','Incident'],findings:['Απόκλιση','Deviation'],capas:['Διορθωτική ενέργεια','Corrective action'],audits:['Επιθεώρηση','Audit']}
 function QualityDetails({extra=null,autoEdit=false,view='details',recordType,record,linked=[],setRecord,t,language,canManage,notify,actor,finalized,onDeleted,organizationId}: { extra?: ReactNode, autoEdit?: boolean, view?: string, recordType: string, record: QualityRecord, linked?: QualityRecord[], setRecord: Dispatch<SetStateAction<QualityRecord | null>>, t: (key: string) => string, language: string, canManage: boolean, notify: FeedbackContextValue['notify'], actor: AuditActor, finalized: boolean, onDeleted: () => void, organizationId: string | null | undefined }){
   const {goTo}=useContextualNavigation('/quality')
   const en=language==='en'
+  const {data:staffRows}=useEmployeesData()
   const recordDelete=useRecordDelete()
   const assessment=view==='assessment'
   const [editing,setEditing]=useState(()=>autoEdit&&canManage&&!finalized)
@@ -348,7 +355,8 @@ function QualityDetails({extra=null,autoEdit=false,view='details',recordType,rec
   function beginEdit(){
     if(!canManage)return
     if(finalized){setGovernedAction('correct');return}
-    setDraft({...record});setEditing(true)
+    // A new report opens already classified with the kind the system gave it (owner, 12/12/2026): Quality confirms or changes it.
+    setDraft(recordType==='incidents'&&reportKindOf(record)==='report'?classify({...record},suggestedReportKind(record)):{...record});setEditing(true)
   }
   async function save(){
     const openSteps=openStepsBlockingCapa(recordType,draft,record)
@@ -444,7 +452,7 @@ function QualityDetails({extra=null,autoEdit=false,view='details',recordType,rec
         {editing&&<>
           <EditText editing label={en?'Patient record no.':'Κωδικός ασθενή'} value={draft.patientReference} onChange={v=>set('patientReference',v)}/>
           <EditText editing label={en?'Room':'Θάλαμος'} value={draft.room} onChange={v=>set('room',v)}/>
-          <EditArea label={en?'People involved':'Εμπλεκόμενοι'} value={draft.involvedPeople} onChange={v=>set('involvedPeople',v)}/>
+          <div className="detail-item editable quality-edit-wide"><InvolvedPeopleField label={en?'People involved':'Εμπλεκόμενοι'} value={draft.involvedPeople} onChange={v=>set('involvedPeople',v)} employees={staffRows||[]} en={en}/></div>
           <EditArea label={en?'Causes':'Αίτια'} value={draft.rootCause} onChange={v=>set('rootCause',v)}/>
           <EditArea label={en?'Notes':'Σημειώσεις'} value={draft.notes} onChange={v=>set('notes',v)}/>
         </>}

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   dueState, executionMarks, firstDue, nextDeadlineAfter, nextDueAfterExecution, periodBounds, periodProgress, requiredPerPeriod, slotMargin, slotStarts, zonedInstant, zonedParts,
 } from '../src/features/controls/controlDueRules'
@@ -9,6 +9,7 @@ import { programmeCalendar } from '../src/features/controls/controlCalendar'
 import { progressCompleteMessage, progressText } from '../src/features/controls/controlProgress'
 import { configureDataEnvironment } from '../src/core/data/dataEnvironment'
 import { readSource } from './helpers/readSource'
+import { hospitalToday } from '../src/core/dates/hospitalDate'
 import type { ControlRow } from '../src/features/controls/controlTypes'
 
 const iso = (value) => new Date(value).toISOString()
@@ -123,19 +124,24 @@ describe('period progress and marks', () => {
     const marks = executionMarks([{ at: '2026-10-19T05:00:00Z' }, { at: '2026-10-19T06:00:00Z' }, { at: '2026-10-19T07:00:00Z' }], daily2)
     expect(marks.map((m) => m.counted)).toEqual([true, true, false])
   })
-  it('is on time from 1 hour before to the margin after; later the same day it is late', () => {
+  it('is on time from the previous set time of the day until the next one (owner, 11/12/2026)', () => {
     const at = (time) => ({ at: new Date(zonedInstant(2026, 10, 19, Number(time.slice(0, 2)) * 60 + Number(time.slice(3)))).toISOString() })
     const onTime = (rows, f) => executionMarks(rows, f).map((m) => m.onTime)
-    // Once a day at 08:00: 07:00–09:00 (±1 hour, owner 26/11/2026).
+    // Once a day at 08:00: any time of the day (the night shift at 00:30 included).
     const once = { kind: 'daily', times: ['08:00'] }
-    expect(onTime([at('06:59')], once)).toEqual([false])
+    expect(onTime([at('00:30')], once)).toEqual([true])
     expect(onTime([at('07:00')], once)).toEqual([true])
-    expect(onTime([at('09:00')], once)).toEqual([true])
-    expect(onTime([at('09:01')], once)).toEqual([false])
-    // Three times (08:00, 14:00, 23:00): ±1 hour each.
+    expect(onTime([at('23:30')], once)).toEqual([true])
+    // Three times (08:00, 14:00, 23:00): each until the next one, the last until midnight.
     const three = { kind: 'daily', times: ['08:00', '14:00', '23:00'] }
     expect(onTime([at('08:30'), at('13:10'), at('23:45')], three)).toEqual([true, true, true])
-    expect(onTime([at('08:30'), at('16:00'), at('21:00')], three)).toEqual([true, false, false])
+    expect(onTime([at('10:30'), at('16:00'), at('22:30')], three)).toEqual([true, true, true])
+    expect(onTime([at('14:30'), at('16:00'), at('21:00')], three)).toEqual([false, true, true])
+    // The second entry before the first set time is early for the second slot.
+    expect(onTime([at('06:00'), at('07:00')], three).slice(1)).toEqual([false])
+    // A control with its own margin keeps it.
+    expect(onTime([at('09:31')], { ...once, toleranceMinutes: 90 })).toEqual([false])
+    expect(onTime([at('09:29')], { ...once, toleranceMinutes: 90 })).toEqual([true])
   })
   it('uses the database count for the current period and the history once the period moved on', () => {
     const record = { frequency: daily4, assignments: { ΜΕΘ: { nextDueAt: '2026-10-19T16:00:00Z', progress: { start: '2026-10-18T21:00:00.000Z', required: 4, done: 4, extra: 0 }, history: [] } } } as never
@@ -179,9 +185,14 @@ describe('filters keep only the selected department everywhere', () => {
 
 describe('over-entry guard', () => {
   beforeEach(() => { configureDataEnvironment({ mode: 'demo', demoAccountId: 'guard-test' }); globalThis.localStorage?.clear?.() })
-  afterEach(() => configureDataEnvironment({ mode: 'production' }))
+  afterEach(() => { configureDataEnvironment({ mode: 'production' }); vi.useRealTimers() })
 
   it('refuses a fifth entry of a four-a-day control and keeps an extra one with its reason', async () => {
+    // The sample day is built when the module loads: fix the clock in the evening, when all four times of the day are
+    // open (just after midnight the new day has no entries yet).
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${hospitalToday()}T21:30:00+02:00`) })
+    vi.resetModules()
+    ;(await import('../src/core/data/dataEnvironment')).configureDataEnvironment({ mode: 'demo', demoAccountId: 'guard-test' })
     const { loadControlByCode, completeControlExecution } = await import('../src/features/controls/controlCloudService')
     const record = await loadControlByCode('demo-hospital', 'CTRL-0005')
     const progress = assignmentProgress(record, 'ΜΕΘ')

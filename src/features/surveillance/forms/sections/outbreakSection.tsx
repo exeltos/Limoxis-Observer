@@ -8,7 +8,7 @@ import type { EpisodeFormSection, EpisodeFormsCtx, FormSectionState, OutbreakLin
 
 // The roles the database lets read the outbreak investigations (RLS of lira_outbreak_*). The
 // line is read-only information, not a form: it closes the tab and says nothing to others.
-export const OUTBREAK_ROLES = Object.freeze([ROLES.PLATFORM_OWNER, ROLES.HOSPITAL_ADMIN, ROLES.INFECTION_CONTROL_LEAD, ROLES.INFECTION_CONTROL_MEMBER, ROLES.LABORATORY, ROLES.DOCTOR_REVIEWER, ROLES.QUALITY_MANAGER])
+export const OUTBREAK_ROLES = Object.freeze([ROLES.PLATFORM_OWNER, ROLES.HOSPITAL_ADMIN, ROLES.INFECTION_CONTROL_LEAD, ROLES.INFECTION_CONTROL_MEMBER, ROLES.LABORATORY, ROLES.LABORATORY_HEAD, ROLES.DOCTOR_REVIEWER, ROLES.QUALITY_MANAGER])
 
 export function outbreakText(ctx: Pick<EpisodeFormsCtx, 'language' | 't'>, link: OutbreakLink) {
   const en = ctx.language === 'en'

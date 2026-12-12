@@ -20,3 +20,7 @@
 .record-summary-card .lo-detail-list{grid-template-columns:1fr}
 .lo-detail-item dd.is-clamped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;line-clamp:7;overflow:hidden}
 .lo-detail-more{justify-self:start;margin:2px 0 0;padding:0;border:0;background:none;font:inherit;font-size:12px;font-weight:600;color:var(--lo-color-primary);cursor:pointer}
+.lo-detail-sections.is-stacked .lo-detail-item{grid-template-columns:minmax(0,1fr);row-gap:3px}
+.lo-detail-ticks{display:flex;flex-direction:column;gap:3px;margin:0;padding:0;list-style:none}
+.lo-detail-ticks li{display:flex;align-items:baseline;gap:6px}
+.lo-detail-ticks li>span{font-size:12px;font-weight:700;color:var(--text-success)}

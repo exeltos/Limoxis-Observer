@@ -12,6 +12,7 @@
 .training-program-view-files li strong{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .training-program-view-files a{display:inline-flex;align-items:center;gap:4px}
 .training-program-view-note{margin-top:8px;font-size:12px;color:var(--lo-color-muted)}
+.training-program-view-kept{white-space:normal;min-width:11rem;text-align:right}
 .training-program-view-side{display:flex;flex-direction:column;gap:14px;min-width:0;min-height:0}
 .training-program-view-card{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:1px solid var(--lo-color-border);border-radius:12px;background:var(--lo-color-surface);min-height:0}
 .training-program-view-card h3{margin:0;font-size:15px}
@@ -34,3 +35,6 @@
 .training-program-view-details:is(div,#lo-training-view){margin-top:0}
 .training-program-view-people table:is(table,#lo-training-view){width:100%;min-width:0}
 .training-program-view-people td,.training-program-view-people th{padding-left:10px;padding-right:10px}
+/* The FileMaker material whose file did not come over, below the editable files («Το αρχείο δεν μεταφέρθηκε»). */
+.training-program-view-files.training-material-missing-list{margin-top:8px}
+.training-program-view-files.training-material-links-list{margin-top:8px}

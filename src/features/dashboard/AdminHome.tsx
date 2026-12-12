@@ -73,7 +73,7 @@ export function AdminHome({ language, overview, window, status, moduleEnabled, t
   const periodText = periodRangeLabel(window.period, language)
   const compareText = periodRangeLabel(window.compare, language)
   const figures: PeriodTile[] = [
-    ...periodTiles(overview, { language, moduleEnabled: shownModule }),
+    ...periodTiles(overview, { language, moduleEnabled: shownModule, wholeHospital: true }),
     ...tiles.map(tile => ({ key: tile.key, label: tile.label, value: tile.value === undefined ? '…' : number(tile.value), detail: tile.value === undefined ? '' : tile.detail, tone: tile.tone, to: tile.to, change: null })),
   ]
   const labOn = shownModule('laboratory')

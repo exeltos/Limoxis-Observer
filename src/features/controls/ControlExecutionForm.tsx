@@ -1,7 +1,7 @@
 import './controlsScreens.css'
 import { useEffect,useMemo,useRef,useState } from 'react'
 import { ExportMenu } from '../../design-system/ExportMenu'
-import { CheckCircle2, FileWarning, History, ListChecks, Plus, Save, Trash2 } from 'lucide-react'
+import { CheckCircle2, FileWarning, History, ListChecks, MessageSquareText, Paperclip, Plus, Save, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../core/auth/AuthContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
@@ -21,7 +21,7 @@ import { SearchableSelect } from '../../design-system/SearchableSelect'
 import { SectionHeader } from '../../design-system/SectionHeader'
 import { SignalBadge } from '../../design-system/StatusBadge'
 import { useLibraries } from '../management/useLibraries'
-import { assignmentFrequency,assignmentProgress,getAssignment,frequencyLabel } from './controlScheduling'
+import { assignmentFrequency,assignmentNextDue,assignmentProgress,getAssignment,frequencyLabel } from './controlScheduling'
 import { progressCompleteMessage,progressText,deadlineText } from './controlProgress'
 import { controlActorFromAuth } from './controlActor'
 import { checklistRows,emptyStructuredRow,listHasFinding,printControlForm } from './controlStructured'
@@ -141,7 +141,7 @@ function ResultField({state}:{state:ExecutionState}){
 
 function ChecklistEntry({state}:{state:ExecutionState}){
  const {language,rows,setRow,setRows}=state
- return <ChecklistAnswers rows={rows as ChecklistRow[]} language={language} onRowChange={setRow} onRowsChange={next=>setRows(()=>next as StructuredRow[])}/>
+ return <ChecklistAnswers rows={rows as ChecklistRow[]} language={language} onRowChange={setRow} onRowsChange={next=>setRows(()=>next as StructuredRow[])} compact/>
 }
 
 function FindingsList({state}:{state:ExecutionState}){
@@ -161,29 +161,50 @@ function FindingsList({state}:{state:ExecutionState}){
 }
 
 function ExecutionFields({state,record,department}:{state:ExecutionState,record:ControlRecord,department:string}){
- const {en,language,mode,expiryControl,allOk,setAllOk,rows,setRow,addRow,removeRow,setRows,libraries,history,notes,setNotes,resultText,setResultText,checkedPoints,setCheckedPoints,hasFinding,isEditing,evidence,setEvidence,evidenceRequired}=state
+ const {en,language,mode,expiryControl,allOk,setAllOk,rows,setRow,addRow,removeRow,libraries,history,notes,setNotes,resultText,setResultText,checkedPoints,setCheckedPoints,hasFinding,isEditing,evidence,setEvidence,evidenceRequired}=state
+ const [notesOpen,setNotesOpen]=useState(false),[evidenceOpen,setEvidenceOpen]=useState(false)
+ const notesShown=notesOpen||Boolean(String(notes||'').trim()),evidenceShown=evidenceOpen||evidenceRequired||evidence.length>0
  const guidance=[[en?'Goal':'Στόχος',record.goal],[en?'Acceptance criteria':'Κριτήρια αποδοχής',record.acceptanceCriteria],[en?'Instructions':'Οδηγίες',record.description],[en?'Guidance notes':'Σημειώσεις καθοδήγησης',record.guideNotes]].filter(([,text])=>text)
  return <>
   {/* Goal, criteria and instructions in one small box, a line each (owner 01/12/2026): the list below gets the room. */}
   {guidance.length>0&&<div className="control-exec-instructions control-exec-guidance">{guidance.map(([label,text])=><p key={label}><strong>{label}:</strong> {text}</p>)}</div>}
   <LastEntry state={state} record={record}/>
-  {expiryControl&&<div className="control-expiry-outcome"><ModeSwitch ariaLabel={en?'Result':'Αποτέλεσμα'} value={allOk?'ok':'items'} onChange={value=>setAllOk(value==='ok')} options={[{value:'ok',label:en?'All in order':'Όλα εντάξει',icon:CheckCircle2},{value:'items',label:en?'Record items':'Καταγραφή υλικών',icon:ListChecks}]}/><small>{en?'«All in order»: nothing expired, expiring or missing. Record items only when something must be noted.':'«Όλα εντάξει»: δεν βρέθηκε ληγμένο, κοντόληκτο ή ελλιπές υλικό. Καταγραφή υλικών μόνο όταν κάτι πρέπει να σημειωθεί.'}</small></div>}
+  {expiryControl&&<div className="control-expiry-outcome"><ModeSwitch ariaLabel={en?'Result':'Αποτέλεσμα'} value={allOk?'ok':'items'} onChange={value=>setAllOk(value==='ok')} options={[{value:'ok',label:en?'All in order':'Όλα εντάξει',icon:CheckCircle2},{value:'items',label:en?'Record items':'Καταγραφή υλικών',icon:ListChecks}]}/><small title={en?'«All in order»: nothing expired, expiring or missing. Record items only when something must be noted.':'«Όλα εντάξει»: δεν βρέθηκε ληγμένο, κοντόληκτο ή ελλιπές υλικό. Καταγραφή υλικών μόνο όταν κάτι πρέπει να σημειωθεί.'}>{en?'Record items only when something must be noted.':'Καταγραφή υλικών μόνο όταν κάτι πρέπει να σημειωθεί.'}</small></div>}
   {expiryControl&&allOk
    ?<div className="governance-banner control-expiry-all-ok" role="status"><CheckCircle2 size={17}/><span><strong>{en?'Full compliance':'Πλήρης συμμόρφωση'}</strong> · {en?'No expired, expiring or missing item. Save the entry; print the list from «Export» to sign it.':'Κανένα ληγμένο, κοντόληκτο ή ελλιπές υλικό. Πατήστε «Αποθήκευση»· τη λίστα για υπογραφές την τυπώνετε από την «Εξαγωγή».'}</span></div>
    :expiryControl
-   ?<ControlExpiryEntry record={record} rows={rows} setRow={setRow} addRow={addRow} removeRow={removeRow} keepFirstRow={()=>setRows(current=>current.slice(0,1))} libraries={libraries} history={history} department={department} language={language}/>
+   ?<ControlExpiryEntry record={record} rows={rows} setRow={setRow} addRow={addRow} removeRow={removeRow} libraries={libraries} history={history} department={department} language={language}/>
    :mode==='checklist'?<ChecklistEntry state={state}/>
    :mode==='list'?<FindingsList state={state}/>
    :<ResultField state={state}/>}
-  <div className="control-exec-bottom">
+  {!expiryControl&&<div className="control-exec-bottom">
    {/* A medicines/supplies check records each item in its table: no result or points boxes. */}
    {!expiryControl&&<Field label={en?'Result details':'Αναλυτικό αποτέλεσμα'}><textarea value={resultText} onChange={e=>setResultText(e.target.value)} rows={2} placeholder={en?'Optional, the result in words…':'Προαιρετικό, το αποτέλεσμα αναλυτικά…'}/></Field>}
    {!expiryControl&&<Field label={en?'Points checked':'Σημεία ελέγχου'}><textarea value={checkedPoints} onChange={e=>setCheckedPoints(e.target.value)} rows={2} placeholder={en?'Optional, which points were checked…':'Προαιρετικό, ποια σημεία ελέγχθηκαν…'}/></Field>}
-   <Field label={expiryControl?(en?'Notes on the check':'Σημειώσεις ελέγχου'):(en?'Notes':'Σημειώσεις')}><textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={2} placeholder={en?'Optional notes…':'Προαιρετικές παρατηρήσεις…'}/></Field>
-   {!isEditing&&<ControlEvidencePicker files={evidence} onChange={setEvidence} required={evidenceRequired} language={language}/>}
+  </div>}
+  {/* Notes and evidence (owner, 11/12/2026): two small buttons that open their box; open from the start when they
+      already hold something or the evidence is required. */}
+  <div className="control-exec-extras">
+   <div className="control-exec-extras-buttons">
+    <Button variant="quiet" aria-expanded={notesShown} onClick={()=>setNotesOpen(open=>!open)}><MessageSquareText size={15}/>{expiryControl?(en?' Notes on the check':' Σημειώσεις ελέγχου'):(en?' Notes':' Σημειώσεις')}{notes.trim()?' ✓':''}</Button>
+    {!isEditing&&<Button variant="quiet" aria-expanded={evidenceShown} onClick={()=>setEvidenceOpen(open=>!open)}><Paperclip size={15}/>{en?' Evidence':' Τεκμήρια'}{evidence.length?` · ${evidence.length}`:''}{evidenceRequired?' *':''}</Button>}
+   </div>
+   {notesShown&&<Field label={expiryControl?(en?'Notes on the check':'Σημειώσεις ελέγχου'):(en?'Notes':'Σημειώσεις')}><textarea autoFocus={notesOpen&&!notes} value={notes} onChange={e=>setNotes(e.target.value)} rows={2} placeholder={en?'Optional notes…':'Προαιρετικές παρατηρήσεις…'}/></Field>}
+   {!isEditing&&evidenceShown&&<ControlEvidencePicker files={evidence} onChange={setEvidence} required={evidenceRequired} language={language}/>}
   </div>
   {hasFinding&&<ControlDeviationActions text={deviationActions(record,department)} language={language}/>}
  </>
+}
+
+// The period's required entries are done (owner, 11/12/2026): one card with the latest entry (time, who, result)
+// and «Έκτακτη καταχώριση»; the form opens only for an extra entry, with its reason.
+function CompletedEntry({state,progress,onExtra}:{state:ExecutionState,progress:PeriodProgress|null,onExtra:()=>void}){
+ const {en,language,history,mode,response,answers}=state
+ const last=history[0]
+ const allOk=last?.structuredData?.allOk===true
+ const findings=(last?.structuredData?.rows||[]).filter((row:StructuredRow)=>!row.removedAt&&String(row.finding||'').trim()).length
+ const result=!last?'':allOk?(en?'All in order':'Όλα εντάξει'):findings?(en?`${findings} ${findings===1?'finding':'findings'}`:`${findings} ${findings===1?'εύρημα':'ευρήματα'}`):mode==='choice'?answerLabel(last.value,language,answers):mode==='checklist'&&last.structuredData?.rows?checklistSummary(last.structuredData.rows,language):`${last.value||''}${mode==='numeric'&&response.unit?` ${response.unit}`:''}`
+ return <div className="governance-banner control-period-complete" role="status"><CheckCircle2 size={17}/><span><strong>{progressCompleteMessage(progress,language)}</strong>{last&&<small className="control-period-last">{formatDateTime(last.at,language)}{last.by?` · ${last.by}`:''}{result?` · ${result}`:''}{last.hasFinding&&!findings?` · ${en?'finding':'εύρημα'}`:''}</small>}</span><Button variant="secondary" onClick={onExtra}>{en?'Extra entry':'Έκτακτη καταχώριση'}</Button></div>
 }
 
 // An extra entry («Έκτακτη καταχώριση») once the period's required entries
@@ -200,7 +221,7 @@ export function ControlExtraEntryDialog({language,progress,onClose,onConfirm}:{l
 interface ControlExecutionEditorProps { organizationId:string|null|undefined, record:ControlRecord, department:string, onSave?:(payload:ExecutionPayload)=>unknown, onDraftSaved?:(draft:SavedDraft)=>void, onExportChange?:((items:ExportItem[]|null)=>void)|null }
 export function ControlExecutionEditor({organizationId,record,department,onSave,onDraftSaved,onExportChange}:ControlExecutionEditorProps){
  const state=useControlExecution({organizationId,record,department,onDraftSaved})
- const {en,language,actor,assignment,structured,expiryControl,hasFinding,valid,draftSaved,draftSaving,persistDraft,payload,printDraft,value,notes,rows}=state
+ const {en,language,assignment,structured,expiryControl,hasFinding,valid,draftSaved,draftSaving,persistDraft,payload,printDraft,value,notes,rows}=state
  const navigate=useNavigate()
  const [saving,setSaving]=useState(false)
  // The over-entry guard: with the period's entries complete only an extra
@@ -225,11 +246,11 @@ export function ControlExecutionEditor({organizationId,record,department,onSave,
  },[onExportChange,structured,exportLabel])
  return <div className="control-execution-page-editor">
   {/* One line: the department and the frequency are already under the title. */}
-  <p className="control-exec-meta-line">{[[en?'Deadline':'Προθεσμία',deadlineText(assignment?.nextDueAt,language)],progress&&[en?'Done':'Πρόοδος',progressText(progress,language)],responsible&&[en?'Responsible':'Υπεύθυνος',responsible],[en?'Recorded by':'Καταχώριση από',actor.name]].filter(Boolean).map(([label,value])=><span key={label}>{label}: <strong>{value||'—'}</strong></span>)}</p>
-  {progress?.complete&&!extraReason&&<div className="governance-banner control-period-complete" role="status"><CheckCircle2 size={17}/><span><strong>{progressCompleteMessage(progress,language)}</strong> {en?'A further entry is possible only as an extra entry, with its reason.':'Νέα καταχώριση γίνεται μόνο ως έκτακτη, με αιτιολογία.'}</span><Button variant="secondary" onClick={()=>setAskExtra(true)}>{en?'Extra entry':'Έκτακτη καταχώριση'}</Button></div>}
+  {!blocked&&<p className="control-exec-meta-line">{[[en?'Deadline':'Προθεσμία',deadlineText(assignment?.nextDueAt?assignmentNextDue(record,department):null,language)],progress&&[en?'Done':'Πρόοδος',progressText(progress,language)],responsible&&[en?'Responsible':'Υπεύθυνος',responsible]].filter(Boolean).map(([label,value])=><span key={label}>{label}: <strong>{value||'—'}</strong></span>)}</p>}
+  {blocked&&<CompletedEntry state={state} progress={progress} onExtra={()=>setAskExtra(true)}/>}
   {extraReason&&<div className="governance-banner warning control-period-extra" role="status"><FileWarning size={17}/><span><strong>{en?'Extra entry':'Έκτακτη καταχώριση'}</strong> · {extraReason}</span><Button variant="quiet" onClick={()=>setExtraReason('')}>{en?'Cancel':'Ακύρωση'}</Button></div>}
   {askExtra&&<ControlExtraEntryDialog language={language} progress={progress} onClose={()=>setAskExtra(false)} onConfirm={reason=>{setExtraReason(reason);setAskExtra(false)}}/>}
-  <div className="control-exec-main"><ExecutionFields state={state} record={record} department={department}/></div>
+  {!blocked&&<><div className="control-exec-main"><ExecutionFields state={state} record={record} department={department}/></div>
   {hasFinding&&!expiryControl&&<div className="governance-banner warning control-finding-banner"><FileWarning size={17}/><span>{en?'This entry contains a finding or an out-of-range value. You can create a related incident report.':'Η καταχώριση περιλαμβάνει εύρημα ή τιμή εκτός ορίων. Μπορείτε να δημιουργήσετε σχετική αναφορά.'}</span></div>}
   <div className="control-execution-page-tools">
    <div className="control-execution-page-secondary-actions">
@@ -239,7 +260,7 @@ export function ControlExecutionEditor({organizationId,record,department,onSave,
     {draftSaved&&<SignalBadge tone="info">{en?'Draft saved':'Αποθηκευμένο προσωρινά'}</SignalBadge>}
    </div>
    <SaveButton disabled={!valid||saving||blocked} onClick={submit}>{saving?(en?'Saving…':'Αποθήκευση…'):extraReason?(en?'Save extra entry':'Αποθήκευση έκτακτης'):(en?'Save entry':'Αποθήκευση')}</SaveButton>
-  </div>
+  </div></>}
  </div>
 }
 

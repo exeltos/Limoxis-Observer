@@ -33,8 +33,6 @@
 .operating-profile-row-icon{color:var(--text-success)}
 .operating-profile-modules li.off{color:var(--lo-color-muted)}
 .operating-profile-modules li.off:not(:has(button)){opacity:.65}
-.operating-profile-modules li.unlocked .operating-profile-row-icon{color:var(--text-warning-445-2)}
-.operating-profile-modules li.unlocked .operating-profile-row-text{font-weight:700}
 .operating-profile-row-icon{display:inline-flex;flex:none;width:14px;justify-content:center}
 .operating-profile-row-text{flex:1;min-width:0}
 .operating-profile-row-report{flex:none;color:var(--lo-color-primary);opacity:.7}

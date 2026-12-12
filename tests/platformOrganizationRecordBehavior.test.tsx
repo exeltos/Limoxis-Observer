@@ -50,7 +50,7 @@ describe('organization record shell', () => {
     expect(shell()).toHaveClass('platform-owner-record-shell', 'platform-organization-record-workspace')
     expect(within(shell().querySelector('header')).getByText('ΚΑΡΤΕΛΑ ΟΡΓΑΝΙΣΜΟΥ')).toBeInTheDocument()
     expect(within(shell().querySelector('header')).getByRole('heading', { name: organization.name })).toBeInTheDocument()
-    await waitFor(() => expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Στοιχεία', 'Πακέτο & ενότητες', 'Χρήστες (2)', 'Δραστηριότητα', 'Αντίγραφο & διαγραφή']))
+    await waitFor(() => expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Στοιχεία', 'Πακέτο & ενότητες', 'Χρήστες (2)', 'Πρόσβαση', 'Δραστηριότητα', 'Αντίγραφο & διαγραφή']))
   })
 
   it('groups the organization actions and edits or deletes through the shared action buttons', async () => {
@@ -118,7 +118,11 @@ describe('organization users', () => {
   it('updates a selected user, including a new role, through the manage-user action', async () => {
     openRecord('users')
     fireEvent.click((await screen.findByText(user.name)).closest('tr'))
-    fireEvent.click(await screen.findByRole('button', { name: 'Επεξεργασία' }))
+    // The card opens locked: «⋯ › Επεξεργασία» unlocks it (owner 10/12/2026).
+    expect(screen.queryByRole('button', { name: /Αποθήκευση/ })).toBeNull()
+    fireEvent.click(within(screen.getByLabelText('Ενέργειες χρήστη')).getByRole('button', { name: 'Περισσότερες ενέργειες' }))
+    expect(screen.getAllByRole('menuitem')[0]).toHaveTextContent('Επεξεργασία')
+    fireEvent.click(screen.getByRole('menuitem', { name: /Επεξεργασία/ }))
     const role = screen.getAllByRole<HTMLSelectElement>('combobox').find(select => select.value === 'department_user')
     fireEvent.change(role, { target: { value: 'department_manager' } })
     fireEvent.click(screen.getByRole('button', { name: /Αποθήκευση/ }))

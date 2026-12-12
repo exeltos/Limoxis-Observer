@@ -1,7 +1,7 @@
 import type { PlatformUser } from '../../core/tenant/tenantService'
 import type { listRuntimeEvents } from '../../core/diagnostics/runtimeDiagnosticsService'
 
-// Κοινοί τύποι της πλατφόρμας (Ιδιοκτήτης Πλατφόρμας): Επισκόπηση, Ιστορικό & υγεία (ενέργειες, συμβάντα,
+// Κοινοί τύποι της πλατφόρμας (Ιδιοκτήτης Πλατφόρμας): Επισκόπηση, Δραστηριότητα (ενέργειες, συμβάντα,
 // συνδέσεις) και οι σύνδεσμοι προς τις καρτέλες χρηστών και οργανισμών.
 
 // A person on the platform, as listPlatformUsers returns them (core/tenant/tenantService): one row per membership.
@@ -54,7 +54,7 @@ export interface PlatformDemo {
   organization?: { name?: string | null } | null
 }
 
-// A sign-in (listLoginSessions): Ιστορικό & υγεία › Συνδέσεις.
+// A sign-in (listLoginSessions): Δραστηριότητα › Συνδέσεις.
 export interface LoginSession {
   sessionId: string
   userId: string
@@ -128,6 +128,6 @@ export interface PlatformAttentionItem {
   message?: string
 }
 
-// An operational event of an organization (listRuntimeEvents), and the same with its organization (Ιστορικό & υγεία › Συμβάντα).
+// An operational event of an organization (listRuntimeEvents), and the same with its organization (Δραστηριότητα › Συμβάντα).
 export type RuntimeEventRow = Awaited<ReturnType<typeof listRuntimeEvents>>[number]
 export type OrganizationRuntimeEvent = RuntimeEventRow & { organizationId: string, organizationName: string }
