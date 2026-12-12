@@ -104,6 +104,10 @@ export function IncidentReportPage() {
   // «Επώνυμη» or «Ανώνυμη αναφορά» from «Συμβάντα» (owner 02/12/2026) opens the form with that choice made.
   const [draft, setDraft] = useState<IncidentReportDraft>(() => ({ ...emptyIncidentReport(), ...(location.state?.privacy === 'anonymous' ? { privacy: 'anonymous', anonymous: true } : location.state?.privacy === 'confidential' ? { privacy: 'confidential' } : {}), ...(incidentPrefill(location.state, language) || {}) }))
   const [saving, setSaving] = useState(false)
+  // «Τι θέλετε να αναφέρετε;» (owner, 12/12/2026): an incident follows the ΟΔΙΠΥ form; a complaint or an improvement
+  // idea needs only where, when and what. The kind the system gives the report comes from this and the category.
+  const [subject, setSubject] = useState<'incident' | 'complaint' | 'suggestion'>('incident')
+  const isIncident = subject === 'incident'
   const [showPeople, setShowPeople] = useState(false)
   const [showActions, setShowActions] = useState(false)
   const [showFiles, setShowFiles] = useState(false)
@@ -131,7 +135,7 @@ export function IncidentReportPage() {
   const isPrivate = draft.privacy !== 'named'
   // The ΟΔΙΠΥ form (owner 02/12/2026, «για να υπάρχει κατηγοριοποίηση»): whom it concerns and the category are required.
   const [categoryGroup, setCategoryGroup] = useState(() => (isOdipyCategory(draft.category) ? odipyGroupOf(draft.category)?.key || '' : ''))
-  const valid = Boolean(departmentRef(draft) && draft.date && draft[titleKey].trim() && draft[descriptionKey].trim() && draft.incidentClass && draft.affects && isOdipyCategory(draft.category) && (draft.privacy !== 'confidential' || draft.visibility !== 'person' || draft.visibleTo))
+  const valid = Boolean(departmentRef(draft) && draft.date && draft[titleKey].trim() && draft[descriptionKey].trim() && (!isIncident || (draft.incidentClass && draft.affects && isOdipyCategory(draft.category))) && (draft.privacy !== 'confidential' || draft.visibility !== 'person' || draft.visibleTo))
   // A patient of the department (the list the account may read), or a record number typed in.
   const [patientOptions, setPatientOptions] = useState<{ value: string, label: string }[]>([])
   useEffect(() => {
@@ -168,23 +172,25 @@ export function IncidentReportPage() {
         // An anonymous report: only Quality and the responsible division (owner 02/12/2026), whatever was chosen before.
         ...(privacy === 'anonymous' ? { visibility: 'quality', visibleTo: '' } : {}),
         reportKind: 'report',
-        category: isOdipyCategory(draft.category) ? draft.category : 'other',
-        affects: draft.affects || '',
-        involvedPeople: draft.involvedPeople || '',
-        patientReference: draft.affects === 'patient' ? draft.patientReference || '' : '',
+        // A complaint or an improvement idea is its own category and the kind the system gives it.
+        suggestedKind: isIncident ? '' : subject,
+        category: !isIncident ? subject : isOdipyCategory(draft.category) ? draft.category : 'other',
+        affects: isIncident ? draft.affects || '' : '',
+        involvedPeople: subject === 'suggestion' ? '' : draft.involvedPeople || '',
+        patientReference: isIncident && draft.affects === 'patient' ? draft.patientReference || '' : '',
         eventType: '',
         sentinel: false,
         rcaDueDate: '',
         // «Συμβάν ή παρ’ ολίγον συμβάν» (owner 02/12/2026), as the reporter saw it; Quality may correct it.
-        incidentClass: draft.incidentClass || 'nearMiss',
-        reachedPatient: draft.incidentClass !== 'nearMiss' && draft.affects === 'patient',
-        harmOccurred: draft.incidentClass === 'harmful',
+        incidentClass: isIncident ? draft.incidentClass || 'nearMiss' : '',
+        reachedPatient: isIncident && draft.incidentClass !== 'nearMiss' && draft.affects === 'patient',
+        harmOccurred: isIncident && draft.incidentClass === 'harmful',
         impact: 'none',
         title: draft.title || draft.titleEn,
         titleEn: draft.titleEn || draft.title,
         description: draft.description || draft.descriptionEn,
         descriptionEn: draft.descriptionEn || draft.description,
-        immediateActions: draft.immediateActions || draft.immediateActionsEn,
+        immediateActions: subject === 'suggestion' ? '' : draft.immediateActions || draft.immediateActionsEn,
         // «Η αναφορά έγινε από · Ιδιότητα · Τμήμα εργασίας» of the form, for a named report only.
         reportedByLabel: privacy !== 'named' ? '' : [actor.name, self?.position, self?.department].filter(Boolean).join(' · '),
         // An anonymous report has no actor id (null), which the actor type does not know.
@@ -235,8 +241,13 @@ export function IncidentReportPage() {
   return shell(<div className="record-section quality-report-form">
     <div className="lo-form-cards quality-report-body">
       {draft.episodeSource && <PrefilledList items={[{ label: t('episodeForms.prefill.patient'), value: draft.episodeSource.patientLabel }, { label: t('episodeForms.prefill.admission'), value: draft.episodeSource.admissionLabel }, { label: t('episodeForms.prefill.episode'), value: draft.episodeSource.episodeLabel }].filter(item => item.value) as never[]} />}
+      <FormCard title={en ? 'What do you want to report?' : 'Τι θέλετε να αναφέρετε;'} icon={FileText} wide hint={isIncident ? (en ? 'Something that happened or nearly happened. The system classifies it from its category; Quality confirms it.' : 'Κάτι που συνέβη ή παραλίγο να συμβεί. Το σύστημα το ταξινομεί από την κατηγορία του· η Ποιότητα το επιβεβαιώνει.') : subject === 'complaint' ? (en ? 'A complaint of a patient or a relative: care, communication, waiting, cleanliness.' : 'Παράπονο ασθενούς ή συνοδού: φροντίδα, επικοινωνία, αναμονή, καθαριότητα.') : (en ? 'An idea to make something better or safer.' : 'Μια ιδέα για να γίνει κάτι καλύτερα ή πιο ασφαλές.')}>
+        <FormGrid columns={1} className="quality-report-pair">
+          <SegmentedControl className="quality-report-privacy quality-report-subject" ariaLabel={en ? 'What do you want to report?' : 'Τι θέλετε να αναφέρετε;'} value={subject} options={[{ value: 'incident', label: en ? 'Incident' : 'Συμβάν' }, { value: 'complaint', label: en ? 'Complaint' : 'Παράπονο' }, { value: 'suggestion', label: en ? 'Improvement idea' : 'Πρόταση βελτίωσης' }]} onChange={value => setSubject(value as 'incident' | 'complaint' | 'suggestion')} />
+        </FormGrid>
+      </FormCard>
       {/* The notes of the ΟΔΙΠΥ form «Αναφορά Συμβάντος». */}
-      <p className="quality-report-notice">{en ? 'Filling in the report is not an acceptance of responsibility of any kind for anyone. Any material or equipment involved must be kept for examination.' : 'Η συμπλήρωση της αναφοράς δεν αποτελεί αποδοχή ευθύνης οποιουδήποτε είδους για οποιοδήποτε άτομο. Οποιοδήποτε υλικό ή εξοπλισμός ενεπλάκη στο συμβάν πρέπει να κρατηθεί για εξέταση.'}</p>
+      {isIncident && <p className="quality-report-notice">{en ? 'Filling in the report is not an acceptance of responsibility of any kind for anyone. Any material or equipment involved must be kept for examination.' : 'Η συμπλήρωση της αναφοράς δεν αποτελεί αποδοχή ευθύνης οποιουδήποτε είδους για οποιοδήποτε άτομο. Οποιοδήποτε υλικό ή εξοπλισμός ενεπλάκη στο συμβάν πρέπει να κρατηθεί για εξέταση.'}</p>}
       {/* How the report is sent, chosen once and first (owner, 12/12/2026). */}
       <FormCard title={en ? 'Report as' : 'Αναφορά ως'} icon={ShieldCheck} wide hint={privacy === 'named' ? (en ? `The report is recorded with your details: ${reporterLine}. You can follow it in «My reports».` : `Η αναφορά καταγράφεται με τα στοιχεία σας: ${reporterLine}. Την παρακολουθείτε στις «Αναφορές μου».`) : privacy === 'confidential' ? (en ? 'Your name is kept privately and is not shown to those who handle the report. You follow it in «My reports».' : 'Το όνομά σας φυλάσσεται ιδιωτικά και δεν εμφανίζεται σε όσους χειρίζονται την αναφορά. Την παρακολουθείτε στις «Αναφορές μου».') : (en ? 'No name is stored. Keep the code you get after sending: it is the only way to refer to the report. Quality cannot ask you for details. Only the Quality Manager and the director of the responsible division can see it.' : 'Δεν καταγράφεται κανένα όνομα. Κρατήστε τον κωδικό που θα πάρετε μετά την αποστολή: είναι ο μόνος τρόπος να αναφερθείτε στην αναφορά. Η Ποιότητα δεν θα μπορεί να σας ζητήσει διευκρινίσεις. Τη βλέπουν μόνο ο Υπεύθυνος Ποιότητας και ο Διευθυντής της αρμόδιας Διεύθυνσης.')}>
         <FormGrid columns={privacy === 'confidential' ? 2 : 1} className="quality-report-pair">
@@ -252,7 +263,7 @@ export function IncidentReportPage() {
           <TimeField label={en ? 'Time' : 'Ώρα'} value={draft.eventTime} onChange={value => set('eventTime', value)} />
         </FormGrid>
       </FormCard>
-      <FormCard title={en ? 'The incident' : 'Το συμβάν'} icon={AlertTriangle} wide>
+      {isIncident && <FormCard title={en ? 'The incident' : 'Το συμβάν'} icon={AlertTriangle} wide>
         <FormGrid columns={2}>
           <ChoiceField label={en ? 'Kind *' : 'Είδος *'} value={draft.incidentClass || ''} options={[{ value: '', label: en ? 'Choose…' : 'Επιλέξτε…' }, ...INCIDENT_CLASSES.map(item => ({ value: item.value, label: item.value === 'nearMiss' ? (en ? 'Near miss (did not happen or did not reach anyone)' : 'Παρ’ ολίγον συμβάν (δεν συνέβη ή δεν έφτασε σε κανέναν)') : item.value === 'noHarm' ? (en ? 'Incident without harm' : 'Συμβάν χωρίς βλάβη') : (en ? 'Incident with harm' : 'Συμβάν με βλάβη') }))]} onChange={value => set('incidentClass', String(value))} />
           <ChoiceField label={en ? 'Concerns *' : 'Αφορά σε *'} value={draft.affects || ''} options={[{ value: '', label: en ? 'Choose…' : 'Επιλέξτε…' }, ...AFFECTS.map(item => ({ value: item.value, label: en ? item.label[1] : item.label[0] }))]} onChange={value => set('affects', String(value))} />
@@ -260,16 +271,16 @@ export function IncidentReportPage() {
           <ChoiceField label={en ? 'Incident category *' : 'Κατηγορία συμβάντος *'} value={isOdipyCategory(draft.category) ? draft.category : ''} disabled={!categoryGroup} options={[{ value: '', label: en ? 'Choose…' : 'Επιλέξτε…' }, ...odipyItemOptions(categoryGroup, language)]} onChange={value => set('category', String(value))} />
         </FormGrid>
         {draft.affects === 'patient' && <SearchableSelect label={en ? 'Patient (record no.)' : 'Ασθενής (αριθμός μητρώου)'} value={draft.patientReference || ''} options={patientOptions} allowCustom onChange={value => set('patientReference', String(value))} placeholder={en ? 'Search the department’s patients or type the record no.' : 'Αναζήτηση στους ασθενείς του τμήματος ή αριθμός μητρώου'} emptyLabel={en ? 'No match' : 'Καμία αντιστοιχία'} customLabel={(text: string) => en ? `Use «${text}»` : `Χρήση «${text}»`} />}
-      </FormCard>
-      <FormCard title={en ? 'What happened' : 'Τι συνέβη'} icon={FileText} wide>
+      </FormCard>}
+      <FormCard title={subject === 'complaint' ? (en ? 'The complaint' : 'Το παράπονο') : subject === 'suggestion' ? (en ? 'The idea' : 'Η πρόταση') : (en ? 'What happened' : 'Τι συνέβη')} icon={FileText} wide>
         <Field label={en ? 'Short title *' : 'Σύντομος τίτλος *'}><input value={draft[titleKey]} onChange={event => set(titleKey, event.target.value)} placeholder={en ? 'Short description of the issue' : 'Σύντομη περιγραφή του θέματος'} /></Field>
-        <Field label={en ? 'Description *' : 'Περιγραφή *'} hint={en ? 'Who, what, where, when, why and how; who was involved and who witnessed it; what impact it had. Record facts, not opinions.' : 'Σε ποιους, τι, πού, πότε, γιατί και πώς συνέβη· ποιοι ενεπλάκησαν και ποιοι το μαρτυρούν· τι αντίκτυπο είχε. Καταγράψτε γεγονότα και όχι απόψεις.'}><textarea rows={3} value={draft[descriptionKey]} onChange={event => set(descriptionKey, event.target.value)} /></Field>
-        {(showPeople || draft.involvedPeople) && <Field label={en ? 'People involved and their roles' : 'Ονοματεπώνυμο και ιδιότητες εμπλεκομένων'} hint={en ? 'For a patient: name, sex and record number.' : 'Για ασθενή: ονοματεπώνυμο, φύλο και αριθμός μητρώου.'}><textarea rows={2} value={draft.involvedPeople || ''} onChange={event => set('involvedPeople', event.target.value)} /></Field>}
-        {(showActions || draft[actionsKey]) && <Field label={en ? 'Immediate actions taken' : 'Άμεσες ενέργειες'}><textarea rows={2} value={draft[actionsKey]} onChange={event => set(actionsKey, event.target.value)} placeholder={en ? 'Anything you did immediately…' : 'Τυχόν άμεσες ενέργειες που έγιναν…'} /></Field>}
+        <Field label={en ? 'Description *' : 'Περιγραφή *'} hint={subject === 'suggestion' ? (en ? 'What could be done better, and how.' : 'Τι θα μπορούσε να γίνει καλύτερα και πώς.') : subject === 'complaint' ? (en ? 'Who complained, about what and when. Record facts, not opinions.' : 'Ποιος παραπονέθηκε, για τι και πότε. Καταγράψτε γεγονότα και όχι απόψεις.') : en ? 'Who, what, where, when, why and how; who was involved and who witnessed it; what impact it had. Record facts, not opinions.' : 'Σε ποιους, τι, πού, πότε, γιατί και πώς συνέβη· ποιοι ενεπλάκησαν και ποιοι το μαρτυρούν· τι αντίκτυπο είχε. Καταγράψτε γεγονότα και όχι απόψεις.'}><textarea rows={3} value={draft[descriptionKey]} onChange={event => set(descriptionKey, event.target.value)} /></Field>
+        {subject !== 'suggestion' && (showPeople || draft.involvedPeople) && <Field label={en ? 'People involved and their roles' : 'Ονοματεπώνυμο και ιδιότητες εμπλεκομένων'} hint={en ? 'For a patient: name, sex and record number.' : 'Για ασθενή: ονοματεπώνυμο, φύλο και αριθμός μητρώου.'}><textarea rows={2} value={draft.involvedPeople || ''} onChange={event => set('involvedPeople', event.target.value)} /></Field>}
+        {subject !== 'suggestion' && (showActions || draft[actionsKey]) && <Field label={en ? 'Immediate actions taken' : 'Άμεσες ενέργειες'}><textarea rows={2} value={draft[actionsKey]} onChange={event => set(actionsKey, event.target.value)} placeholder={en ? 'Anything you did immediately…' : 'Τυχόν άμεσες ενέργειες που έγιναν…'} /></Field>}
         {/* The optional parts open with a button (owner, 12/12/2026: less scrolling). */}
         <div className="quality-report-extras">
-          {!showPeople && !draft.involvedPeople && <Button variant="secondary" onClick={() => setShowPeople(true)}><Users size={15} />{en ? 'People involved' : 'Εμπλεκόμενοι'}</Button>}
-          {!showActions && !draft[actionsKey] && <Button variant="secondary" onClick={() => setShowActions(true)}><Wrench size={15} />{en ? 'Immediate actions' : 'Άμεσες ενέργειες'}</Button>}
+          {subject !== 'suggestion' && !showPeople && !draft.involvedPeople && <Button variant="secondary" onClick={() => setShowPeople(true)}><Users size={15} />{en ? 'People involved' : 'Εμπλεκόμενοι'}</Button>}
+          {subject !== 'suggestion' && !showActions && !draft[actionsKey] && <Button variant="secondary" onClick={() => setShowActions(true)}><Wrench size={15} />{en ? 'Immediate actions' : 'Άμεσες ενέργειες'}</Button>}
           {privacy !== 'anonymous' && !showFiles && !files.length && <Button variant="secondary" onClick={() => setShowFiles(true)}><Paperclip size={15} />{en ? 'Attachments' : 'Επισυνάψεις'}</Button>}
         </div>
         {privacy === 'anonymous' && <p className="quality-report-extras-note">{en ? 'An anonymous report has no attachments: each file keeps who uploaded it. Choose «Confidential» to send photos or documents.' : 'Η ανώνυμη αναφορά δεν έχει επισυνάψεις: κάθε αρχείο κρατά ποιος το ανέβασε. Για φωτογραφίες ή έγγραφα επιλέξτε «Εμπιστευτική».'}</p>}

@@ -13847,6 +13847,7 @@ export type Database = {
       quality_incidents: {
         Row: {
           affects: string | null
+          awaiting_classification: boolean
           category: string
           code: string
           contributing_factors: string | null
@@ -13905,6 +13906,7 @@ export type Database = {
         }
         Insert: {
           affects?: string | null
+          awaiting_classification?: boolean
           category?: string
           code: string
           contributing_factors?: string | null
@@ -13963,6 +13965,7 @@ export type Database = {
         }
         Update: {
           affects?: string | null
+          awaiting_classification?: boolean
           category?: string
           code?: string
           contributing_factors?: string | null

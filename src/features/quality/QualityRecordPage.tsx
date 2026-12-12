@@ -33,7 +33,7 @@ import { SearchableSelect } from '../../design-system/SearchableSelect'
 import { TimeField } from '../../design-system/TimeField'
 import { useLibraries } from '../management/useLibraries'
 import { AFFECTS,isOdipyCategory,odipyGroupOf,odipyGroupOptions,odipyItem,odipyItemOptions } from './odipyCategories'
-import { CAPA_TYPES, CAUSE_CATEGORIES, DEVIATION_KINDS, EFFECTIVENESS, NEVER_EVENTS, NEVER_EVENT_GROUPS, PATIENT_INFORMED, neverEventGroupOf, causeCategoriesText, FINDING_SOURCES, IMPACTS, INCIDENT_CLASSES, REPORT_KINDS, harmLevel, incidentCategoryLabel, qualityCode, incidentCategoryOptions, qualityStatusTone, rcaDueDate, reportKindOf, reporterText, severityOptions, concernsPerson, isLegacyRecordNumber, visibleSourceId, vocabularyLabel, vocabularyOptions } from './qualityVocabulary'
+import { suggestedReportKind, CAPA_TYPES, CAUSE_CATEGORIES, DEVIATION_KINDS, EFFECTIVENESS, NEVER_EVENTS, NEVER_EVENT_GROUPS, PATIENT_INFORMED, neverEventGroupOf, causeCategoriesText, FINDING_SOURCES, IMPACTS, INCIDENT_CLASSES, REPORT_KINDS, harmLevel, incidentCategoryLabel, qualityCode, incidentCategoryOptions, qualityStatusTone, rcaDueDate, reportKindOf, reporterText, severityOptions, concernsPerson, isLegacyRecordNumber, visibleSourceId, vocabularyLabel, vocabularyOptions } from './qualityVocabulary'
 import { CheckboxField } from '../../design-system/CheckboxField'
 import { QualityDepartmentField, QualityOwnerField, departmentRef } from './QualityFields'
 import { loadQualityRecord, loadQualityRecords, qualityTable, removeQualityRecordLocal, saveQualityRecord } from './qualityService'
@@ -140,6 +140,9 @@ export function QualityRecordPage(){
   // Reloads when the record changes too: an audit that just created its findings lists them.
   useEffect(()=>{let active=true;if(!linkedSection||!record?.id){setLinked([]);return()=>{active=false}};loadQualityRecords(linkedSection,organizationId).then(rows=>{if(active)setLinked(rows.filter((x: QualityRecord)=>x.sourceId===record.id))}).catch(()=>{if(active)setLinked([])});return()=>{active=false}},[linkedSection,record?.id,record?.updatedAt,record?.history?.length,organizationId])
   const linkedCapas=recordType==='incidents'?linked:[]
+  // Whether a deviation was already opened from this incident: «Προτείνεται απόκλιση» is shown only until then.
+  const [hasDeviation,setHasDeviation]=useState(false)
+  useEffect(()=>{let active=true;if(recordType!=='incidents'||!record?.id){setHasDeviation(false);return()=>{active=false}};loadQualityRecords('findings',organizationId).then(rows=>{if(active)setHasDeviation(rows.some((x: QualityRecord)=>x.sourceId===record.id))}).catch(()=>{if(active)setHasDeviation(false)});return()=>{active=false}},[recordType,record?.id,organizationId])
   const finalized=isFinalizedQualityRecord(record)
   const recordInScope=!record||canAccessRecord({...record,department:record.department})
   if(loading||loadedFor!==recordKey)return <RouteLoading/>
@@ -170,7 +173,7 @@ export function QualityRecordPage(){
         <QualityDetails key={`${tab}:${autoEdit}`} autoEdit={autoEdit} view={tab} recordType={recordType} record={record} linked={linked} setRecord={setRecord} t={t} language={language} canManage={canManage} notify={notify} actor={actor} finalized={finalized} onDeleted={goBack} organizationId={organizationId}/>
         <IncidentFlowPanel kind={finding?'finding':'incident'} steps={finding?findingFlow(record,linked):incidentFlow(record,linkedCapas)} record={record} capas={finding?linked:linkedCapas} language={language} t={t} activeTab={tab} canAct={canManage&&!finalized}
           onSelect={(id: string)=>openTab(id)} onOpenCapa={capa=>goTo(`/quality/capas/${capa.id}`,{returnTo:`/quality/${recordType}/${record.id}`,returnTab:tab})}
-          onDeviation={incident?()=>goTo('/quality/findings/new',{returnTo:`/quality/incidents/${record.id}`,returnTab:'details',state:{qualitySource:findingSourceFor(record,language)}}):null}
+          hasDeviation={hasDeviation} onDeviation={incident?()=>goTo('/quality/findings/new',{returnTo:`/quality/incidents/${record.id}`,returnTab:'details',state:{qualitySource:findingSourceFor(record,language)}}):null}
           onStep={next=>{if(next.id==='assess'||next.id==='close')openTab('assessment',true);else if(next.id==='capa')goTo('/quality/capas/new',{returnTo:`/quality/${recordType}/${record.id}`,returnTab:'details',state:{qualitySource:capaSourceFor(recordType,record,language)}});else if(next.capa)goTo(`/quality/capas/${next.capa.id}`,{returnTo:`/quality/${recordType}/${record.id}`,returnTab:'details'})}}/>
       </div>:(tab==='details'||tab==='assessment')&&<QualityDetails key={tab} view={tab} recordType={recordType} record={record} linked={linked} setRecord={setRecord} t={t} language={language} canManage={canManage} notify={notify} actor={actor} finalized={finalized} onDeleted={goBack} organizationId={organizationId} extra={audit?<AuditPlanPanel record={record} setRecord={setRecord} organizationId={organizationId} canManage={canManage} finalized={finalized} language={language} notify={notify} actor={actor}/>:null}/>}
       {tab==='details'&&incident&&record.dbId&&<div className="record-section"><IncidentActionsSection incidentId={record.dbId} language={language} isDemo={Boolean(tenant?.is_demo)} canWrite={canManage&&!finalized} demoAuthor={{name:profile?.fullName||'',role:String(role||''),department:''}}/></div>}
@@ -203,7 +206,7 @@ function IncidentReadDetails({record,categories,language,t}: { record: QualityRe
   return <DetailList className="quality-incident-details" sections={[
     {title:en?'Incident':'Συμβάν',items:[
       {label:t('department'),value:en?record.departmentEn||record.department:record.department},
-      {label:en?'Kind':'Είδος',value:vocabularyLabel(REPORT_KINDS,kind,language)},
+      {label:en?'Kind':'Είδος',value:kind==='report'?`${vocabularyLabel(REPORT_KINDS,kind,language)} · ${en?'suggested':'πρόταση'}: ${vocabularyLabel(REPORT_KINDS,suggestedReportKind(record),language)}`:vocabularyLabel(REPORT_KINDS,kind,language)},
       {label:en?'Category':'Κατηγορία συμβάντος',value:incidentCategoryLabel(record.category||'clinical',categories,language)},
       record.affects?{label:en?'Concerns':'Αφορά σε',value:vocabularyLabel(AFFECTS,record.affects,language)}:null,
       {label:en?'Description':'Περιγραφή',value:text(record.description,record.descriptionEn),wide:true},
@@ -348,7 +351,8 @@ function QualityDetails({extra=null,autoEdit=false,view='details',recordType,rec
   function beginEdit(){
     if(!canManage)return
     if(finalized){setGovernedAction('correct');return}
-    setDraft({...record});setEditing(true)
+    // A new report opens already classified with the kind the system gave it (owner, 12/12/2026): Quality confirms or changes it.
+    setDraft(recordType==='incidents'&&reportKindOf(record)==='report'?classify({...record},suggestedReportKind(record)):{...record});setEditing(true)
   }
   async function save(){
     const openSteps=openStepsBlockingCapa(recordType,draft,record)

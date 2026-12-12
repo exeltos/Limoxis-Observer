@@ -19,7 +19,7 @@ import { capaPrefill,deviationQueue } from './qualityDeviations'
 import { REGISTER_SOURCES,filterRegister,registerCounts,registerDateKey,registerRows } from './qualityRegister'
 import { INCIDENT_STAGES } from './qualityRecordRules'
 import { daysUntil } from './QualityGlance'
-import { CAUSE_CATEGORIES,DEVIATION_KINDS,FINDING_SOURCES,REPORT_KINDS,causeCategoriesText,incidentCategoryLabel,vocabularyLabel } from './qualityVocabulary'
+import { suggestedReportKind,CAUSE_CATEGORIES,DEVIATION_KINDS,FINDING_SOURCES,REPORT_KINDS,causeCategoriesText,incidentCategoryLabel,vocabularyLabel } from './qualityVocabulary'
 import { roleTitleText } from '../../core/i18n/roleTitles'
 import type { RefObject } from 'react'
 import type { useRegistryMemory } from '../../core/navigation/useRegistryMemory'
@@ -293,7 +293,7 @@ export function ReportRegister({view,loading,language,t,categories,registry,onOp
     rowProps={row=>({...(registry?.rowProps(row.id)||{}),className:`${registry?.rowProps(row.id)?.className||''}${row.sentinel&&row.stage!=='closed'?' quality-row-sentinel':''}`.trim(),onClick:()=>onOpenReport(row,paging.sorted)})}
     renderRow={row=>{const Icon=KIND_ICON[row.kind as string]||FileWarning;return <>
      <td className="code-cell"><strong>{row.code}</strong>{row.sentinel?<StatusBadge tone="danger" icon={AlertOctagon}>{en?'Serious adverse':'Σοβαρό ανεπιθύμητο'}</StatusBadge>:row.severity&&<small>{t(row.severity)}</small>}</td>
-     <td>{en?row.titleEn:row.title}{row.category&&row.kind!=='report'&&<small>{incidentCategoryLabel(row.category,categories,language)}</small>}</td>
+     <td>{en?row.titleEn:row.title}{row.category&&row.kind!=='report'&&<small>{incidentCategoryLabel(row.category,categories,language)}</small>}{row.kind==='report'&&row.record&&<small className="quality-register-suggested">{en?'Suggested':'Πρόταση'}: {kindText(suggestedReportKind(row.record),language)}{row.category?` · ${incidentCategoryLabel(row.category,categories,language)}`:''}</small>}</td>
      {!inbox&&<td><span className="quality-register-kind"><Icon size={14} aria-hidden="true"/>{kindText(row.kind,language)}</span></td>}
      <td>{(en?row.departmentEn:row.department)||'—'}</td>
      <td className="nowrap-cell">{formatDay(row.date,language)||'—'}{ageText(row,language)&&<small>{ageText(row,language)}</small>}</td>
