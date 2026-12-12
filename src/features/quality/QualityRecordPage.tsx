@@ -224,7 +224,7 @@ function IncidentReadDetails({record,categories,language,t}: { record: QualityRe
     ]},
     facts.length?{title:en?'Incident details':'Στοιχεία συμβάντος',items:facts.map(([label,value])=>({label,value}))}:null,
     {title:en?'Report and ownership':'Αναφορά και ιδιοκτησία',items:[
-      {label:t('qualityRecords.reportedBy'),value:reporterText(record,en)},
+      {label:t('qualityRecords.reportedBy'),value:reporterText(record,en)||(en?'No reporter name':'Χωρίς όνομα αναφέροντα')},
       {label:en?'Responsible person(s)':'Υπεύθυνος / Υπεύθυνοι',value:recordOwners(record).map((name: string)=>roleTitleText(name,language)).join(', ')},
       {label:t('date'),value:formatDay(record.date,language)},
       {label:en?'Time':'Ώρα',value:record.eventTime},

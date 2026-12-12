@@ -1,6 +1,6 @@
 import { useEffect,useMemo,useState } from 'react'
 import { KpiFigures } from '../../design-system/KpiCard'
-import { AlertOctagon,AlertTriangle,BarChart3,Building2,CalendarDays,CheckSquare2,ClipboardCheck,ClipboardSignature,GraduationCap,ListChecks,SearchCheck,ShieldAlert,Scale,ShieldCheck,Smile,Stethoscope,Target,Truck,Users,Landmark } from 'lucide-react'
+import { AlertOctagon,AlertTriangle,BarChart3,Building2,CalendarDays,CheckSquare2,ClipboardCheck,ClipboardList,ClipboardSignature,GraduationCap,ListChecks,SearchCheck,ShieldAlert,Scale,ShieldCheck,Smile,Stethoscope,Target,Truck,Users,Landmark } from 'lucide-react'
 import { FilterBar,FilterDate,FilterSelect } from '../../design-system/FilterBar'
 import { RegistryTotals } from '../../design-system/RegistryTotals'
 import { RegistryPagination } from '../../design-system/RegistryPagination'
@@ -20,6 +20,7 @@ import { AuditProgramme } from './QualityAuditParts'
 import { auditCompliance } from './qualityAudit'
 import { AuditReadiness } from './audits/AuditViews'
 import { SelfAssessmentPanel } from './selfAssessment/SelfAssessmentPanel'
+import { QuestionnairesTable } from './audits/AuditQuestionnairesPage'
 import { AUDIT_KINDS,AUDIT_STANDARDS,standardShort } from './audits/auditStandards'
 import { auditCoverage,auditLeadName } from './audits/auditModel'
 import { roleTitleText } from '../../core/i18n/roleTitles'
@@ -220,6 +221,7 @@ export const AUDIT_VIEWS=[
  {id:'list',icon:ListChecks,label:['Λίστα','List']},
  {id:'readiness',icon:BarChart3,label:['Σύνοψη','Summary']},
  {id:'self',icon:ClipboardCheck,label:['Αυτοαξιολόγηση','Self-assessment']},
+ {id:'questionnaires',icon:ClipboardList,label:['Ερωτηματολόγια','Questionnaires']},
 ]
 export function AuditsList({rows,view,loading,language,t,registry,onOpen,onPlan=null,onRound=null,findings=[],onOpenFinding=null,canManageSelf=false,onPrintSummary=null}: { rows: AuditRow[], view: ListView<AuditFilters>, loading: boolean, language: string, t: (key: string) => string, registry: ReturnType<typeof useRegistryMemory>, onOpen: (row: AuditRow, same: AuditRow[]) => void, onPlan?: Parameters<typeof AuditProgramme>[0]['onPlan'], onRound?: ((() => void)) | null, findings?: QualityRecord[], onOpenFinding?: Parameters<typeof AuditReadiness>[0]['onOpenFinding'], canManageSelf?: boolean, onPrintSummary?: Parameters<typeof AuditProgramme>[0]['onPrint'] }){
  const en=language==='en'
@@ -230,18 +232,21 @@ export function AuditsList({rows,view,loading,language,t,registry,onOpen,onPlan=
  const paging=useSortedPaging(filtered,JSON.stringify(filters),sortBy)
  const statuses=[...new Set(rows.map((row: AuditRow)=>row.status).filter(Boolean))]
  const departments=[...new Set(rows.map((row: AuditRow)=>departmentOf(row,en)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'el'))
- const advanced=['status','type','department','standard','cycle'].filter(key=>filters[key]&&filters[key]!=='all').length
+ const advanced=(filters.mode==='questionnaires'?['standard']:['status','type','department','standard','cycle']).filter(key=>filters[key]&&filters[key]!=='all').length
  const cycles=[...new Set(rows.map(auditCycleKey).filter(Boolean))].sort().reverse()
  const mode=AUDIT_VIEWS.some(item=>item.id===filters.mode)?filters.mode:'programme'
  return <>
-  <FilterBar query={filters.query} onQueryChange={value=>set('query',value)} placeholder={en?'Search audits…':'Αναζήτηση επιθεωρήσεων…'} activeAdvancedCount={advanced} onClear={()=>clear()} end={mode==='self'?<span className="quality-self-end" ref={setToolbarSlot}/>:null}>
+  <FilterBar query={filters.query} onQueryChange={value=>set('query',value)} placeholder={mode==='questionnaires'?(en?'Search questionnaires…':'Αναζήτηση ερωτηματολογίων…'):(en?'Search audits…':'Αναζήτηση επιθεωρήσεων…')} activeAdvancedCount={advanced} onClear={()=>clear()} end={mode==='self'||mode==='questionnaires'?<span className="quality-self-end" ref={setToolbarSlot}/>:null}>
    <FilterSelect label={en?'Standard':'Πρότυπο'} value={filters.standard||'all'} onChange={value=>set('standard',value)}><option value="all">{t('all')}</option>{AUDIT_STANDARDS.map(item=><option key={item.value} value={item.value}>{item.label[en?1:0]}</option>)}</FilterSelect>
+   {mode!=='questionnaires'&&<>
    <FilterSelect label={t('status')} value={filters.status} onChange={value=>set('status',value)}><option value="all">{t('all')}</option>{statuses.map(value=><option key={value} value={value}>{t(value)}</option>)}</FilterSelect>
    <FilterSelect label={t('auditType')} value={filters.type} onChange={value=>set('type',value)}><option value="all">{t('all')}</option>{AUDIT_KINDS.map(item=><option key={item.value} value={item.value}>{item.label[en?1:0]}</option>)}</FilterSelect>
    <FilterSelect label={t('department')} value={filters.department} onChange={value=>set('department',value)}><option value="all">{t('allDepartments')}</option>{departments.map(value=><option key={value} value={value}>{value}</option>)}</FilterSelect>
    <FilterSelect label={en?'Round':'Κύκλος'} value={filters.cycle||'all'} onChange={value=>set('cycle',value)}><option value="all">{t('all')}</option>{cycles.map(key=><option key={key} value={key}>{auditCycleName(key,en)}</option>)}</FilterSelect>
+   </>}
   </FilterBar>
   {mode==='programme'&&<AuditProgramme audits={filtered} language={language} onOpen={audit=>onOpen(audit as AuditRow,filtered)} onPlan={onPlan} onRound={onRound} onPrint={onPrintSummary}/>}
+  {mode==='questionnaires'&&<QuestionnairesTable query={filters.query} standard={filters.standard} toolbarSlot={toolbarSlot} onClearFilters={()=>clear()}/>}
   {mode==='self'&&<SelfAssessmentPanel query={filters.query} canManage={canManageSelf} toolbarSlot={toolbarSlot}/>}
   {mode==='readiness'&&<AuditReadiness audits={filtered} findings={findings} language={language} onOpenAudit={audit=>onOpen(audit as AuditRow,filtered)} onOpenFinding={onOpenFinding}/>}
   {mode==='list'&&<>
