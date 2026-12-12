@@ -17,7 +17,7 @@ describe('incident report entry', () => {
     const form = readSource('src/features/quality/IncidentReportPage.tsx')
     expect(form).toContain("location.state?.privacy === 'anonymous' ? { privacy: 'anonymous', anonymous: true }")
     expect(form).toContain('<SegmentedControl className="quality-report-privacy"')
-    expect(form.indexOf('quality-report-privacy')).toBeLessThan(form.indexOf("set('involvedPeople'"))
+    expect(form.indexOf('quality-report-privacy')).toBeLessThan(form.indexOf('<InvolvedPeopleField'))
   })
   it('keeps an anonymous report anonymous: no department filled in, no attachments (they keep the uploader)', () => {
     const form = readSource('src/features/quality/IncidentReportPage.tsx')
@@ -28,7 +28,7 @@ describe('incident report entry', () => {
   it('opens the optional parts with buttons and starts the category group empty', () => {
     const form = readSource('src/features/quality/IncidentReportPage.tsx')
     expect(form).toContain('className="quality-report-extras"')
-    expect(form).toContain("(showPeople || draft.involvedPeople) && <Field")
+    expect(form).toContain("(showPeople || draft.involvedPeople) && <InvolvedPeopleField")
     expect(form).toContain("useState(() => (isOdipyCategory(draft.category) ? odipyGroupOf(draft.category)?.key || '' : ''))")
   })
   it('finds an anonymous report by its code, showing only its status', () => {
@@ -50,7 +50,7 @@ describe('the ΟΔΙΠΥ fields on the report (owner 02/12/2026)', () => {
     expect(form).toContain("odipyGroupOptions(language).filter(group => group.value !== 'outcome')")
   })
   it('asks for the people involved, the patient of the department, and shows the form’s notes', () => {
-    expect(form).toContain("set('involvedPeople', event.target.value)")
+    expect(form).toContain("value={draft.involvedPeople} onChange={value => set('involvedPeople', value)} employees={employeeRows}")
     expect(form).toContain("draft.affects === 'patient' ? draft.patientReference || '' : ''")
     expect(form).toContain('className="quality-report-notice"')
   })
@@ -99,5 +99,15 @@ describe('automatic classification of a report (owner 12/12/2026)', () => {
     expect(service).toContain("kind==='report'?{report_kind:suggestedReportKind(record),awaiting_classification:true}:{report_kind:kind,awaiting_classification:false}")
     expect(service).toContain("reportKind:row.awaiting_classification?'report':row.report_kind||''")
     expect(readSource('src/features/quality/IncidentFlowBar.tsx')).toContain("const suggested = deviationSuggested(record) && !hasDeviation")
+  })
+})
+
+describe('people involved: from the staff or by hand (owner 12/12/2026)', () => {
+  it('keeps one person per line, as text', async () => {
+    const { involvedPeopleList, involvedPeopleText } = await import('../src/features/quality/InvolvedPeopleField')
+    expect(involvedPeopleList('Α · Νοσηλεύτρια\n\n Συνοδός ')).toEqual(['Α · Νοσηλεύτρια', 'Συνοδός'])
+    expect(involvedPeopleText(['Α', ' Β '])).toBe('Α\nΒ')
+    expect(readSource('src/features/quality/InvolvedPeopleField.tsx')).toContain('allowCustom')
+    expect(readSource('src/features/quality/QualityRecordPage.tsx')).toContain('<InvolvedPeopleField')
   })
 })

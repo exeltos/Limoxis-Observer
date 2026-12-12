@@ -23,6 +23,7 @@ import { can, CAPABILITIES, ROLES } from '../../core/permissions/roles'
 import { DetailList } from '../../design-system/DetailList'
 import { HistoryTimeline } from '../../design-system/HistoryTimeline'
 import { useEmployeesData } from '../employees/useEmployeesData'
+import { InvolvedPeopleField, involvedPeopleList } from './InvolvedPeopleField'
 import { incidentDetailFacts } from './incidentDetails'
 import { roleTitleText } from '../../core/i18n/roleTitles'
 import { formatDateTime, formatDay } from '../../core/i18n/formatDay'
@@ -213,7 +214,7 @@ function IncidentReadDetails({record,categories,language,t}: { record: QualityRe
       record.immediateActions||record.immediateActionsEn?{label:en?'Immediate actions taken':'Άμεσες ενέργειες που πραγματοποιήθηκαν',value:text(record.immediateActions,record.immediateActionsEn),wide:true}:null,
       record.patientReference?{label:en?'Patient record no.':'Κωδικός ασθενή',value:record.patientReference}:null,
       record.room?{label:en?'Room':'Θάλαμος',value:record.room}:null,
-      record.involvedPeople?{label:en?'People involved':'Εμπλεκόμενοι',value:record.involvedPeople,wide:true}:null,
+      record.involvedPeople?{label:en?'People involved':'Εμπλεκόμενοι',value:involvedPeopleList(record.involvedPeople).join(' · '),wide:true}:null,
       record.rootCause?{label:en?'Causes':'Αίτια',value:record.rootCause,wide:true}:null,
       record.notes?{label:en?'Notes':'Σημειώσεις',value:record.notes,wide:true}:null,
     ]},
@@ -312,6 +313,7 @@ const QUALITY_KIND_LABEL: Record<string, [string, string]>={incidents:['Συμβ
 function QualityDetails({extra=null,autoEdit=false,view='details',recordType,record,linked=[],setRecord,t,language,canManage,notify,actor,finalized,onDeleted,organizationId}: { extra?: ReactNode, autoEdit?: boolean, view?: string, recordType: string, record: QualityRecord, linked?: QualityRecord[], setRecord: Dispatch<SetStateAction<QualityRecord | null>>, t: (key: string) => string, language: string, canManage: boolean, notify: FeedbackContextValue['notify'], actor: AuditActor, finalized: boolean, onDeleted: () => void, organizationId: string | null | undefined }){
   const {goTo}=useContextualNavigation('/quality')
   const en=language==='en'
+  const {data:staffRows}=useEmployeesData()
   const recordDelete=useRecordDelete()
   const assessment=view==='assessment'
   const [editing,setEditing]=useState(()=>autoEdit&&canManage&&!finalized)
@@ -448,7 +450,7 @@ function QualityDetails({extra=null,autoEdit=false,view='details',recordType,rec
         {editing&&<>
           <EditText editing label={en?'Patient record no.':'Κωδικός ασθενή'} value={draft.patientReference} onChange={v=>set('patientReference',v)}/>
           <EditText editing label={en?'Room':'Θάλαμος'} value={draft.room} onChange={v=>set('room',v)}/>
-          <EditArea label={en?'People involved':'Εμπλεκόμενοι'} value={draft.involvedPeople} onChange={v=>set('involvedPeople',v)}/>
+          <div className="detail-item editable quality-edit-wide"><InvolvedPeopleField label={en?'People involved':'Εμπλεκόμενοι'} value={draft.involvedPeople} onChange={v=>set('involvedPeople',v)} employees={staffRows||[]} en={en}/></div>
           <EditArea label={en?'Causes':'Αίτια'} value={draft.rootCause} onChange={v=>set('rootCause',v)}/>
           <EditArea label={en?'Notes':'Σημειώσεις'} value={draft.notes} onChange={v=>set('notes',v)}/>
         </>}

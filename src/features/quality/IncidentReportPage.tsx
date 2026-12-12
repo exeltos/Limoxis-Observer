@@ -28,6 +28,7 @@ import { createQualityRecord } from './qualityService'
 import { INCIDENT_CLASSES, severityOptions } from './qualityVocabulary'
 import { QualityDepartmentField, QualityOwnerField, QualityVisiblePersonField, departmentRef } from './QualityFields'
 import { PrefilledList } from '../surveillance/forms/PrefilledList'
+import { InvolvedPeopleField } from './InvolvedPeopleField'
 import { SearchableSelect } from '../../design-system/SearchableSelect'
 import { loadPatients } from '../patients/patientsService'
 import { AFFECTS, isOdipyCategory, odipyGroupOf, odipyGroupOptions, odipyItemOptions } from './odipyCategories'
@@ -275,7 +276,7 @@ export function IncidentReportPage() {
       <FormCard title={subject === 'complaint' ? (en ? 'The complaint' : 'Το παράπονο') : subject === 'suggestion' ? (en ? 'The idea' : 'Η πρόταση') : (en ? 'What happened' : 'Τι συνέβη')} icon={FileText} wide>
         <Field label={en ? 'Short title *' : 'Σύντομος τίτλος *'}><input value={draft[titleKey]} onChange={event => set(titleKey, event.target.value)} placeholder={en ? 'Short description of the issue' : 'Σύντομη περιγραφή του θέματος'} /></Field>
         <Field label={en ? 'Description *' : 'Περιγραφή *'} hint={subject === 'suggestion' ? (en ? 'What could be done better, and how.' : 'Τι θα μπορούσε να γίνει καλύτερα και πώς.') : subject === 'complaint' ? (en ? 'Who complained, about what and when. Record facts, not opinions.' : 'Ποιος παραπονέθηκε, για τι και πότε. Καταγράψτε γεγονότα και όχι απόψεις.') : en ? 'Who, what, where, when, why and how; who was involved and who witnessed it; what impact it had. Record facts, not opinions.' : 'Σε ποιους, τι, πού, πότε, γιατί και πώς συνέβη· ποιοι ενεπλάκησαν και ποιοι το μαρτυρούν· τι αντίκτυπο είχε. Καταγράψτε γεγονότα και όχι απόψεις.'}><textarea rows={3} value={draft[descriptionKey]} onChange={event => set(descriptionKey, event.target.value)} /></Field>
-        {subject !== 'suggestion' && (showPeople || draft.involvedPeople) && <Field label={en ? 'People involved and their roles' : 'Ονοματεπώνυμο και ιδιότητες εμπλεκομένων'} hint={en ? 'For a patient: name, sex and record number.' : 'Για ασθενή: ονοματεπώνυμο, φύλο και αριθμός μητρώου.'}><textarea rows={2} value={draft.involvedPeople || ''} onChange={event => set('involvedPeople', event.target.value)} /></Field>}
+        {subject !== 'suggestion' && (showPeople || draft.involvedPeople) && <InvolvedPeopleField label={en ? 'People involved and their roles' : 'Ονοματεπώνυμο και ιδιότητες εμπλεκομένων'} hint={en ? 'Pick from the staff, or type a name and role. For a patient: name, sex and record number.' : 'Επιλέξτε από το προσωπικό ή γράψτε όνομα και ιδιότητα. Για ασθενή: ονοματεπώνυμο, φύλο και αριθμός μητρώου.'} value={draft.involvedPeople} onChange={value => set('involvedPeople', value)} employees={employeeRows} en={en} />}
         {subject !== 'suggestion' && (showActions || draft[actionsKey]) && <Field label={en ? 'Immediate actions taken' : 'Άμεσες ενέργειες'}><textarea rows={2} value={draft[actionsKey]} onChange={event => set(actionsKey, event.target.value)} placeholder={en ? 'Anything you did immediately…' : 'Τυχόν άμεσες ενέργειες που έγιναν…'} /></Field>}
         {/* The optional parts open with a button (owner, 12/12/2026: less scrolling). */}
         <div className="quality-report-extras">
