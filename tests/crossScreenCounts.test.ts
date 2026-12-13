@@ -73,9 +73,9 @@ describe('overdue checks: the «Έλεγχοι» definition', () => {
 })
 
 describe('Quality overview and audit programme labels', () => {
-  it('names the figure for what it counts: reports and incidents to assess', () => {
+  it('names the figure for what it counts and opens: the new reports to assess', () => {
     const page = readSource('src/features/quality/QualityPage.tsx')
-    expect(page).toContain("label:L('Προς αξιολόγηση (αναφορές και συμβάντα)','To assess (reports and incidents)')")
+    expect(page).toContain("label:L('Νέες αναφορές προς αξιολόγηση','New reports to assess'),tone:'warning',go:()=>goReports('toAssess')")
   })
 
   it('shows audits done beyond the plan as «7 (πρόγραμμα 2)» and names the departments without an audit', () => {

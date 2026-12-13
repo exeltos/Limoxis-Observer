@@ -47,7 +47,7 @@ export const HOME_DECISION_ITEMS: readonly DecisionItem[] = Object.freeze([
   ['severeOpenIncidents', 'Σοβαρά ανοικτά συμβάντα', 'Severe open incidents', '/quality', 'quality'],
   ['criticalUncommunicated', 'Κρίσιμα αποτελέσματα χωρίς επικοινωνία', 'Critical results not communicated', '/laboratory', 'laboratory'],
   ['pendingApprovals', 'Αντιμικροβιακές προς έγκριση', 'Antimicrobials to approve', '/pharmacy', 'pharmacy'],
-  ['missedObjectives', 'Στόχοι που δεν επιτυγχάνονται', 'Objectives not met', '/quality/measures', ''],
+  ['missedObjectives', 'Στόχοι που δεν επιτυγχάνονται', 'Objectives not met', '/quality/measures?tab=objectives&state=missed', ''],
   ['pendingMinutes', 'Πρακτικά σε εκκρεμότητα', 'Minutes pending', '/meetings', 'governance'],
   ['expiringCertificates', 'Προμηθευτές: λήξη σε 30 ημέρες', 'Suppliers: expiring in 30 days', '/quality', 'suppliers'],
   ['supplierRenewalsToApprove', 'Ανανεώσεις προς αποστολή', 'Renewals to approve', '/quality', 'suppliers'],

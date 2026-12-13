@@ -51,7 +51,7 @@ describe('Quality Center overview lists', () => {
   it('the term, the tiles and the assessment rule', () => {
     const page = readSource('src/features/quality/QualityPage.tsx')
     expect(page).toContain("label:L('Ανοιχτά σοβαρά ανεπιθύμητα συμβάντα','Open serious adverse events')")
-    expect(page).toContain('value:toAssessReports+toAssessIncidents')
+    expect(page).toContain("value:toAssessReports,label:L('Νέες αναφορές προς αξιολόγηση','New reports to assess')")
     expect(page).toContain('audits:auditCount.open,')
     const record = readSource('src/features/quality/QualityRecordPage.tsx')
     expect(record).toContain("status:kind!=='report'&&record.status==='reported'?'underReview':record.status")

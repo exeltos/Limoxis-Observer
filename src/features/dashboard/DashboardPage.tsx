@@ -348,7 +348,7 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
     if(due)add({key:'myTrainingDue',title:tr('Εκπαιδεύσεις να ολοκληρώσω','Trainings to complete'),count:due,to:'/training',tone:'warning'})
     if(renew)add({key:'myCertificates',title:tr('Πιστοποιητικά προς ανανέωση','Certificates to renew'),count:renew,to:'/training',tone:'warning'})
    }
-   if(missedObjectives>0)add({key:'objectives',title:tr('Στόχοι που δεν επιτυγχάνονται','Objectives not met'),count:missedObjectives,to:'/quality/measures',tone:'warning'})
+   if(missedObjectives>0)add({key:'objectives',title:tr('Στόχοι που δεν επιτυγχάνονται','Objectives not met'),count:missedObjectives,to:'/quality/measures?tab=objectives&state=missed',tone:'warning'})
    const rank: Record<Tone, number>={danger:0,warning:1,info:2}
    return items.sort((a,b)=>rank[a.tone]-rank[b.tone])
   })()

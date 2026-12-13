@@ -184,7 +184,8 @@ export function QualityPage({section=''}: { section?: string }={}){
  const objectives=useObjectives(tenant?.id)
  // The auditor's file of the year's objectives: the months of each and the last management review, read once the objectives are on screen.
  const [dossierData,setDossierData]=useState<DossierData | null>(null)
- const [objectiveFilters,setObjectiveFilters]=useState({query:'',state:'all',year:'auto',level:'all'})
+ // «?state=missed» (the home's «Objectives not met») opens the objectives that are not met.
+ const [objectiveFilters,setObjectiveFilters]=useState(()=>({query:'',state:new URLSearchParams(window.location.search).get('state')==='missed'?'missed':'all',year:'auto',level:'all'}))
  const dossierYear=objectiveFilters.year==='auto'||objectiveFilters.year==='all'?new Date().getFullYear():Number(objectiveFilters.year)
  useEffect(()=>{if(tab!=='indicators'||measureView!=='objectives'||objectives.loading||!tenant?.id){return undefined}let live=true;Promise.all([loadObjectiveHistories(tenant.id,objectives.objectives,objectives.definitions),loadReviews(tenant.id).catch(()=>[]),loadDossierExtras(tenant.id,dossierYear).catch(()=>null)]).then(([histories,reviews,extras])=>{if(live)setDossierData({histories,reviews,extras})}).catch(()=>{if(live)setDossierData(null)});return()=>{live=false}},[tab,measureView,objectives.loading,objectives.objectives,objectives.definitions,tenant?.id,dossierYear])
  const surveys=useSurveys()
@@ -208,16 +209,19 @@ export function QualityPage({section=''}: { section?: string }={}){
  const todayIso=hospitalToday()
 
  const overdueActions=actions.filter(isOverdueAction).length
- const missedObjectives=objectives.objectives.filter(isMissed).length
+ // Counted in the year the «Objectives» list shows, so the figure and the list it opens agree.
+ const missedObjectives=objectives.objectives.filter(inObjectiveYear).filter(isMissed).length
  const goReports=(quick: string)=>{setTab('reports');register.clear();register.set('quick',quick)}
  const goIncidents=(quick: string)=>{setTab('incidents');incidents.clear();if(quick)incidents.set('quick',quick)}
  const goActions=(quick: string)=>{setTab('actions');actionView.set('quick',quick)}
- const goObjectives=()=>{if(!measures){writeSessionValue(RETURN_KEY,'indicators:objectives');navigate('/quality/measures');return}setMeasureView('objectives');setObjectiveFilters(current=>({...current,state:'missed'}))}
- // «To assess» and the serious adverse events are counted on both tabs, as «Needs a decision now» lists them; each figure opens the tab that has them.
- const toAssessReports=register.counts.stages.toAssess||0,toAssessIncidents=incidents.counts.stages.toAssess||0
+ // The page stays mounted on the way to «Indicators & objectives», so the view and the filter are set before the move.
+ const goObjectives=()=>{setMeasureView('objectives');setObjectiveFilters(current=>({...current,state:'missed',level:'all',query:''}));if(!measures){writeSessionValue(RETURN_KEY,'indicators:objectives');navigate('/quality/measures')}}
+ // The serious adverse events are counted on both tabs, as «Needs a decision now» lists them; the figure opens the tab that has them.
+ const toAssessReports=register.counts.stages.toAssess||0
  const seriousCount=register.counts.sentinel+incidents.counts.sentinel
  const centerFigures=[
-  {key:'open',icon:Clock3,value:toAssessReports+toAssessIncidents,label:L('Προς αξιολόγηση (αναφορές και συμβάντα)','To assess (reports and incidents)'),tone:'warning',go:()=>toAssessReports||!toAssessIncidents?goReports('toAssess'):goIncidents('toAssess')},
+  // Only the new reports (owner, 13/12/2026): the figure counts what it opens; the incidents to assess are on their tab.
+  {key:'open',icon:Clock3,value:toAssessReports,label:L('Νέες αναφορές προς αξιολόγηση','New reports to assess'),tone:'warning',go:()=>goReports('toAssess')},
   {key:'sentinel',icon:AlertOctagon,value:seriousCount,label:L('Ανοιχτά σοβαρά ανεπιθύμητα συμβάντα','Open serious adverse events'),status:seriousCount?'danger':'good',target:L('στόχος: 0','target: 0'),go:()=>incidents.counts.sentinel||!register.counts.sentinel?goIncidents('sentinel'):goReports('sentinel')},
   {key:'overdue',icon:AlertTriangle,value:overdueActions,label:L('Εκπρόθεσμες ενέργειες','Overdue actions'),status:overdueActions?'danger':'good',target:L('στόχος: 0','target: 0'),go:()=>goActions('overdue')},
   {key:'objectives',icon:TrendingDown,value:missedObjectives,loading:objectives.loading,label:L('Στόχοι που δεν επιτυγχάνονται','Objectives not met'),tone:'danger',go:goObjectives},
