@@ -8,12 +8,12 @@ import { forgetRegistryViewStates } from '../core/navigation/useRegistryMemory'
 // Record pages of the merged sections keep their old address (/patients/:id): the menu entry they belong to.
 // The department registers, objectives and surveys open from «Indicators & objectives» for those who see it
 // (the staff of a department have their own «/registers» entry; a role with an «/indicators» entry keeps it).
-const MENU_ALIASES=[['/patients','/surveillance'],['/committees','/meetings'],['/regulations','/documents'],['/legislation','/documents'],['/registers','/quality/measures'],['/quality/objectives','/quality/measures'],['/quality/surveys','/quality/measures'],['/indicators','/quality/measures']]
+const MENU_ALIASES=[['/patients','/surveillance'],['/committees','/meetings'],['/quality/reviews','/meetings'],['/regulations','/documents'],['/legislation','/documents'],['/registers','/quality/measures'],['/quality/objectives','/quality/measures'],['/quality/surveys','/quality/measures'],['/indicators','/quality/measures']]
 const menuPathOf=(pathname: string)=>{const alias=MENU_ALIASES.find(([from])=>pathname===from||pathname.startsWith(`${from}/`));return alias?alias[1]:pathname}
 const under=(path: string,to: string)=>to==='/'?path==='/':path===to||path.startsWith(`${to}/`)
 // A page of «Indicators & objectives» is not also under «Quality Center» (/quality is its parent path); the department's calendar,
 // suppliers and self-assessment are not also «My department».
-const isUnder=(pathname: string,to: string)=>{const path=menuPathOf(pathname);if(to==='/quality'&&under(path,'/quality/measures'))return false;if(to==='/controls'&&under(path,'/controls/cultures'))return false;if(to==='/my-department'&&['/my-department/calendar','/my-department/meetings','/my-department/suppliers','/my-department/self-assessment'].some(child=>under(path,child)))return false;return under(pathname,to)||under(path,to)}
+const isUnder=(pathname: string,to: string)=>{const path=menuPathOf(pathname);if(to==='/quality'&&under(path,'/quality/measures'))return false;if(to==='/controls'&&under(path,'/controls/cultures'))return false;if(to==='/my-department'&&['/my-department/calendar','/my-department/meetings','/my-department/suppliers','/my-department/self-assessment'].some(child=>under(path,child)))return false;return path!==pathname?under(path,to):under(pathname,to)}
 
 type T=(key: string)=>string
 function NavEntry({item,t,nested:nestedEntry=false,onNavigate}: { item: NavItem, t: T, nested?: boolean, onNavigate?: () => void }){

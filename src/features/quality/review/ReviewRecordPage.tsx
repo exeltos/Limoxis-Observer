@@ -20,6 +20,9 @@ import { useTenant } from '../../../core/tenant/TenantContext'
 import { useAuth } from '../../../core/auth/AuthContext'
 import { auditActorFromAuth } from '../../../core/audit/actor'
 import { formatDay } from '../../../core/i18n/formatDay'
+import { localCode } from '../../../core/i18n/localCode'
+import { DetailFields } from '../../../design-system/DetailList'
+import { frequencyLabel } from '../meetings/meetingModel'
 import { reportExports, type ReportDoc, type ReportSection } from '../../../core/export/reportDocument'
 import { can, CAPABILITIES, ROLES } from '../../../core/permissions/roles'
 import { useContextualNavigation } from '../../../core/navigation/useContextualNavigation'
@@ -179,11 +182,20 @@ export function ReviewRecordPage() {
     { id: 'people', label: en ? `Participants ${review.participants.length}` : `Συμμετέχοντες ${review.participants.length}`, icon: Users },
   ]
   const footer = !locked && <div className="inline-edit-footer"><SaveButton loading={saving} disabled={saving} onClick={() => save()}>{en ? 'Save' : 'Αποθήκευση'}</SaveButton>{!isNew && <Button disabled={saving || !allSigned} onClick={() => save('approved')}><CheckCircle2 size={15} />{en ? 'Approve' : 'Έγκριση'}</Button>}</div>
-  return <Page fill><EntityRecordShell className="quality-record-shell review-record-shell workspace-fill" avatar={<ClipboardSignature size={19} />} eyebrow={review.code || (en ? 'New' : 'Νέα')} title={review.title} subtitle={`${formatDay(review.reviewDate, language)} · ${en ? 'every' : 'κάθε'} ${review.frequencyDays} ${en ? 'days' : 'ημέρες'}`} status={<StatusBadge tone={review.status === 'approved' ? 'success' : 'info'}>{reviewStatusLabel(review.status, language)}</StatusBadge>} tabs={tabs} activeTab={tab} onTabChange={setTab} onBack={goBack}
+  return <Page fill><EntityRecordShell className="quality-record-shell review-record-shell workspace-fill" avatar={<ClipboardSignature size={19} />} eyebrow={localCode(review.code, language) || (en ? 'New' : 'Νέα')} title={review.title} subtitle={`${formatDay(review.reviewDate, language)} · ${frequencyLabel(Number(review.frequencyDays), language).toLocaleLowerCase(language)}`} status={<StatusBadge tone={review.status === 'approved' ? 'success' : 'info'}>{reviewStatusLabel(review.status, language)}</StatusBadge>} tabs={tabs} activeTab={tab} onTabChange={setTab} onBack={goBack}
     headerActions={<ExportMenu {...reportExports(() => minutesDocument(review), { word: true, onBlocked: () => notify(en ? 'Allow pop-ups to print.' : 'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.', 'error') })} />}>
     {tab === 'details' && <RecordTabPanel className="review-minutes" title={en ? 'Details' : 'Στοιχεία'} footer={footer}>
       <div className="lo-form-cards">
-        <FormCard wide title={en ? 'Review' : 'Ανασκόπηση'}>
+        {locked ? <FormCard wide title={en ? 'Review' : 'Ανασκόπηση'}>
+          {/* An approved review reads as text, not as a form. */}
+          <DetailFields fields={[
+            { label: en ? 'Date' : 'Ημερομηνία', value: formatDay(review.reviewDate, language) || '—' },
+            { label: en ? 'Period' : 'Περίοδος', value: `${formatDay(review.periodFrom, language) || '—'} – ${formatDay(review.periodTo, language) || '—'}` },
+            { label: en ? 'Meets' : 'Συχνότητα', value: frequencyLabel(Number(review.frequencyDays), language) },
+            { label: en ? 'Next review' : 'Επόμενη', value: formatDay(review.nextReviewDate, language) || '—' },
+            { label: en ? 'Summary' : 'Σύνοψη', value: <MinutesText label={en ? 'Summary' : 'Σύνοψη'} value={review.summary} locked onChange={() => {}} />, wide: true },
+          ]} />
+        </FormCard> : <FormCard wide title={en ? 'Review' : 'Ανασκόπηση'}>
           <FormGrid columns={4}>
             <ManualDateField label={en ? 'Date' : 'Ημερομηνία'} value={review.reviewDate} disabled={locked} onChange={value => set({ reviewDate: value, nextReviewDate: value ? addDays(value, Number(review.frequencyDays) || 90) : review.nextReviewDate })} />
             <ManualDateField label={en ? 'Period from' : 'Περίοδος από'} value={review.periodFrom} disabled={locked} onChange={value => set({ periodFrom: value })} />
@@ -191,7 +203,7 @@ export function ReviewRecordPage() {
             <Field label={en ? 'Frequency (days)' : 'Συχνότητα (ημέρες)'}><input inputMode="numeric" value={review.frequencyDays} disabled={locked} onChange={event => set({ frequencyDays: Number(event.target.value) || '', nextReviewDate: review.reviewDate ? addDays(review.reviewDate, Number(event.target.value) || 90) : '' })} /></Field>
           </FormGrid>
           <Field label={en ? 'Summary' : 'Σύνοψη'}><MinutesText label={en ? 'Summary' : 'Σύνοψη'} value={review.summary} locked={locked} onChange={value => set({ summary: value })} /></Field>
-        </FormCard>
+        </FormCard>}
       </div>
     </RecordTabPanel>}
     {tab === 'minutes' && (() => {
@@ -243,11 +255,10 @@ export function ReviewRecordPage() {
     {tab === 'people' && <RecordTabPanel title={en ? 'Participants and signatures' : 'Συμμετέχοντες και υπογραφές'} subtitle={allSigned ? (en ? 'Everyone present has signed: the review can be approved.' : 'Υπέγραψαν όλοι οι παρόντες: η ανασκόπηση μπορεί να εγκριθεί.') : (en ? 'The review is approved once everyone present has signed.' : 'Η ανασκόπηση εγκρίνεται όταν υπογράψουν όλοι οι παρόντες.')} actions={!locked && <Button variant="secondary" onClick={() => set({ participants: [...review.participants, { name: '', role: '', attended: true, signedAt: null }] })}><Plus size={15} />{en ? 'Participant' : 'Συμμετέχων'}</Button>} footer={footer}>
       {locked
         ? <RegistryTable className="review-decisions-table" rows={review.participants} rowKey={(person, index) => person.id || index}
-          columns={[{ key: 'n', label: '#' }, { key: 'name', label: en ? 'Name' : 'Ονοματεπώνυμο' }, { key: 'role', label: en ? 'Role' : 'Ιδιότητα' }, { key: 'present', label: en ? 'Present' : 'Παρουσία' }, { key: 'signed', label: en ? 'Signature' : 'Υπογραφή' }]}
+          columns={[{ key: 'n', label: '#' }, { key: 'name', label: en ? 'Name' : 'Ονοματεπώνυμο' }, { key: 'present', label: en ? 'Present' : 'Παρουσία' }, { key: 'signed', label: en ? 'Signature' : 'Υπογραφή' }]}
           renderRow={(person, index) => <>
             <td>{index + 1}</td>
-            <td><strong>{person.name || '—'}</strong></td>
-            <td>{person.role || '—'}</td>
+            <td><strong>{person.name || '—'}</strong>{person.role && person.role.trim() !== String(person.name || '').trim() && <small>{person.role}</small>}</td>
             <td>{person.attended === false ? (en ? 'Absent' : 'Απών') : (en ? 'Present' : 'Παρών')}</td>
             <td>{person.attended !== false && (person.signedAt ? <StatusBadge tone="success">{en ? 'Signed' : 'Υπέγραψε'} {formatDay(person.signedAt, language)}</StatusBadge> : '—')}</td>
           </>} />

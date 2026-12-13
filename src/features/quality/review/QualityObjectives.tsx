@@ -1,4 +1,5 @@
 import { localCode } from '../../../core/i18n/localCode'
+import { hospitalToday } from '../../../core/dates/hospitalDate'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { RegistryTable } from '../../../design-system/RegistryTable'
 import { RegistryPagination } from '../../../design-system/RegistryPagination'
@@ -142,7 +143,7 @@ export function reviewsExport(rows: Review[], language: string) {
   return {
     name: en ? 'management-reviews' : 'anaskopiseis-dioikisis',
     headers: en ? ['Code', 'Date', 'From', 'To', 'Decisions', 'Open decisions', 'Next review', 'Status'] : ['Κωδικός', 'Ημερομηνία', 'Από', 'Έως', 'Αποφάσεις', 'Ανοιχτές αποφάσεις', 'Επόμενη', 'Κατάσταση'],
-    rows: rows.map(review => [review.code, formatDay(review.reviewDate, language), formatDay(review.periodFrom, language), formatDay(review.periodTo, language), review.actions.length, review.actions.filter(action => action.status === 'open').length, formatDay(review.nextReviewDate, language), reviewStatusLabel(review.status, language)]),
+    rows: rows.map(review => [localCode(review.code, language), formatDay(review.reviewDate, language), formatDay(review.periodFrom, language), formatDay(review.periodTo, language), review.actions.length, review.actions.filter(action => action.status === 'open').length, formatDay(review.nextReviewDate, language), reviewStatusLabel(review.status, language)]),
   }
 }
 
@@ -187,18 +188,20 @@ export function ObjectivesTable({ rows, loading, error = false, onRetry, onOpen 
 }
 
 // The management reviews (ISO 9001 §9.3).
-export function ReviewsTable({ rows, loading, onOpen }: { rows: Review[], loading: boolean, onOpen: (review: Review) => void }) {
+export function ReviewsTable({ rows, loading, onOpen, latestId = null }: { rows: Review[], loading: boolean, onOpen: (review: Review) => void, latestId?: string | null }) {
   const { language } = useLanguage()
   const en = language === 'en'
-  return <RegistryTable className="quality-table" rows={rows} columns={[{ key: 'code', label: en ? 'Code' : 'Κωδικός' }, { key: 'date', label: en ? 'Date' : 'Ημερομηνία' }, { key: 'period', label: en ? 'Period' : 'Περίοδος' }, { key: 'actions', label: en ? 'Decisions' : 'Αποφάσεις' }, { key: 'next', label: en ? 'Next review' : 'Επόμενη' }, { key: 'status', label: en ? 'Status' : 'Κατάσταση' }]}
+  const today = hospitalToday()
+  // The next review matters only on the latest one: for the older ones it has already been held.
+  const latest = latestId ?? [...rows].sort((a, b) => String(b.reviewDate || '').localeCompare(String(a.reviewDate || '')))[0]?.id
+  const nextTone = (due: string) => due < today ? 'danger' : (new Date(due).getTime() - new Date(today).getTime()) <= 30 * 86400000 ? 'warning' : null
+  return <RegistryTable className="quality-table" rows={rows} columns={[{ key: 'code', label: en ? 'Code' : 'Κωδικός' }, { key: 'date', label: en ? 'Date' : 'Ημερομηνία' }, { key: 'actions', label: en ? 'Decisions' : 'Αποφάσεις' }, { key: 'next', label: en ? 'Next review' : 'Επόμενη' }]}
     rowProps={review => ({ className: 'registry-row-clickable', tabIndex: 0, onClick: () => onOpen?.(review), onKeyDown: event => { if (event.key === 'Enter') onOpen?.(review) } })}
     renderRow={review => <>
-      <td className="code-cell"><strong>{review.code}</strong></td>
-      <td>{formatDay(review.reviewDate, language)}</td>
-      <td>{formatDay(review.periodFrom, language) || '—'} – {formatDay(review.periodTo, language) || '—'}</td>
-      <td>{review.actions.length}<small>{review.actions.filter(action => action.status === 'open').length} {en ? 'open' : 'ανοιχτές'}</small></td>
-      <td>{formatDay(review.nextReviewDate, language) || '—'}</td>
-      <td><StatusBadge tone={review.status === 'approved' ? 'success' : 'info'}>{reviewStatusLabel(review.status, language)}</StatusBadge></td>
+      <td className="code-cell"><strong>{localCode(review.code, language)}</strong>{review.status !== 'approved' && <> <StatusBadge tone="info">{reviewStatusLabel(review.status, language)}</StatusBadge></>}</td>
+      <td><strong>{formatDay(review.reviewDate, language)}</strong><small>{formatDay(review.periodFrom, language) || '—'} – {formatDay(review.periodTo, language) || '—'}</small></td>
+      <td>{review.actions.length}{(open => open ? <small>{open} {en ? 'open' : open === 1 ? 'ανοιχτή' : 'ανοιχτές'}</small> : null)(review.actions.filter(action => action.status === 'open').length)}</td>
+      <td className="nowrap-cell">{review.id === latest && review.nextReviewDate ? (tone => tone ? <StatusBadge tone={tone}>{formatDay(review.nextReviewDate, language)}</StatusBadge> : formatDay(review.nextReviewDate, language))(nextTone(review.nextReviewDate)) : '—'}</td>
     </>}
     emptyTitle={!loading && !rows.length ? (en ? 'No management reviews' : 'Δεν υπάρχουν ανασκοπήσεις') : ''} emptyText={en ? 'A new review starts from the facts Limoxis holds for the period.' : 'Η νέα ανασκόπηση ξεκινά με τα στοιχεία της περιόδου από το Limoxis.'} />
 }

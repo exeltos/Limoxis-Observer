@@ -20,6 +20,7 @@ import '../quality.css'
 import { hospitalToday } from '../../../core/dates/hospitalDate'
 import { formatDay } from '../../../core/i18n/formatDay'
 import { matchesSearch } from '../../../core/i18n/searchMatch'
+import { localCode } from '../../../core/i18n/localCode'
 import { frequencyLabel, groupStatus } from './meetingModel'
 import { reviewStatusLabel } from '../review/reviewTemplate'
 import type { Translate } from '../../../types/featureTypes'
@@ -80,15 +81,15 @@ export function ManagementReviewsScreen() {
   const reviews = useReviews(tenant?.id)
   const [query, setQuery] = useState('')
   const [quick, setQuick] = useState<string | null>(null)
-  const visible = useMemo(() => { return reviews.reviews.filter(item => matchesSearch(query, [item.code, item.reviewDate, formatDay(item.reviewDate, language), formatDay(item.periodFrom, language), formatDay(item.periodTo, language), formatDay(item.nextReviewDate, language), reviewStatusLabel(item.status, language)])).filter(item => quick === 'open' ? openDecisions(item).length > 0 : quick === 'late' ? lateDecisions(item).length > 0 : true) }, [reviews.reviews, query, quick, language])
+  const visible = useMemo(() => { return reviews.reviews.filter(item => matchesSearch(query, [item.code, localCode(item.code, language), item.reviewDate, formatDay(item.reviewDate, language), formatDay(item.periodFrom, language), formatDay(item.periodTo, language), formatDay(item.nextReviewDate, language), reviewStatusLabel(item.status, language)])).filter(item => quick === 'open' ? openDecisions(item).length > 0 : quick === 'late' ? lateDecisions(item).length > 0 : true) }, [reviews.reviews, query, quick, language])
   return <Page fill className="registry-fill-page" title={t('sidebarNav.tabManagementReview')} subtitle={t('sidebarNav.managementReviewSubtitle')}
     actions={<div className="row-actions">
       <ExportMenu disabled={!visible.length} onPrint={() => printList(reviewsExport(visible, language), t('sidebarNav.tabManagementReview'))} onExcel={() => exportRegistry(reviewsExport(visible, language))} />
-      {canManage && <ActionButton label={L('Ανασκόπηση διοίκησης', 'Management review')} tone="primary" onClick={() => navigate('/quality/reviews/new')}><Plus size={18} /><span>{t('create')}</span></ActionButton>}
+      {canManage && <ActionButton label={L('Ανασκόπηση διοίκησης', 'Management review')} tone="primary" onClick={() => navigate('/quality/reviews/new')}><Plus size={18} /><span>{L('Νέα ανασκόπηση', 'New review')}</span></ActionButton>}
     </div>}>
     <section className="surface registry-workspace workspace-column workspace-fill">
       <FilterBar query={query} onQueryChange={setQuery} placeholder={L('Αναζήτηση…', 'Search…')} onClear={() => { setQuery(''); setQuick(null) }} />
-      <ReviewsTable rows={visible} loading={reviews.loading} onOpen={review => navigate(`/quality/reviews/${review.id}`)} />
+      <ReviewsTable rows={visible} latestId={[...reviews.reviews].sort((a, b) => String(b.reviewDate || '').localeCompare(String(a.reviewDate || '')))[0]?.id ?? null} loading={reviews.loading} onOpen={review => navigate(`/quality/reviews/${review.id}`)} />
     </section>
   </Page>
 }
