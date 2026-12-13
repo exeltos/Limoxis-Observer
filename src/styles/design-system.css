@@ -1099,6 +1099,8 @@ td>.lo-meter{margin-top:5px}
 /* An optional field is a bare label: its caption already keeps 6px above the control, so the
    label adds no gap and the caption sits level with the required fields beside it. */
 .entry-grid>label.field{gap:0}
+/* A hint under the control keeps its own space and readable line spacing. */
+.entry-grid>label.field>:is(input,select,textarea,div)+small{margin-top:6px;line-height:1.45}
 .multi-select .multi-select-search>input:is(input,#lo-form-row){border:0!important;box-shadow:none!important;outline:0!important;min-height:34px;height:34px;background:transparent!important}
 /* Control record: the values on the card, then the departments table with all its rows; the whole tab scrolls, nothing is cut or framed. */
 /* Expiry entry: one item on one row; the status sits in a box as tall as the inputs. */

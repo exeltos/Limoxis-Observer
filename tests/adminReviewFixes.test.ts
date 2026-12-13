@@ -67,6 +67,7 @@ describe('surveillance inner screens', () => {
   })
   it('lines up optional field captions with required ones in form grids', () => {
     expect(readSource('src/styles/design-system.css')).toContain('.entry-grid>label.field{gap:0}')
+    expect(readSource('src/styles/design-system.css')).toContain('.entry-grid>label.field>:is(input,select,textarea,div)+small{margin-top:6px;line-height:1.45}')
     expect(readSource('src/styles/features.css')).toContain('.field:not(.entry-grid>label){gap:5px!important}')
   })
 })
