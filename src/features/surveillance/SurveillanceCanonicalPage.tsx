@@ -13,7 +13,7 @@ import { Button } from '../../design-system/Button'
 import { ExportMenu } from '../../design-system/ExportMenu'
 import { registryMenu, surveillanceListExport } from '../../core/export/registryExports'
 import { FilterBar, FilterSelect } from '../../design-system/FilterBar'
-import { RegistryTotals } from '../../design-system/RegistryTotals'
+import { RegistryTotals, totalWord } from '../../design-system/RegistryTotals'
 import { TableSkeleton } from '../../design-system/LoadingSkeleton'
 import { RegistryPagination } from '../../design-system/RegistryPagination'
 import { useTableSort } from '../../design-system/useTableSort'
@@ -504,7 +504,7 @@ export function SurveillanceCanonicalPage() {
   // The totals beside the search (owner, 8/11/2026: no cards): each one filters the list, a second click clears it.
   // Short words in the line, the full name in the tooltip, so the totals stay on the search's line.
   const SHORT: Record<string, string> = { review: t('svShortReview'), active: t('svShortActive'), due: t('svShortDue'), isolation: t('svShortIsolation'), resistant: 'MDR / XDR' }
-  const total = (key: string, label: string, value: number, show = true) => (show ? { key, value, label: mode === 'patients' || !mode ? SHORT[key] || label : label, title: label, active: quick === key, onClick: () => setQuick(quick === key ? null : key) } : null)
+  const total = (key: string, label: string, value: number, show = true) => (show ? { key, value, label: totalWord(mode === 'patients' || !mode ? SHORT[key] || label : label), title: label, active: quick === key, onClick: () => setQuick(quick === key ? null : key) } : null)
   const totals = <RegistryTotals label={t('svTotals')} items={(mode === 'employees' ? [
     total('active', t('clinicalRecords.activeEmployeeScreenings'), employeeKpis.active),
     total('positive', t('clinicalRecords.positiveEmployeeScreenings'), employeeKpis.positive),

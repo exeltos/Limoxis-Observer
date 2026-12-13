@@ -16,6 +16,9 @@ export interface RegistryTotal {
 
 interface RegistryTotalsProps { items?: Array<RegistryTotal | null | false | undefined>; label?: string }
 
+// A total reads «10 active»: the word after the number starts in lower case, acronyms (MDR, ICU) stay as they are.
+export const totalWord=(label: string)=>/^\p{Lu}\p{Ll}/u.test(label)?label.charAt(0).toLocaleLowerCase('el-GR')+label.slice(1):label
+
 export function RegistryTotals({ items = [], label }: RegistryTotalsProps) {
   // item.display (optional) replaces the formatted number, e.g. «9%»; item.tone ('good' | 'warning' | 'danger') colours
   // the number; item.title is the tooltip (the period, the target).

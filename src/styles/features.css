@@ -2683,6 +2683,7 @@ button{letter-spacing:0}
 @media(max-width:700px){.patient-simple-dialog .entry-grid{grid-template-columns:1fr!important}}
 
 /* Patient registry flags: MDR / isolation badges next to clinical-scale risk flags. */
+.patient-pending-review{display:block;color:var(--warning-text);font-weight:600}
 .patient-flags-cell,.patient-infection-flags,.patient-signal-tags{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
 .patient-infection-organism{font-style:italic;font-size:12px;white-space:nowrap}
 

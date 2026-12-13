@@ -11,3 +11,16 @@ describe('capability areas', () => {
     expect(panel).toContain("indicators:['Δείκτες','Indicators']")
   })
 })
+
+describe('surveillance totals and pending review', () => {
+  it('writes the word after a total in lower case and keeps acronyms', async () => {
+    const { totalWord } = await import('../src/design-system/RegistryTotals')
+    expect(totalWord('Ενεργοί προληπτικοί έλεγχοι')).toBe('ενεργοί προληπτικοί έλεγχοι')
+    expect(totalWord('Όλοι')).toBe('όλοι')
+    expect(totalWord('MDR / XDR')).toBe('MDR / XDR')
+    expect(totalWord('ΜΕΘ')).toBe('ΜΕΘ')
+  })
+  it('says why a patient has a tick box', () => {
+    expect(readSource('src/features/patients/PatientsPage.tsx')).toContain('className="patient-pending-review"')
+  })
+})
