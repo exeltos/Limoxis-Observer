@@ -41,18 +41,23 @@ export function notifiableRows(ctx: Pick<EpisodeFormsCtx, 'language' | 't' | 'sa
   const en = ctx.language === 'en'
   // The episode's samples and the loaded reports carry the fields the reporting helper's types require.
   const findings = notifiableFindings((ctx.samples || []) as Parameters<typeof notifiableFindings>[0], reports as Parameters<typeof notifiableFindings>[1])
-  const seen = new Set<string | undefined>(findings.map(finding => finding.findingKey))
-  const rows: NotifiableRow[] = findings.map(finding => ({
+  // A saved report whose key was built from a differently shaped copy of the same sample still
+  // belongs to that finding: it is matched by the sample code and the disease, so it is not listed twice.
+  const sameSample = (finding: (typeof findings)[number], report: NotifiableReport) => Boolean(report.sampleId && report.diseaseCode === finding.rule.id
+    && [finding.sample.id, finding.sample.sampleCode].map(value => String(value || '')).includes(report.sampleId))
+  const matched = findings.map(finding => finding.report || reports.find(report => sameSample(finding, report)) || null)
+  const seen = new Set<string | undefined>([...findings.map(finding => finding.findingKey), ...matched.map(report => report?.findingKey)])
+  const rows: NotifiableRow[] = findings.map((finding, index) => ({
     key: finding.findingKey,
     finding,
-    report: finding.report,
+    report: matched[index],
     title: en ? finding.rule.en : finding.rule.el,
     sample: finding.sample.sampleCode || finding.sample.id,
     organism: finding.organism,
     date: finding.date,
     start: finding.date,
     entry: finding.entry,
-    status: finding.report?.status || 'pending',
+    status: matched[index]?.status || 'pending',
   }))
   for (const report of reports)
     if (!seen.has(report.findingKey) && report.patientRecordId)

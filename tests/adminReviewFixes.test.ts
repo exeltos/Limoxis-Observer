@@ -52,3 +52,21 @@ describe('laboratory inner screens', () => {
     expect(readSource('src/features/reporting/NotifiableDiseasesMenu.css')).toContain('.notifiable-forms-link a{')
   })
 })
+
+describe('surveillance inner screens', () => {
+  it('lists a saved notification once, on the row of its sample', () => {
+    const source = readSource('src/features/surveillance/forms/sections/notifiableSection.tsx')
+    expect(source).toContain('report.diseaseCode === finding.rule.id')
+    expect(source).toContain("matched.map(report => report?.findingKey)")
+  })
+  it('keeps the episode form links without underline until hover', () => {
+    expect(readSource('src/features/surveillance/forms/episodeForms.css')).toContain('.episode-form-link:hover,.episode-form-link:focus-visible{color:var(--lo-link-hover,var(--text-brand-271));text-decoration:underline}')
+  })
+  it('shows no English word in the Greek demo attachment', () => {
+    expect(readSource('src/features/surveillance/clinicalDemoData.ts')).not.toContain('επισύναψης demo')
+  })
+  it('lines up optional field captions with required ones in form grids', () => {
+    expect(readSource('src/styles/design-system.css')).toContain('.entry-grid>label.field{gap:0}')
+    expect(readSource('src/styles/features.css')).toContain('.field:not(.entry-grid>label){gap:5px!important}')
+  })
+})

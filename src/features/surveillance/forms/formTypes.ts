@@ -148,6 +148,7 @@ export interface NotifiableReport {
   reference?: string
   updatedBy?: string | null
   patientRecordId?: string
+  sampleId?: string
   disease?: string
   diseaseCode?: string
   createdAt?: string
