@@ -32,7 +32,7 @@ function subjectLabel(subjectType: string | null | undefined, language: string) 
 export function LaboratorySampleSummary({ sample, t, language, fmt, menu, banners, extras, canOpenEpisode = false }: { sample: LabSample, t: LabelLookup, language: string, fmt: DateFormat, menu?: ReactNode, banners?: ReactNode, extras?: SampleExtras, canOpenEpisode?: boolean }) {
   const en = language === 'en'
   // The linked episode opens from here for whoever may view surveillance (owner, 13/12/2026).
-  const fields = sampleSummaryFields({ sample, t, language, fmt, extras }).map(field => field.id === 'surveillance' && canOpenEpisode && sample.surveillanceCase ? { ...field, value: <Link to={`/surveillance/${encodeURIComponent(String(sample.surveillanceCase))}`}>{field.value}</Link> } : field)
+  const fields = sampleSummaryFields({ sample, t, language, fmt, extras }).map(field => field.id === 'surveillance' && canOpenEpisode && sample.surveillanceCase ? { ...field, value: <Link className="lab-episode-link" to={`/surveillance/${encodeURIComponent(String(sample.surveillanceCase))}`}>{field.value}</Link> } : field)
   return <section className="lab-record-card lab-summary-card">
     <SectionHeader title={en ? 'Sample details' : 'Στοιχεία δείγματος'} actions={menu}/>
     {banners}

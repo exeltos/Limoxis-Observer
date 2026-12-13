@@ -136,3 +136,5 @@
 .lab-related-list a{flex:none;white-space:nowrap;text-decoration:none;color:var(--lo-color-primary)}
 .lab-related-list a:hover{text-decoration:underline}
 .lab-related-list{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.lab-episode-link{font-weight:600;color:var(--lo-link,var(--text-brand-365));text-decoration:none}
+.lab-episode-link:hover,.lab-episode-link:focus-visible{text-decoration:underline}
