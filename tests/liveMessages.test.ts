@@ -29,6 +29,16 @@ describe('Live messages (owner, 13/12/2026)', () => {
     expect(migration).not.toContain('nullif(new.title')
   })
 
+  it('the rest of the approved table, checked each morning for what falls due', () => {
+    const events = readSource('supabase/migrations/20261231672200_user_live_messages_events.sql')
+    for (const kind of ['document_read', 'committee_invitation', 'minutes_approval', 'incident_department', 'capa_department', 'mdr_result', 'isolation_required', 'lab_proposal_completed', 'antimicrobial_approval', 'occupational_exposure', 'training_overdue', 'capa_overdue', 'decision_overdue', 'certificate_expiring', 'vaccination_expiring']) expect(events).toContain(`'${kind}'`)
+    expect(events).toContain("select cron.schedule('limoxis-user-messages-daily'")
+    // Department roles hear only their own departments.
+    expect(events).toContain("m.role::text not in ('department_manager', 'link_nurse')")
+    expect(events).not.toMatch(/new\.(patient_full_name|patient_identifier|member_name|employee_name)\b/)
+    expect(events).not.toMatch(/^\s*(drop|revoke|delete)\b/im)
+  })
+
   it('the cards: their own component, not the old message, and the bell keeps the unread ones', () => {
     expect(readSource('src/core/notifications/NotificationPopup.tsx')).toContain("item.type !== 'live'")
     expect(readSource('src/app/AppShell.tsx')).toContain('<LiveMessageCards hold={briefingOpen||birthdayOpen}/>')

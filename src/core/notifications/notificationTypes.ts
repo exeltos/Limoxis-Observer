@@ -9,6 +9,8 @@ export interface NotificationContextValue {
   // Live messages not answered yet (the cards), oldest first; markLive answers them ('popped', 'read', 'unread').
   liveQueue: NotificationItem[]
   markLive: (ids: string[], state: 'popped' | 'read' | 'unread') => void
+  // The records that have a live message: the old message leaves them to the card.
+  liveEntityIds: Set<string>
   announcements: NotificationItem[]
   visibleAnnouncements: NotificationItem[]
   notificationItems: NotificationItem[]

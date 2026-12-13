@@ -12,6 +12,7 @@ export interface LiveMessage {
   body_el: string | null
   body_en: string | null
   link: string | null
+  entity_id?: string | null
   created_at: string
   popped_at: string | null
   read_at: string | null
@@ -19,7 +20,7 @@ export interface LiveMessage {
 
 export type LiveMessageState = 'popped' | 'read' | 'unread'
 
-const COLUMNS = 'id,kind,tone,title_el,title_en,body_el,body_en,link,created_at,popped_at,read_at'
+const COLUMNS = 'id,kind,tone,title_el,title_en,body_el,body_en,link,entity_id,created_at,popped_at,read_at'
 // The bell keeps two weeks of read messages; the unread and unanswered ones stay however old.
 const KEEP_DAYS = 14
 
