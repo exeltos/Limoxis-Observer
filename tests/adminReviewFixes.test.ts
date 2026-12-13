@@ -24,3 +24,21 @@ describe('surveillance totals and pending review', () => {
     expect(readSource('src/features/patients/PatientsPage.tsx')).toContain('className="patient-pending-review"')
   })
 })
+
+describe('laboratory review fixes', () => {
+  it('asks no antibiogram of an environmental sample', async () => {
+    const { sampleProgress } = await import('../src/features/laboratory/laboratorySampleProgress')
+    const result = { result: 'positive', resultStatus: 'validated', organism: 'Legionella pneumophila' }
+    expect(sampleProgress({ subjectType: 'environment', microbiologyResults: [result] } as never).astComplete).toBe(true)
+    expect(sampleProgress({ subjectType: 'patient', microbiologyResults: [result] } as never).astComplete).toBe(false)
+  })
+  it('does not repeat the department under an environmental origin', () => {
+    expect(readSource('src/features/laboratory/LaboratoryWorkspace.tsx')).toContain('<small>{originDetail(sample, language)}</small>')
+  })
+  it('gives a clinical notification of a national-plan disease the national-plan deadline', () => {
+    expect(readSource('src/features/laboratory/NotifiableReportsPanel.tsx')).toContain('nationalPlanDisease(row.report)')
+  })
+  it('writes every total in lower case in one place', () => {
+    expect(readSource('src/design-system/RegistryTotals.tsx')).toContain("typeof item.label === 'string' ? totalWord(item.label) : item.label")
+  })
+})

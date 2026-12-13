@@ -17,8 +17,9 @@ export function sampleProgress(sample: Partial<LabSample> | null | undefined) {
   const rejected = sample?.status === 'rejected'
   const received = Boolean(sample && (sample.receivedAt || (['processing', 'completed'] as unknown[]).includes(sample.status)))
   const resultValidated = Boolean(result && (['validated', 'amended'] as unknown[]).includes(result.resultStatus))
-  // Every organism of a positive result needs its own susceptibility test.
-  const astRequired = result?.result === 'positive' && organisms.length > 0
+  // Every organism of a positive patient or staff result needs its own susceptibility test;
+  // an environmental sample (water, air, surface) is judged against its limits, with no antibiogram.
+  const astRequired = result?.result === 'positive' && organisms.length > 0 && sample?.subjectType !== 'environment'
   const astComplete = !astRequired || organisms.every(hasAst)
   // A critical result must be communicated (read-back) before finalizing.
   const communicationRequired = Boolean(result?.critical)

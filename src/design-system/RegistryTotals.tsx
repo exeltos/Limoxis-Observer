@@ -27,7 +27,7 @@ export function RegistryTotals({ items = [], label }: RegistryTotalsProps) {
   return (
     <div className="registry-totals" role="group" aria-label={label}>
       {shown.map(item => {
-        const content = <><strong>{item.display ?? Number(item.value || 0).toLocaleString('el-GR')}</strong><span>{item.label}</span></>
+        const content = <><strong>{item.display ?? Number(item.value || 0).toLocaleString('el-GR')}</strong><span>{typeof item.label === 'string' ? totalWord(item.label) : item.label}</span></>
         return item.onClick
           ? <button key={item.key} type="button" title={item.title} className={`registry-total${item.active ? ' is-active' : ''}${item.tone ? ` is-${item.tone}` : ''}`} aria-pressed={Boolean(item.active)} onClick={item.onClick}>{content}</button>
           : <span key={item.key} title={item.title} className={`registry-total${item.tone ? ` is-${item.tone}` : ''}`}>{content}</span>
