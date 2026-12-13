@@ -229,6 +229,8 @@ export function QualityPage({section=''}: { section?: string }={}){
  const isStaleRegister=useCallback((item: Register)=>isStale(item,todayIso),[todayIso])
  const staleRegisters=registerList.registers.filter(isStaleRegister).length
  const latestAssessment=[...riskList.items].sort((a,b)=>String(b.assessedOn||'').localeCompare(String(a.assessedOn||'')))[0]
+ // The «Κίνδυνοι» tab opens this year's register at once (the latest assessment not archived); back from it shows every year.
+ const currentAssessment=[...riskList.items].filter(item=>item.status!=='archived').sort((a,b)=>String(b.assessedOn||'').localeCompare(String(a.assessedOn||'')))[0]||latestAssessment
  const latestRisks=latestAssessment?summarizeRisks(latestAssessment.risks||[]):null
  const tabFigures: Record<string, TabFigure[]>={
   risks:latestRisks?[
@@ -357,7 +359,7 @@ export function QualityPage({section=''}: { section?: string }={}){
    {tab==='resources'&&resourceView==='suppliers'&&suppliersOn&&canManage&&<Button variant="secondary" onClick={()=>{writeSessionValue(RETURN_KEY,'resources:suppliers');goTo('/quality/suppliers/templates')}}><ListChecks size={15} aria-hidden="true"/>{L('Πρότυπα αξιολόγησης','Evaluation templates')}</Button>}
    <CreateAction options={createOptions} label={tab==='resources'&&resourceView==='suppliers'?L('Νέος προμηθευτής','New supplier'):L('Δημιουργία','Create')}/>
   </div>}>
-  {!measures&&<CanonicalTabs items={TABS.filter(item=>item.value!=='indicators'&&(!item.manage||canManage)&&(item.value!=='resources'||EQUIPMENT_SHOWN||suppliersOn)).map(item=>({value:item.value,icon:item.icon,label:item.label[en?1:0],count:tabCounts[item.value]||0,countTitle:item.countTitle?.[en?1:0]}))} value={tab} onChange={setTab} ariaLabel={t('quality')}/>}
+  {!measures&&<CanonicalTabs items={TABS.filter(item=>item.value!=='indicators'&&(!item.manage||canManage)&&(item.value!=='resources'||EQUIPMENT_SHOWN||suppliersOn)).map(item=>({value:item.value,icon:item.icon,label:item.label[en?1:0],count:tabCounts[item.value]||0,countTitle:item.countTitle?.[en?1:0]}))} value={tab} onChange={value=>{setTab(value);if(value==='risks'&&tab!=='risks'&&currentAssessment)navigate(`/quality/risks/${currentAssessment.code}`)}} ariaLabel={t('quality')}/>}
   {tab==='indicators'&&<CanonicalTabs items={INDICATOR_OPTIONS.map(option=>({value:option.value,icon:option.icon,label:option.label[en?1:0]}))} value={measureView} onChange={setMeasureView} ariaLabel={L('Δείκτες & στόχοι','Indicators & objectives')}/>}
   {tab==='resources'&&suppliersOn&&RESOURCE_OPTIONS.length>1&&<CanonicalTabs items={RESOURCE_OPTIONS.map(option=>({value:option.value,icon:option.icon,label:option.label[en?1:0]}))} value={resourceView} onChange={setResourceView} ariaLabel={L('Πόροι','Resources')}/>}
   {tab==='audits'&&<CanonicalTabs className="lo-subtabs" items={AUDIT_VIEWS.map(item=>({value:item.id,icon:item.icon,label:item.label[en?1:0]}))} value={AUDIT_VIEWS.some(item=>item.id===auditView.filters.mode)?auditView.filters.mode:'programme'} onChange={value=>auditView.set('mode',value)} ariaLabel={L('Επιθεωρήσεις','Audits')}/>}
