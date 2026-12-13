@@ -13,6 +13,8 @@ export type Tenant = Partial<OrganizationRow> & {
   name: string
   // Το νοσοκομείο-δείγμα του browser (fixtures), όχι πραγματικός οργανισμός Demo.
   mode?: 'demo'
+  // The product brand of the hospital (organizations.product_brand): IASO is «isowise».
+  product_brand?: string | null
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- γραμμή work_assignments ή δείγματος

@@ -33,9 +33,21 @@ function previewBrand(): BrandId | null {
   return value === 'isowise' || value === 'limoxis' ? value : null
 }
 
+// The open hospital's brand (organizations.product_brand), set by the app shell while a hospital is open
+// (owner, 13/12/2026): IASO shows «ISOWISE Limoxis» from any address, the Platform Owner inside it included.
+// Without an open hospital (sign-in, the platform) the address decides.
+let tenantBrand: BrandId | null = null
+export function setTenantBrand(id: string | null | undefined): boolean {
+  const next: BrandId | null = id === 'isowise' || id === 'limoxis' ? id : null
+  if (next === tenantBrand) return false
+  tenantBrand = next
+  return true
+}
+
 export function currentBrand(): Brand {
   const preview = previewBrand()
   if (preview) return BRANDS[preview]
+  if (tenantBrand) return BRANDS[tenantBrand]
   return brandForHost(typeof window === 'undefined' ? '' : window.location.hostname)
 }
 

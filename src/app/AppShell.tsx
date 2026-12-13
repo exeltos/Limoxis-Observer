@@ -46,7 +46,7 @@ import { screenGuidesOn } from '../features/demo/screenGuideSettings'
 import { PlatformAnnouncementGate } from '../features/platform/PlatformAnnouncementGate'
 import { DEMO_REQUESTS_CHANGED, countNewDemoRequests } from '../features/platform/demoRequestsService'
 import { hospitalToday } from '../core/dates/hospitalDate'
-import { currentBrand } from '../core/brand/brand'
+import { applyDocumentBrand,currentBrand,setTenantBrand } from '../core/brand/brand'
 // What a feedback message tells the platform's log (FeedbackContext sends it as «limoxis:feedback»).
 type FeedbackDetail = { message?: string, severity?: string, eventType?: string, operation?: string | null, diagnosticCode?: string | null }
 
@@ -85,6 +85,12 @@ export function AppShell(){
   function closeBriefing(){const key=profile?.id||profile?.email||'user';writeSessionValue(`limoxis.briefing.seen.${key}`,'1');setBriefingOpen(false)}
   const isPlatformOwner=actualRole===ROLES.PLATFORM_OWNER
   const platformMode=isPlatformOwner&&!tenant
+  // The open hospital decides the brand (IASO: ISOWISE), before the menu and the pages render; the platform and
+  // the sign-in go back to the address's brand. The tab's title and icon follow.
+  const tenantBrand=tenant?.product_brand||null
+  setTenantBrand(tenantBrand)
+  useEffect(()=>{applyDocumentBrand(currentBrand())},[tenantBrand])
+  useEffect(()=>()=>{setTenantBrand(null);applyDocumentBrand(currentBrand())},[])
   // Tablets (641–1100px) show an icon rail; the toggle opens the full menu over the page.
   const [navOpen,setNavOpen]=useState(false)
   // Wide screens: an icon rail that opens on hover or focus; tablets: always the rail (see useSidebarRail).

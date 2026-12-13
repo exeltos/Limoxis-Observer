@@ -10252,6 +10252,7 @@ export type Database = {
           operating_profile: string
           parent_id: string | null
           paused_at: string | null
+          product_brand: string
           region: string | null
           rosters_enabled: boolean
           screen_guides_enabled: boolean | null
@@ -10285,6 +10286,7 @@ export type Database = {
           operating_profile?: string
           parent_id?: string | null
           paused_at?: string | null
+          product_brand?: string
           region?: string | null
           rosters_enabled?: boolean
           screen_guides_enabled?: boolean | null
@@ -10318,6 +10320,7 @@ export type Database = {
           operating_profile?: string
           parent_id?: string | null
           paused_at?: string | null
+          product_brand?: string
           region?: string | null
           rosters_enabled?: boolean
           screen_guides_enabled?: boolean | null
