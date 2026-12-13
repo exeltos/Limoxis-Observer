@@ -96,7 +96,7 @@ export const navigation: NavItem[]=[
   {to:'/analysis',key:'platformAnalyticsNav',icon:BarChart3,capability:CAPABILITIES.VIEW_ANALYSIS,unlessCapability:CAPABILITIES.VIEW_EXECUTIVE_DASHBOARD},
   // Roles without the executive dashboard keep the indicators list as «Δείκτες»; for the others it is Management › Indicator definitions.
   {to:'/indicators',key:'indicators',icon:LineChart,capability:CAPABILITIES.VIEW_INDICATORS,unlessCapability:CAPABILITIES.VIEW_EXECUTIVE_DASHBOARD},
-  {to:'/training',key:'training',icon:GraduationCap,capability:CAPABILITIES.VIEW_TRAINING},
+  {to:'/training',key:'training',roleLabels:{[ROLES.STAFF_USER]:'sidebarNav.myTraining'},icon:GraduationCap,capability:CAPABILITIES.VIEW_TRAINING},
   // «Συνεδριάσεις & αποφάσεις»: committees, department meetings and the management review.
   {to:'/meetings',key:'meetings',label:'sidebarNav.meetingsShort',icon:BookOpenCheck,capability:CAPABILITIES.VIEW_COMMITTEES,section:'meetings'},
   // «Έγγραφα & Κανονισμοί»: documents, regulations and legislation.
@@ -107,7 +107,8 @@ export const navigation: NavItem[]=[
   {to:'/dialysis',key:'dialysis',icon:Droplets,capability:CAPABILITIES.VIEW_DIALYSIS,anyCapabilities:dialysisCapabilities},
   {to:'/pharmacy',key:'pharmacy',icon:Pill,capability:CAPABILITIES.VIEW_PHARMACY},
   {to:'/occupational-health',key:'occupationalHealth',icon:Stethoscope,capability:CAPABILITIES.VIEW_OCCUPATIONAL_HEALTH},
-  {to:'/calendar',key:'calendar',icon:CalendarDays,capability:CAPABILITIES.VIEW_DOCUMENTS,anyCapabilities:calendarCapabilities},
+  // The Staff User's trainings are on «Η εκπαίδευσή μου»: no calendar (owner, 13/12/2026).
+  {to:'/calendar',key:'calendar',icon:CalendarDays,capability:CAPABILITIES.VIEW_DOCUMENTS,anyCapabilities:calendarCapabilities,excludeRoles:[ROLES.STAFF_USER]},
   {to:'/management',key:'management',label:'sidebarNav.managementShort',icon:Building2,capability:CAPABILITIES.MANAGE_ORGANIZATION,anyCapabilities:MANAGEMENT_CAPABILITIES},
 ]
 
@@ -228,6 +229,12 @@ const roleMenuPolicy: Readonly<Record<string, ListPolicy | GroupedPolicy>>=Objec
     ['dashboard','divisionDepartments','rosters','employees','training','interviews','calendar'],
     ['controls','departmentRegisters','quality','documents','library'],
     ['management','pharmacy','occupationalHealth','qualityMeasures'],
+  ),
+  // The Staff User: the home page, their own trainings and certificates, the library.
+  [ROLES.STAFF_USER]:policy(
+    ['dashboard','training','library'],
+    [],
+    [],
   ),
   [ROLES.COMMITTEE_SECRETARIAT]:policy(
     ['dashboard','meetings','documents','library','calendar'],

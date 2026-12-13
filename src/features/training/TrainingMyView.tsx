@@ -55,6 +55,8 @@ function periodText(start: string,due: string){
  return `${fmt(start).replace(/\/\d{4}$/,'')} – ${fmt(due)}`
 }
 const PLAIN_ROLES=new Set(['department_user','link_nurse'])
+// The Staff User sees only their own trainings and certificates (owner, 13/12/2026): «Η εκπαίδευσή μου», no other choice.
+const OWN_ONLY_ROLES=new Set(['staff_user'])
 
 export function TrainingMyView({state,language,managerView,isDemo,organizationId=null,departments=[],employees=[],canManageTraining=false,onStateChange}: TrainingMyViewProps){
  const en=language==='en',tr=(el: string,enText: string)=>en?enText:el
@@ -67,10 +69,11 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  const ownKeys=useMemo(()=>ownDepartmentKeys(scope,membership,workplaceDepartmentNames(workplace)),[scope,membership,workplace])
  const ownDepartment=useMemo(()=>findOwnDepartment(departmentList,ownKeys),[departmentList,ownKeys])
  const ownDepartments=useMemo(()=>findOwnDepartments(departmentList,ownKeys),[departmentList,ownKeys])
- const initialView: TrainingMyScope=scope.all?'hospital':PLAIN_ROLES.has(String(role))&&!managerView?'mine':'department'
+ const ownOnly=OWN_ONLY_ROLES.has(String(role))
+ const initialView: TrainingMyScope=ownOnly?'mine':scope.all?'hospital':PLAIN_ROLES.has(String(role))&&!managerView?'mine':'department'
  // The pocket cards' export and test, in the top bar (owner, 06/12/2026).
  const [pocketActions,setPocketActions]=useState<ReactNode>(null)
- const [view,setView]=useState<TrainingMyScope>(memory?.view||(location.state?.trainingView==='cards'?'cards':initialView)),[status,setStatus]=useState<TrainingMyStatus>(memory?.status||'open'),[programFilter,setProgramFilter]=useState<TrainingProgramFilter>(memory?.programFilter||'all'),[category,setCategory]=useState(memory?.category||'all'),[departmentId,setDepartmentId]=useState(memory?.departmentId||'all'),[query,setQuery]=useState(memory?.query||''),[page,setPage]=useState(1),[pageSize,setPageSize]=useState(15)
+ const [view,setView]=useState<TrainingMyScope>(ownOnly?'mine':memory?.view||(location.state?.trainingView==='cards'?'cards':initialView)),[status,setStatus]=useState<TrainingMyStatus>(memory?.status||'open'),[programFilter,setProgramFilter]=useState<TrainingProgramFilter>(memory?.programFilter||'all'),[category,setCategory]=useState(memory?.category||'all'),[departmentId,setDepartmentId]=useState(memory?.departmentId||'all'),[query,setQuery]=useState(memory?.query||''),[page,setPage]=useState(1),[pageSize,setPageSize]=useState(15)
  // «Του τμήματός μου» opens on the user's department once the departments are known.
  useEffect(()=>{if(view==='department'&&departmentId==='all'&&ownDepartment)setDepartmentId(ownDepartment.id)},[view,ownDepartment])// eslint-disable-line react-hooks/exhaustive-deps
  // The figures per department (numbers only) and the user's requests; the Demo keeps both in its sample data.
@@ -113,11 +116,13 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  const expired=tiles.certificates.expired
  const scopeText=department?tr('στο τμήμα','in the department'):tr('στο νοσοκομείο','in the hospital')
  const requestsTile={key:'requests',label:tr('Οι αιτήσεις μου','My requests'),value:programFigures.requests,detail:programFigures.rejected?(en?`${programFigures.rejected} rejected`:`${programFigures.rejected} ${programFigures.rejected===1?'απορρίφθηκε':'απορρίφθηκαν'}`):tr('σε αναμονή απάντησης','awaiting an answer'),tone:'',onClick:()=>{changeView(ownDepartment?'department':'hospital');setProgramFilter('all')}}
+ // For the Staff User the requests give way to the certificates that need renewal (they ask for no programme).
+ const certificatesTile={key:'certificates',label:tr('Πιστοποιητικά προς ανανέωση','Certificates to renew'),value:tiles.certificates.count,detail:expired?(en?`${expired} expired`:`${expired} ${expired===1?'έληξε':'έληξαν'}`):tr('κανένα δεν λήγει σύντομα','none expiring soon'),tone:expired>0?'danger':tiles.certificates.count>0?'warning':'',onClick:()=>setStatus('all')}
  const tileList=mine?[
   {key:'current',label:tr('Προγράμματα σε εξέλιξη','Programmes in progress'),value:programFigures.current,detail:tr('όσα παρακολουθώ τώρα','the ones I attend now'),tone:'',onClick:()=>setStatus('open')},
   {key:'planned',label:tr('Προγραμματισμένα','Planned'),value:programFigures.planned,detail:programFigures.nextStart?`${tr('επόμενο','next')} ${fmt(programFigures.nextStart)}`:tr('κανένα επόμενο','none upcoming'),tone:'',onClick:()=>setStatus('open')},
   {key:'open',label:tr('Να ολοκληρώσω','To complete'),value:tiles.open,detail:tiles.nextDue?`${tr('επόμενη προθεσμία','next due')} ${fmt(tiles.nextDue)}`:expired?(en?`${expired} certificate(s) expired`:`${expired} ${expired===1?'πιστοποιητικό έληξε':'πιστοποιητικά έληξαν'}`):tr('καμία επόμενη προθεσμία','no upcoming deadline'),tone:tiles.overdue>0?'danger':'',onClick:()=>setStatus('open')},
-  requestsTile,
+  ownOnly?certificatesTile:requestsTile,
  ]:[
   {key:'current',label:tr('Προγράμματα σε εξέλιξη','Programmes in progress'),value:programFigures.current,detail:en?`running now ${scopeText}`:`τρέχουν τώρα ${scopeText}`,tone:'',onClick:()=>setProgramFilter('current')},
   {key:'planned',label:tr('Προγραμματισμένα','Planned'),value:programFigures.planned,detail:programFigures.nextStart?`${tr('επόμενο','next')} ${fmt(programFigures.nextStart)}`:tr('κανένα επόμενο','none upcoming'),tone:'',onClick:()=>setProgramFilter('planned')},
@@ -155,7 +160,7 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  const viewOptions=[{value:'mine',label:tr('Οι δικές μου','Mine')},...(ownDepartment?[{value:'department',label:tr('Του τμήματός μου','My department')}]:[]),{value:'hospital',label:tr('Όλο το νοσοκομείο','Whole hospital')},{value:'cards',label:tr('Κάρτες τσέπης','Pocket cards')}]
  const shownView=view==='department'&&!ownDepartment?'hospital':view
  if(creating&&ownDepartment)return <TrainingDepartmentForm language={language} organizationId={organizationId} department={ownDepartment} departments={ownDepartments} employees={employees} onCancel={()=>setCreating(false)} onSaved={(next,key)=>{onStateChange?.(next);setCreating(false);navigate(`/training/${encodeURIComponent(key)}`,{state:{trainingMyView:{view,departmentId,programFilter,category,status,query},pickParticipants:true}})}}/>
- return <Page fill className="training-my-page" title={tr('Εκπαίδευση','Training')} subtitle={subtitle} actions={<div className="row-actions"><SegmentedControl ariaLabel={tr('Ποιες εκπαιδεύσεις','Which trainings')} value={shownView} onChange={value=>changeView(value as TrainingMyScope)} options={viewOptions}/>{shownView==='cards'&&pocketActions}{canCreate&&shownView!=='cards'&&<RecordActions actions={[UI_ACTIONS.CREATE]} resourceCapability={CAPABILITIES.VIEW_TRAINING} actionLabels={{[UI_ACTIONS.CREATE]:tr('Νέα εκπαίδευση τμήματος','New department training')}} onAction={()=>setCreating(true)}/>}</div>}>
+ return <Page fill className="training-my-page" title={ownOnly?tr('Η εκπαίδευσή μου','My training'):tr('Εκπαίδευση','Training')} subtitle={subtitle} actions={<div className="row-actions">{!ownOnly&&<SegmentedControl ariaLabel={tr('Ποιες εκπαιδεύσεις','Which trainings')} value={shownView} onChange={value=>changeView(value as TrainingMyScope)} options={viewOptions}/>}{shownView==='cards'&&pocketActions}{canCreate&&shownView!=='cards'&&<RecordActions actions={[UI_ACTIONS.CREATE]} resourceCapability={CAPABILITIES.VIEW_TRAINING} actionLabels={{[UI_ACTIONS.CREATE]:tr('Νέα εκπαίδευση τμήματος','New department training')}} onAction={()=>setCreating(true)}/>}</div>}>
   {shownView==='cards'?<section className="surface registry-workspace training-registry workspace-column workspace-fill"><TrainingPocketCards language={language} initialKey={location.state?.pocketCard} onActions={setPocketActions}/></section>:<>
   <div className="dephome-tiles training-my-tiles" style={{'--dephome-tiles':tileList.length}}>
    {tileList.map(tile=><button type="button" key={tile.key} className={`dephome-tile${tile.tone?` is-${tile.tone}`:''}`} onClick={tile.onClick}>

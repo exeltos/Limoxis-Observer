@@ -277,7 +277,9 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
   const calendarKey=calendarKinds.join(',')
   const allowedKinds=useMemo(()=>calendarKey?calendarKey.split(','):[],[calendarKey])
   const calendarOn=menuPaths.has('/calendar')&&allowedKinds.length>0
-  const calendarSources=useCalendarSources(tenant?.id,allowedKinds,language,{enabled:calendarOn||((userHome||adminHome)&&allowedKinds.length>0)})
+  // The Staff User has no calendar, but «Για μένα σήμερα» lists their own trainings (owner, 13/12/2026).
+  const ownTrainingHome=role==='staff_user'&&moduleEnabled('training')&&allowedKinds.includes('training')
+  const calendarSources=useCalendarSources(tenant?.id,allowedKinds,language,{enabled:calendarOn||((userHome||adminHome||ownTrainingHome)&&allowedKinds.length>0)})
   // What the user may see of the calendar (eventWithinScope): a department role its departments' items, by name.
   const calendarScope=useCalendarScope()
   // A department's roles (and the laboratory's, hybrid: both departments) see only what concerns them (owner 11/12/2026):
@@ -338,6 +340,14 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
    }
    if(labProposals.overdue.length)add({key:'labProposalsOverdue',title:tr('Θετικά εργαστηρίου αναπάντητα πάνω από 24 ώρες','Laboratory positives unanswered for over 24 hours'),count:labProposals.overdue.length,to:canOpen('/laboratory')?'/laboratory?tab=proposals&status=pending':null,tone:'danger'})
    if(labProposals.notForDepartment.length)add({key:'labProposalsNotForDepartment',title:tr('Θετικά εργαστηρίου που «δεν αφορούν το τμήμα»','Laboratory positives «not for the department»'),count:labProposals.notForDepartment.length,to:canOpen('/laboratory')?'/laboratory?tab=proposals&status=not_for_department':null,tone:'warning'})
+   // The Staff User's own trainings: those to complete (overdue first) and the certificates that need renewal.
+   if(ownTrainingHome&&calendarSources){
+    const mine=ownTrainings(calendarSources.training,calendarScope,homeToday,Number.POSITIVE_INFINITY)
+    const overdue=mine.filter(row=>row.status==='overdue').length,due=mine.filter(row=>row.status==='due').length,renew=mine.filter(row=>row.status==='expired'||row.status==='expiring').length
+    if(overdue)add({key:'myTrainingOverdue',title:tr('Εκπρόθεσμες εκπαιδεύσεις','Overdue trainings'),count:overdue,to:'/training',tone:'danger'})
+    if(due)add({key:'myTrainingDue',title:tr('Εκπαιδεύσεις να ολοκληρώσω','Trainings to complete'),count:due,to:'/training',tone:'warning'})
+    if(renew)add({key:'myCertificates',title:tr('Πιστοποιητικά προς ανανέωση','Certificates to renew'),count:renew,to:'/training',tone:'warning'})
+   }
    if(missedObjectives>0)add({key:'objectives',title:tr('Στόχοι που δεν επιτυγχάνονται','Objectives not met'),count:missedObjectives,to:'/quality/measures',tone:'warning'})
    const rank: Record<Tone, number>={danger:0,warning:1,info:2}
    return items.sort((a,b)=>rank[a.tone]-rank[b.tone])

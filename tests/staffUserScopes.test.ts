@@ -14,3 +14,17 @@ describe('staff user sees only what the screen shows', () => {
     expect(PREVIEWABLE_ROLES).toContain('staff_user')
   })
 })
+
+describe('staff user: own training only', () => {
+  it('reads the training screen, locked to their own trainings, without the calendar', async () => {
+    const { can } = await import('../src/core/permissions/roles')
+    expect(can('staff_user', 'view_training')).toBe(true)
+    expect(can('staff_user', 'manage_training')).toBe(false)
+    const view = readSource('src/features/training/TrainingMyView.tsx')
+    expect(view).toContain("const OWN_ONLY_ROLES=new Set(['staff_user'])")
+    expect(view).toContain('{!ownOnly&&<SegmentedControl')
+    const nav = readSource('src/app/navigation.ts')
+    expect(nav).toContain("roleLabels:{[ROLES.STAFF_USER]:'sidebarNav.myTraining'}")
+    expect(nav).toContain('excludeRoles:[ROLES.STAFF_USER]')
+  })
+})

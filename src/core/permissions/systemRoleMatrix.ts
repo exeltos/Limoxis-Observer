@@ -110,7 +110,7 @@ export const roleCapabilities=Object.freeze(withIncidentReporting({
   [ROLES.DEMO]:demoCapabilities,
   // Its home («Αρχική»: announcements, its tasks) and the incident report like everyone else;
   // no document access (Έγγραφα & Κανονισμοί needs view_documents, which it does not hold).
-  [ROLES.STAFF_USER]:[CAPABILITIES.VIEW_DASHBOARD],
+  [ROLES.STAFF_USER]:[CAPABILITIES.VIEW_DASHBOARD,CAPABILITIES.VIEW_TRAINING],
 }))
 
 export const addonCapabilityMap=Object.freeze({

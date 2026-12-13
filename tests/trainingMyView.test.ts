@@ -78,7 +78,7 @@ describe('training of the departments: the model', () => {
     const page = readSource('src/features/training/TrainingProductionPage.tsx')
     const view = readSource('src/features/training/TrainingMyView.tsx')
     expect(page).toContain('if(!canManage)return <TrainingMyView')
-    expect(view).toContain("const initialView: TrainingMyScope=scope.all?'hospital':PLAIN_ROLES.has(String(role))&&!managerView?'mine':'department'")
+    expect(view).toContain("const initialView: TrainingMyScope=ownOnly?'mine':scope.all?'hospital':PLAIN_ROLES.has(String(role))&&!managerView?'mine':'department'")
     expect(view).toContain("useState<TrainingMyScope>(memory?.view||(location.state?.trainingView==='cards'?'cards':initialView))")
     expect(view).toContain('<SegmentedControl')
     expect(view).toContain('<RegistryPagination')

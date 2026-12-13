@@ -92,7 +92,7 @@ describe('integration: owner decisions', () => {
   it('gives the staff user its home and the Library, and documents only with view_documents', () => {
     expect(capabilitiesFor(ROLES.STAFF_USER)).toContain(CAPABILITIES.VIEW_DASHBOARD)
     expect(capabilitiesFor(ROLES.STAFF_USER)).not.toContain(CAPABILITIES.VIEW_DOCUMENTS)
-    expect(navigationFor({ role: ROLES.STAFF_USER }).map(item => item.key)).toEqual(['dashboard', 'library'])
+    expect(navigationFor({ role: ROLES.STAFF_USER }).map(item => item.key)).toEqual(['dashboard', 'training', 'library'])
     expect(navigationFor({ role: ROLES.STAFF_USER, customCapabilities: [CAPABILITIES.VIEW_DOCUMENTS] }).map(item => item.key)).toEqual(expect.arrayContaining(['dashboard', 'documents']))
   })
 })
