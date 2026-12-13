@@ -47,13 +47,12 @@ export function calendarFilterCounts(events: CalendarEvent[]){
  return counts
 }
 
-// The month at a glance: overdue in the month, still to do this week (Monday to Sunday), trainings and expiries of the month.
+// The month at a glance (its «overdue» is every overdue item, counted on the page): still to do this week (Monday to Sunday), trainings and expiries of the month.
 export function monthGlance(events: CalendarEvent[],{monthKey,today}: { monthKey: string, today: string }){
  const weekday=(new Date(`${today}T12:00:00`).getDay()+6)%7
  const monday=addDay(today,-weekday),sunday=addDay(monday,6)
  const month=events.filter(e=>e.date.startsWith(monthKey))
  return {
-  overdue:month.filter(e=>e.state==='overdue').length,
   week:events.filter(e=>isOpen(e)&&e.date>=monday&&e.date<=sunday&&(e.state==='overdue'||e.date>=today)).length,
   training:month.filter(e=>calendarFilterOf(e)==='training').length,
   expiries:month.filter(e=>calendarFilterOf(e)==='expiries').length,

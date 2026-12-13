@@ -151,6 +151,8 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
  // A row of many people (or departments) opens to them; a single item opens its record.
  function openGroup(group: CalendarGroup){if(group.items.length>1)toggleGroup(group.key);else navigate(group.first.path as string)}
  function openPending(){setView('list');setScope('upcoming');setPage(1)}
+ // «Overdue» in the month at a glance is every overdue item, the same number as «To do» (owner, 13/12/2026), and opens that list.
+ function openOverdue(){setView('list');setScope('overdue');setPage(1)}
  function monthExport(){
   return ({name:en?`calendar-${monthKey}`:`imerologio-${monthKey}`,
    headers:en?['Date','Time','Module','Item','Detail','Department','Status']:['Ημερομηνία','Ώρα','Ενότητα','Θέμα','Λεπτομέρεια','Τμήμα','Κατάσταση'],
@@ -205,7 +207,7 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
     <aside ref={sideRef} className="calendar-side" aria-live="polite">
      <section className="calendar-card calendar-glance"><h4>{en?'The month at a glance':'Ο μήνας με μια ματιά'}</h4>
       <div className="calendar-glance-grid">
-       <div className={glance.overdue?'danger':''}><strong>{glance.overdue}</strong><span>{en?'overdue':'εκπρόθεσμα'}</span></div>
+       <button type="button" className={overdueCount?'is-overdue':''} onClick={openOverdue}><strong>{overdueCount}</strong><span>{en?'overdue':'εκπρόθεσμα'}</span></button>
        <div><strong>{glance.week}</strong><span>{en?'this week':'αυτή την εβδομάδα'}</span></div>
        <div><strong>{glance.training}</strong><span>{en?'trainings':'εκπαιδεύσεις'}</span></div>
        <div><strong>{glance.expiries}</strong><span>{en?'expiries':'λήξεις'}</span></div>

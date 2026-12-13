@@ -46,10 +46,12 @@
 .calendar-card h4{margin:0 0 8px;font-size:13px;font-weight:800;color:var(--lo-color-text)}
 .calendar-day-card h4{text-transform:capitalize}
 .calendar-glance-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.calendar-glance-grid>div{display:grid;gap:1px;padding:7px 10px;border:1px solid var(--lo-color-border);border-radius:10px}
+.calendar-glance-grid>div,.calendar-glance-grid>button{display:grid;gap:1px;padding:7px 10px;border:1px solid var(--lo-color-border);border-radius:10px}
+.calendar-glance-grid>button{background:var(--lo-color-surface);font:inherit;text-align:left;cursor:pointer}
+.calendar-glance-grid>button:hover{background:var(--surface-neutral-978)}
 .calendar-glance-grid strong{font-size:19px;line-height:1.2;color:var(--lo-color-text)}
 .calendar-glance-grid span{font-size:11px;color:var(--lo-color-muted)}
-.calendar-glance-grid .danger strong{color:var(--text-danger)}
+.calendar-glance-grid .is-overdue strong{color:var(--text-danger)}
 .calendar-agenda{display:grid;gap:5px;margin:0;padding:0;list-style:none}
 .calendar-event{display:flex;align-items:center;gap:8px;width:100%;padding:5px 8px;border:1px solid var(--lo-color-border);border-left:3px solid var(--calendar-color,#8a97a5);border-radius:8px;background:var(--lo-color-surface);font:inherit;text-align:left;cursor:pointer}
 .calendar-event:hover{background:var(--surface-neutral-978)}
@@ -107,7 +109,7 @@ button.calendar-card-more{cursor:pointer}
 
 /* Tablets: a narrower right column. Phones: the page scrolls as a whole, so the month and the column keep their full height. */
 @media(max-width:1180px){.calendar-month-layout{grid-template-columns:minmax(0,1fr) 250px}.calendar-month-head h3{min-width:120px}}
-@media(max-height:820px) and (min-width:781px){.calendar-card{padding:9px 12px}.calendar-glance-grid{gap:6px}.calendar-glance-grid>div{display:flex;align-items:baseline;gap:6px;padding:4px 8px}.calendar-glance-grid strong{font-size:15px}.calendar-glance-grid span{font-size:10.5px;line-height:1.2}}
+@media(max-height:820px) and (min-width:781px){.calendar-card{padding:9px 12px}.calendar-glance-grid{gap:6px}.calendar-glance-grid>div,.calendar-glance-grid>button{display:flex;align-items:baseline;gap:6px;padding:4px 8px}.calendar-glance-grid strong{font-size:15px}.calendar-glance-grid span{font-size:10.5px;line-height:1.2}}
 @media(max-width:780px){.calendar-month-view,.calendar-month-layout,.calendar-month,.calendar-grid,.calendar-side,.calendar-next-card,.calendar-next-list{flex:none;height:auto;min-height:0;overflow:visible}.calendar-month-layout{grid-template-columns:1fr}.calendar-grid{grid-auto-rows:minmax(58px,auto)}.calendar-month{padding:4px 6px 8px}.calendar-month-head h3{min-width:0;font-size:14px}.calendar-item-text{display:none}}
 /* A laptop (owner, 24/11/2026: «δεν είναι μια ευθεία γραμμή»): when the kinds do not fit beside the search, the period and
    the department, they take a line of their own under them, in one straight row from the left edge. */
