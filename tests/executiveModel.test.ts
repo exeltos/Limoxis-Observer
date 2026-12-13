@@ -187,4 +187,12 @@ describe('Β: one definition and the measures the hospital records (ιδιοκτ
     expect(row?.delta).toMatchObject({ diff: 5, good: false, previous: 8 })
     expect(executiveKpis({ domains: { surveillance: { total: 40 } } } as never).some((item) => item.id === 'bacteremia')).toBe(false)
   })
+
+  it('a «Status today» card opens its own sub-tab, not the first one of «Organization»', async () => {
+    const { INDICATOR_TABS } = await import('../src/features/analysis/analysisPageModel')
+    const organisation = (INDICATOR_TABS as unknown as [string, string, string, unknown, string[]][]).find(([id]) => id === 'organisation')?.[4] || []
+    for (const item of executiveKpis({} as never).filter((row) => row.pointInTime && row.id !== 'overdueControls')) expect(organisation).toContain(item.tab)
+    expect(readSource('src/features/executive/ExecutiveDashboardPage.tsx')).toContain('window.scrollTo?.(0,0);setSubSection(tab);navigate(')
+    expect(JSON.stringify(executiveKpis({} as never).find((row) => row.id === 'certificates')?.label)).toContain('προμηθευτών')
+  })
 })

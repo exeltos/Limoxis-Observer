@@ -14,7 +14,7 @@ interface HomeOptions { moduleEnabled?: (module: string) => boolean, canOpen?: (
 export const DECISION_ITEMS: readonly DecisionItem[] = Object.freeze([
   ['supplierRenewalsToApprove', 'Ανανεώσεις πιστοποιητικών προς έγκριση αποστολής', 'Certificate renewals awaiting approval to send', '/quality', 'suppliers'],
   ['supplierRenewalsToReview', 'Πιστοποιητικά προμηθευτών προς έλεγχο', 'Supplier certificates to review', '/quality', 'suppliers'],
-  ['expiredCertificates', 'Ληγμένα πιστοποιητικά χωρίς ανανέωση', 'Expired certificates not renewed', '/quality', 'suppliers'],
+  ['expiredCertificates', 'Ληγμένα πιστοποιητικά προμηθευτών', 'Expired supplier certificates', '/quality', 'suppliers'],
   ['criticalUncommunicated', 'Κρίσιμα αποτελέσματα χωρίς επικοινωνία', 'Critical results not communicated', '/laboratory', 'laboratory'],
   ['overdueControls', 'Εκπρόθεσμοι έλεγχοι', 'Overdue checks', '/controls', 'controls'],
   ['overdueCapa', 'Εκπρόθεσμες διορθωτικές ενέργειες', 'Overdue corrective actions', '/quality', 'quality'],
