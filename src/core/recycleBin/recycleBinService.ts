@@ -43,7 +43,7 @@ const cloud = () => supabase as unknown as SupabaseClient
 
 // Everyone with a role in the hospital has a bin: their own deletions. Not the Laboratory worker: the bin of the
 // laboratory is the Laboratory head's (owner 10/12/2026).
-const NO_BIN_ROLES: unknown[] = ['laboratory']
+const NO_BIN_ROLES: unknown[] = ['laboratory', 'staff_user']
 export const canUseRecycleBin = (role: unknown) => Boolean(role) && !NO_BIN_ROLES.includes(role)
 
 // Who deletes what: the Platform Owner, the Hospital Admin and the Infection
