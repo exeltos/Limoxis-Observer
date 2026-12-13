@@ -25,6 +25,7 @@ import { can, CAPABILITIES } from '../../../core/permissions/roles'
 import { useAuth } from '../../../core/auth/AuthContext'
 import { auditActorFromAuth } from '../../../core/audit/actor'
 import { formatDay } from '../../../core/i18n/formatDay'
+import { localCode } from '../../../core/i18n/localCode'
 import { useContextualNavigation } from '../../../core/navigation/useContextualNavigation'
 import { libraryOptions, useDepartments, useLibraries } from '../../management/useLibraries'
 import { useMeetings } from './MeetingsPanel'
@@ -211,7 +212,7 @@ export function MeetingRecordPage() {
     </div>
   }
   const looseDecisions = meeting.decisions.map((item, index) => ({ item, index })).filter(({ item }) => !meeting.topics.some(topic => topic.id && topic.id === item.topicId))
-  return <Page fill><EntityRecordShell className="quality-record-shell review-record-shell workspace-fill" avatar={<Users size={19} />} eyebrow={meeting.code || (en ? 'New' : 'Νέα')} title={`${meeting.title}${meeting.department ? ` · ${en ? meeting.departmentEn : meeting.department}` : ''}`} subtitle={formatDay(meeting.meetingDate, language)} headerActions={<>{!locked && <HeaderAction utility tone="primary"><Button onClick={() => { setTab('topics'); addTopic('') }}><Plus size={15} />{en ? 'Topic' : 'Θέμα'}</Button></HeaderAction>}{!isNew && <ExportMenu onWord={() => downloadMinutes(meeting, tenant?.name || '')} />}{!isNew && !locked && <IconButton tone="danger" label={en ? 'Delete meeting' : 'Διαγραφή συνάντησης'} onClick={remove}><Trash2 size={16} /></IconButton>}</>} tabs={tabs} activeTab={tab} onTabChange={setTab} onBack={goBack}>
+  return <Page fill><EntityRecordShell className="quality-record-shell review-record-shell workspace-fill" avatar={<Users size={19} />} eyebrow={localCode(meeting.code, language) || (en ? 'New' : 'Νέα')} title={`${meeting.title}${meeting.department ? ` · ${en ? meeting.departmentEn : meeting.department}` : ''}`} subtitle={formatDay(meeting.meetingDate, language)} headerActions={<>{!locked && <HeaderAction utility tone="primary"><Button onClick={() => { setTab('topics'); addTopic('') }}><Plus size={15} />{en ? 'Topic' : 'Θέμα'}</Button></HeaderAction>}{!isNew && <ExportMenu onWord={() => downloadMinutes(meeting, tenant?.name || '')} />}{!isNew && !locked && <IconButton tone="danger" label={en ? 'Delete meeting' : 'Διαγραφή συνάντησης'} onClick={remove}><Trash2 size={16} /></IconButton>}</>} tabs={tabs} activeTab={tab} onTabChange={setTab} onBack={goBack}>
     {tab === 'details' && <RecordTabPanel className="review-minutes" title={en ? 'Details' : 'Στοιχεία'} footer={footer}>
       <div className="lo-form-cards">
         <FormCard wide title={en ? 'Meeting' : 'Συνάντηση'}>

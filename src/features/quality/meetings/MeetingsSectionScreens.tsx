@@ -58,7 +58,7 @@ export function DepartmentMeetingsScreen({ home = '/meetings?tab=departments', o
   return <Page fill className="registry-fill-page" title={ownDepartment ? t('sidebarNav.departmentMeetings') : t('sidebarNav.tabDepartmentMeetings')} subtitle={L('Οι συναντήσεις κάθε τμήματος, με τη συχνότητα που όρισε η διοίκηση.', 'The meetings of each department, as often as the administration set.')}
     actions={<div className="row-actions">
       <ExportMenu disabled={!data.meetings.meetings.length} onPrint={() => printList(meetingsExport(data.meetings.meetings, language), t('sidebarNav.tabDepartmentMeetings'))} onExcel={() => exportRegistry(meetingsExport(data.meetings.meetings, language))} />
-      {data.canManage && <ActionButton label={L('Νέο τμήμα συναντήσεων', 'New meeting department')} tone="primary" onClick={() => setAdding(true)}><Plus size={18} /><span>{L('Τμήμα', 'Department')}</span></ActionButton>}
+      {data.canManage && <ActionButton label={L('Νέο τμήμα συναντήσεων', 'New meeting department')} tone="primary" onClick={() => setAdding(true)}><Plus size={18} /><span>{L('Προσθήκη τμήματος', 'Add department')}</span></ActionButton>}
     </div>}>
     <section className="surface registry-workspace workspace-column workspace-fill">
       <FilterBar query={query} onQueryChange={setQuery} placeholder={L('Αναζήτηση…', 'Search…')} onClear={() => setQuery('')} />

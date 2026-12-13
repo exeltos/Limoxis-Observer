@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTenant } from '../../../core/tenant/TenantContext'
 import { formatDay } from '../../../core/i18n/formatDay'
+import { localCode } from '../../../core/i18n/localCode'
 import { can, CAPABILITIES, ROLES } from '../../../core/permissions/roles'
 import { useRegisterAccess } from '../../registers/registerAccess'
 import { loadMeetingGroups, loadMeetings } from './meetingService'
@@ -52,6 +53,6 @@ export function meetingsExport(meetings: Meeting[], language: string) {
   return {
     name: en ? 'department-meetings' : 'synantiseis-tmimaton',
     headers: en ? ['Code', 'Department', 'Date', 'Kind', 'Topics', 'Decision', 'Training'] : ['Κωδικός', 'Τμήμα', 'Ημερομηνία', 'Είδος', 'Θέματα', 'Απόφαση', 'Εκπαίδευση'],
-    rows: meetings.map(meeting => [meeting.code, departmentOf(meeting, en), formatDay(meeting.meetingDate, language), meeting.kind === 'extraordinary' ? (en ? 'Extraordinary' : 'Έκτακτη') : (en ? 'Regular' : 'Τακτική'), (meeting.topics || []).map((topic: MeetingTopic) => topic.subject).filter(Boolean).join(' · '), yes(meeting.decisions.length > 0), yes(meeting.trainingHeld)]),
+    rows: meetings.map(meeting => [localCode(meeting.code, language), departmentOf(meeting, en), formatDay(meeting.meetingDate, language), meeting.kind === 'extraordinary' ? (en ? 'Extraordinary' : 'Έκτακτη') : (en ? 'Regular' : 'Τακτική'), (meeting.topics || []).map((topic: MeetingTopic) => topic.subject).filter(Boolean).join(' · '), yes(meeting.decisions.length > 0), yes(meeting.trainingHeld)]),
   }
 }
