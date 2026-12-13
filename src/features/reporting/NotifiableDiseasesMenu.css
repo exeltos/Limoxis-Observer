@@ -24,3 +24,8 @@
 /* Where it sits in a record: a line of its own (beside the link to the ΕΟΔΥ forms in the notification window). */
 .notifiable-diseases-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
 .notifiable-diseases-row>p{margin:0}
+/* Lives with the menu so the notification window looks the same in Surveillance and the Laboratory. */
+.notifiable-diseases-row{margin-top:12px}
+.notifiable-forms-link{font-size:.875rem}
+.notifiable-forms-link a{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--lo-link,var(--text-brand-365));text-decoration:none}
+.notifiable-forms-link a:hover{text-decoration:underline}

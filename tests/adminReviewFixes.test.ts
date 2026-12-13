@@ -42,3 +42,13 @@ describe('laboratory review fixes', () => {
     expect(readSource('src/design-system/RegistryTotals.tsx')).toContain("typeof item.label === 'string' ? totalWord(item.label) : item.label")
   })
 })
+
+describe('laboratory inner screens', () => {
+  it('opens the linked episode from the sample record', () => {
+    expect(readSource('src/features/laboratory/LaboratorySampleSummary.tsx')).toContain('<Link to={`/surveillance/${encodeURIComponent(String(sample.surveillanceCase))}`}>')
+    expect(readSource('src/features/laboratory/LaboratorySampleRecordFunctionalView.tsx')).toContain('canOpenEpisode={can(role, CAPABILITIES.VIEW_SURVEILLANCE')
+  })
+  it('styles the blank-forms link with the notification menu, wherever the window opens', () => {
+    expect(readSource('src/features/reporting/NotifiableDiseasesMenu.css')).toContain('.notifiable-forms-link a{')
+  })
+})

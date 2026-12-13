@@ -395,6 +395,7 @@ export function LaboratorySampleRecordFunctionalView() {
             fmt={fmt}
             menu={<OverflowMenu items={[...sampleMenu, sampleDelete].filter(Boolean)} />}
             extras={extras}
+            canOpenEpisode={can(role, CAPABILITIES.VIEW_SURVEILLANCE, membership?.capabilities ?? [], membership?.customCapabilities ?? [])}
           />
           <LaboratoryRelatedSamples related={related} sample={sample} t={t} language={language} hrefFor={item => (inSurveillance ? `/surveillance/environment/${item.id}` : `/laboratory/${item.id}`)} />
         </div>
