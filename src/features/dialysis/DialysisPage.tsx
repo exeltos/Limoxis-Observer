@@ -11,7 +11,7 @@ import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { useTenant } from '../../core/tenant/TenantContext'
 import { CAPABILITIES, can } from '../../core/permissions/roles'
-import { emptyDialysisState, fullName, type DialysisEvent, type DialysisEventKind, type DialysisPatient, type DialysisState } from './dialysisModel'
+import { emptyDialysisState, patientTitle, type DialysisEvent, type DialysisEventKind, type DialysisPatient, type DialysisState } from './dialysisModel'
 import { loadDialysisDepartments, loadDialysisState, loadDialysisUnitChoices, markDialysisSession, reviewDialysisEvent, setDialysisUnit, suggestedDialysisUnit, type DialysisUnitChoice as UnitRow } from './dialysisService'
 import { DialysisUnitChoice, LATER } from './DialysisUnitChoice'
 import { DialysisEvents, DialysisIndicators, DialysisPatientCard, DialysisPatients, DialysisToday } from './DialysisViews'
@@ -107,7 +107,7 @@ export function DialysisPage() {
       </>}
     </section>
     {dialog?.kind === 'patient' && <DialysisPatientDialog {...base} departments={departments || []} onClose={() => setDialog(null)} />}
-    {cardPatient && <ObserverDialog width="wide" title={`${fullName(cardPatient)} · ${cardPatient.code}`} subtitle={cardPatient.status === 'ended' ? (en ? 'Left the programme' : 'Εκτός προγράμματος') : undefined} onClose={() => setDialog(null)}
+    {cardPatient && <ObserverDialog width="wide" title={patientTitle(cardPatient)} subtitle={cardPatient.status === 'ended' ? (en ? 'Left the programme' : 'Εκτός προγράμματος') : undefined} onClose={() => setDialog(null)}
       headerActions={canRecord && cardPatient.status === 'active' ? <span className="dialysis-card-actions">
         <Button variant="secondary" onClick={() => setDialog({ kind: 'access', patientId: cardPatient.id })}>{en ? 'New access' : 'Νέα προσπέλαση'}</Button>
         <Button variant="secondary" onClick={() => setDialog({ kind: 'event', patientId: cardPatient.id })}>{en ? 'Event' : 'Συμβάν'}</Button>

@@ -169,6 +169,9 @@ export const hasRealName = (patient: Pick<DialysisPatient, 'firstName' | 'lastNa
   .map(part => String(part || '').trim()).every(part => part && !PLACEHOLDER_NAME.test(part) && !/\d/.test(part) && part !== String(patient.code || '').trim())
 export const shortLabel = (patient: Pick<DialysisPatient, 'firstName' | 'lastName'> & { code?: string | null }) => hasRealName(patient) || !String(patient.code || '').trim() ? initials(patient) : String(patient.code).trim()
 export const fullName = (patient: Pick<DialysisPatient, 'firstName' | 'lastName'>) => [patient.lastName, patient.firstName].filter(Boolean).join(' ')
+// Without a real name the code is the name: shown once, never as «Patient AIM-0001 · AIM-0001».
+export const patientName = (patient: Pick<DialysisPatient, 'firstName' | 'lastName'> & { code?: string | null }) => hasRealName(patient) || !String(patient.code || '').trim() ? fullName(patient) : String(patient.code).trim()
+export const patientTitle = (patient: Pick<DialysisPatient, 'firstName' | 'lastName'> & { code?: string | null }) => [patientName(patient), hasRealName(patient) ? patient.code : ''].filter(Boolean).join(' · ')
 
 // ISO ημέρα της εβδομάδας (Δευτέρα 1 … Κυριακή 7) μιας ημερομηνίας 'YYYY-MM-DD', χωρίς ζώνη ώρας.
 export function isoWeekday(date: string): number {
@@ -273,7 +276,7 @@ export const RATE_LABELS: Readonly<Record<DialysisRateKey, Label>> = Object.free
   bsi: { el: 'Λοίμωξη αίματος', en: 'Bloodstream infection' },
   accessBsi: { el: 'Λοίμωξη αίματος από την προσπέλαση', en: 'Access-related bloodstream infection' },
   localAccess: { el: 'Τοπική λοίμωξη προσπέλασης', en: 'Local access infection' },
-  ivStart: { el: 'Έναρξη ενδοφλ. αντιβιοτικού', en: 'IV antimicrobial start' },
+  ivStart: { el: 'Έναρξη ενδοφλέβιου αντιβιοτικού', en: 'IV antimicrobial start' },
 })
 
 export interface DialysisRateRow { accessType: DialysisAccessType | 'all', patientMonths: number, counts: Record<DialysisRateKey, number>, rates: Record<DialysisRateKey, number | null> }

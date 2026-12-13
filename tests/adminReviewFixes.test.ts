@@ -88,3 +88,17 @@ describe('management inner screens', () => {
     expect(panel).not.toContain("t('librariesPanel.localLibraryEntryNote')")
   })
 })
+
+describe('dialysis inner screens', () => {
+  it('shows a code-only patient once, opens today rows and keeps the two marks alike', async () => {
+    const { patientName, patientTitle } = await import('../src/features/dialysis/dialysisModel')
+    expect(patientTitle({ firstName: 'AIM-0001', lastName: 'Ασθενής', code: 'AIM-0001' })).toBe('AIM-0001')
+    expect(patientName({ firstName: 'Maria', lastName: 'Papa', code: 'AIM-0002' })).toBe('Papa Maria')
+    expect(patientTitle({ firstName: 'Maria', lastName: 'Papa', code: 'AIM-0002' })).toBe('Papa Maria · AIM-0002')
+    const views = readSource('src/features/dialysis/DialysisViews.tsx')
+    expect(views).not.toContain(`<Button variant="ghost" onClick={() => onMark(row.patient, date, 'missed')}>`)
+    expect(views).toContain("{lastCensus && span === '1' ? <Pencil size={15} /> : <Plus size={15} />}")
+    expect(views.match(/className: 'clickable-row'/g)?.length).toBe(2)
+    expect(readSource('src/features/dialysis/dialysisModel.ts')).toContain("'Έναρξη ενδοφλέβιου αντιβιοτικού'")
+  })
+})
