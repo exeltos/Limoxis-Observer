@@ -30,7 +30,7 @@ describe('Libraries: the English name has a Greek label', () => {
     const panel = readSource('src/features/management/LibrariesPanel.tsx')
     expect(panel).not.toContain('Name EN')
     expect(panel).toContain("t('librariesPanel.nameEnLabel')")
-    expect(readSource('src/core/i18n/stringsEl.ts')).toContain("nameEnLabel:'Όνομα (αγγλικά)'")
+    expect(readSource('src/core/i18n/stringsEl.ts')).toContain("nameEnLabel:'Ονομασία (αγγλικά)'")
     expect(readSource('src/core/i18n/stringsEn.ts')).toContain("nameEnLabel:'Name (English)'")
   })
 })

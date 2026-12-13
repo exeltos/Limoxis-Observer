@@ -70,3 +70,20 @@ describe('surveillance inner screens', () => {
     expect(readSource('src/styles/features.css')).toContain('.field:not(.entry-grid>label){gap:5px!important}')
   })
 })
+
+describe('management inner screens', () => {
+  it('names every laboratory action in the role table', () => {
+    const panel = readSource('src/features/management/ManagementRolesPanel.tsx')
+    expect(panel).toContain("propose:['Πρόταση','Propose'],resolve:['Απόφαση','Decide']")
+  })
+  it('opens a role record without the Management tabs, like a user record', () => {
+    expect(readSource('src/features/management/ManagementPage.tsx')).toContain('<ManagementRolesPanel onRecordOpen={setUserOpen}/>')
+    expect(readSource('src/features/management/ManagementRolesPanel.tsx')).toContain('onRecordOpen?.(Boolean(selectedRole))')
+  })
+  it('titles the list item dialog with its list and a department as a department', () => {
+    const panel = readSource('src/features/management/LibrariesPanel.tsx')
+    expect(panel).toContain("eyebrow={activeCategory?t(activeCategory[1]):t('libraries')}")
+    expect(panel).toContain("'librariesPanel.editDepartmentTitle'")
+    expect(panel).not.toContain("t('librariesPanel.localLibraryEntryNote')")
+  })
+})
