@@ -16,6 +16,7 @@ import type { NotificationItem } from './notificationTypes'
 // together are one message with a list.
 const BASELINE_DELAY_MS = 4000
 const CHECK_MS = 3000
+// Live messages have their own cards (LiveMessageCards).
 // What needs an answer (a membership, minutes to approve, an announcement to confirm) is answered in the bell.
 const needsAnswer = (item: NotificationItem) => ['committee_membership', 'committee_minutes_approval'].includes(item.type) || (item.type === 'announcement' && item.requiresAck && !item.acknowledged)
 const typing = () => { const el = document.activeElement as HTMLElement | null; return Boolean(el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) }
@@ -40,7 +41,7 @@ export function NotificationPopup({ userKey, hold }: { userKey: string, hold: bo
   }, [storeKey])
   // The day's counters («Έλεγχοι για σήμερα», «Εκπρόθεσμοι έλεγχοι») are not news: the briefing and the bell show them.
   const counters = useMemo(() => new Set((n.operational || []).map(item => String(item.id))), [n.operational])
-  const fresh = useMemo(() => (ready && seen ? n.unreadItems.filter(item => !seen.includes(String(item.id)) && !counters.has(String(item.id)) && item.type !== 'operational' && item.type !== 'lab_proposal') : []), [ready, seen, n.unreadItems, counters])
+  const fresh = useMemo(() => (ready && seen ? n.unreadItems.filter(item => !seen.includes(String(item.id)) && !counters.has(String(item.id)) && item.type !== 'operational' && item.type !== 'lab_proposal' && item.type !== 'live') : []), [ready, seen, n.unreadItems, counters])
   // Not while typing: look again a little later.
   const [free, setFree] = useState(() => !typing())
   useEffect(() => { if (!fresh.length) return undefined; const id = window.setInterval(() => setFree(!typing()), CHECK_MS); setFree(!typing()); return () => window.clearInterval(id) }, [fresh.length])

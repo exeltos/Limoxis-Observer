@@ -18596,6 +18596,60 @@ export type Database = {
           },
         ]
       }
+      user_messages: {
+        Row: {
+          id: string
+          organization_id: string
+          recipient_user_id: string
+          kind: string
+          tone: string
+          title_el: string
+          title_en: string
+          body_el: string | null
+          body_en: string | null
+          link: string | null
+          entity_type: string | null
+          entity_id: string | null
+          created_at: string
+          popped_at: string | null
+          read_at: string | null
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          recipient_user_id: string
+          kind: string
+          tone?: string
+          title_el: string
+          title_en: string
+          body_el?: string | null
+          body_en?: string | null
+          link?: string | null
+          entity_type?: string | null
+          entity_id?: string | null
+          created_at?: string
+          popped_at?: string | null
+          read_at?: string | null
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          recipient_user_id?: string
+          kind?: string
+          tone?: string
+          title_el?: string
+          title_en?: string
+          body_el?: string | null
+          body_en?: string | null
+          link?: string | null
+          entity_type?: string | null
+          entity_id?: string | null
+          created_at?: string
+          popped_at?: string | null
+          read_at?: string | null
+        }
+        Relationships: []
+      }
       work_assignments: {
         Row: {
           assigned_by: string | null
@@ -20382,6 +20436,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      user_message_mark: {
+        Args: { p_ids: string[]; p_state: string }
+        Returns: undefined
       }
       update_organization_profile: {
         Args: {

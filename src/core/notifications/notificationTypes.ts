@@ -6,6 +6,9 @@
 export type NotificationItem = Record<string, any>
 
 export interface NotificationContextValue {
+  // Live messages not answered yet (the cards), oldest first; markLive answers them ('popped', 'read', 'unread').
+  liveQueue: NotificationItem[]
+  markLive: (ids: string[], state: 'popped' | 'read' | 'unread') => void
   announcements: NotificationItem[]
   visibleAnnouncements: NotificationItem[]
   notificationItems: NotificationItem[]
