@@ -45,7 +45,7 @@ describe('laboratory review fixes', () => {
 
 describe('laboratory inner screens', () => {
   it('opens the linked episode from the sample record', () => {
-    expect(readSource('src/features/laboratory/LaboratorySampleSummary.tsx')).toContain('<Link to={`/surveillance/${encodeURIComponent(String(sample.surveillanceCase))}`}>')
+    expect(readSource('src/features/laboratory/LaboratorySampleSummary.tsx')).toContain('<Link className="lab-episode-link" to={`/surveillance/${encodeURIComponent(String(sample.surveillanceCase))}`}>')
     expect(readSource('src/features/laboratory/LaboratorySampleRecordFunctionalView.tsx')).toContain('canOpenEpisode={can(role, CAPABILITIES.VIEW_SURVEILLANCE')
   })
   it('styles the blank-forms link with the notification menu, wherever the window opens', () => {
