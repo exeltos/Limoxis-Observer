@@ -17,7 +17,7 @@ import { loadBundleAssessments } from '../prevention/bundleCloudService'
 import { loadTrainingProgramsAsync } from '../training/trainingService'
 import { loadQualityRecords } from './qualityService'
 import { capaPrefill,deviationQueue } from './qualityDeviations'
-import { REGISTER_SOURCES,filterRegister,registerCounts,registerDateKey,registerRows } from './qualityRegister'
+import { REGISTER_SOURCES,filterRegister,isSevereOpen,registerCounts,registerDateKey,registerRows } from './qualityRegister'
 import { INCIDENT_STAGES } from './qualityRecordRules'
 import { daysUntil } from './QualityGlance'
 import { suggestedReportKind,CAUSE_CATEGORIES,DEVIATION_KINDS,FINDING_SOURCES,REPORT_KINDS,causeCategoriesText,incidentCategoryLabel,vocabularyLabel } from './qualityVocabulary'
@@ -283,6 +283,8 @@ export function ReportRegister({view,loading,language,t,categories,registry,onOp
   {key:'open',value:base.filter(isOpen).length,label:en?'open':'ανοιχτά',active:filters.quick==='open',onClick:toggle('open')},
   {key:'closed',value:base.filter((row: RegisterRow)=>row.stage==='closed').length,label:en?'closed':'κλειστά',active:filters.quick==='closed',onClick:toggle('closed')},
   {key:'sentinel',value:base.filter((row: RegisterRow)=>row.sentinel&&isOpen(row)).length,label:en?'serious adverse':'σοβαρά ανεπιθύμητα',active:filters.quick==='sentinel',onClick:toggle('sentinel')},
+  // Opened from the home's «Σοβαρά ανοικτά συμβάντα»: shown while chosen, so it can be seen and cleared.
+  ...(filters.quick==='severe'?[{key:'severe',value:base.filter(isSevereOpen).length,label:en?'high severity, open':'υψηλής σοβαρότητας, ανοιχτά',active:true,onClick:toggle('severe')}]:[]),
  ]}/>:null
  return <>
   <FilterBar query={filters.query} onQueryChange={value=>set('query',value)} placeholder={en?'Search…':'Αναζήτηση…'} activeAdvancedCount={advanced} onClear={view.clear} end={end}>

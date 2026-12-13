@@ -24,12 +24,12 @@ export function periodTiles(o: DepartmentHomeOverview | null, { language, module
   const tiles: PeriodTile[] = []
   // No inpatients tile (owner, 20/11/2026): the figures that need attention only, for the period chosen.
   if (moduleEnabled('laboratory')) tiles.push({
-    key: 'positives', label: tr('Θετικά δείγματα', 'Positive samples'), value: numberText(o?.positives, en), tone: n(o?.positivesMdr) > 0 ? 'danger' : null, to: '/laboratory',
+    key: 'positives', label: tr('Θετικά δείγματα', 'Positive samples'), value: numberText(o?.positives, en), tone: n(o?.positivesMdr) > 0 ? 'danger' : null, to: o?.from && o?.to ? `/laboratory?positive=1&from=${o.from}&to=${o.to}` : '/laboratory',
     detail: `${n(o?.positivesMdr)} MDR/XDR · ${tr(`${n(o?.positivesAwaiting)} προς έλεγχο`, `${n(o?.positivesAwaiting)} to review`)}`,
     change: { value: delta(o?.positives, c?.positives), worseUp: true, percentOf: c?.positives },
   })
   if (moduleEnabled('surveillance')) tiles.push({
-    key: 'surveillance', label: tr('Νέα επεισόδια / απομονώσεις', 'New episodes / isolations'), value: `${numberText(o?.newSurveillance, en)} / ${numberText(o?.newIsolation, en)}`, tone: null, to: '/surveillance?tab=episodes',
+    key: 'surveillance', label: tr('Νέα επεισόδια / απομονώσεις', 'New episodes / isolations'), value: `${numberText(o?.newSurveillance, en)} / ${numberText(o?.newIsolation, en)}`, tone: null, to: o?.from && o?.to ? `/surveillance?tab=episodes&from=${o.from}&to=${o.to}` : '/surveillance?tab=episodes',
     detail: en ? plural(n(o?.reassessmentsDueToday), 'reassessment today', 'reassessments today') : plural(n(o?.reassessmentsDueToday), 'επανεκτίμηση σήμερα', 'επανεκτιμήσεις σήμερα'),
     change: { value: delta(sum(o?.newSurveillance, o?.newIsolation), sum(c?.newSurveillance, c?.newIsolation)), worseUp: true },
   })

@@ -77,7 +77,7 @@ const TASKS: Record<string, Task[]> = {
   ],
   quality_manager: [
     ['overdueCapa', 'Εκπρόθεσμες διορθωτικές ενέργειες', 'Overdue corrective actions', '/quality'],
-    ['severeOpenIncidents', 'Σοβαρά ανοικτά συμβάντα', 'Severe open incidents', '/quality'],
+    ['severeOpenIncidents', 'Σοβαρά ανοικτά συμβάντα', 'Severe open incidents', '/quality?tab=incidents&quick=severe'],
   ],
   committee_secretariat: [
     [

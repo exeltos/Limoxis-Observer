@@ -46,7 +46,7 @@ import { computeTurnaroundHours, formatTurnaround, waitingHours } from './model/
 import { recentSince, useLaboratoryRegistry } from './hooks/useLaboratoryRegistry'
 import { LAB_STATUS_ORDER, LaboratoryStatus, labResultLabel, labSampleStatus, labStatusLabel } from './LaboratoryStatus'
 import { OUTCOME_RESULTS } from './LaboratoryStatus'
-import { PERIOD_DAYS, inPeriod } from '../surveillance/surveillanceOptions'
+import { PERIOD_DAYS, inPeriod, periodFromSearch, periodRange, periodRangeText } from '../surveillance/surveillanceOptions'
 import { ChoiceField } from '../../design-system/ChoiceField'
 import { environmentalPlateText } from '../surveillance/environmentalSamplingSheet'
 import { LAB_RESULT_SCOPES, defaultLabScope, matchesLabScope, maskStaffSamples, reviewTag } from './sampleReviewModel'
@@ -97,7 +97,10 @@ export function LaboratoryWorkspace() {
   const { data: employees = [] } = useEmployeesData()
   const navigate = useNavigate()
   const registry = useRegistryMemory('laboratory')
-  const saved = registry.loadViewState({ query: '', status: 'all', result: 'all', department: 'all', period: 'all', quick: 'all', scope: defaultLabScope(role || actualRole) })
+  const defaults = { query: '', status: 'all', result: 'all', department: 'all', period: 'all', quick: 'all', scope: defaultLabScope(role || actualRole) }
+  // A home figure (owner, 13/12/2026) opens the list on its own period (?from=&to=) and, with ?positive=1, the positives only.
+  const [urlView] = useState(() => { const search = window.location.search, range = periodFromSearch(search); return range ? { ...defaults, period: range, scope: new URLSearchParams(search).get('positive') === '1' ? LAB_RESULT_SCOPES.POSITIVE_PATIENTS : defaults.scope } : null })
+  const saved = urlView || registry.loadViewState(defaults)
   const [query, setQuery] = useState(saved.query)
   const [status, setStatus] = useState(saved.status)
   const [result, setResult] = useState(saved.result)
@@ -344,12 +347,12 @@ export function LaboratoryWorkspace() {
   return <Page fill title={t('laboratory')} actions={<>{exportActions}{newButton}</>}>
     {tabs}
     <section className="surface workspace-fill registry-workspace workspace-column canonical-paginated-registry laboratory-registry">
-      <FilterBar query={query} onQueryChange={setQuery} placeholder={t('laboratoryRecords.searchLab')} activeAdvancedCount={(status !== 'all' ? 1 : 0) + (department !== 'all' ? 1 : 0) + (result !== 'all' ? 1 : 0) + (period !== 'all' ? 1 : 0) + (scope !== LAB_RESULT_SCOPES.ALL ? 1 : 0)} end={labTotals} activeFilters={[scope !== LAB_RESULT_SCOPES.ALL && { key: 'scope', label: language === 'en' ? 'Positive only' : 'Μόνο θετικά', onRemove: () => setScope(LAB_RESULT_SCOPES.ALL) }, department !== 'all' && { key: 'department', label: `${t('department')}: ${department}`, onRemove: () => setDepartment('all') }, status !== 'all' && { key: 'status', label: `${t('status')}: ${labStatusLabel(status, language)}`, onRemove: () => setStatus('all') }, result !== 'all' && { key: 'result', label: `${t('result')}: ${result === 'critical' ? t('criticalResult') : t(result)}`, onRemove: () => setResult('all') }, period !== 'all' && { key: 'period', label: `${t('svPeriod')}: ${period === 'older' ? t('laboratoryRecords.periodEverything') : t(`svPeriod${period}`)}`, onRemove: () => setPeriod('all') }].filter(Boolean)} onClear={clearFilters} advanced={<>
-        <FilterSelect label={language === 'en' ? 'Show' : 'Εμφάνιση'} value={scope} onChange={setScope}><option value={LAB_RESULT_SCOPES.ALL}>{language === 'en' ? 'All' : 'Όλα'}</option><option value={LAB_RESULT_SCOPES.POSITIVE}>{language === 'en' ? 'Positive only' : 'Μόνο θετικά'}</option></FilterSelect>
+      <FilterBar query={query} onQueryChange={setQuery} placeholder={t('laboratoryRecords.searchLab')} activeAdvancedCount={(status !== 'all' ? 1 : 0) + (department !== 'all' ? 1 : 0) + (result !== 'all' ? 1 : 0) + (period !== 'all' ? 1 : 0) + (scope !== LAB_RESULT_SCOPES.ALL ? 1 : 0)} end={labTotals} activeFilters={[scope !== LAB_RESULT_SCOPES.ALL && { key: 'scope', label: scope === LAB_RESULT_SCOPES.POSITIVE_PATIENTS ? (language === 'en' ? 'Patients\' positives' : 'Θετικά ασθενών') : language === 'en' ? 'Positive only' : 'Μόνο θετικά', onRemove: () => setScope(LAB_RESULT_SCOPES.ALL) }, department !== 'all' && { key: 'department', label: `${t('department')}: ${department}`, onRemove: () => setDepartment('all') }, status !== 'all' && { key: 'status', label: `${t('status')}: ${labStatusLabel(status, language)}`, onRemove: () => setStatus('all') }, result !== 'all' && { key: 'result', label: `${t('result')}: ${result === 'critical' ? t('criticalResult') : t(result)}`, onRemove: () => setResult('all') }, period !== 'all' && { key: 'period', label: `${t('svPeriod')}: ${period === 'older' ? t('laboratoryRecords.periodEverything') : periodRange(period) ? periodRangeText(period) : t(`svPeriod${period}`)}`, onRemove: () => setPeriod('all') }].filter(Boolean)} onClear={clearFilters} advanced={<>
+        <FilterSelect label={language === 'en' ? 'Show' : 'Εμφάνιση'} value={scope} onChange={setScope}><option value={LAB_RESULT_SCOPES.ALL}>{language === 'en' ? 'All' : 'Όλα'}</option><option value={LAB_RESULT_SCOPES.POSITIVE}>{language === 'en' ? 'Positive only' : 'Μόνο θετικά'}</option><option value={LAB_RESULT_SCOPES.POSITIVE_PATIENTS}>{language === 'en' ? 'Patients\' positives' : 'Θετικά ασθενών'}</option></FilterSelect>
         <FilterSelect label={t('department')} value={department} onChange={setDepartment}><option value="all">{t('allDepartments')}</option>{departments.map(item => <option key={item}>{item}</option>)}</FilterSelect>
         <FilterSelect label={t('status')} value={status} onChange={setStatus}><option value="all">{t('all')}</option>{LAB_STATUS_ORDER.map(item => <option key={item} value={item}>{labStatusLabel(item, language)}</option>)}</FilterSelect>
         <FilterSelect label={t('result')} value={result} onChange={setResult}><option value="all">{t('all')}</option><option value="positive">{t('positive')}</option><option value="negative">{t('negative')}</option><option value="critical">{t('criticalResult')}</option></FilterSelect>
-        <FilterSelect label={t('svPeriod')} value={period} onChange={setPeriod}><option value="all">{recentFirst ? t('laboratoryRecords.periodRecent') : t('svPeriodAll')}</option>{PERIOD_DAYS.map(days => <option key={days} value={String(days)}>{t(`svPeriod${days}`)}</option>)}{recentFirst && <option value="older">{t('laboratoryRecords.periodEverything')}</option>}</FilterSelect>
+        <FilterSelect label={t('svPeriod')} value={period} onChange={setPeriod}><option value="all">{recentFirst ? t('laboratoryRecords.periodRecent') : t('svPeriodAll')}</option>{PERIOD_DAYS.map(days => <option key={days} value={String(days)}>{t(`svPeriod${days}`)}</option>)}{recentFirst && <option value="older">{t('laboratoryRecords.periodEverything')}</option>}{periodRange(period) && <option value={period}>{periodRangeText(period)}</option>}</FilterSelect>
       </>}/>
       <div className="scroll-table" ref={registry.scrollRef as RefObject<HTMLDivElement>}>
       <RegistryTable bare className="lab-table" sort={sort} onSort={onSort} columns={[

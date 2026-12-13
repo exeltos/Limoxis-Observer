@@ -73,7 +73,7 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
  const [selected,setSelected]=useState(startDay)
  const [dayOpen,setDayOpen]=useState(false)
  // To do: the overdue items or the next 30 days, a search, the page of the table and the rows opened to their people.
- const [scope,setScope]=useState<'overdue'|'upcoming'|null>(null)
+ const [scope,setScope]=useState<'overdue'|'upcoming'|null>(()=>searchParams.get('scope')==='overdue'?'overdue':null)
  const [query,setQuery]=useState('')
  const [page,setPage]=useState(1)
  const [pageSize,setPageSize]=useState(15)
@@ -86,7 +86,8 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
  const isOn=useCallback((filter: string)=>!picked||picked.has(filter),[picked])
  // The controls' done, late and missed executions of the shown year (counted in the database; null in the demo).
  const [controlMonths,setControlMonths]=useState<{ year: number | null, months: Map<string, CalendarMonthCount[]> | null }>({year:null,months:null})
- const [department,setDepartment]=useState('all')
+ // ?department=… (a cell of the administrator's department map, owner 13/12/2026) opens that department.
+ const [department,setDepartment]=useState(()=>searchParams.get('department')||'all')
  // A department role with one department has nothing to choose: no «Department» select, and the title names the department.
  const singleDepartment=hasSingleDepartment(role,membership)
  const departmentName=String(membership?.previewDepartment||membership?.departmentName||'')

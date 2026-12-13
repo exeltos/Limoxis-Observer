@@ -125,7 +125,7 @@ const TILES: Record<string, [LucideIcon, string?]>={
   activeEmployees:[Users,'/employees'],newEmployees30d:[UserPlus,'/employees'],employeesWithoutDepartment:[Building2,'/employees'],ohVisitsToday:[Stethoscope,'/occupational-health'],
   ohFollowupsDue:[Clock,'/occupational-health'],vaccinationsDue:[Syringe,'/occupational-health'],upcomingMeetings:[CalendarDays,'/meetings'],
   pendingMinutes:[FileText,'/meetings'],openDecisions:[ListChecks,'/meetings'],openIncidents:[Award,'/quality'],
-  severeOpenIncidents:[TriangleAlert,'/quality'],overdueCapa:[Clock,'/quality'],controlsDueToday:[CalendarDays,'/controls?due=today'],
+  severeOpenIncidents:[TriangleAlert,'/quality?tab=incidents&quick=severe'],overdueCapa:[Clock,'/quality?tab=actions&quick=overdue'],controlsDueToday:[CalendarDays,'/controls?due=today'],
   pendingProposals:[Send,'/laboratory?tab=proposals&status=pending'],
 }
 // A role that reaches the same records from another screen: the Doctor Reviewer approves therapies in the patient's surveillance.
@@ -133,6 +133,7 @@ const ROLE_TILE_SCREENS: Record<string, Record<string, string>>={[ROLES.DOCTOR_R
 
 // How a tile's count reads against its target: work that should be at zero
 // (danger: off target while above it; warning: needs attention), and the period it counts.
+const SUBPAGE_OF: Record<string, string>={'/quality/suppliers/renewals':'/quality'}
 const TILE_TARGETS: Record<string, Tone>={overdueControls:'danger',criticalUncommunicated:'danger',overdueCapa:'danger',severeOpenIncidents:'danger',isolationReviewsDue:'warning',employeesWithoutDepartment:'warning',pendingApprovals:'warning',pendingMinutes:'warning',ohFollowupsDue:'warning',vaccinationsDue:'warning',pendingActions:'warning',pendingProposals:'warning'}
 
 
@@ -260,7 +261,8 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
   const awaitingReview=useSamplesAwaitingReview({enabled:reviewCard&&!adminHome&&Boolean(isDemo||tenant?.id)})
   const tasks=nctx.operational
   // A tile opens a screen of the menu; a tab of a merged section (?tab=) only when the role may open that tab.
-  const canOpen=(to: string | null | undefined)=>{const [path,search='']=String(to||'').split('?');if(!menuPaths.has(path))return false;const tab=new URLSearchParams(search).get('tab');const section=Object.keys(SECTION_TABS).find(id=>SECTION_TABS[id].path===path);return !tab||!section||sectionTabsFor(section,{role,addOns:membership?.capabilities??[],customCapabilities:membership?.customCapabilities??[]}).some(item=>item.id===tab)}
+  // A page reached from a menu screen opens when that screen does (the supplier certificates to renew, from «Κέντρο Ποιότητας»).
+  const canOpen=(to: string | null | undefined)=>{const [path,search='']=String(to||'').split('?');if(!menuPaths.has(SUBPAGE_OF[path]||path))return false;const tab=new URLSearchParams(search).get('tab');const section=Object.keys(SECTION_TABS).find(id=>SECTION_TABS[id].path===path);return !tab||!section||sectionTabsFor(section,{role,addOns:membership?.capabilities??[],customCapabilities:membership?.customCapabilities??[]}).some(item=>item.id===tab)}
   // Tiles without a screen of their own lead to the card listing what they count.
   const announcements=nctx.visibleAnnouncements.slice(0,4)
   // A Demo comes set up: its evaluation guide lives in the Demo line instead.

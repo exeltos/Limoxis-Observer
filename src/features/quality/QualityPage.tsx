@@ -209,6 +209,11 @@ export function QualityPage({section=''}: { section?: string }={}){
  const todayIso=hospitalToday()
 
  const overdueActions=actions.filter(isOverdueAction).length
+ // A home figure (owner, 13/12/2026) opens its list already filtered: ?quick=overdue the overdue actions, ?quick=severe the
+ // open incidents of high severity (on «Incidents», or on «Reports» when only new reports have them).
+ const urlQuick=useRef(new URLSearchParams(window.location.search).get('quick'))
+ useEffect(()=>{if(urlQuick.current==='overdue'){urlQuick.current=null;actionView.clear();actionView.set('quick','overdue')}},[]) // eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{if(urlQuick.current!=='severe'||records.loading)return;urlQuick.current=null;const view=!incidents.counts.severe&&register.counts.severe?register:incidents;setTab(view===register?'reports':'incidents');view.clear();view.set('quick','severe')},[records.loading,incidents.counts.severe,register.counts.severe]) // eslint-disable-line react-hooks/exhaustive-deps
  // Counted in the year the «Objectives» list shows, so the figure and the list it opens agree.
  const missedObjectives=objectives.objectives.filter(inObjectiveYear).filter(isMissed).length
  const goReports=(quick: string)=>{setTab('reports');register.clear();register.set('quick',quick)}
