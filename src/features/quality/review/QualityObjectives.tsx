@@ -1,3 +1,4 @@
+import { localCode } from '../../../core/i18n/localCode'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { RegistryTable } from '../../../design-system/RegistryTable'
 import { RegistryPagination } from '../../../design-system/RegistryPagination'
@@ -133,7 +134,7 @@ export function objectivesExport(rows: ObjectiveListRow[], language: string) {
 
 // What an objective's row shows, for the search box: the cells of the export, the measure's source, the owner's title.
 export function objectiveSearchParts(objective: ObjectiveListRow, language: string) {
-  return [...objectivesExport([objective], language).rows[0], objective.title, objective.titleEn, roleTitleText(objective.ownerLabel, language), objective.kind === 'plan' ? objective.committeeName : objectiveMeasureSource(objective, language)]
+  return [...objectivesExport([objective], language).rows[0], localCode(objective.code, language), objective.title, objective.titleEn, roleTitleText(objective.ownerLabel, language), objective.kind === 'plan' ? objective.committeeName : objectiveMeasureSource(objective, language)]
 }
 
 export function reviewsExport(rows: Review[], language: string) {
@@ -175,7 +176,7 @@ export function ObjectivesTable({ rows, loading, error = false, onRetry, onOpen 
       <td>{String(roleTitleText(row.ownerLabel, language) || '—')}<small>{formatDay(row.dueDate, language)}</small></td>
       <td><StatusBadge tone={row.status === 'completed' ? 'success' : row.status === 'cancelled' ? 'neutral' : 'info'}>{planStatusLabel(row.status, en)}</StatusBadge></td>
     </> : <>
-      <td><strong>{objectiveTitle(row, language)}</strong><small>{objectiveLevelText(row, language)} · {row.code}</small></td>
+      <td><strong>{objectiveTitle(row, language)}</strong><small>{objectiveLevelText(row, language)} · {localCode(row.code, language)}</small></td>
       <td>{objectiveMeasureText(row, language)}<small>{objectiveMeasureSource(row, language)}</small></td>
       <td><strong>{objectiveValueText(row.current.value, row.unit, language)}</strong><small>{row.direction === 'lower' ? '≤' : '≥'} {formatObjectiveValue(row.target, row.unit, language)}</small><Meter value={targetReach(row)} tone={objectiveStateTone(row.current.status)} label={en ? 'How close to the target' : 'Πόσο κοντά στον στόχο'} /></td>
       <td>{String(roleTitleText(row.ownerLabel, language) || '—')}<small>{formatDay(row.dueDate, language)}</small></td>

@@ -1,3 +1,4 @@
+import { localCode } from '../../../core/i18n/localCode'
 import { hospitalToday } from '../../../core/dates/hospitalDate'
 import { formatDay } from '../../../core/i18n/formatDay'
 import { matchesSearch } from '../../../core/i18n/searchMatch'
@@ -236,7 +237,7 @@ export const APPROVALS = [
 ]
 export const approvalLabel = (value: string | null | undefined, language: string) => pick(APPROVALS, value, language)
 // The supplier code as the Greek screens show it (owner, 13/12/2026): «ΠΡΜ-006» for SUP-006; the stored code does not change.
-export const supplierCodeLabel = (code: string | null | undefined, language: string) => language === 'en' ? String(code || '') : String(code || '').replace(/^SUP-/, 'ΠΡΜ-')
+export const supplierCodeLabel = (code: string | null | undefined, language: string) => localCode(code, language)
 export const approvalTone = (value: string | null | undefined) => toneOf(APPROVALS, value)
 
 // The evaluation's score: the points given over the points possible, as a %,

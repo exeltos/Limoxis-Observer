@@ -20,7 +20,8 @@
 .indicator-set-target:hover{text-decoration:underline}
 .indicator-set-target-short{display:none}
 /* The objective's code (QO-2026-04) on one line, never broken at a hyphen. */
-.indicator-objective-code{white-space:nowrap}
+.indicator-objective-link{display:block;padding:0;border:0;background:none;color:var(--lo-color-primary);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;white-space:nowrap}
+.indicator-period-label{align-self:center;color:var(--lo-color-muted);font-size:13px;white-space:nowrap}
 /* A tablet: «Στόχος» instead of «Ορισμός στόχου έτους» (three lines there), and the status on one line. */
 @media (max-width:1100px){.indicator-set-target-full{display:none}.indicator-set-target-short{display:inline}.indicator-registry .indicator-status{white-space:nowrap}}
 @media (hover:hover){.indicator-registry tr:not(:hover):not(:focus-within) .indicator-set-target{opacity:0}}

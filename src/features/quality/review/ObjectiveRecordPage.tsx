@@ -1,3 +1,4 @@
+import { localCode } from '../../../core/i18n/localCode'
 import { useEffect,useState } from 'react'
 import { useNavigate,useParams } from 'react-router-dom'
 import { ClipboardList,Gauge,Pencil,Target } from 'lucide-react'
@@ -81,13 +82,13 @@ export function ObjectiveRecordPage(){
  ]
  // The objective as a printed sheet.
  const printObjective=(pdf?: boolean)=>{
-  const ok=printReport({language,kind:en?'Quality objective':'Στόχος ποιότητας',code:objective.code,title:objectiveTitle(objective,language),subtitle:String(objective.year),
+  const ok=printReport({language,kind:en?'Quality objective':'Στόχος ποιότητας',code:localCode(objective.code,language),title:objectiveTitle(objective,language),subtitle:String(objective.year),
    meta:[[en?'Value today':'Τιμή σήμερα',value],[en?'Target':'Στόχος',target],[en?'Status':'Κατάσταση',objectiveStateLabel(state,en)],...detail.flatMap(section=>section.items.filter(item=>item.value!=null&&item.value!=='').map(item=>[item.label,String(item.value)] as ReportFact))],
    sections:[{...objectiveSection(objective,history,language),title:en?'Value by month':'Τιμή ανά μήνα',facts:undefined}],
    filename:`${objective.code}_${objective.year}`},{pdf:pdf===true})
   if(!ok)notify(en?'Allow pop-ups to print.':'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.','error')
  }
- return <Page fill><EntityRecordShell className="quality-record-shell objective-record-shell workspace-fill" avatar={<Target size={19}/>} eyebrow={objective.code} title={objectiveTitle(objective,language)} subtitle={`${en?'Quality objective':'Στόχος ποιότητας'} · ${objective.year}`} status={<><StatusBadge tone={tone(state)}>{objectiveStateLabel(state,en)}</StatusBadge>{en&&auto.has(`${objective.id}:title`)&&objective.titleEn&&<AutoTranslatedMark/>}</>} onBack={back}
+ return <Page fill><EntityRecordShell className="quality-record-shell objective-record-shell workspace-fill" avatar={<Target size={19}/>} eyebrow={localCode(objective.code,language)} title={objectiveTitle(objective,language)} subtitle={`${en?'Quality objective':'Στόχος ποιότητας'} · ${objective.year}`} status={<><StatusBadge tone={tone(state)}>{objectiveStateLabel(state,en)}</StatusBadge>{en&&auto.has(`${objective.id}:title`)&&objective.titleEn&&<AutoTranslatedMark/>}</>} onBack={back}
   headerActions={<><ExportMenu onPrint={()=>printObjective(false)} onPdf={()=>printObjective(true)}/>{register&&<IconButton size="sm" label={en?'Open the register':'Άνοιγμα μητρώου'} onClick={()=>navigate(`/registers/${register.id}`)}><ClipboardList size={16}/></IconButton>}{objective.platformIndicator?.definitionId&&<IconButton size="sm" label={en?'Open the indicator':'Άνοιγμα δείκτη'} onClick={()=>navigate(`/indicators/${(objective.platformIndicator as PlatformIndicatorDef).definitionId}`)}><Gauge size={16}/></IconButton>}{canManage&&<Button recordMenu variant="secondary" onClick={()=>navigate(`/quality/objectives/${objective.id}/edit`)}><Pencil size={15}/>{en?'Edit':'Επεξεργασία'}</Button>}</>}>
   <section className="record-section">
    <div className="indicator-result-hero">
