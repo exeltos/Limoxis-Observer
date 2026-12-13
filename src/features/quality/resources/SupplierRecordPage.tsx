@@ -31,13 +31,14 @@ import { reportExports } from '../../../core/export/reportDocument'
 import { useContextualNavigation } from '../../../core/navigation/useContextualNavigation'
 import { useResources, useResourceAccess, supplierNotes } from './ResourcesPanel'
 import { removeSupplier, saveSupplier } from './resourceService'
-import { APPROVALS, CERTIFICATION_TYPES, CRITERIA, CRITICALITY, DOCUMENT_KINDS, NONCONFORMITY_SEVERITIES, SCORE_STEPS, SUPPLIER_CATEGORIES, approvalLabel, approvalTone, certificationState, certificationStateLabel, certificationStateTone, criticalityLabel, currentCertifications, documentKindLabel, isReplaced, replaceCandidates, replacementOf, equipmentStateLabel, equipmentStateTone, evaluationApproval, evaluationPercent, newCertification, newContact, newEvaluation, newNonconformity, newSupplier, severityLabel, severityTone, supplierCapaSource, supplierCategoryLabel, supplierCategoryOf, supplierProblems } from './resourceModel'
+import { APPROVALS, CERTIFICATION_TYPES, CRITERIA, CRITICALITY, DOCUMENT_KINDS, NONCONFORMITY_SEVERITIES, SCORE_STEPS, SUPPLIER_CATEGORIES, approvalLabel, approvalTone, certificationState, certificationStateLabel, certificationStateTone, criticalityLabel, currentCertifications, documentKindLabel, isReplaced, replaceCandidates, replacementOf, equipmentStateLabel, equipmentStateTone, evaluationApproval, evaluationPercent, newCertification, newContact, newEvaluation, newNonconformity, newSupplier, severityLabel, severityTone, supplierCapaSource, supplierCategoryLabel, supplierCategoryOf, supplierCodeLabel, supplierProblems } from './resourceModel'
 import { applyTemplate, everyCriterionScored, evaluationFromTemplate, evaluationTemplates, formatPercent, isTemplateEvaluation, resultFor, templateFor, weightedScore } from './supplierTemplates'
 import { supplierEvaluationDocument, thresholdText } from './supplierEvaluationReport'
 import { SupplierTemplatesPage } from './SupplierTemplatesPage'
 import { RenewalSendDialog, SupplierRenewalsPage, canRequestRenewal, useCertificateRequests } from './SupplierRenewalsPage'
 import { itemStatusLabel, itemStatusTone, renewalQueue } from './supplierRenewalModel'
 import { attachSupplierFile, certificationFromFile, openSupplierFile, removeSupplierFile, supplierDocumentRows, useSupplierFiles } from './supplierDocuments'
+import { SupplierFlowPanel } from './SupplierFlowPanel'
 import '../quality.css'
 import './resources.css'
 import { LinkedActions } from '../LinkedActions'
@@ -237,11 +238,13 @@ function SupplierRecord({ supplierId }: { supplierId?: string }) {
   const nextText = row?.nextEvaluation ? `${en ? 'Next evaluation' : 'Επόμενη αξιολόγηση'}: ${formatDay(row.nextEvaluation, language)}` : (en ? 'Not evaluated yet' : 'Δεν έχει αξιολογηθεί')
   const own = templateFor(templates, supplierCategoryOf(draft.category))
 
-  return <Page fill><EntityRecordShell className="quality-record-shell resource-record-shell workspace-fill" avatar={<Truck size={19} />} eyebrow={row?.code || (en ? 'New supplier' : 'Νέος προμηθευτής')} title={draft.name || (en ? 'New supplier' : 'Νέος προμηθευτής')}
+  return <Page fill><EntityRecordShell className="quality-record-shell resource-record-shell workspace-fill" avatar={<Truck size={19} />} eyebrow={supplierCodeLabel(row?.code, language) || (en ? 'New supplier' : 'Νέος προμηθευτής')} title={draft.name || (en ? 'New supplier' : 'Νέος προμηθευτής')}
     subtitle={row ? [supplierCategoryLabel(row.category, language), row.taxId && `${en ? 'Tax ID' : 'ΑΦΜ'} ${row.taxId}`, nextText, `${en ? 'Criticality' : 'Κρισιμότητα'}: ${criticalityLabel(row.criticality, language)}`].filter(Boolean).join(' · ') : ''}
     status={row && <span className="resource-status"><StatusBadge tone={approvalTone(row.approval)}>{approvalLabel(row.approval, language)}{row.score != null ? ` · ${formatPercent(row.score, language)}` : ''}</StatusBadge>{row.status === 'inactive' && <StatusBadge tone="neutral">{en ? 'Inactive' : 'Ανενεργός'}</StatusBadge>}{notes.map(note => <StatusBadge key={note.key} tone={note.tone}>{note.label}</StatusBadge>)}{row.evaluationDue && <StatusBadge tone="warning">{en ? 'Evaluation due' : 'Οφείλεται αξιολόγηση'}</StatusBadge>}</span>}
     headerActions={headerActions} tabs={tabs} activeTab={tab} onTabChange={setTab} onBack={goBack}>
+    {/* The flow card beside the evaluations (owner, 13/12/2026): what the supplier needs next, and a button that does it. */}
     {tab === 'evaluations' && row && <RecordTabPanel title={en ? 'Evaluations' : 'Αξιολογήσεις'} subtitle={own ? (en ? `Template «${own.name}»: ${thresholdText(own, language)}, every ${row.evaluationMonths} months. ${nextText}.` : `Πρότυπο «${own.name}»: ${thresholdText(own, language)}, κάθε ${row.evaluationMonths} μήνες. ${nextText}.`) : `${en ? `Every ${row.evaluationMonths} months` : `Κάθε ${row.evaluationMonths} μήνες`}. ${nextText}.`}>
+      <div className="quality-record-layout supplier-flow-layout"><div className="supplier-flow-main">
       <RegistryTable className="quality-table" rows={evaluations} rowKey={item => item.id}
         columns={[{ key: 'date', label: en ? 'Date' : 'Ημερομηνία' }, { key: 'template', label: en ? 'Template' : 'Πρότυπο' }, { key: 'criteria', label: en ? 'Criteria' : 'Κριτήρια' }, { key: 'score', label: en ? 'Score' : 'Βαθμολογία' }, { key: 'result', label: en ? 'Result' : 'Αποτέλεσμα' }]}
         rowProps={item => openRow('evaluations', item)}
@@ -253,6 +256,9 @@ function SupplierRecord({ supplierId }: { supplierId?: string }) {
           <td><strong>{formatPercent(score, language)}</strong></td>
           <td><StatusBadge tone={approvalTone(result)}>{approvalLabel(result, language)}</StatusBadge></td>
         </> }} />
+      </div>
+      <SupplierFlowPanel row={row} language={language} canAct={access.canManage} onOpen={id => setTab(id === 'certificates' ? 'documents' : id === 'nonconformities' ? 'nonconformities' : 'evaluations')}
+        onStep={id => { if (id === 'certificates') setTab('documents'); else if (id === 'nonconformities') setTab('nonconformities'); else setEditing({ field: 'evaluations', item: startEvaluation() }) }} /></div>
     </RecordTabPanel>}
     {tab === 'nonconformities' && row && <RecordTabPanel title={en ? 'Nonconformities' : 'Μη συμμορφώσεις'} subtitle={en ? 'A defective batch, a late or wrong delivery, missing documents. A serious one becomes a corrective action.' : 'Ελαττωματική παρτίδα, καθυστερημένη ή λάθος παράδοση, ελλιπή έγγραφα. Μια σοβαρή γίνεται διορθωτική ενέργεια.'} actions={add('nonconformities', newNonconformity)}>
       <RegistryTable className="quality-table" rows={nonconformities} rowKey={item => item.id}

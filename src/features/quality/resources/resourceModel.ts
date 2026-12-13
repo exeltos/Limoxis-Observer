@@ -231,10 +231,12 @@ export const CONDITIONAL_AT = 60
 export const APPROVALS = [
   { value: 'approved', label: ['Εγκεκριμένος', 'Approved'], tone: 'success' },
   { value: 'conditional', label: ['Υπό όρους', 'Conditional'], tone: 'warning' },
-  { value: 'rejected', label: ['Απορρίπτεται', 'Rejected'], tone: 'danger' },
+  { value: 'rejected', label: ['Μη εγκεκριμένος', 'Not approved'], tone: 'danger' },
   { value: 'unevaluated', label: ['Χωρίς αξιολόγηση', 'Not evaluated'], tone: 'neutral' },
 ]
 export const approvalLabel = (value: string | null | undefined, language: string) => pick(APPROVALS, value, language)
+// The supplier code as the Greek screens show it (owner, 13/12/2026): «ΠΡΜ-006» for SUP-006; the stored code does not change.
+export const supplierCodeLabel = (code: string | null | undefined, language: string) => language === 'en' ? String(code || '') : String(code || '').replace(/^SUP-/, 'ΠΡΜ-')
 export const approvalTone = (value: string | null | undefined) => toneOf(APPROVALS, value)
 
 // The evaluation's score: the points given over the points possible, as a %,
@@ -339,7 +341,7 @@ export const NO_SUPPLIER_FILTERS: SupplierFilters = { query: '', category: 'all'
 export function filterSuppliers(rows: SupplierRow[] = [], filters: SupplierFilters = NO_SUPPLIER_FILTERS, language = 'el', notes: (row: SupplierRow) => string[] = () => []) {
   const quick = filters.quick
   return rows
-    .filter(row => matchesSearch(filters.query, [row.code, row.name, row.legalName, row.taxId, row.products, row.contactName, row.city, criticalityLabel(row.criticality, language), supplierCategoryLabel(row.category, language), row.latestEvaluation ? formatDay(row.latestEvaluation.evaluatedOn, language) : '', formatDay(row.nextEvaluation, language), approvalLabel(row.approval, language), ...notes(row)]))
+    .filter(row => matchesSearch(filters.query, [row.code, supplierCodeLabel(row.code, language), row.name, row.legalName, row.taxId, row.products, row.contactName, row.city, criticalityLabel(row.criticality, language), supplierCategoryLabel(row.category, language), row.latestEvaluation ? formatDay(row.latestEvaluation.evaluatedOn, language) : '', formatDay(row.nextEvaluation, language), approvalLabel(row.approval, language), ...notes(row)]))
     .filter(row => filters.category === 'all' || supplierCategoryOf(row.category) === filters.category)
     .filter(row => filters.approval === 'all' || row.approval === filters.approval)
     .filter(row => filters.criticality === 'all' || row.criticality === filters.criticality)
