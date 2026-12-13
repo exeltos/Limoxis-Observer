@@ -39,6 +39,18 @@ describe('Live messages (owner, 13/12/2026)', () => {
     expect(events).not.toMatch(/^\s*(drop|revoke|delete)\b/im)
   })
 
+  it('an overdue department check reaches the Department Manager and the assignee, every 15 minutes', () => {
+    const controls = readSource('supabase/migrations/20261231672300_user_live_messages_controls.sql')
+    // The one overdue rule every screen uses, and Controls locked means no message.
+    expect(controls).toContain('private.control_overdue_assignments(v_org, null, v_now)')
+    expect(controls).toContain("private.org_modules_locked(v_org, array['controls'])")
+    expect(controls).toContain("private.user_message_members(v_org, array['department_manager'], r.department_id)")
+    expect(controls).toContain("'control_overdue_' || to_char(r.next_due_at")
+    expect(controls).toContain("where a.next_due_at > v_now - interval '3 days'")
+    expect(controls).toContain("select cron.schedule('limoxis-user-messages-controls', '*/15 * * * *'")
+    expect(controls).not.toMatch(/^\s*(drop|revoke|delete)\b/im)
+  })
+
   it('the cards: their own component, not the old message, and the bell keeps the unread ones', () => {
     expect(readSource('src/core/notifications/NotificationPopup.tsx')).toContain("item.type !== 'live'")
     expect(readSource('src/app/AppShell.tsx')).toContain('<LiveMessageCards hold={briefingOpen||birthdayOpen}/>')
