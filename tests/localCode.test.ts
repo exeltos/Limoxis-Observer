@@ -7,6 +7,7 @@ describe('localCode', () => {
     expect(localCode('SUP-006', 'el')).toBe('ΠΡΜ-006')
     expect(localCode('QO-2026-01', 'el')).toBe('ΣΤΧ-2026-01')
     expect(localCode('SRV-2026-04', 'el')).toBe('ΕΡΩ-2026-04')
+    expect(localCode('COM-002', 'el')).toBe('ΕΠΙ-002')
   })
   it('keeps English and other codes unchanged', () => {
     expect(localCode('QO-2026-01', 'en')).toBe('QO-2026-01')

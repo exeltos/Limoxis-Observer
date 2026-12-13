@@ -185,6 +185,7 @@ export const helpManualEn: HelpBook={
   ['Type and organizing department','The Programmes list shows for each programme its Type (Internal, External, Intra-departmental), as set in the form, and the Department that organized or planned it: the “Organizer / owner”; when a person is named there, their department is shown. Filters has Type and Organizing department.']
  ],steps:['Open the programme or assignment.','Perform the action available to your role.','Review completion, results and certificates.'],preview:'training'},
  '/meetings':{title:'Meetings & decisions',summary:'Committees, department meetings and the management review in one section with tabs: meetings, minutes, decisions and action follow-up.',audience:'Committee Secretariat and authorized members',chapters:[
+  ['Committee list and record','In the list the committee code is written under the name, together with the short name (COM-002 in English; Greek screens use a Greek prefix). There is no Status column: only an inactive committee says so next to its name. In the Summary, the Governance readiness card shows a tick or Missing for composition, constitution decision and institutional basis, plus the date of the next meeting. Responsibilities / mandate shows only when the Committee role is empty; the form keeps both fields.'],
   ['Membership','Members and committee roles have validity periods and history.'],
   ['Meetings','Meetings include participants, quorum, agenda topics and minutes.'],
   ['Decisions & actions','A decision can create a follow-up action with owner and deadline.']
