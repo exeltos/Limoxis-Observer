@@ -1,3 +1,4 @@
+import { previewFile } from '../../design-system/printPreview'
 import './trainingMyView.css'
 import './trainingProgramView.css'
 import { useEffect,useMemo,useRef,useState } from 'react'
@@ -97,15 +98,13 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
  // A listed material whose file did not come over (owner 11/12/2026): shown with «Το αρχείο δεν μεταφέρθηκε»; a
  // material with a file of the same name is that file (trainingMaterialFiles: the names match loosely).
  const missing=filesLoaded?missingMaterials(program.materials,[...files.map(file=>file.name),...listed.map(item=>item.title)]):[]
- async function openFile(path: string){
-  const win=window.open('','_blank')
-  try{const url=await getAttachmentUrl(path);if(win){if(url)win.location.href=url;else win.close()}}
-  catch(error){win?.close();notifyError(error,'load',{operation:'training_material_open'})}
+ // A material's file opens in the preview inside the app (owner, 13/12/2026).
+ function openFile(path: string,name=''){
+  previewFile({name:name||path.split('/').pop()||'file',load:()=>getAttachmentUrl(path)},{onError:error=>notifyError(error,'load',{operation:'training_material_open'})})
  }
- // The Demo's file: opened as a blob (a browser does not open a data: URL in a new tab).
- async function openDataFile(url: string){
-  try{const blob=await (await fetch(url)).blob();window.open(URL.createObjectURL(blob),'_blank','noopener,noreferrer')}
-  catch(error){notifyError(error,'load',{operation:'training_material_open'})}
+ // The Demo's file (a data: URL).
+ function openDataFile(url: string,name=''){
+  previewFile({name:name||'file',load:()=>url},{onError:error=>notifyError(error,'load',{operation:'training_material_open'})})
  }
  // The reason of an amendment, asked before the change (at least 3 characters; kept in the programme's history).
  async function askReason(message: string){
@@ -255,8 +254,8 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
       {editableFiles&&isDemo?<AttachmentField uploadContext="training_material" extraActions={addLink} value={demoProgramFiles(program)} onChange={next=>onStateChange(saveDemoProgramFiles(program.id,next))}/>
       :editableFiles&&organizationId?<AttachmentField key={uploads} uploadContext="training_material" extraActions={addLink} organizationId={organizationId} entityType="training_program" entityId={program.dbId||program.id} value={[]} onChange={()=>setFilesVersion(value=>value+1)}/>:
       files.length||listed.length||missing.length?<ul className="training-material-list training-program-view-files">
-       {files.map(file=><li key={file.id}><FileText size={14} aria-hidden="true"/><strong title={file.name}>{file.name}</strong>{file.path&&<button type="button" className="training-material-open" onClick={()=>openFile(file.path)}><ExternalLink size={13} aria-hidden="true"/>{tr('Άνοιγμα','Open')}</button>}</li>)}
-       {listed.map(item=>isMaterialLink(item)?<MaterialLinkItem key={item.id} en={en} item={item}/>:<li key={item.id}><FileText size={14} aria-hidden="true"/><strong title={item.title||''}>{item.title||item.url}</strong>{item.type&&<span>{item.type}</span>}<button type="button" className="training-material-open" onClick={()=>void openDataFile(item.url)}><ExternalLink size={13} aria-hidden="true"/>{tr('Άνοιγμα','Open')}</button></li>)}
+       {files.map(file=><li key={file.id}><FileText size={14} aria-hidden="true"/><strong title={file.name}>{file.name}</strong>{file.path&&<button type="button" className="training-material-open" onClick={()=>openFile(file.path,file.name)}><ExternalLink size={13} aria-hidden="true"/>{tr('Άνοιγμα','Open')}</button>}</li>)}
+       {listed.map(item=>isMaterialLink(item)?<MaterialLinkItem key={item.id} en={en} item={item}/>:<li key={item.id}><FileText size={14} aria-hidden="true"/><strong title={item.title||''}>{item.title||item.url}</strong>{item.type&&<span>{item.type}</span>}<button type="button" className="training-material-open" onClick={()=>void openDataFile(item.url,item.title||'')}><ExternalLink size={13} aria-hidden="true"/>{tr('Άνοιγμα','Open')}</button></li>)}
        {!editableFiles&&missingRows}
       </ul>:<p className="muted">{tr('Δεν υπάρχει υλικό.','No material.')}</p>}
       {editableFiles&&links.length>0&&<ul className="training-material-list training-program-view-files training-material-links-list" aria-label={tr('Σύνδεσμοι','Links')}>{links.map(item=><MaterialLinkItem key={item.id} en={en} item={item} busy={busy} onRemove={removeLink}/>)}</ul>}

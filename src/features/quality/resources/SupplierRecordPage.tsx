@@ -165,7 +165,7 @@ function SupplierRecord({ supplierId }: { supplierId?: string }) {
       try { await removeSupplierFile(supplierFiles.cloud, doc.file); supplierFiles.setFiles(current => current.filter(file => file.id !== doc.file!.id)); if (!doc.cert) notify(en ? 'Deleted.' : 'Διαγράφηκε.', 'success') } catch (error) { console.error(error); notify(en ? 'The file could not be deleted.' : 'Δεν ήταν δυνατή η διαγραφή του αρχείου.', 'error') }
     }
   }
-  const viewFile = (file: SupplierFile | null) => openSupplierFile(supplierFiles.cloud, file).catch(() => notify(en ? 'The file could not be opened.' : 'Δεν ήταν δυνατό το άνοιγμα του αρχείου.', 'error'))
+  const viewFile = (file: SupplierFile | null) => openSupplierFile(supplierFiles.cloud, file, () => notify(en ? 'The file could not be opened.' : 'Δεν ήταν δυνατό το άνοιγμα του αρχείου.', 'error'))
   const editDocument = (doc: SupplierDocumentRow) => setEditing({ field: 'certifications', item: doc.cert ? structuredClone(doc.cert) : certificationFromFile(newCertification(), doc.file) })
   const openRow = (field: SupplierListField, item: SupplierListEntry) => (locked ? {} : { className: 'registry-row-clickable', tabIndex: 0, onClick: () => setEditing({ field, item: structuredClone(item) }), onKeyDown: (event: KeyboardEvent) => { if (event.key === 'Enter') setEditing({ field, item: structuredClone(item) }) } })
   const openCapa = (item: Nonconformity) => row && navigate('/quality/capas/new', { state: { qualitySource: supplierCapaSource(row, item, language) } })

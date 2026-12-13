@@ -1,3 +1,4 @@
+import { previewHtml } from '../../design-system/printPreview'
 import { SCORE_COLUMNS, SCORE_TONES, pocketCell, pocketText, type PocketCard, type PocketText } from './pocketCards'
 
 // A pocket card printed on A6 (owner, 06/12/2026): landscape A6 (148 × 105 mm), the front and the back of the card.
@@ -78,19 +79,10 @@ footer{font-size:6pt;color:#5d7083;border-top:.2mm solid #cbd8e3;padding-top:.8m
 @media screen{body{background:#e9eef2;padding:6mm}.side{background:#fff;margin:0 auto 6mm;box-shadow:0 1px 4px rgba(0,0,0,.2)}}
 </style></head><body>${sides.join('')}</body></html>`
 }
-
-// `pdf`: the same page with a line on saving it as PDF from the print window (as the other exports do).
-export function printPocketCard(card: PocketCard, en: boolean, { pdf = false }: { pdf?: boolean } = {}) {
-  const win = window.open('', '_blank', 'width=760,height=640')
-  if (!win) return false
-  win.document.open()
-  const hint = `<p class="pdf-hint">${en ? 'For a PDF file, choose “Save as PDF” in the print window.' : 'Για αρχείο PDF, επιλέξτε «Αποθήκευση ως PDF» στον εκτυπωτή.'}</p>`
-  win.document.write(pdf ? pocketCardPrintHtml(card, en).replace('<body>', `<body>${hint}`) : pocketCardPrintHtml(card, en))
-  win.document.close()
-  win.focus()
-  // The CSP blocks scripts in the new window, so the fitting runs from here.
-  setTimeout(() => { fitPocketCardSides(win.document); win.print() }, 250)
-  return true
+// `pdf`: kept for the callers; «Αποθήκευση PDF» is a button of the preview.
+export function printPocketCard(card: PocketCard, en: boolean, _options: { pdf?: boolean } = {}) {
+  // Seen first in the print preview inside the app (owner, 13/12/2026); the text is fitted once the page is shown.
+  return previewHtml(pocketCardPrintHtml(card, en), { title: en ? 'Pocket card' : 'Κάρτα τσέπης', onLoad: fitPocketCardSides })
 }
 
 // Each side: smaller text until it fits (down to 5.5pt); still too long, the side grows onto another side.

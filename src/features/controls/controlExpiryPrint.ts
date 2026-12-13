@@ -1,3 +1,4 @@
+import { previewHtml } from '../../design-system/printPreview'
 // The change form of an expiry check, printed for the pharmacy or the
 // administration to sign: what was replaced or updated at this check (before →
 // after), what was checked with no change, and signature boxes.
@@ -83,10 +84,7 @@ ${items.length?`<table><thead><tr><th>#</th><th>Υλικό / Φάρμακο</th>
 }
 
 // pdf: a line above the page says to choose «Save as PDF» (hidden on paper).
-export function printHtml(html:string,{pdf=false}:{pdf?:boolean}={}){
- const w=window.open('','_blank','width=980,height=760')
- if(!w)return false
- const hint='<p class="rd-pdf-hint" style="margin:0 0 12px;padding:8px 14px;background:#17324a;color:#fff;font-size:12px;text-align:center">Για αρχείο PDF, επιλέξτε «Αποθήκευση ως PDF» στον εκτυπωτή.</p><style>@media print{.rd-pdf-hint{display:none}}</style>'
- const page=pdf?html.replace('<body>',`<body>${hint}`):html
- w.document.open();w.document.write(page);w.document.close();w.focus();setTimeout(()=>w.print(),150);return true
+export function printHtml(html:string,_options:{pdf?:boolean}={}){
+ // Seen first in the print preview inside the app (owner, 13/12/2026): «Αποθήκευση PDF» is a button there.
+ return previewHtml(html)
 }

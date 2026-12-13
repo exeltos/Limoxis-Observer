@@ -1,3 +1,4 @@
+import { previewFile } from '../../design-system/printPreview'
 import './controlsScreens.css'
 import { useRef } from 'react'
 import { FilePlus2,ListChecks,Paperclip,Trash2 } from 'lucide-react'
@@ -50,10 +51,11 @@ export function ControlEvidenceLinks({evidence=[],language='el'}:{evidence?:Evid
  const {notify}=useFeedback()
  if(!evidence.length)return null
  const en=language==='en'
- async function open(item:EvidenceItem){
-  if(!item.storagePath)return
-  try{const url=await getAttachmentUrl(item.storagePath);if(url)window.open(url,'_blank','noopener,noreferrer')}
-  catch{notify(en?'The file could not be opened.':'Δεν ήταν δυνατό το άνοιγμα του αρχείου.','error')}
+ // The file opens in the preview inside the app (owner, 13/12/2026).
+ function open(item:EvidenceItem){
+  const path=item.storagePath
+  if(!path)return
+  previewFile({name:item.name||path.split('/').pop()||'file',load:()=>getAttachmentUrl(path)},{onError:()=>notify(en?'The file could not be opened.':'Δεν ήταν δυνατό το άνοιγμα του αρχείου.','error')})
  }
  return <span className="control-evidence-links">{evidence.map((item,index)=>item.storagePath
   ? <button key={index} type="button" className="control-evidence-link" onClick={event=>{event.stopPropagation();void open(item)}} title={item.name}><Paperclip size={12} aria-hidden="true"/>{item.name}</button>

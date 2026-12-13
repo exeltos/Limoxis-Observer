@@ -415,6 +415,6 @@ export function suppliersExport(rows: SupplierRow[] = [], language = 'el') {
   return {
     name: en ? 'suppliers' : 'promitheftes',
     headers: en ? ['Code', 'Supplier', 'Category', 'Tax ID', 'City', 'Criticality', 'Latest evaluation', 'Score %', 'Approval', 'Next evaluation', 'Open nonconformities', 'Expired certificates', 'Contract ends', 'Status'] : ['Κωδικός', 'Προμηθευτής', 'Κατηγορία', 'ΑΦΜ', 'Πόλη', 'Κρισιμότητα', 'Τελευταία αξιολόγηση', 'Βαθμολογία %', 'Έγκριση', 'Επόμενη αξιολόγηση', 'Ανοιχτές μη συμμορφώσεις', 'Ληγμένα πιστοποιητικά', 'Λήξη σύμβασης', 'Κατάσταση'],
-    rows: rows.map(row => [row.code, row.name, supplierCategoryLabel(row.category, language), row.taxId || '', row.city || '', criticalityLabel(row.criticality, language), row.latestEvaluation?.evaluatedOn || '', row.score ?? '', approvalLabel(row.approval, language), row.nextEvaluation || '', row.openNonconformities, row.expiredCertificates, row.contractEndsOn || '', pick(SUPPLIER_STATUSES, row.status, language)]),
+    rows: rows.map(row => [supplierCodeLabel(row.code, language), row.name, supplierCategoryLabel(row.category, language), row.taxId || '', row.city || '', criticalityLabel(row.criticality, language), row.latestEvaluation?.evaluatedOn || '', row.score ?? '', approvalLabel(row.approval, language), row.nextEvaluation || '', row.openNonconformities, row.expiredCertificates, row.contractEndsOn || '', pick(SUPPLIER_STATUSES, row.status, language)]),
   }
 }

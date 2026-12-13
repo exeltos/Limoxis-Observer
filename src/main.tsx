@@ -9,6 +9,7 @@ import { FeedbackProvider } from './core/feedback/FeedbackContext'
 import { NotificationProvider } from './core/notifications/NotificationContext'
 import { LabProposalProvider } from './features/laboratory/proposals/LabProposalContext'
 import { DataAccessStatus } from './core/data/DataAccessStatus'
+import { PrintPreviewHost } from './design-system/PrintPreviewHost'
 import { AppErrorBoundary } from './core/errors/AppErrorBoundary'
 import { installChunkRecovery, lazyPage } from './core/errors/chunkRecovery'
 import { applyDocumentBrand } from './core/brand/brand'
@@ -32,7 +33,7 @@ preloadInitialLanguage().then(() => ReactDOM.createRoot(document.getElementById(
       <LanguageProvider>
         <AppErrorBoundary>
           <AuthProvider>
-            <TenantProvider><FeedbackProvider><LabProposalProvider><NotificationProvider><><App /><Suspense fallback={null}><LiraAssistantLauncher/></Suspense><DataAccessStatus /></></NotificationProvider></LabProposalProvider></FeedbackProvider></TenantProvider>
+            <TenantProvider><FeedbackProvider><LabProposalProvider><NotificationProvider><><App /><Suspense fallback={null}><LiraAssistantLauncher/></Suspense><DataAccessStatus /><PrintPreviewHost /></></NotificationProvider></LabProposalProvider></FeedbackProvider></TenantProvider>
           </AuthProvider>
         </AppErrorBoundary>
       </LanguageProvider>

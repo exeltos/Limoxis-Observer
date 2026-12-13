@@ -10,7 +10,7 @@ describe('training programme page', () => {
     expect(view).not.toContain('canOpenFiles')
     // No role, department or «manages» condition before the load: only the Demo and a programme without a database id.
     expect(view).toContain("useEffect(()=>{let active=true;if(isDemo||!organizationId||!program.dbId){setFilesLoaded(true);return()=>{active=false}};loadAttachments(organizationId,'training_program',program.dbId)")
-    expect(view).toContain('{file.path&&<button type="button" className="training-material-open" onClick={()=>openFile(file.path)}>')
+    expect(view).toContain('{file.path&&<button type="button" className="training-material-open" onClick={()=>openFile(file.path,file.name)}>')
     expect(view).toContain('getAttachmentUrl(path)')
     expect(view).not.toContain('Τα αρχεία ανοίγουν στους συμμετέχοντες')
   })

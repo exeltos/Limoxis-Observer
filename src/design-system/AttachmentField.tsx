@@ -1,3 +1,4 @@
+import { previewFile } from './printPreview'
 import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Eye, FilePlus2, LoaderCircle, Paperclip, Pencil, Trash2 } from 'lucide-react'
 import { useLanguage,translate} from '../core/i18n/LanguageContext'
@@ -260,25 +261,11 @@ export function AttachmentField({
     onChange(next)
     notify(t('actionCompleted'),'success')
   }
-  async function view(file: AttachmentFile){
-    if(cloudMode&&file.storagePath){
-      const previewWindow=window.open('about:blank','_blank')
-      try{
-        const url=await getAttachmentUrl(file.storagePath)
-        if(!url){previewWindow?.close();return}
-        if(previewWindow){
-          previewWindow.opener=null
-          previewWindow.location.href=url
-        }else{
-          window.location.assign(url)
-        }
-      }catch{
-        previewWindow?.close()
-        notify(t('actionFailed')||'Could not open the file.','danger')
-      }
-      return
-    }
-    if(file.dataUrl||file.objectUrl||file.url)window.open(file.dataUrl||file.objectUrl||file.url,'_blank','noopener,noreferrer')
+  // The file opens in the preview inside the app (owner, 13/12/2026), with Print and Download.
+  function view(file: AttachmentFile){
+    const direct=file.dataUrl||file.objectUrl||file.url
+    if(!(cloudMode&&file.storagePath)&&!direct)return
+    previewFile({name:file.name||'file',mime:file.type,load:()=>cloudMode&&file.storagePath?getAttachmentUrl(file.storagePath):direct},{onError:()=>notify(t('actionFailed')||'Could not open the file.','danger')})
   }
   const categoryLabel=(code?: string)=>{
     const row=effectiveCategories.find(([value])=>value===code)

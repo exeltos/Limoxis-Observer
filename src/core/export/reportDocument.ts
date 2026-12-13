@@ -22,6 +22,7 @@
 //   footer: 'text'                       // left footer text (defaults to code · title)
 // }
 // Table cells are text, or { text | html, className, colSpan, align }.
+import { previewHtml } from '../../design-system/printPreview'
 import {
   DEMO_REPORT_MARK_EL,
   DEMO_REPORT_MARK_EN,
@@ -287,54 +288,16 @@ export function buildReportHtml(
   return html
 }
 
-// Opens the built page in a new window and prints it (the browser's «Save as
-// PDF» keeps the text). Must run inside the click handler: popup blockers allow
-// a window only there. Returns false when the window was blocked.
+// Opens the built page in the print preview inside the app (owner, 13/12/2026): the user sees it first and then
+// chooses «Εκτύπωση» or «Αποθήκευση PDF». Returns false only when no preview could open.
 export function printReport(doc: ReportDoc, options: ReportOptions = {}) {
-  const win = window.open('', '_blank')
-  if (!win) return false
-  win.document.open()
-  win.document.write(buildReportHtml(doc, options))
-  win.document.close()
-  win.focus()
-  // Images (the logo) load before the print dialog takes its snapshot.
-  const go = () => {
-    try {
-      win.print()
-    } catch {
-      /* the window was closed */
-    }
-  }
-  if (win.document.readyState === 'complete') setTimeout(go, 300)
-  else win.addEventListener('load', () => setTimeout(go, 200), { once: true })
-  return true
+  return previewHtml(buildReportHtml(doc, { ...options, pdf: false }), { title: doc.title, onError: options.onError })
 }
 
-// A document whose data must be read first (e.g. every execution of a period): the window opens at once, inside the
-// click (popup blockers allow it only there), shows «Προετοιμασία…», and prints once the document is built.
-// build: async () => doc. Returns false when the window was blocked.
+// A document whose data must be read first (e.g. every execution of a period): the preview opens at once with
+// «Προετοιμασία…» and shows the document once it is built.
 export function printReportLater(build: () => ReportDoc | Promise<ReportDoc>, options: ReportOptions = {}) {
-  const win = window.open('', '_blank')
-  if (!win) return false
-  win.document.write(`<!doctype html><meta charset="utf-8"><p style="font:14px Arial,sans-serif;color:#5d7083;padding:24px">${options.language === 'en' ? 'Preparing the document…' : 'Προετοιμασία του εντύπου…'}</p>`)
-  Promise.resolve()
-    .then(build)
-    .then(doc => {
-      win.document.open()
-      win.document.write(buildReportHtml(doc, options))
-      win.document.close()
-      win.focus()
-      const go = () => { try { win.print() } catch { /* the window was closed */ } }
-      if (win.document.readyState === 'complete') setTimeout(go, 300)
-      else win.addEventListener('load', () => setTimeout(go, 200), { once: true })
-    })
-    .catch(error => {
-      win.document.open()
-      win.document.write(`<!doctype html><meta charset="utf-8"><p style="font:14px Arial,sans-serif;color:#a32121;padding:24px">${options.language === 'en' ? 'The document could not be prepared.' : 'Το έντυπο δεν ετοιμάστηκε.'}</p>`)
-      win.document.close()
-      options.onError?.(error)
-    })
-  return true
+  return previewHtml(Promise.resolve().then(build).then(doc => buildReportHtml(doc, { ...options, pdf: false })), { title: options.language === 'en' ? 'Document' : 'Έντυπο', onError: options.onError })
 }
 
 // The export options of a document for ExportMenu: Print and PDF (the same

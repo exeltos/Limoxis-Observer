@@ -1,3 +1,4 @@
+import { previewFile } from '../../design-system/printPreview'
 import { useEffect,useRef,useState } from 'react'
 import { Eye,Paperclip,Plus,X } from 'lucide-react'
 import { Button } from '../../design-system/Button'
@@ -27,18 +28,11 @@ export function QualityFilesRow({record,recordType,organizationId,canAdd,onOpen,
  },[organizationId,recordType,entityId])
  const files=loaded?.length?loaded:(record.attachments||[])
  const canView=(file: QualityAttachment)=>Boolean(file.storagePath||file.dataUrl||file.objectUrl||file.url)
- async function view(file: QualityAttachment){
+ // The file opens in the preview inside the app (owner, 13/12/2026).
+ function view(file: QualityAttachment){
   const direct=file.dataUrl||file.objectUrl||file.url
-  if(!file.storagePath){if(direct)window.open(direct,'_blank','noopener,noreferrer');return}
-  const tab=window.open('about:blank','_blank')
-  try{
-   const url=await getAttachmentUrl(file.storagePath)
-   if(!url){tab?.close();return}
-   if(tab){tab.opener=null;tab.location.href=url}else window.location.assign(url)
-  }catch{
-   tab?.close()
-   notify(en?'The file could not be opened.':'Δεν ήταν δυνατό το άνοιγμα του αρχείου.','error')
-  }
+  if(!file.storagePath&&!direct)return
+  previewFile({name:file.name||'file',mime:file.type,load:()=>file.storagePath?getAttachmentUrl(file.storagePath):direct},{onError:()=>notify(en?'The file could not be opened.':'Δεν ήταν δυνατό το άνοιγμα του αρχείου.','error')})
  }
  return <div className="quality-files-row">
   <Paperclip size={15} aria-hidden="true"/>

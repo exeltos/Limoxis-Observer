@@ -1,3 +1,4 @@
+import { previewFile } from '../../../design-system/printPreview'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { RegistryTotals } from '../../../design-system/RegistryTotals'
 import { BellRing, CheckCircle2, FileText, Lock, Moon, RefreshCw, Send, ShieldCheck, X } from 'lucide-react'
@@ -258,8 +259,9 @@ export function RenewalReviewDialog({ item, row, canManage, canSend, onClose, on
   const [busy, setBusy] = useState(false)
   const current: Partial<Certification> = row?.certification || {}
   const old = item.snapshot || {}
-  async function openFile() {
-    try { const url = await getAttachmentUrl(item.attachment!.storagePath); if (url) window.open(url, '_blank', 'noopener') } catch (error) { console.error(error); notify(en ? 'The file could not be opened.' : 'Δεν ήταν δυνατό το άνοιγμα του αρχείου.', 'error') }
+  // The file opens in the preview inside the app (owner, 13/12/2026).
+  function openFile() {
+    previewFile({ name: item.attachment?.name || 'file', mime: item.attachment?.type, load: () => getAttachmentUrl(item.attachment!.storagePath) }, { onError: error => { console.error(error); notify(en ? 'The file could not be opened.' : 'Δεν ήταν δυνατό το άνοιγμα του αρχείου.', 'error') } })
   }
   async function decide(action: string) {
     if (busy || (action === 'reject' && !comment.trim())) return
