@@ -1096,11 +1096,12 @@ td>.lo-meter{margin-top:5px}
 /* A searchable or multi-value select inside a form row lines up with the inputs. */
 .entry-grid>.searchable-select:is(div,#lo-form-row){gap:0;align-self:end}
 .entry-grid>.searchable-select>label .lo-field-label:is(span,#lo-form-row){display:block;margin-bottom:6px}
-/* An optional field is a bare label: its caption already keeps 6px above the control, so the
-   label adds no gap and the caption sits level with the required fields beside it. */
-.entry-grid>label.field{gap:0}
-/* A hint under the control keeps its own space and readable line spacing. */
-.entry-grid>label.field>:is(input,select,textarea,div)+small{margin-top:6px;line-height:1.45}
+/* A field whose caption is the shared .lo-field-label: the caption already keeps 6px above the
+   control, so the field adds no gap and the caption sits level with the fields beside it. */
+.field:has(>.lo-field-label){gap:0}
+/* What follows the control (a hint, a message) keeps its own space and readable line spacing. */
+.field:has(>.lo-field-label)>:not(.lo-field-label)+*{margin-top:6px}
+.field:has(>.lo-field-label)>small{line-height:1.45}
 .multi-select .multi-select-search>input:is(input,#lo-form-row){border:0!important;box-shadow:none!important;outline:0!important;min-height:34px;height:34px;background:transparent!important}
 /* Control record: the values on the card, then the departments table with all its rows; the whole tab scrolls, nothing is cut or framed. */
 /* Expiry entry: one item on one row; the status sits in a box as tall as the inputs. */

@@ -2312,7 +2312,7 @@ button{letter-spacing:0}
 .filter-field>span{font-size:10px!important;font-weight:650!important;color:#607184!important}
 
 /* Inputs / forms */
-.field:not(.entry-grid>label){gap:5px!important}
+.field:not(:has(>.lo-field-label)){gap:5px!important}
 .field>span,.field-label{font-size:10.5px!important;font-weight:620!important;color:#536579!important}
 .field input,.field select,.field textarea,.input,.entry-grid input,.entry-grid select,.entry-grid textarea,.platform-form-grid input,.platform-form-grid select,.platform-form-grid textarea{min-height:34px!important;border:1px solid var(--lo-color-border)!important;border-radius:7px!important;background:#fff!important;color:var(--lo-color-text)!important;font-size:12px!important;padding:7px 9px!important;box-shadow:none!important}
 .field textarea,.entry-grid textarea{min-height:72px!important;resize:vertical!important}

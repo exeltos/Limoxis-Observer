@@ -66,9 +66,9 @@ describe('surveillance inner screens', () => {
     expect(readSource('src/features/surveillance/clinicalDemoData.ts')).not.toContain('επισύναψης demo')
   })
   it('lines up optional field captions with required ones in form grids', () => {
-    expect(readSource('src/styles/design-system.css')).toContain('.entry-grid>label.field{gap:0}')
-    expect(readSource('src/styles/design-system.css')).toContain('.entry-grid>label.field>:is(input,select,textarea,div)+small{margin-top:6px;line-height:1.45}')
-    expect(readSource('src/styles/features.css')).toContain('.field:not(.entry-grid>label){gap:5px!important}')
+    expect(readSource('src/styles/design-system.css')).toContain('.field:has(>.lo-field-label){gap:0}')
+    expect(readSource('src/styles/design-system.css')).toContain('.field:has(>.lo-field-label)>:not(.lo-field-label)+*{margin-top:6px}')
+    expect(readSource('src/styles/features.css')).toContain('.field:not(:has(>.lo-field-label)){gap:5px!important}')
   })
 })
 
@@ -100,5 +100,21 @@ describe('dialysis inner screens', () => {
     expect(views).toContain("{lastCensus && span === '1' ? <Pencil size={15} /> : <Plus size={15} />}")
     expect(views.match(/className: 'clickable-row'/g)?.length).toBe(2)
     expect(readSource('src/features/dialysis/dialysisModel.ts')).toContain("'Έναρξη ενδοφλέβιου αντιβιοτικού'")
+  })
+})
+
+describe('prevention inner screens', () => {
+  it('rounds the rates, keeps one subtitle, writes the bundle source in Greek and pads the waste period', () => {
+    const tables = readSource('src/features/prevention/PreventionTables.tsx')
+    expect(tables).not.toContain('Number(x.indicator).toLocaleString')
+    expect(tables).toContain('fmtNumber(x.indicator, language)')
+    const details = readSource('src/features/prevention/PreventionRecordDetails.tsx')
+    expect(details).not.toContain("subtitle={en ? 'WHO 5 Moments' : '5 Στιγμές του ΠΟΥ'}")
+    expect(details).toContain('className="who-record-table"\n          sortable={false}')
+    expect(details).toContain("const SOURCE_EL: Record<string, string> = { WHO: 'ΠΟΥ' }")
+    expect(details).not.toContain('· v${record.templateVersion')
+    const waste = readSource('src/features/prevention/WasteEntryEditor.tsx')
+    expect(waste).toContain('dayLabel(value, language)')
+    expect(waste).toContain('`${fmtDate(start)} – ${fmtDate(end)}`')
   })
 })

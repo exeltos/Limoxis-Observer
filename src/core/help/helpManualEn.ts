@@ -118,7 +118,7 @@ export const helpManualEn: HelpBook={
   ['Hand hygiene','Record WHO observations using standardized fields and calculated compliance. Compliance = hand-hygiene actions (hand rub or hand wash) over the opportunities observed, pooled over all observations of the period; Home, Prevention, Indicators and the Hospital overview use the same calculation, so the same period gives the same rate. Prevention’s “WHO compliance · last 30 days” covers the 30 days up to today.'],
   ['Prevention bundles','CLABSI, CAUTI, VAP/VAE, SSI and other bundles use versioned criteria with Yes/No/N/A responses.'],
   ['Antiseptics & waste','These workflows are visible only to users with the appropriate operational responsibility.'],
-  ['Use of data','Prevention records feed indicators and analytics without unnecessary duplicate entry.']
+  ['Use of data','Prevention records feed indicators and analytics without unnecessary duplicate entry. Rates per 1,000 patient days (waste, alcohol-based hand rub) show with one decimal everywhere: in the list, the cards and the record. A bundle shows its source and version, e.g. “WHO · v1.0”.']
  ],steps:['Choose the prevention workflow.','Set department and period using the filters.','Record the observation or bundle assessment.','Review the calculated result before saving.'],preview:'prevention'},
  '/controls':{title:'Checks',summary:'Execution of assigned checks with evidence and independent status by department. The day-by-day programme is in the Calendar (filter “Checks”).',audience:'Users with a check assignment or Checks permission',chapters:[
   ['To execute','Shows checks assigned to you or to your permitted organizational scope.'],
