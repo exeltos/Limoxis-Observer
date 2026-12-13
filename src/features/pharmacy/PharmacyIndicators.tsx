@@ -9,6 +9,7 @@ import { useTableSort } from '../../design-system/useTableSort'
 import { TableSkeleton } from '../../design-system/LoadingSkeleton'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { calculateCloudDefinition, collectCloudIndicatorMetrics, loadIndicatorSnapshots, loadOperationalIndicatorDefinitions } from '../indicators/indicatorCloudService'
+import { indicatorSourceLabel } from '../indicators/indicatorSource'
 import { hospitalToday } from '../../core/dates/hospitalDate'
 // The pharmacy's indicators as the indicators module calculates them, and their approved snapshots.
 type IndicatorRow = ReturnType<typeof calculateCloudDefinition>
@@ -17,8 +18,8 @@ type IndicatorSnapshot = Awaited<ReturnType<typeof loadIndicatorSnapshots>>[numb
 
 const yearStart = () => `${new Date().getFullYear()}-01-01`
 const today = () => hospitalToday()
-const fmtDay = (value: unknown) => { const [y, m, d] = String(value || '').slice(0, 10).split('-'); return y && m && d ? `${Number(d)}/${Number(m)}/${y}` : '—' }
-const fmtNumber = (value: unknown, en: boolean) => (value == null || value === '' || !Number.isFinite(Number(value)) ? '—' : new Intl.NumberFormat(en ? 'en-GB' : 'el-GR', { maximumFractionDigits: 2 }).format(Number(value)))
+const fmtDay = (value: unknown) => { const [y, m, d] = String(value || '').slice(0, 10).split('-'); return y && m && d ? `${d}/${m}/${y}` : '—' }
+const fmtNumber = (value: unknown, en: boolean) => (value == null || value === '' || !Number.isFinite(Number(value)) ? '—' : new Intl.NumberFormat(en ? 'en-GB' : 'el-GR', { maximumFractionDigits: 1 }).format(Number(value)))
 const STATUS: Record<string, [string, string, string]> = { onTarget: ['Εντός στόχου', 'On target', 'success'], attention: ['Χρειάζεται προσοχή', 'Needs attention', 'danger'], context: ['Παρακολούθηση', 'Monitoring', 'neutral'] }
 
 // «Δείκτες»: the pharmacy indicators of the Indicators module (DDD per 100 patient-days, WHO AWaRe Access share…),
@@ -76,7 +77,7 @@ export function PharmacyIndicators({ organizationId, en, onRows, totals = null }
         rowKey={row => row.definitionId || row.id}
         rowProps={row => (row.definitionId ? { className: 'clickable-row', onClick: () => navigate(`/indicators/${row.definitionId}`, { state: { indicatorPeriod: { from, to, departmentId: null } } }) } : {})}
         renderRow={row => { const badge = STATUS[row.status] || STATUS.context; return <>
-          <td><strong>{title(row)}</strong><small>{fmtDay(from)} – {fmtDay(to)} · {row.source}</small></td>
+          <td><strong>{title(row)}</strong><small>{fmtDay(from)} – {fmtDay(to)} · {indicatorSourceLabel(row.source, en)}</small></td>
           <td><strong>{fmtNumber(row.value, en)}</strong> {en ? row.unitEn : row.unit}</td>
           <td>{row.evidence === 'manual' ? (en ? 'Manual entry' : 'Χειροκίνητη καταχώριση') : `${fmtNumber(row.numerator, en)}${row.denominator == null ? '' : ` / ${fmtNumber(row.denominator, en)}`}`}</td>
           <td>{row.target == null ? '—' : `${row.direction === 'lower' ? '≤ ' : row.direction === 'higher' ? '≥ ' : ''}${fmtNumber(row.target, en)}`}</td>

@@ -118,3 +118,28 @@ describe('prevention inner screens', () => {
     expect(waste).toContain('`${fmtDate(start)} – ${fmtDate(end)}`')
   })
 })
+
+describe('pharmacy inner screens', () => {
+  it('names the month of the figures, starts a new period empty, puts delete in the record menu and formats numbers', () => {
+    const page = readSource('src/features/pharmacy/PharmacyPage.tsx')
+    expect(page).toContain("kpis.month && { key: 'period', always: true, value: 0, display: `${formatPeriod(kpis.month, en)}:`, label: '' }")
+    expect(page).not.toContain('<td>{row.quantityGrams} g</td>')
+    const record = readSource('src/features/pharmacy/DispensingRecordPage.tsx')
+    expect(record).toContain("antibioticItemId: '', product: '',")
+    expect(record).toContain("{en ? 'Choose an antibiotic' : 'Επιλέξτε αντιβιοτικό'}")
+    expect(record).toContain('<Button recordMenu variant="secondary" disabled={busy} onClick={remove.onClick}>')
+    const indicators = readSource('src/features/pharmacy/PharmacyIndicators.tsx')
+    expect(indicators).toContain('`${d}/${m}/${y}`')
+    expect(indicators).not.toContain('maximumFractionDigits: 2')
+  })
+})
+
+describe('indicator source in English', () => {
+  it('translates the known words and keeps the decree number', async () => {
+    const { indicatorSourceLabel } = await import('../src/features/indicators/indicatorSource')
+    expect(indicatorSourceLabel('Φαρμακείο · ΕΟΔΥ / WHO ATC-DDD · ΥΑ Υ1.Γ.Π.114971/ΦΕΚ Β 388/2014', true)).toBe('Pharmacy · EODY / WHO ATC-DDD · Ministerial Decision Υ1.Γ.Π.114971/Gov. Gazette B 388/2014')
+    expect(indicatorSourceLabel('Φαρμακείο · WHO AWaRe 2021', false)).toBe('Φαρμακείο · WHO AWaRe 2021')
+    expect(indicatorSourceLabel('Επιτήρηση ΜΕΝΝ · CDC/NHSN (κατηγορία βάρους γέννησης)', true)).toBe('NICU surveillance · CDC/NHSN (birth-weight category)')
+    expect(readSource('src/features/pharmacy/PharmacyIndicators.tsx')).toContain('indicatorSourceLabel(row.source, en)')
+  })
+})
