@@ -143,3 +143,26 @@ describe('indicator source in English', () => {
     expect(readSource('src/features/pharmacy/PharmacyIndicators.tsx')).toContain('indicatorSourceLabel(row.source, en)')
   })
 })
+
+describe('controls inner screens', () => {
+  it('names later checks, translates the list, keeps one field height and one cancel word', () => {
+    expect(readSource('src/features/controls/ControlDepartmentCards.tsx')).toContain("<b>{card.todayLater}</b> {en ? 'later' : 'αργότερα'}</span>")
+    const page = readSource('src/features/controls/ControlsPage.tsx')
+    expect(page).toContain('controlTypeLabel(item.category,language,lists.controlTypes)')
+    expect(page).not.toContain("<small>{[item.category,item.equipment||item.location]")
+    expect(readSource('src/features/controls/controlEditor.css')).toContain('.control-editor-grid .field-with-message-label > input {\n  height: 42px;')
+    expect(readSource('src/features/controls/controlDemoData.ts')).toContain("descriptionEn:'Visual check of disinfection compliance on high-touch surfaces.'")
+    expect(readSource('src/features/controls/ControlRecordPage.tsx')).toContain('(en&&record.descriptionEn)||record.description')
+    for (const file of ['src/features/pharmacy/DispensingRecordPage.tsx', 'src/features/quality/resources/SupplierRecordPage.tsx', 'src/features/regulations/RichTextEditor.tsx', 'src/features/demo/DemoScenarioCards.tsx']) expect(readSource(file)).not.toContain("'Άκυρο'")
+  })
+})
+
+describe('control deviation actions in English', () => {
+  it('shows the English actions only while the Greek text is the base one', async () => {
+    const { deviationActions } = await import('../src/features/controls/controlCriticality')
+    const record = { responseConfig: { deviationActions: 'Ενημέρωση', deviationActionsEn: 'Inform' } }
+    expect(deviationActions(record, 'ΜΕΘ', 'en')).toBe('Inform')
+    expect(deviationActions(record, 'ΜΕΘ')).toBe('Ενημέρωση')
+    expect(deviationActions({ ...record, assignments: { ΜΕΘ: { responseOverride: { deviationActions: 'Άλλο' } } } }, 'ΜΕΘ', 'en')).toBe('Άλλο')
+  })
+})

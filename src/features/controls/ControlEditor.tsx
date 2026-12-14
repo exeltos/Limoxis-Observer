@@ -247,10 +247,10 @@ export function ControlEditor({initial,onCancel,onSave,departmentOnly=false,fixe
     {tab==='instructions'&&<>
     <section className="control-editor-card control-editor-wide">
      <header><strong><FileText size={14}/> {en?'Goal & instructions':'Στόχος & οδηγίες'}</strong><span>{en?'Shown to whoever records':'Εμφανίζονται σε όποιον καταχωρεί'}</span></header>
-     <Field label={en?'Actions on deviation':'Ενέργειες σε απόκλιση'}><textarea rows={3} value={response.deviationActions||''} onChange={e=>setR('deviationActions',e.target.value)} placeholder={en?'Shown to the person recording when the result deviates, e.g. move vaccines to the backup fridge, inform the pharmacy.':'Εμφανίζεται σε όποιον καταχωρεί όταν το αποτέλεσμα αποκλίνει, π.χ. μεταφορά εμβολίων στο εφεδρικό ψυγείο, ενημέρωση φαρμακείου.'}/></Field>
+     <Field label={en?'Actions on deviation':'Ενέργειες σε απόκλιση'}><textarea rows={3} value={response.deviationActions||''} onChange={e=>{setR('deviationActionsEn','');setR('deviationActions',e.target.value)}} placeholder={en?'Shown to the person recording when the result deviates, e.g. move vaccines to the backup fridge, inform the pharmacy.':'Εμφανίζεται σε όποιον καταχωρεί όταν το αποτέλεσμα αποκλίνει, π.χ. μεταφορά εμβολίων στο εφεδρικό ψυγείο, ενημέρωση φαρμακείου.'}/></Field>
      <Field label={en?'Goal':'Στόχος'}><textarea rows={3} value={draft.goal||''} onChange={e=>set('goal',e.target.value)} placeholder={en?'What the check is for…':'Τι εξασφαλίζει ο έλεγχος…'}/></Field>
      <Field label={en?'Acceptance criteria':'Κριτήρια αποδοχής'}><textarea rows={3} value={draft.acceptanceCriteria||''} onChange={e=>set('acceptanceCriteria',e.target.value)} placeholder={en?'When the result is acceptable…':'Πότε το αποτέλεσμα είναι αποδεκτό…'}/></Field>
-     <Field label={en?'Instructions':'Οδηγίες'}><textarea rows={4} value={draft.description||''} onChange={e=>set('description',e.target.value)} placeholder={en?'Optional instructions…':'Προαιρετικές οδηγίες…'}/></Field>
+     <Field label={en?'Instructions':'Οδηγίες'}><textarea rows={4} value={draft.description||''} onChange={e=>{set('description',e.target.value);set('descriptionEn','')}} placeholder={en?'Optional instructions…':'Προαιρετικές οδηγίες…'}/></Field>
      <Field label={en?'Guidance notes':'Σημειώσεις καθοδήγησης'}><textarea rows={3} value={draft.guideNotes||''} onChange={e=>set('guideNotes',e.target.value)} placeholder={en?'Optional notes for whoever records…':'Προαιρετικές σημειώσεις για όποιον καταχωρεί…'}/></Field>
     </section>
 

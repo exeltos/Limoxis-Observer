@@ -192,7 +192,7 @@ function ExecutionFields({state,record,department}:{state:ExecutionState,record:
    {notesShown&&<Field label={expiryControl?(en?'Notes on the check':'Σημειώσεις ελέγχου'):(en?'Notes':'Σημειώσεις')}><textarea autoFocus={notesOpen&&!notes} value={notes} onChange={e=>setNotes(e.target.value)} rows={2} placeholder={en?'Optional notes…':'Προαιρετικές παρατηρήσεις…'}/></Field>}
    {!isEditing&&evidenceShown&&<ControlEvidencePicker files={evidence} onChange={setEvidence} required={evidenceRequired} language={language}/>}
   </div>
-  {hasFinding&&<ControlDeviationActions text={deviationActions(record,department)} language={language}/>}
+  {hasFinding&&<ControlDeviationActions text={deviationActions(record,department,language)} language={language}/>}
  </>
 }
 

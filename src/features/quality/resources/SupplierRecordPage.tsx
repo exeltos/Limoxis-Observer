@@ -393,7 +393,7 @@ function ReplaceDialog({ replacing, setReplacing, language, saving, onSave }: { 
   const toggle = (id: string, on: boolean) => setReplacing(current => current && ({ ...current, selected: on ? [...current.selected, id] : current.selected.filter(item => item !== id) }))
   return <ObserverDialog title={mode === 'old' ? (en ? 'Replaced by…' : 'Αντικαταστάθηκε από…') : (en ? 'Does it replace an older one?' : 'Αντικαθιστά παλαιότερο;')} onClose={() => setReplacing(null)}
     footer={<DialogActions onSave={() => onSave(replacing)} saveLabel={en ? 'Replace' : 'Αντικατάσταση'} disabled={saving || !selected.length}>
-      <Button variant="secondary" onClick={() => setReplacing(null)}>{mode === 'new' ? (en ? 'No' : 'Όχι') : (en ? 'Cancel' : 'Άκυρο')}</Button>
+      <Button variant="secondary" onClick={() => setReplacing(null)}>{mode === 'new' ? (en ? 'No' : 'Όχι') : (en ? 'Cancel' : 'Ακύρωση')}</Button>
     </DialogActions>}>
     <div className="resource-event-form">
       <p className="supplier-replace-text">{mode === 'old'

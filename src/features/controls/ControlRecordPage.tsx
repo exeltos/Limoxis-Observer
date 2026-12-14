@@ -211,7 +211,7 @@ export function ControlRecordPage(){
   const ok=printReportLater(async()=>{
    const loaded=ids.length?await loadControlHistoryPage(tenant!.id,ids,{page:1,pageSize:PRINT_LIMIT,from:range.from,to:new Date(range.to.getTime()+1000),order:'desc'}):{rows:[],total:0}
    const executions=(loaded.rows||[]).filter(h=>h.status!=='cancelled')
-   const texts=[record.goal&&[en?'Goal':'Στόχος',record.goal],record.acceptanceCriteria&&[en?'Acceptance criteria':'Κριτήρια αποδοχής',record.acceptanceCriteria],[en?'Instructions':'Οδηγίες',record.description||(en?'No instructions.':'Δεν υπάρχουν οδηγίες.')],record.guideNotes&&[en?'Guidance notes':'Σημειώσεις καθοδήγησης',record.guideNotes],deviationActions(record,visibleDepartments[0])&&[en?'Actions on deviation':'Ενέργειες σε απόκλιση',deviationActions(record,visibleDepartments[0])]].filter(Boolean)
+   const texts=[record.goal&&[en?'Goal':'Στόχος',record.goal],record.acceptanceCriteria&&[en?'Acceptance criteria':'Κριτήρια αποδοχής',record.acceptanceCriteria],[en?'Instructions':'Οδηγίες',record.description||(en?'No instructions.':'Δεν υπάρχουν οδηγίες.')],record.guideNotes&&[en?'Guidance notes':'Σημειώσεις καθοδήγησης',record.guideNotes],deviationActions(record,visibleDepartments[0],language)&&[en?'Actions on deviation':'Ενέργειες σε απόκλιση',deviationActions(record,visibleDepartments[0],language)]].filter(Boolean)
    const periodName=periodShort(period,language)
    return {
     language,kind:en?'Check':'Έλεγχος',title,code:(record as {code?:string}).code,
@@ -357,9 +357,9 @@ export function ControlRecordPage(){
     <DetailList className="control-record-texts" sections={[{items:[
      record.goal&&{label:en?'Goal':'Στόχος',value:record.goal,wide:true},
      record.acceptanceCriteria&&{label:en?'Acceptance criteria':'Κριτήρια αποδοχής',value:record.acceptanceCriteria,wide:true},
-     (record.description||!(record.goal||record.acceptanceCriteria||record.guideNotes))&&{label:en?'Instructions':'Οδηγίες',value:record.description||(en?'No instructions.':'Δεν υπάρχουν οδηγίες.'),wide:true},
+     (record.description||!(record.goal||record.acceptanceCriteria||record.guideNotes))&&{label:en?'Instructions':'Οδηγίες',value:(en&&record.descriptionEn)||record.description||(en?'No instructions.':'Δεν υπάρχουν οδηγίες.'),wide:true},
      record.guideNotes&&{label:en?'Guidance notes':'Σημειώσεις καθοδήγησης',value:record.guideNotes,wide:true},
-     deviationActions(record,visibleDepartments[0])&&{label:en?'Actions on deviation':'Ενέργειες σε απόκλιση',value:deviationActions(record,visibleDepartments[0]),wide:true},
+     deviationActions(record,visibleDepartments[0],language)&&{label:en?'Actions on deviation':'Ενέργειες σε απόκλιση',value:deviationActions(record,visibleDepartments[0],language),wide:true},
     ].filter(Boolean)}]}/>
    </section>
    {record.id&&<LinkedActions sourceId={`${record.id}#`} prefix organizationId={tenant?.id} returnTab="details"/>}

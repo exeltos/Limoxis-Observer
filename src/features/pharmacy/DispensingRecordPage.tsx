@@ -108,7 +108,7 @@ export function DispensingRecordPage() {
             <label className="entry-span-2"><span>{en ? 'Notes' : 'Σημειώσεις'}</span><textarea rows={3} value={draft.notes} onChange={set('notes')} /></label>
           </div>
           <div className="inline-edit-footer">
-            <Button variant="secondary" onClick={() => navigate(BACK)}>{en ? 'Cancel' : 'Άκυρο'}</Button>
+            <Button variant="secondary" onClick={() => navigate(BACK)}>{en ? 'Cancel' : 'Ακύρωση'}</Button>
             {canRecord && <Button disabled={disabled} onClick={save}>{en ? 'Save' : 'Αποθήκευση'}</Button>}
           </div>
         </section>

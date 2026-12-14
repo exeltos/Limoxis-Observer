@@ -443,3 +443,7 @@
 .control-editor-footer > .form-missing-summary {
   order: -1;
 }
+/* The check name is a plain input beside two searchable selects: the same 42px height. */
+.control-editor-grid .field-with-message-label > input {
+  height: 42px;
+}

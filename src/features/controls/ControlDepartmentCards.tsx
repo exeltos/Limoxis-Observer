@@ -32,7 +32,9 @@ export function ControlDepartmentCards({ cards = [], total = 0, overdue = 0, tot
   const numbers = (card: Pick<CardView, 'controls' | 'overdue' | 'todayDone' | 'todayDue' | 'todayLater'>) => <span className="control-department-card-numbers">
     <span><b>{card.controls}</b> {en ? 'checks' : 'έλεγχοι'}</span>
     <span className={card.overdue ? 'is-late' : ''}><b>{card.overdue}</b> {en ? 'overdue' : 'εκπρόθεσμοι'}</span>
-    <span title={laterTitle(card.todayLater, en)}><b>{todayText(card.todayDone, card.todayDue, card.todayLater)}</b> {en ? 'today' : 'σήμερα'}</span>
+    {!card.todayDue && card.todayLater > 0
+      ? <span title={en ? 'later today' : 'αργότερα σήμερα'}><b>{card.todayLater}</b> {en ? 'later' : 'αργότερα'}</span>
+      : <span title={laterTitle(card.todayLater, en)}><b>{todayText(card.todayDone, card.todayDue, card.todayLater)}</b> {en ? 'today' : 'σήμερα'}</span>}
   </span>
   if (loading) return <div className="control-department-cards" aria-busy="true">{Array.from({ length: 8 }, (_, i) => <div key={i} className="control-department-card is-loading" />)}</div>
   const todayDone = cards.reduce((sum, card) => sum + card.todayDone, 0), todayDue = cards.reduce((sum, card) => sum + card.todayDue, 0), todayLater = cards.reduce((sum, card) => sum + card.todayLater, 0)
