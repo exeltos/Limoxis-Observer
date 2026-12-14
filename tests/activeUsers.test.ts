@@ -135,6 +135,12 @@ describe('screen model', () => {
     expect(planFile([['Ονοματεπώνυμο', 'Ρόλος']], clientDepartments).missingColumns).toEqual(['Email'])
   })
 
+  it('gives the role when missing to rows without one', () => {
+    const plan = planFile([['Ονοματεπώνυμο', 'Email'], ['Μαρία Παπαδοπούλου', 'm@example.org']], clientDepartments, false, 'random', true, '', 'auto', 'department_user')
+    expect(plan.missingColumns).toEqual([])
+    expect(plan.people[0].role).toBe('department_user')
+  })
+
   it('checks every row and leaves empty rows out', () => {
     const { people } = planFile(
       [

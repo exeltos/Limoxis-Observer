@@ -251,10 +251,11 @@ export function markDuplicates(people: CheckedPerson[]) {
 }
 
 // The rows of the file ([header, ...rows]) as people; empty rows are left out.
-export function planFile(rows: unknown[][] = [], departments: DepartmentChoice[] = [], en = false, passwordMode = 'random', sendInvite = true, password = '', usernameRule: string = 'auto'): FilePlan {
+// `defaultRole`: the role of a row without one (and the «Role» column is then not required).
+export function planFile(rows: unknown[][] = [], departments: DepartmentChoice[] = [], en = false, passwordMode = 'random', sendInvite = true, password = '', usernameRule: string = 'auto', defaultRole = ''): FilePlan {
   const [header = [], ...body] = rows
   const columns = mapHeaders(header)
-  const missing = REQUIRED_COLUMNS.filter(key => columns[key] == null)
+  const missing = REQUIRED_COLUMNS.filter(key => columns[key] == null && !(key === 'role' && defaultRole))
   if (columns.email == null && columns.username == null) missing.push('email')
   if (missing.length) return { missingColumns: missing.map(key => COLUMNS.find(column => column[0] === key)![en ? 2 : 1]), people: [], tooMany: false }
   const cell = (row: unknown[], key: string) => (columns[key] == null ? '' : String(row[columns[key]] ?? '').trim())
@@ -262,7 +263,7 @@ export function planFile(rows: unknown[][] = [], departments: DepartmentChoice[]
   const people = filled.slice(0, MAX_FILE_ROWS).map(({ row, line }) => {
     const fromFile = cell(row, 'username')
     const fromRule = fromFile ? '' : ruleUsername(usernameRule, cell(row, 'fullName'), cell(row, 'employeeCode'))
-    const person = checkPerson({ line, fullName: cell(row, 'fullName'), email: cell(row, 'email'), username: fromFile || fromRule, role: cell(row, 'role'), department: cell(row, 'department'), employeeCode: cell(row, 'employeeCode'), phone: cell(row, 'phone'), passwordMode, divisionName: cell(row, 'division'), divisionDepartments: cell(row, 'divisionDepartments'), sendInvite, password: cell(row, 'password') || password }, departments)
+    const person = checkPerson({ line, fullName: cell(row, 'fullName'), email: cell(row, 'email'), username: fromFile || fromRule, role: cell(row, 'role') || defaultRole, department: cell(row, 'department'), employeeCode: cell(row, 'employeeCode'), phone: cell(row, 'phone'), passwordMode, divisionName: cell(row, 'division'), divisionDepartments: cell(row, 'divisionDepartments'), sendInvite, password: cell(row, 'password') || password }, departments)
     return { ...person, usernameSource: fromFile ? 'file' as const : fromRule ? 'rule' as const : '' as const }
   })
   return { missingColumns: [], people: markDuplicates(people), tooMany: filled.length > MAX_FILE_ROWS }

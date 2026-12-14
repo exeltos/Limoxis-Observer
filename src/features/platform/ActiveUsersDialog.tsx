@@ -55,6 +55,8 @@ export function ActiveUsersDialog({ mode = 'single', organization, departments =
   const [fileRows, setFileRows] = useState<unknown[][] | null>(null)
   const [passwordMode, setPasswordMode] = useState('random')
   const [usernameRule, setUsernameRule] = useState<UsernameRule>('auto')
+  // The role of a file row without one (owner, 14/12/2026): changed later in Users & roles where needed.
+  const [defaultRole, setDefaultRole] = useState('department_user')
   // «Τον ορίζω εγώ» in the list and Excel tabs: one password for those sent (a file column can give one per row).
   const [customPassword, setCustomPassword] = useState('')
   const [tab, setTab] = useState(mode === 'file' || mode === 'list' ? mode : 'single')
@@ -113,7 +115,7 @@ export function ActiveUsersDialog({ mode = 'single', organization, departments =
     try {
       const rows = await readSpreadsheet(file)
       setFileRows(rows)
-      const next = planFile(rows, departments, en, passwordMode, sendInvite, customPassword, usernameRule)
+      const next = planFile(rows, departments, en, passwordMode, sendInvite, customPassword, usernameRule, defaultRole)
       setPlan(next)
       if (!next.missingColumns.length && next.people.length) await verify(next.people)
     } catch (error) {
@@ -125,7 +127,7 @@ export function ActiveUsersDialog({ mode = 'single', organization, departments =
   async function changeFileMode(mode: string, password = customPassword) {
     setPasswordMode(mode)
     if (!fileRows) return
-    const next = planFile(fileRows, departments, en, mode, sendInvite, password, usernameRule)
+    const next = planFile(fileRows, departments, en, mode, sendInvite, password, usernameRule, defaultRole)
     setPlan(next)
     setPeople(null)
     if (!next.missingColumns.length && next.people.length) await verify(next.people)
@@ -135,7 +137,17 @@ export function ActiveUsersDialog({ mode = 'single', organization, departments =
   async function changeUsernameRule(rule: UsernameRule) {
     setUsernameRule(rule)
     if (!fileRows) return
-    const next = planFile(fileRows, departments, en, passwordMode, sendInvite, customPassword, rule)
+    const next = planFile(fileRows, departments, en, passwordMode, sendInvite, customPassword, rule, defaultRole)
+    setPlan(next)
+    setPeople(null)
+    if (!next.missingColumns.length && next.people.length) await verify(next.people)
+  }
+
+  // «Ρόλος όταν λείπει»: the rows are read again with the chosen role.
+  async function changeDefaultRole(role: string) {
+    setDefaultRole(role)
+    if (!fileRows) return
+    const next = planFile(fileRows, departments, en, passwordMode, sendInvite, customPassword, usernameRule, role)
     setPlan(next)
     setPeople(null)
     if (!next.missingColumns.length && next.people.length) await verify(next.people)
@@ -516,6 +528,17 @@ export function ActiveUsersDialog({ mode = 'single', organization, departments =
               </select>
               <small>{usernameRule === 'employeeCode' ? tx('Π.χ. 1001, από τη στήλη «Κωδικός εργαζομένου».', 'E.g. 1001, from the «Employee code» column.') : usernameRule === 'surnameInitial' ? tx('Π.χ. Μαρία Παπαδοπούλου → PapadopoulouM.', 'E.g. Maria Papadopoulou → PapadopoulouM.') : tx('Αρχικά και αριθμός, π.χ. MP48213· χρειάζεται email όταν λείπει το όνομα χρήστη.', 'Initials and a number, e.g. MP48213; an email is needed when the username is missing.')}</small>
             </label>
+            <label className="field active-users-mode">
+              <span>{tx('Ρόλος όταν λείπει', 'Role when missing')}</span>
+              <select value={defaultRole} disabled={busy} onChange={e => void changeDefaultRole(e.target.value)}>
+                {assignableRoles(ROLES).map(role => (
+                  <option key={role} value={role}>
+                    {roleLabel(role, language)}
+                  </option>
+                ))}
+              </select>
+              <small>{tx('Για όσους δεν έχουν ρόλο στο αρχείο· αλλάζει μετά από τα «Χρήστες & ρόλοι».', 'For those without a role in the file; change it later in «Users & roles».')}</small>
+            </label>
             {inviteBox}
             <div className="active-users-file">
               <label className="active-users-pick">
@@ -537,8 +560,8 @@ export function ActiveUsersDialog({ mode = 'single', organization, departments =
             {!plan && !readError && (
               <p className="active-users-note">
                 {tx(
-                  'Στήλες: Ονοματεπώνυμο, Email, Όνομα χρήστη (αν μείνει κενό, φτιάχνεται με τον κανόνα παραπάνω· διαβάζεται και ως Login, User ID, sAMAccountName), Ρόλος (όνομα ή κωδικός), Τμήμα (υποχρεωτικό για ρόλους τμήματος), Κωδικός εργαζομένου (προαιρετικά, συνδέει τον εργαζόμενο), Κινητό (υποχρεωτικό αν ο κωδικός είναι το κινητό). Για Διευθυντή Διεύθυνσης: Διεύθυνση και Τμήματα που βλέπει (χωρισμένα με ;). Κατεβάστε το πρότυπο για να ξεκινήσετε.',
-                  'Columns: Full name, Email, Username (when empty, made by the rule above; also read as Login, User ID, sAMAccountName), Role (name or code), Department (required for department roles), Employee code (optional, links the employee), Mobile (required when the password is the mobile number). For a Division Director: Division and Departments seen (separated by ;). Download the template to start.',
+                  'Στήλες: Ονοματεπώνυμο, Email, Όνομα χρήστη (αν μείνει κενό, φτιάχνεται με τον κανόνα παραπάνω· διαβάζεται και ως Login, User ID, sAMAccountName), Ρόλος (όνομα ή κωδικός· αν λείπει, ο «Ρόλος όταν λείπει»), Τμήμα (υποχρεωτικό για ρόλους τμήματος), Κωδικός εργαζομένου (προαιρετικά, συνδέει τον εργαζόμενο), Κινητό (υποχρεωτικό αν ο κωδικός είναι το κινητό). Για Διευθυντή Διεύθυνσης: Διεύθυνση και Τμήματα που βλέπει (χωρισμένα με ;). Κατεβάστε το πρότυπο για να ξεκινήσετε.',
+                  'Columns: Full name, Email, Username (when empty, made by the rule above; also read as Login, User ID, sAMAccountName), Role (name or code; when missing, the «Role when missing»), Department (required for department roles), Employee code (optional, links the employee), Mobile (required when the password is the mobile number). For a Division Director: Division and Departments seen (separated by ;). Download the template to start.',
                 )}
               </p>
             )}
