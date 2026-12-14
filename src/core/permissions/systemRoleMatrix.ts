@@ -93,6 +93,10 @@ const hospitalAdminExcluded=new Set([
   CAPABILITIES.RECORD_WASTE,
   CAPABILITIES.RECORD_ANTISEPTIC,
   CAPABILITIES.RECORD_PREVENTION_BUNDLE,
+  // Pharmacy is read only too: dispensing periods are the Pharmacy's and Infection Control's (owner, 14/12/2026;
+  // 20261231700400_hospital_admin_pharmacy_read_only.sql).
+  CAPABILITIES.RECORD_PHARMACY_CONSUMPTION,
+  CAPABILITIES.MANAGE_PHARMACY,
 ])
 const hospitalAdminCapabilities=allCapabilities.filter(cap=>!(hospitalAdminExcluded as Set<string>).has(cap))
 const demoCapabilities=allCapabilities.filter(cap=>!([CAPABILITIES.VIEW_PLATFORM,CAPABILITIES.MANAGE_PLATFORM] as string[]).includes(cap))

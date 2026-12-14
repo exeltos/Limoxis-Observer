@@ -35,7 +35,7 @@ assert.equal(can(ROLES.HOSPITAL_ADMIN,CAPABILITIES.VALIDATE_LAB_RESULTS),false)
 assert.equal(can(ROLES.HOSPITAL_ADMIN,CAPABILITIES.REOPEN_LAB_RECORD),false)
 assert.equal(can(ROLES.HOSPITAL_ADMIN,CAPABILITIES.MANAGE_ANTIMICROBIAL_THERAPY),false) // clinical work is the Infection Control team's (owner, 8/11/2026)
 assert.equal(can(ROLES.HOSPITAL_ADMIN,CAPABILITIES.MANAGE_OCCUPATIONAL_HEALTH),false)
-assert.equal(can(ROLES.HOSPITAL_ADMIN,CAPABILITIES.MANAGE_PHARMACY),true)
+assert.equal(can(ROLES.HOSPITAL_ADMIN,CAPABILITIES.MANAGE_PHARMACY),false) // Pharmacy is read only for Hospital Admin (owner, 14/12/2026)
 assert.equal(can(ROLES.HOSPITAL_ADMIN,CAPABILITIES.MANAGE_PLATFORM),false)
 // Kitchen (HACCP): Hospital Admin and Quality Manager manage; the IPC Lead reads; others none.
 assert.equal(can(ROLES.HOSPITAL_ADMIN,CAPABILITIES.MANAGE_KITCHEN),true)

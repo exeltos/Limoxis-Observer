@@ -97,7 +97,9 @@ describe('system-only capabilities never leak into custom roles or add-ons', () 
       // and Dialysis is read only for Hospital Admin (owner, 14/12/2026).
       CAPABILITIES.RECORD_DIALYSIS, CAPABILITIES.MANAGE_DIALYSIS,
       // and Prevention too (owner, 14/12/2026).
-      CAPABILITIES.RECORD_HAND_HYGIENE, CAPABILITIES.RECORD_WASTE, CAPABILITIES.RECORD_ANTISEPTIC, CAPABILITIES.RECORD_PREVENTION_BUNDLE]
+      CAPABILITIES.RECORD_HAND_HYGIENE, CAPABILITIES.RECORD_WASTE, CAPABILITIES.RECORD_ANTISEPTIC, CAPABILITIES.RECORD_PREVENTION_BUNDLE,
+      // and Pharmacy too (owner, 14/12/2026).
+      CAPABILITIES.RECORD_PHARMACY_CONSUMPTION, CAPABILITIES.MANAGE_PHARMACY]
     const hospitalAdminReserved: string[] = [CAPABILITIES.VIEW_PLATFORM, CAPABILITIES.MANAGE_PLATFORM, CAPABILITIES.VIEW_OCCUPATIONAL_HEALTH, CAPABILITIES.MANAGE_OCCUPATIONAL_HEALTH, ...hospitalAdminClinical]
     for (const capability of allCapabilityIds) {
       if (hospitalAdminReserved.includes(capability)) {

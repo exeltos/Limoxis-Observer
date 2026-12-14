@@ -69,7 +69,8 @@ describe('role + scope access foundation', () => {
     expect(can(ROLES.HOSPITAL_ADMIN, CAPABILITIES.VIEW_OCCUPATIONAL_HEALTH)).toBe(false)
     expect(can(ROLES.HOSPITAL_ADMIN, CAPABILITIES.MANAGE_OCCUPATIONAL_HEALTH)).toBe(false)
     expect(can(ROLES.HOSPITAL_ADMIN, CAPABILITIES.VIEW_PHARMACY)).toBe(true)
-    expect(can(ROLES.HOSPITAL_ADMIN, CAPABILITIES.MANAGE_PHARMACY)).toBe(true)
+    expect(can(ROLES.HOSPITAL_ADMIN, CAPABILITIES.MANAGE_PHARMACY)).toBe(false)
+    expect(can(ROLES.HOSPITAL_ADMIN, CAPABILITIES.RECORD_PHARMACY_CONSUMPTION)).toBe(false)
     // Prevention is read only for Hospital Admin (owner, 14/12/2026).
     expect(can(ROLES.HOSPITAL_ADMIN, CAPABILITIES.VIEW_PREVENTION)).toBe(true)
     expect(can(ROLES.HOSPITAL_ADMIN, CAPABILITIES.RECORD_HAND_HYGIENE)).toBe(false)

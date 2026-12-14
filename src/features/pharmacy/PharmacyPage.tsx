@@ -15,7 +15,7 @@ import { TableSkeleton } from '../../design-system/LoadingSkeleton'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { useTenant } from '../../core/tenant/TenantContext'
-import { CAPABILITIES, can } from '../../core/permissions/roles'
+import { CAPABILITIES, ROLES, can } from '../../core/permissions/roles'
 import { loadAntibioticDispensingRecords, loadDddReference } from './pharmacyCloudService'
 import { awareCategoryFor, awareCategoryLabel, awareCategoryWhoName } from './whoAwareClassification'
 import { PharmacyApprovals } from './PharmacyApprovals'
@@ -41,6 +41,8 @@ export function PharmacyPage() {
   const addOns = useMemo(() => membership?.capabilities ?? [], [membership?.capabilities])
   const custom = useMemo(() => membership?.customCapabilities ?? [], [membership?.customCapabilities])
   const canRecord = can(role, CAPABILITIES.RECORD_PHARMACY_CONSUMPTION, addOns, custom)
+  // Hospital Admin reads the consumption without recording it (owner, 14/12/2026), as the database lets it (is_org_admin).
+  const canSeeConsumption = canRecord || role === ROLES.HOSPITAL_ADMIN
   // The approvals tab follows the cloud RLS of antimicrobial_therapies (pharmacyAccess.js):
   // hidden for roles that cannot read the therapies; approve / reject needs the manage capability and the update policy.
   const therapies = therapyAccess({ role, demoOrganization: Boolean(tenant?.is_demo), sample: Boolean(isDemo) })
@@ -70,7 +72,7 @@ export function PharmacyPage() {
   const [pageSize, setPageSize] = useState(25)
 
   const reload = useCallback(async () => {
-    if (!tenant?.id || !canRecord) { setRows([]); setLoading(false); return }
+    if (!tenant?.id || !canSeeConsumption) { setRows([]); setLoading(false); return }
     setLoading(true)
     try {
       // Without DDD references the shares fall back to grams: a missing reference is not an error.
@@ -82,7 +84,7 @@ export function PharmacyPage() {
     } finally {
       setLoading(false)
     }
-  }, [tenant?.id, canRecord, notifyError])
+  }, [tenant?.id, canSeeConsumption, notifyError])
 
   useEffect(() => { void reload() }, [reload])
   const firstLoad = loading && !rows.length
@@ -146,8 +148,8 @@ export function PharmacyPage() {
           const unit = (en ? row.unitEn : row.unit) === 'DDD/100 κλινοημέρες' ? '' : (en ? row.unitEn : row.unit) || ''
           return row.value == null ? null : { key, always: true, value: 0, display: `${number(row.value)}${unit === '%' ? '%' : ''}`, label: short, tone: row.status === 'onTarget' ? 'good' : row.status === 'attention' ? 'danger' : undefined, title: [short, en ? 'year to date' : 'από αρχή έτους', target].filter(Boolean).join(' · ') }
         }).filter(Boolean)} /> : null} />}
-        {consumption && !canRecord && <div className="inline-empty">{en ? 'You do not have access to record antibiotic consumption.' : 'Δεν έχετε πρόσβαση καταχώρισης κατανάλωσης αντιβιοτικών.'}</div>}
-        {consumption && canRecord && <>
+        {consumption && !canSeeConsumption && <div className="inline-empty">{en ? 'You do not have access to record antibiotic consumption.' : 'Δεν έχετε πρόσβαση καταχώρισης κατανάλωσης αντιβιοτικών.'}</div>}
+        {consumption && canSeeConsumption && <>
           <FilterBar end={<>{consumptionTotals}<IconButton label={en ? 'About this indicator' : 'Σχετικά με τον δείκτη'} onClick={() => setShowNote(value => !value)}><Info size={16} /></IconButton></>} query={filters.query} onQueryChange={setFilter('query')} placeholder={en ? 'Antibiotic, responsible, reference…' : 'Αντιβιοτικό, υπεύθυνος, αριθμός αναφοράς…'} activeAdvancedCount={activeFilters} onClear={clearFilters}>
             <FilterSelect label={en ? 'From' : 'Από'} value={filters.from} onChange={setFilter('from')}><option value="">{en ? 'Any period' : 'Οποιαδήποτε περίοδος'}</option>{periods.map(item => <option key={item} value={item}>{formatPeriod(item, en)}</option>)}</FilterSelect>
             <FilterSelect label={en ? 'To' : 'Έως'} value={filters.to} onChange={setFilter('to')}><option value="">{en ? 'Any period' : 'Οποιαδήποτε περίοδος'}</option>{periods.map(item => <option key={item} value={item}>{formatPeriod(item, en)}</option>)}</FilterSelect>
