@@ -83,6 +83,10 @@ const hospitalAdminExcluded=new Set([
   CAPABILITIES.COMMUNICATE_CRITICAL_RESULTS,
   CAPABILITIES.REOPEN_LAB_RECORD,
   CAPABILITIES.CLASSIFY_RESISTANCE,
+  // Dialysis is read only too: sessions, patients, accesses, events and census are the unit's and Infection Control's
+  // (owner, 14/12/2026; current_user_has_capability in 20261231700200_hospital_admin_dialysis_read_only.sql).
+  CAPABILITIES.RECORD_DIALYSIS,
+  CAPABILITIES.MANAGE_DIALYSIS,
 ])
 const hospitalAdminCapabilities=allCapabilities.filter(cap=>!(hospitalAdminExcluded as Set<string>).has(cap))
 const demoCapabilities=allCapabilities.filter(cap=>!([CAPABILITIES.VIEW_PLATFORM,CAPABILITIES.MANAGE_PLATFORM] as string[]).includes(cap))
