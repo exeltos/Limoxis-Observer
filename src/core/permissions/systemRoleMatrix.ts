@@ -97,6 +97,10 @@ const hospitalAdminExcluded=new Set([
   // 20261231700400_hospital_admin_pharmacy_read_only.sql).
   CAPABILITIES.RECORD_PHARMACY_CONSUMPTION,
   CAPABILITIES.MANAGE_PHARMACY,
+  // Checks: Hospital Admin defines, edits and archives them but does not record or correct an execution, which the
+  // department staff sign (owner, 14/12/2026; 20261231700500_hospital_admin_no_control_execution.sql).
+  CAPABILITIES.EXECUTE_CONTROL,
+  CAPABILITIES.EDIT_CONTROL_EXECUTION,
 ])
 const hospitalAdminCapabilities=allCapabilities.filter(cap=>!(hospitalAdminExcluded as Set<string>).has(cap))
 const demoCapabilities=allCapabilities.filter(cap=>!([CAPABILITIES.VIEW_PLATFORM,CAPABILITIES.MANAGE_PLATFORM] as string[]).includes(cap))
