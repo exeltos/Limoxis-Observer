@@ -4,6 +4,7 @@
 // of the «Ορισμός κωδικού» link, the limits of «Ξαναστείλε» and the error codes
 // shown per person. Used by platform-bulk-create-accounts and redeem-access-token.
 import { ALLOWED_ROLES } from './organizationAccount.ts'
+import { passwordOk } from './passwordPolicy.ts'
 
 export const ACCESS_LINK_DAYS=7
 export const MAX_BATCH_ITEMS=200
@@ -149,4 +150,4 @@ export function tokenState(invite:{accepted_at?:string|null,revoked_at?:string|n
   if(!invite.expires_at||new Date(invite.expires_at).getTime()<=now.getTime())return 'expired'
   return 'valid'
 }
-export const strongPassword=(p:unknown)=>typeof p==='string'&&p.length>=12&&p.length<=128&&/[A-Z]/.test(p)&&/[a-z]/.test(p)&&/\d/.test(p)&&/[^A-Za-z0-9]/.test(p)
+export const strongPassword=passwordOk

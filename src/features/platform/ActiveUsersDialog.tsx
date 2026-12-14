@@ -18,6 +18,7 @@ import { createActiveUsers, previewActiveUsers } from './activeUsersService'
 import { ActiveUsersEmployeeList } from './ActiveUsersEmployeeList'
 import type { EmployeeListState } from './ActiveUsersEmployeeList'
 import type { RosterRow } from './bulkAccountsModel'
+import { passwordPolicyText } from '../auth/passwordStrength'
 import './activeUsers.css'
 import type { CheckedPerson, CreatedActiveUser, DepartmentChoice, FilePlan, PreviewPerson } from './activeUsersModel'
 
@@ -81,7 +82,7 @@ export function ActiveUsersDialog({ mode = 'single', organization, departments =
   ]
   // «Τον ορίζω εγώ» in the list tab: nothing is created until the password typed for all is strong enough.
   const customPasswordMissing = passwordMode === 'custom' && !strongTemporaryPassword(customPassword)
-  const passwordRule = tx('Τουλάχιστον 12 χαρακτήρες, με κεφαλαίο, πεζό, αριθμό και σύμβολο.', 'At least 12 characters with an upper- and lower-case letter, a digit and a symbol.')
+  const passwordRule = passwordPolicyText(language === 'en')
 
   const counts = useMemo(() => (people ? previewCounts(people) : { ok: 0, error: 0 }), [people])
   const ready = people ? people.filter((person: PreviewPerson) => person.status === 'ok') : []

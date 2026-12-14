@@ -3,13 +3,14 @@
 // person; the same checks run on the server (platform-create-active-users), which
 // also knows the existing accounts, usernames and employee codes.
 import { ROLE_LABELS, SYSTEM_ROLE_KEYS } from '../../core/permissions/roleLabels'
+import { passwordOk } from '../auth/passwordStrength'
 
 const ROLE_NAMES = ROLE_LABELS as Record<string, { el: string, en: string }>
 // Τμήμα όπως το δίνει η οθόνη ή η βάση: [{id, name, nameEn?}].
 export type DepartmentChoice = { id: string, name: string, nameEn?: string | null, is_active?: boolean | null }
 export type PasswordMode = 'random' | 'phone' | 'custom'
-// «Τον ορίζω εγώ»: at least 12 characters with an upper- and lower-case letter, a digit and a symbol (as on the server).
-export const strongTemporaryPassword = (value: unknown) => typeof value === 'string' && value.length >= 12 && value.length <= 128 && /[A-Z]/.test(value) && /[a-z]/.test(value) && /\d/.test(value) && /[^A-Za-z0-9]/.test(value)
+// «Τον ορίζω εγώ»: the platform password policy (10–72 characters, a letter and a number), as on the server.
+export const strongTemporaryPassword = passwordOk
 // Ένα πρόσωπο όπως το δίνει η φόρμα ή μια γραμμή του αρχείου (πριν τον έλεγχο).
 export type PersonInput = {
   line?: number
@@ -322,7 +323,7 @@ const ERRORS: Record<string, [string, string]> = {
   PHONE_REQUIRED: ['Ο κωδικός είναι το κινητό: λείπει ο αριθμός', 'The password is the mobile number: the number is missing'],
   PHONE_INVALID: ['Μη έγκυρο κινητό (10 ψηφία, ξεκινά από 69)', 'Invalid mobile number (10 digits starting with 69)'],
   PASSWORD_REQUIRED: ['Γράψτε τον κωδικό', 'Type the password'],
-  PASSWORD_WEAK: ['Ο κωδικός θέλει τουλάχιστον 12 χαρακτήρες, με κεφαλαίο, πεζό, αριθμό και σύμβολο', 'The password needs at least 12 characters with an upper- and lower-case letter, a digit and a symbol'],
+  PASSWORD_WEAK: ['Ο κωδικός θέλει 10 έως 72 χαρακτήρες, με ένα γράμμα και έναν αριθμό', 'The password needs 10 to 72 characters, with a letter and a number'],
   DIVISION_REQUIRED: ['Ο ρόλος χρειάζεται διεύθυνση', 'The role needs a division'],
   DIVISION_NOT_FOUND: ['Η διεύθυνση δεν βρέθηκε', 'Division not found'],
   DEPARTMENTS_REQUIRED: ['Επιλέξτε τα τμήματα που θα βλέπει', 'Choose the departments they will see'],
