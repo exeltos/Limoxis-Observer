@@ -10,6 +10,8 @@ import { ObserverDialog } from '../../design-system/ObserverDialog'
 import { TableSkeleton } from '../../design-system/LoadingSkeleton'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useTenant } from '../../core/tenant/TenantContext'
+import { hospitalDate } from '../../core/dates/hospitalDate'
+import { departmentNameLabel, useDepartments } from '../management/useLibraries'
 import { environmentalMethodLabel, resolveEnvironmentalStandard } from '../laboratory/laboratoryCloudService'
 import { useLaboratoryRepository } from '../laboratory/hooks/useLaboratoryRepository'
 import { isOutsideLimit, resultLimit } from '../laboratory/environmentalLimit'
@@ -29,9 +31,16 @@ const MONTHS = {
 const STATE_LABEL: Record<string, string[]> = {
   done: ['Έγινε', 'Done'], missed: ['Χάθηκε', 'Missed'], due: ['Οφείλεται', 'Due'], planned: ['Προγραμματισμένη', 'Planned'],
 }
-const fmtDay = (day: string, en: boolean) => new Date(`${day}T12:00:00`).toLocaleDateString(en ? 'en-GB' : 'el-GR', { day: 'numeric', month: 'numeric' })
+// «09/12» in both languages.
+const fmtDay = (day: string, _en?: boolean) => `${day.slice(8, 10)}/${day.slice(5, 7)}`
+// A department's name in the screen's language (Management › Libraries).
+type DepName = (name: string) => string
 // The name of a culture's row: its department, or its group (staff, air, network water).
-const rowName = (item: CultureItem, en: boolean) => (item.group ? CULTURE_GROUPS[item.group].label[en ? 1 : 0] : item.department)
+const rowName = (item: CultureItem, en: boolean, dep: DepName) => (item.group ? CULTURE_GROUPS[item.group].label[en ? 1 : 0] : dep(item.department))
+const titleOf = (item: CultureItem, en: boolean) => (en && item.titleEn) || item.title
+// A round on the calendar: its department and, for a group's culture (air, network water, staff), the group.
+const roundName = (round: SamplingRound, item: CultureItem | null, en: boolean, dep: DepName) => `${dep(round.department)}${item?.group ? ` · ${CULTURE_GROUPS[item.group].label[en ? 1 : 0]}` : ''}`
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 const everyText = (every: number, en: boolean) => (every === 1 ? (en ? 'monthly' : 'κάθε μήνα') : every === 12 ? (en ? 'yearly' : 'κάθε χρόνο') : en ? `every ${every} months` : `κάθε ${every} μήνες`)
 
 export function CultureProgrammePage() {
@@ -39,6 +48,8 @@ export function CultureProgrammePage() {
   const en = language === 'en'
   const { tenant } = useTenant()
   const { notify } = useFeedback()
+  const { departments } = useDepartments()
+  const dep = (name: string) => departmentNameLabel(departments, name, language)
   const today = useMemo(() => new Date(), [])
   const [view, setView] = useState('year')
   const [year, setYear] = useState(today.getFullYear())
@@ -56,7 +67,7 @@ export function CultureProgrammePage() {
     return () => { live = false }
   }, [tenant?.id, year])
 
-  const lines = useMemo(() => (data ? data.items.map((item: CultureItem): CultureLine => ({ item, months: cultureYear(item, data.rounds, year, today, data.rounds[0]?.day) })) : []), [data, year, today])
+  const lines = useMemo(() => (data ? data.items.map((item: CultureItem): CultureLine => ({ item, months: cultureYear(item, data.rounds, year, today, data.rounds[0]?.day || hospitalDate(today)) })) : []), [data, year, today])
   const extra = useMemo(() => (data ? offProgramme(data.items, data.rounds, year) : []), [data, year])
   const counts = useMemo(() => {
     const cells = lines.flatMap((line: CultureLine) => line.months.filter((cell: CultureMonth) => cell.month <= today.getMonth() || year < today.getFullYear()))
@@ -70,7 +81,7 @@ export function CultureProgrammePage() {
   }
   const label = view === 'year' ? String(year) : `${MONTHS[en ? 'en' : 'el'][month]} ${year}`
   // The year as the table shows it, or the month as a list: what is printed or sent to Excel is what is on the screen.
-  const exportMenu = registryMenu(() => cultureProgrammeExport({ lines, extra, view, year, month, en }), {
+  const exportMenu = registryMenu(() => cultureProgrammeExport({ lines, extra, view, year, month, en, dep }), {
     language, kind: en ? 'Surveillance' : 'Επιτήρηση', title: `${en ? 'Culture programme' : 'Πρόγραμμα καλλιεργειών'} ${label}`,
     onBlocked: () => notify(en ? 'Allow pop-ups to print.' : 'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.', 'error'),
   })
@@ -90,9 +101,9 @@ export function CultureProgrammePage() {
     {!data && !error && <TableSkeleton rows={8} />}
     {data && !data.items.length && <div className="inline-empty">{en ? 'No environmental culture in the checks programme.' : 'Δεν υπάρχει περιβαλλοντική καλλιέργεια στο πρόγραμμα ελέγχων.'}</div>}
     {data && data.items.length > 0 && (view === 'year'
-      ? <YearTable lines={lines} extra={extra} year={year} en={en} onOpen={setOpen} />
-      : <MonthCalendar lines={lines} extra={extra} year={year} month={month} en={en} onOpen={setOpen} />)}
-    {open && <ResultsDialog open={open} en={en} t={t} onClose={() => setOpen(null)} />}
+      ? <YearTable lines={lines} extra={extra} year={year} en={en} dep={dep} onOpen={setOpen} />
+      : <MonthCalendar lines={lines} extra={extra} year={year} month={month} en={en} dep={dep} onOpen={setOpen} />)}
+    {open && <ResultsDialog open={open} en={en} t={t} dep={dep} onClose={() => setOpen(null)} />}
   </section>
 }
 
@@ -103,18 +114,19 @@ interface CultureProgrammeExportOptions {
   year: number
   month: number
   en: boolean
+  dep: DepName
 }
 // «5/3» for a done culture (its department too for a category), ✗ missed, ! due, ◦ planned: the same marks as the table, in words for the month list.
-function cultureProgrammeExport({ lines, extra, view, year, month, en }: CultureProgrammeExportOptions) {
+function cultureProgrammeExport({ lines, extra, view, year, month, en, dep }: CultureProgrammeExportOptions) {
   const months = MONTHS[en ? 'en' : 'el'], state = (cell: CultureMonth) => (cell.state === 'planned' && view !== 'month' ? (en ? 'Plan' : 'Πλάνο') : STATE_LABEL[cell.state]?.[en ? 1 : 0] || '')
-  const done = (item: CultureItem, cell: CultureMonth) => cell.rounds.map((round: SamplingRound) => `${fmtDay(round.day, en)}${item?.group ? ` ${round.department}` : ''}${round.outside ? (en ? ' (out of limit)' : ' (εκτός ορίου)') : ''}`).join(', ')
+  const done = (item: CultureItem, cell: CultureMonth) => cell.rounds.map((round: SamplingRound) => `${fmtDay(round.day, en)}${item?.group ? ` ${dep(round.department)}` : ''}${round.outside ? (en ? ' (out of limit)' : ' (εκτός ορίου)') : ''}`).join(', ')
   if (view === 'month') {
     return {
       name: `${en ? 'culture-programme' : 'programma-kalliergeion'}-${year}-${String(month + 1).padStart(2, '0')}`,
       headers: [en ? 'Culture' : 'Καλλιέργεια', en ? 'Frequency' : 'Συχνότητα', en ? 'Status' : 'Κατάσταση', en ? 'Dates' : 'Ημερομηνίες'],
       rows: [
-        ...lines.filter(line => line.months[month].state).map(({ item, months: cells }) => [rowName(item, en), everyText(item.every, en), state(cells[month]), cells[month].state === 'done' ? done(item, cells[month]) : '']),
-        ...extra.filter((round: SamplingRound) => round.day.startsWith(`${year}-${String(month + 1).padStart(2, '0')}`)).map((round: SamplingRound) => [round.department, en ? 'Out of programme' : 'Εκτός προγράμματος', en ? 'Done' : 'Έγινε', fmtDay(round.day, en)]),
+        ...lines.filter(line => line.months[month].state).map(({ item, months: cells }) => [rowName(item, en, dep), everyText(item.every, en), state(cells[month]), cells[month].state === 'done' ? done(item, cells[month]) : '']),
+        ...extra.filter((round: SamplingRound) => round.day.startsWith(`${year}-${String(month + 1).padStart(2, '0')}`)).map((round: SamplingRound) => [dep(round.department), en ? 'Out of programme' : 'Εκτός προγράμματος', en ? 'Done' : 'Έγινε', fmtDay(round.day, en)]),
       ],
     }
   }
@@ -122,8 +134,8 @@ function cultureProgrammeExport({ lines, extra, view, year, month, en }: Culture
     name: `${en ? 'culture-programme' : 'programma-kalliergeion'}-${year}`,
     headers: [en ? 'Culture' : 'Καλλιέργεια', en ? 'Frequency' : 'Συχνότητα', ...months],
     rows: [
-      ...lines.map(({ item, months: cells }) => [rowName(item, en), everyText(item.every, en), ...cells.map((cell: CultureMonth) => (cell.state === 'done' ? done(item, cell) : cell.state ? state(cell) : ''))]),
-      ...groupByDepartment(extra).map(([department, rounds]) => [department, en ? 'Out of programme' : 'Εκτός προγράμματος', ...months.map((_, index) => rounds.filter((round: SamplingRound) => Number(round.day.slice(5, 7)) - 1 === index && round.day.startsWith(String(year))).map((round: SamplingRound) => fmtDay(round.day, en)).join(', '))]),
+      ...lines.map(({ item, months: cells }) => [rowName(item, en, dep), everyText(item.every, en), ...cells.map((cell: CultureMonth) => (cell.state === 'done' ? done(item, cell) : cell.state ? state(cell) : ''))]),
+      ...groupByDepartment(extra).map(([department, rounds]) => [dep(department), en ? 'Out of programme' : 'Εκτός προγράμματος', ...months.map((_, index) => rounds.filter((round: SamplingRound) => Number(round.day.slice(5, 7)) - 1 === index && round.day.startsWith(String(year))).map((round: SamplingRound) => fmtDay(round.day, en)).join(', '))]),
     ],
   }
 }
@@ -133,25 +145,26 @@ interface YearTableProps {
   extra: SamplingRound[]
   year: number
   en: boolean
+  dep: DepName
   onOpen: Handler
 }
-function YearTable({ lines, extra, year, en, onOpen }: YearTableProps) {
+function YearTable({ lines, extra, year, en, dep, onOpen }: YearTableProps) {
   const months = MONTHS[en ? 'en' : 'el']
   return <div className="scroll-table culture-year-wrap">
     <table className="data-table culture-year">
       <thead><tr><th>{en ? 'Culture' : 'Καλλιέργεια'}</th>{months.map(name => <th key={name} className="culture-month">{name}</th>)}</tr></thead>
       <tbody>
         {lines.map(({ item, months: cells }, index) => [item.group && !lines[index - 1]?.item.group && <tr key="groups-head" className="culture-extra-head"><th colSpan={13}>{en ? 'By category' : 'Ανά κατηγορία'}</th></tr>, <tr key={item.id}>
-          <td><strong>{rowName(item, en)}</strong><small>{item.title} · {everyText(item.every, en)}</small></td>
+          <td><strong>{rowName(item, en, dep)}</strong><small>{titleOf(item, en)} · {everyText(item.every, en)}</small></td>
           {cells.map((cell: CultureMonth) => <td key={cell.month} className={`culture-cell is-${cell.state || 'none'}`}>
             {cell.state === 'done'
-              ? cell.rounds.map((round: SamplingRound) => <button key={round.key} type="button" className={`culture-round${round.outside ? ' is-outside' : ''}`} title={`${round.department} · ${fmtDay(round.day, en)}`} onClick={() => onOpen({ item, round })}>{fmtDay(round.day, en)}{item.group && <small> {round.department}</small>}</button>)
+              ? cell.rounds.map((round: SamplingRound) => <button key={round.key} type="button" className={`culture-round${round.outside ? ' is-outside' : ''}`} title={`${dep(round.department)} · ${fmtDay(round.day, en)}`} onClick={() => onOpen({ item, round })}>{fmtDay(round.day, en)}{item.group && <small> {dep(round.department)}</small>}</button>)
               : cell.state ? <span title={STATE_LABEL[cell.state][en ? 1 : 0]}>{cell.state === 'missed' ? '✗' : cell.state === 'due' ? '!' : '◦'}</span> : null}
           </td>)}
         </tr>])}
         {extra.length > 0 && <tr className="culture-extra-head"><th colSpan={13}>{en ? 'Out of programme' : 'Εκτός προγράμματος'}</th></tr>}
         {groupByDepartment(extra).map(([department, rounds]) => <tr key={`extra-${department}`}>
-          <td><strong>{department}</strong><small>{en ? 'no culture of the programme' : 'χωρίς καλλιέργεια στο πρόγραμμα'}</small></td>
+          <td><strong>{dep(department)}</strong><small>{en ? 'no culture of the programme' : 'χωρίς καλλιέργεια στο πρόγραμμα'}</small></td>
           {Array.from({ length: 12 }, (_, index) => <td key={index} className="culture-cell">{rounds.filter((round: SamplingRound) => Number(round.day.slice(5, 7)) - 1 === index && round.day.startsWith(String(year))).map((round: SamplingRound) => <button key={round.key} type="button" className={`culture-round${round.outside ? ' is-outside' : ''}`} onClick={() => onOpen({ item: null, round })}>{fmtDay(round.day, en)}</button>)}</td>)}
         </tr>)}
       </tbody>
@@ -168,9 +181,10 @@ interface MonthCalendarProps {
   year: number
   month: number
   en: boolean
+  dep: DepName
   onOpen: Handler
 }
-function MonthCalendar({ lines, extra, year, month, en, onOpen }: MonthCalendarProps) {
+function MonthCalendar({ lines, extra, year, month, en, dep, onOpen }: MonthCalendarProps) {
   const first = new Date(year, month, 1), days = new Date(year, month + 1, 0).getDate()
   const offset = (first.getDay() + 6) % 7
   const prefix = `${year}-${String(month + 1).padStart(2, '0')}`
@@ -178,7 +192,7 @@ function MonthCalendar({ lines, extra, year, month, en, onOpen }: MonthCalendarP
   const pending = lines.filter(line => ['due', 'planned', 'missed'].includes(line.months[month].state))
   const weekdays = en ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ', 'Κυρ']
   return <div className="culture-month-view">
-    {pending.length > 0 && <div className="culture-pending"><strong>{en ? 'Not yet done this month' : 'Δεν έχουν γίνει ακόμα αυτόν τον μήνα'}:</strong> {pending.map(line => <span key={line.item.id} className={`culture-chip is-${line.months[month].state}`}>{rowName(line.item, en)} · {line.item.title}</span>)}</div>}
+    {pending.length > 0 && <div className="culture-pending"><strong>{en ? 'Not yet done this month' : 'Δεν έχουν γίνει ακόμα αυτόν τον μήνα'}:</strong> {pending.map(line => <span key={line.item.id} className={`culture-chip is-${line.months[month].state}`}>{rowName(line.item, en, dep)} · {titleOf(line.item, en)}</span>)}</div>}
     <div className="culture-calendar" role="grid">
       {weekdays.map(day => <div key={day} className="culture-weekday">{day}</div>)}
       {Array.from({ length: offset }, (_, index) => <div key={`empty-${index}`} className="culture-day is-empty" />)}
@@ -186,7 +200,7 @@ function MonthCalendar({ lines, extra, year, month, en, onOpen }: MonthCalendarP
         const day = `${prefix}-${String(index + 1).padStart(2, '0')}`
         const onDay = rounds.filter(entry => entry.round.day === day)
         return <div key={day} className="culture-day"><span className="culture-day-number">{index + 1}</span>
-          {onDay.map(({ round, item }) => <button key={round.key} type="button" className={`culture-chip is-done${round.outside ? ' is-outside' : ''}`} onClick={() => onOpen({ item, round })}>{round.department} · {round.samples.length}</button>)}
+          {onDay.map(({ round, item }) => <button key={round.key} type="button" className={`culture-chip is-done${round.outside ? ' is-outside' : ''}`} onClick={() => onOpen({ item, round })}>{roundName(round, item, en, dep)} · {round.samples.length}</button>)}
         </div>
       })}
     </div>
@@ -200,9 +214,10 @@ interface ResultsDialogProps {
   open: OpenRound
   en: boolean
   t: (key: string) => string
+  dep: DepName
   onClose: Handler
 }
-function ResultsDialog({ open, en, t, onClose }: ResultsDialogProps) {
+function ResultsDialog({ open, en, t, dep, onClose }: ResultsDialogProps) {
   const navigate = useNavigate()
   const repository = useLaboratoryRepository()
   const [standards, setStandards] = useState<EnvironmentalStandard[]>([])
@@ -215,7 +230,7 @@ function ResultsDialog({ open, en, t, onClose }: ResultsDialogProps) {
     return results.map((result: EnvironmentalResult | null, index: number) => ({ key: `${sample.id}-${index}`, sample, result, limit: result ? resultLimit(result, standard) : null }))
   }).sort((a: CultureResultRow, b: CultureResultRow) => Number(isGrowth(b.result)) - Number(isGrowth(a.result)) || String(a.sample.environmentalPlate || '').localeCompare(String(b.sample.environmentalPlate || '')) || Number(a.sample.environmentalPosition || 0) - Number(b.sample.environmentalPosition || 0))
   const positives = rows.filter((row: CultureResultRow) => isGrowth(row.result)).length
-  return <ObserverDialog width="wide" eyebrow={en ? 'Culture results' : 'Αποτελέσματα καλλιέργειας'} title={`${round.department} · ${new Date(`${round.day}T12:00:00`).toLocaleDateString(en ? 'en-GB' : 'el-GR')}`} subtitle={`${item ? item.title : (en ? 'Out of programme' : 'Εκτός προγράμματος')} · ${rows.length} ${en ? 'points' : 'σημεία'} · ${positives} ${en ? 'positive' : 'θετικά'}`} onClose={onClose}>
+  return <ObserverDialog width="wide" eyebrow={en ? 'Culture results' : 'Αποτελέσματα καλλιέργειας'} title={`${dep(round.department)} · ${new Date(`${round.day}T12:00:00`).toLocaleDateString(en ? 'en-GB' : 'el-GR')}`} subtitle={`${item ? titleOf(item, en) : (en ? 'Out of programme' : 'Εκτός προγράμματος')} · ${plural(rows.length, en ? 'point' : 'σημείο', en ? 'points' : 'σημεία')} · ${plural(positives, en ? 'positive' : 'θετικό', en ? 'positive' : 'θετικά')}`} onClose={onClose}>
     <div className="scroll-table">
       <table className="data-table culture-results">
         <thead><tr><th>{en ? 'Point' : 'Σημείο λήψης'}</th><th>{en ? 'Plate' : 'Τρυβλίο'}</th><th>{en ? 'Method' : 'Μέθοδος'}</th><th>{en ? 'Organism' : 'Μικροοργανισμός'}</th><th className="culture-cfu">{en ? 'Colonies / limit' : 'Αποικίες / όριο'}</th><th>{en ? 'Result' : 'Αποτέλεσμα'}</th></tr></thead>

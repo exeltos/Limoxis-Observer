@@ -56,3 +56,6 @@
 .culture-results td.culture-cfu b{text-align:right}
 .culture-results td.culture-cfu span:last-child{text-align:left;color:var(--lo-color-muted)}
 .culture-verdict{display:inline-flex;gap:6px;flex-wrap:wrap}
+/* A group's round (air, network water, staff) names its department under the date: smaller, inside the box. */
+.culture-cell .culture-round:has(small){box-sizing:border-box;width:calc(100% + 16px);max-width:none;margin:2px -8px;border-radius:10px;padding:2px 3px}
+.culture-year td .culture-round small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -166,3 +166,25 @@ describe('control deviation actions in English', () => {
     expect(deviationActions({ ...record, assignments: { ΜΕΘ: { responseOverride: { deviationActions: 'Άλλο' } } } }, 'ΜΕΘ', 'en')).toBe('Άλλο')
   })
 })
+
+describe('culture programme', () => {
+  it('judges nothing before the first sample, so an empty hospital has no missed culture', async () => {
+    const { cultureYear } = await import('../src/features/surveillance/culturePlan')
+    const item = { id: 'a', code: 'A', title: 'Αέρας', department: '', group: 'air', sampleTypes: ['air'], claimed: [], every: 6 }
+    const months = cultureYear(item, [], 2026, new Date('2026-12-14T12:00:00'), '2026-12-14')
+    expect(months.filter(cell => cell.state === 'missed')).toHaveLength(0)
+    expect(months[11].state).toBe('due')
+    expect(readSource('src/features/surveillance/CultureProgrammePage.tsx')).toContain('data.rounds[0]?.day || hospitalDate(today)')
+  })
+  it('names departments and titles in the screen language, one date form, singular counts and the group on the calendar', () => {
+    const page = readSource('src/features/surveillance/CultureProgrammePage.tsx')
+    expect(page).toContain('departmentNameLabel(departments, name, language)')
+    expect(page).toContain('(en && item.titleEn) || item.title')
+    expect(page).toContain("`${day.slice(8, 10)}/${day.slice(5, 7)}`")
+    expect(page).toContain("plural(rows.length, en ? 'point' : 'σημείο', en ? 'points' : 'σημεία')")
+    expect(page).toContain('{roundName(round, item, en, dep)} · {round.samples.length}')
+    expect(readSource('src/features/surveillance/cultureProgrammeService.ts')).toContain("titleEn: 'Air cultures'")
+    expect(readSource('src/features/controls/controlDemoData.ts')).toContain("titleEn:'Surface cultures'")
+    expect(readSource('src/features/surveillance/cultureProgramme.css')).toContain('.culture-year td .culture-round small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}')
+  })
+})

@@ -78,12 +78,12 @@ export function cultureItems(definitions: CultureControl[] = []): CultureItem[] 
   const own = active.filter(row => !CULTURE_GROUPS[row.cultureGroup])
     .flatMap(row => {
       const departments = row.cultureDepartment ? [row.cultureDepartment] : (row.departments || [])
-      return departments.map((department: string) => ({ id: `${row.code}|${department}`, code: row.code, title: row.title, department, sampleTypes: row.cultureSampleTypes || [], every: everyMonths(row.frequency) }))
+      return departments.map((department: string) => ({ id: `${row.code}|${department}`, code: row.code, title: row.title, titleEn: row.titleEn || '', department, sampleTypes: row.cultureSampleTypes || [], every: everyMonths(row.frequency) }))
     })
     .sort((a, b) => a.department.localeCompare(b.department, 'el') || a.title.localeCompare(b.title, 'el'))
   const claimed = own.flatMap(item => item.sampleTypes.map((type: string) => `${item.department}|${type}`))
   const groups = active.filter(row => CULTURE_GROUPS[row.cultureGroup])
-    .map(row => ({ id: `${row.code}|${row.cultureGroup}`, code: row.code, title: row.title, group: row.cultureGroup, department: '', sampleTypes: CULTURE_GROUPS[row.cultureGroup].types, claimed, every: everyMonths(row.frequency) }))
+    .map(row => ({ id: `${row.code}|${row.cultureGroup}`, code: row.code, title: row.title, titleEn: row.titleEn || '', group: row.cultureGroup, department: '', sampleTypes: CULTURE_GROUPS[row.cultureGroup].types, claimed, every: everyMonths(row.frequency) }))
     .sort((a, b) => Object.keys(CULTURE_GROUPS).indexOf(a.group) - Object.keys(CULTURE_GROUPS).indexOf(b.group))
   return [...own, ...groups]
 }

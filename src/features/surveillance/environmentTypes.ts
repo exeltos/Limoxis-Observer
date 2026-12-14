@@ -80,6 +80,8 @@ export interface CultureFrequency { kind?: string, interval?: number | string }
 export interface CultureControl {
   code: Tables<'control_definitions'>['code']
   title: Tables<'control_definitions'>['title']
+  // The English title the controls keep in response_config.__meta.
+  titleEn?: string
   category?: string
   status?: string
   frequency?: CultureFrequency | null
@@ -94,6 +96,7 @@ export interface CultureItem {
   id: string
   code: string
   title: string
+  titleEn?: string
   department: string
   group?: string
   sampleTypes: string[]
