@@ -12,7 +12,8 @@ export interface RegisterAccess { canDefine: boolean, seesAll: boolean, isMember
 // 20261105100000_department_registers.sql):
 // - Quality defines registers and reads every indicator, never the names;
 // - the department records its cases and sees their case number and name;
-// - a hospital administrator may record but, outside a department, sees no names.
+// - a hospital administrator reads the indicators but records no case and sees no names (owner, 14/12/2026;
+//   20261231700700_hospital_admin_register_entries_read_only.sql).
 export function useRegisterAccess() {
   const { role, membership, actualRole, isRolePreview, isDemo } = useTenant()
   const addOns = membership?.capabilities ?? []
@@ -35,7 +36,7 @@ export function useRegisterAccess() {
       seesAll,
       isMember,
       canSee: register => seesAll || isMember(register),
-      canRecord: register => !overseer && Boolean(register) && register!.status === 'active' && (isMember(register) || role === ROLES.HOSPITAL_ADMIN),
+      canRecord: register => !overseer && Boolean(register) && register!.status === 'active' && role !== ROLES.HOSPITAL_ADMIN && isMember(register),
       canSeeIdentity: register => !overseer && isMember(register),
       // Reopening a closed period: Quality or the department's manager.
       canReopen: register => canDefine || (isMember(register) && ([ROLES.DEPARTMENT_MANAGER, ROLES.HOSPITAL_ADMIN, ROLES.DEMO] as (string | null)[]).includes(role)),
