@@ -87,6 +87,12 @@ const hospitalAdminExcluded=new Set([
   // (owner, 14/12/2026; current_user_has_capability in 20261231700200_hospital_admin_dialysis_read_only.sql).
   CAPABILITIES.RECORD_DIALYSIS,
   CAPABILITIES.MANAGE_DIALYSIS,
+  // Prevention is read only too: hand hygiene, waste, antiseptic consumption and bundles are recorded by link nurses,
+  // department staff and Infection Control (owner, 14/12/2026; 20261231700300_hospital_admin_prevention_read_only.sql).
+  CAPABILITIES.RECORD_HAND_HYGIENE,
+  CAPABILITIES.RECORD_WASTE,
+  CAPABILITIES.RECORD_ANTISEPTIC,
+  CAPABILITIES.RECORD_PREVENTION_BUNDLE,
 ])
 const hospitalAdminCapabilities=allCapabilities.filter(cap=>!(hospitalAdminExcluded as Set<string>).has(cap))
 const demoCapabilities=allCapabilities.filter(cap=>!([CAPABILITIES.VIEW_PLATFORM,CAPABILITIES.MANAGE_PLATFORM] as string[]).includes(cap))
