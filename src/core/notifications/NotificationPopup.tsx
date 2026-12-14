@@ -16,6 +16,7 @@ import type { NotificationItem } from './notificationTypes'
 // together are one message with a list.
 const BASELINE_DELAY_MS = 4000
 const CHECK_MS = 3000
+// Live messages have their own cards (LiveMessageCards).
 // What needs an answer (a membership, minutes to approve, an announcement to confirm) is answered in the bell.
 const needsAnswer = (item: NotificationItem) => ['committee_membership', 'committee_minutes_approval'].includes(item.type) || (item.type === 'announcement' && item.requiresAck && !item.acknowledged)
 const typing = () => { const el = document.activeElement as HTMLElement | null; return Boolean(el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) }
@@ -40,7 +41,7 @@ export function NotificationPopup({ userKey, hold }: { userKey: string, hold: bo
   }, [storeKey])
   // The day's counters («Έλεγχοι για σήμερα», «Εκπρόθεσμοι έλεγχοι») are not news: the briefing and the bell show them.
   const counters = useMemo(() => new Set((n.operational || []).map(item => String(item.id))), [n.operational])
-  const fresh = useMemo(() => (ready && seen ? n.unreadItems.filter(item => !seen.includes(String(item.id)) && !counters.has(String(item.id)) && item.type !== 'operational') : []), [ready, seen, n.unreadItems, counters])
+  const fresh = useMemo(() => (ready && seen ? n.unreadItems.filter(item => !seen.includes(String(item.id)) && !counters.has(String(item.id)) && item.type !== 'operational' && item.type !== 'lab_proposal' && item.type !== 'live' && !n.liveEntityIds?.has(String(item.id))) : []), [ready, seen, n.unreadItems, counters, n.liveEntityIds])
   // Not while typing: look again a little later.
   const [free, setFree] = useState(() => !typing())
   useEffect(() => { if (!fresh.length) return undefined; const id = window.setInterval(() => setFree(!typing()), CHECK_MS); setFree(!typing()); return () => window.clearInterval(id) }, [fresh.length])
@@ -51,7 +52,7 @@ export function NotificationPopup({ userKey, hold }: { userKey: string, hold: bo
   const open = (item: NotificationItem) => { if (!needsAnswer(item)) n.markRead(item.id); remember(fresh); if (item.to) navigate(item.to) }
   const single = fresh.length === 1
   return <ObserverDialog width="compact" className="login-briefing-dialog notification-popup" eyebrow={en ? 'New notification' : 'Νέα ειδοποίηση'} title={single ? String(fresh[0].title || '') : (en ? `${fresh.length} new notifications` : `${fresh.length} νέες ειδοποιήσεις`)} onClose={later}
-    footer={<DialogActions><Button variant="secondary" onClick={later}>{en ? 'I will look later' : 'Θα το δω αργότερα'}</Button><Button onClick={done}>{en ? 'Done' : 'Ολοκληρώθηκε'}</Button></DialogActions>}>
+    footer={<DialogActions><Button variant="secondary" onClick={later}>{en ? 'Remind me later' : 'Θα το δω αργότερα'}</Button><Button onClick={done}>{en ? 'Done' : 'Ολοκληρώθηκε'}</Button></DialogActions>}>
     <div className="notification-popup-list">
       {fresh.map(item => <button key={item.id} type="button" className="briefing-navigation-row" onClick={() => open(item)}>
         <span><strong>{item.title}</strong>{(item.message || item.description) && <small>{String(item.message || item.description)}</small>}</span>{item.count ? <b>{item.count}</b> : null}<ChevronRight size={15} aria-hidden="true" />

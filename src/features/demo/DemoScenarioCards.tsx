@@ -85,7 +85,7 @@ export function DemoScenarioRating({scenario,next,language,trial=false,working=f
     {failed&&<div className="demo-application-error" role="alert">{tx('Η αξιολόγηση δεν στάλθηκε. Δοκιμάστε ξανά.','The rating was not sent. Please try again.')}</div>}
     <div className="demo-scenario-actions">
       {details?<>
-        <Button variant="secondary" disabled={working} onClick={()=>setDetails(false)}>{tx('Άκυρο','Cancel')}</Button>
+        <Button variant="secondary" disabled={working} onClick={()=>setDetails(false)}>{tx('Ακύρωση','Cancel')}</Button>
         <Button disabled={working} loading={working} onClick={()=>void sendDetails()}>{tx('Αποστολή','Send')}</Button>
       </>:<>
         <Button variant="secondary" disabled={working} onClick={onLater}>{sent?tx('Κλείσιμο','Close'):tx('Αργότερα','Later')}</Button>

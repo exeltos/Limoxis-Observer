@@ -15,9 +15,11 @@ const row = (id, extra = {}): ControlRow => ({
 
 describe('controls list: department cards, key figures per tab, no filter popover', () => {
   it('opens on the department cards, with the key figures of the open tab under the tabs', () => {
+    // The cards are the landing view again (owner, 11/12/2026): a card opens «Programme» narrowed to its department.
     expect(page).toContain("value:'departments',label:tx.departments,icon:LayoutGrid")
-    expect(page).toContain('<ControlDepartmentCards cards={cards}')
-    expect(page).toContain('function openDepartment(dep:string|null){setDepartment(dep);setStatus(\'all\');setView(\'programme\')}')
+    expect(page).toContain("{value:'programme',label:tx.programmeTab,icon:ListChecks}")
+    expect(page).toContain("{activeView==='departments'?<ControlDepartmentCards cards={cards}")
+    expect(page).toContain("function openDepartment(dep:string|null){setDepartment(dep||'all');setStatus('all');setPage(1);setView('programme')}")
     expect(page.indexOf('<CanonicalTabs')).toBeLessThan(page.indexOf('<ControlsKpis view={activeView}'))
     expect(page).not.toContain('module-summary-strip')
     expect(page).not.toContain('<Kpi ')
@@ -27,7 +29,8 @@ describe('controls list: department cards, key figures per tab, no filter popove
     const bar = page.slice(page.indexOf('<FilterBar'), page.indexOf('</FilterBar>'))
     // The period (day, month, quarter, half-year, year with ‹ ›) is chosen every time (owner, 2/11/2026): beside the search.
     // The tab's totals and the period beside the search (owner, 7/11/2026: totals instead of cards above the list).
-    expect(bar).toContain("{activeView==='expiry'?null:periodSelect}</>}")
+    // «Execution times» is always the last 30 days: no period picker there, the words instead.
+    expect(bar).toContain("{activeView==='times'?fixedPeriod:periodSelect}</>}")
     expect(bar).toContain('<ControlsKpis view={activeView}')
     expect(page).toContain('const periodSelect=<ControlPeriodPicker value={period} onChange={setPeriod} language={language} label={tx.period}/>')
     expect(bar).toContain("activeFilters={department!=='all'&&showCards?")
@@ -64,7 +67,8 @@ describe('one place per action (Ο6)', () => {
 
   it('has one export per tab: the expiry panel hands its form to the page menu', () => {
     expect(expiry).toContain('{!onExportChange&&<ExportMenu')
-    expect(page).toContain('onExportChange={setExpiryExport}')
+    // The expiry list lives on the expiry check's own page (owner, 11/12/2026), not as a tab of «Controls».
+    expect(page).not.toContain('<ControlExpiryPanel')
     expect(record).toContain('onExportChange={setExpiryExport}')
   })
 

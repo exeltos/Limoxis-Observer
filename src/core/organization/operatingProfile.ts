@@ -47,7 +47,7 @@ export const ADDON_LABELS: Readonly<Record<string, ChoiceLabel>> = Object.freeze
   occupational_health: { el: 'Υγεία εργαζομένων (Ιατρός Εργασίας)', en: 'Occupational health', hintEl: 'Εμβολιασμοί, επισκέψεις Ιατρού Εργασίας και επανέλεγχοι προσωπικού.', hintEn: 'Staff vaccination, occupational physician visits and follow-ups.' },
   pharmacy: { el: 'Φαρμακείο (κατανάλωση αντιμικροβιακών)', en: 'Pharmacy (antimicrobial consumption)', hintEl: 'Κατανάλωση και χορηγήσεις αντιμικροβιακών από το φαρμακείο.', hintEn: 'Antimicrobial consumption and dispensing from the pharmacy.' },
   prevalence_survey: { el: 'Μελέτη επιπολασμού (PPS)', en: 'Point prevalence survey (PPS)', hintEl: 'Περιοδικές μετρήσεις επιπολασμού ΛΣΦΥ και χρήσης αντιβιοτικών.', hintEn: 'Periodic HAI prevalence and antibiotic use measurements.' },
-  lira: { el: 'LIRA & AI', en: 'LIRA & AI', hintEl: 'Βοηθός LIRA, διερευνήσεις συρροών και σύνδεση παρόχου AI.', hintEn: 'LIRA assistant, outbreak investigations and AI provider connection.' },
+  lira: { el: 'LIRA & τεχνητή νοημοσύνη', en: 'LIRA & AI', hintEl: 'Βοηθός LIRA, διερευνήσεις συρροών και σύνδεση παρόχου τεχνητής νοημοσύνης.', hintEn: 'LIRA assistant, outbreak investigations and AI provider connection.' },
 })
 
 // What each operating profile contains, cumulatively: the layout of the profile
@@ -86,7 +86,7 @@ export function profileModules(profile: string | null | undefined): string[] {
 // Capabilities that belong to each switchable module. Everything not listed here
 // (patients, employees registry, management) is always on.
 const MODULE_CAPABILITIES: Readonly<Record<string, string[]>> = Object.freeze({
-  laboratory: [C.VIEW_LAB, C.MANAGE_LAB_SAMPLES, C.REQUEST_LAB_SAMPLES, C.VALIDATE_LAB_RESULTS, C.REOPEN_LAB_RECORD],
+  laboratory: [C.VIEW_LAB, C.MANAGE_LAB_SAMPLES, C.REQUEST_LAB_SAMPLES, C.VALIDATE_LAB_RESULTS, C.REOPEN_LAB_RECORD, C.PROPOSE_LAB_POSITIVE, C.RESOLVE_LAB_PROPOSAL],
   national: [], // ΕΟΔΥ & EARS-Net reports live in Analysis; gated there
   surveillance: [
     C.VIEW_SURVEILLANCE, C.CREATE_SURVEILLANCE, C.EDIT_SURVEILLANCE, C.DELETE_SURVEILLANCE, C.CLOSE_SURVEILLANCE,

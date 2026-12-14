@@ -20,6 +20,8 @@ export type FeedbackResponse = { employeeId: string, userId?: string | null, ass
 
 // Υλικό του προγράμματος (σύνδεσμος ή αρχείο).
 export type TrainingMaterial = { id: string, title: string, type: string, url: string }
+// A change of a completed or cancelled department training, with its mandatory reason (training_program_amendments).
+export type TrainingAmendment = { id: string, programId: string, kind: 'edit' | 'participants' | 'files', reason: string, changes: Record<string, unknown>, changedByName: string, changedAt: string }
 // Η αξιολόγηση αποτελεσματικότητας του προγράμματος.
 export type TrainingEffectiveness = { plannedDate: string, method: string, criterion: string, result: string, evaluatedAt: string, evaluatedBy: string, notes: string, comment?: string }
 

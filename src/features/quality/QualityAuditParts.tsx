@@ -12,6 +12,8 @@ import { formatDay } from '../../core/i18n/formatDay'
 import { loadControlProgramme } from '../controls/controlCloudService'
 import { auditChecklistFromControl, auditChecklistFromText, auditCompliance, auditMatrix, checklistTemplates } from './qualityAudit'
 import { standardShort } from './audits/auditStandards'
+import { auditLeadName } from './audits/auditModel'
+import { roleTitleText } from '../../core/i18n/roleTitles'
 import { AuditRounds, roundOfHalf } from './audits/AuditRounds'
 import { hospitalDate } from '../../core/dates/hospitalDate'
 import type { AuditAnswer, ProgrammeCell, ProgrammeRow, QualityAudit } from './audits/auditTypes'
@@ -116,7 +118,6 @@ export function AuditProgramme({ audits = [], language, onOpen, onPlan = null, o
       <thead><tr>
        {onPrint && <th scope="col" className="quality-programme-pick"><CheckboxField ariaLabel={en ? 'Select every department shown' : 'Επιλογή όλων των τμημάτων'} label="" checked={rows.some(row => row.key) && rows.filter(row => row.key).every(row => picked.includes(row.key))} onChange={on => setPicked(on ? rows.filter(row => row.key).map(row => row.key) : [])} /></th>}
        <th scope="col">{en ? 'Department' : 'Τμήμα'}</th>
-       <th scope="col">{en ? 'Standard' : 'Πρότυπο'}</th>
        <th scope="col">{en ? 'Last audit' : 'Τελευταία'}</th>
        <th scope="col">{en ? 'Next audit' : 'Επόμενη'}</th>
        <th scope="col">{year}</th>
@@ -131,13 +132,12 @@ export function AuditProgramme({ audits = [], language, onOpen, onPlan = null, o
         const score = last ? auditCompliance(last) : null
         return <tr key={row.key || 'org'} className={`${row.key && !row.covered ? 'is-gap' : ''}${open ? ' is-clickable' : ''}`.trim()} onClick={open ? () => onOpen?.(open) : undefined}>
          {onPrint && <td className="quality-programme-pick" onClick={event => event.stopPropagation()}>{row.key ? <CheckboxField ariaLabel={`${en ? 'Select' : 'Επιλογή'} ${en ? row.nameEn : row.name}`} label="" checked={picked.includes(row.key)} onChange={on => setPicked(on ? [...picked, row.key] : picked.filter(key => key !== row.key))} /> : null}</td>}
-         <th scope="row"><span>{row.key ? (en ? row.nameEn : row.name) : (en ? 'Whole organization' : 'Όλος ο οργανισμός')}</span></th>
-         <td className="nowrap-cell">{(open && open.standard) ? standardShort(open.standard) : '—'}</td>
+         <th scope="row"><span>{row.key ? (en ? row.nameEn : row.name) : (en ? 'Whole organization' : 'Όλος ο οργανισμός')}</span>{open?.standard && <small>{standardShort(open.standard)}</small>}</th>
          <td className={`nowrap-cell${last ? ' is-link' : ''}`} onClick={last ? event => { event.stopPropagation(); onOpen?.(last) } : undefined}>{last ? <span className="quality-programme-last">{formatDay(last.completedDate || last.plannedDate, language)}{score?.rate != null && <small className={`quality-programme-rate is-${score.rate >= 90 ? 'success' : score.rate >= 75 ? 'warning' : 'danger'}`}>{score.rate}%</small>}</span> : '—'}</td>
          <td className={`nowrap-cell${late ? ' quality-overdue' : ''}`}>{next ? <>{when(next)}{late && <small>{en ? 'Overdue' : 'Εκπρόθεσμη'}</small>}</> : (onPlan && row.key ? <button type="button" className="quality-programme-plan" onClick={event => { event.stopPropagation(); plan(row, Number(year) === now.getFullYear() ? Math.min(11, now.getMonth() + 1) : 0) }}><Plus size={13} aria-hidden="true" />{en ? 'Plan' : 'Προγραμματισμός'}</button> : <span className="quality-overdue-text">{en ? 'none planned' : 'δεν υπάρχει'}</span>)}</td>
          <td className={inYear >= 2 ? '' : 'quality-overdue-text'}><span className="quality-programme-count">{[0, 1].map(at => <i key={at} className={at < inYear ? 'is-on' : undefined} aria-hidden="true" />)}<strong>{inYear > 2 ? (en ? `${inYear} (plan 2)` : `${inYear} (πρόγραμμα 2)`) : `${inYear}/2`}</strong></span></td>
          <td><span className="quality-programme-months">{row.months.map((cell: ProgrammeCell[], month: number) => <span key={month} role={cell.length ? 'button' : undefined} tabIndex={cell.length ? 0 : undefined} aria-label={cell.length ? `${monthName(month, 'long')} · ${STATE_LABELS[cell[0].state][en ? 1 : 0]}` : undefined} onClick={cell.length ? event => { event.stopPropagation(); onOpen?.(cell[0].audit) } : undefined} onKeyDown={cell.length ? event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onOpen?.(cell[0].audit) } } : undefined} className={`quality-programme-dot${cell.length ? ` is-${cell[0].state}` : ' is-empty'}${month === currentMonth ? ' is-now' : ''}${cycleMonths.has(month) && cell.some((item: ProgrammeCell) => cycleIds.has(item.audit.id)) ? ' is-cycle' : ''}`} title={`${monthName(month, 'long')}${cell.length ? ` · ${STATE_LABELS[cell[0].state][en ? 1 : 0]}` : ''}`} />)}</span></td>
-         <td>{open?.leadAuditor || '—'}</td>
+         <td className="nowrap-cell">{String(roleTitleText(auditLeadName(open), language) || '—')}</td>
         </tr>
        })}
        {!rows.length && <tr><td colSpan={onPrint ? 8 : 7} className="quality-programme-empty">{en ? `No audit in ${year} yet.` : `Καμία επιθεώρηση το ${year} ακόμη.`}{onPlan && (en ? ' Show all departments to plan one.' : ' Δείτε όλα τα τμήματα για να προγραμματίσετε.')}</td></tr>}

@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ROLES, configureProfileAccess, isPreviewableRole } from '../permissions/roles'
 import { MODULES, disabledCapabilitiesFor, moduleEnabled as organizationModuleEnabled, normalizeProfile } from '../organization/operatingProfile'
-import { uxPolicyFor, recordWithinRoleScope, canSeeSensitiveEmployeeHealth } from '../permissions/roleUxPolicy'
+import { uxPolicyFor, recordWithinRoleScope, employeeWithinRoleScope, canSeeSensitiveEmployeeHealth } from '../permissions/roleUxPolicy'
 import { SCOPES } from '../permissions/accessModel'
 import { kitchenDepartmentCapabilities } from '../permissions/kitchenDepartment'
 import { dialysisDepartmentCapabilities } from '../permissions/dialysisDepartment'
@@ -11,8 +11,10 @@ import { getPlatformOwnerDemoMembership, listMemberships, listPlatformOwnerOrgan
 import { isOwnerPreview } from '../preview/ownerPreview'
 import { configureDataEnvironment } from '../data/dataEnvironment'
 import { readSessionJson, removeSessionValue, writeSessionJson } from '../storage/browserStorage'
+import { useHybridWorkplace } from '../workplace/useHybridWorkplace'
+import { isLabRole } from '../workplace/workplaceModel'
 
-import { SAMPLE_DEFAULT_DEPARTMENT, SAMPLE_DEFAULT_DIVISION, SAMPLE_DIVISION_DEPARTMENTS } from './sampleDepartments'
+import { SAMPLE_DEFAULT_DEPARTMENT, SAMPLE_DEFAULT_DIVISION, SAMPLE_DIVISION_DEPARTMENTS, SAMPLE_LABORATORY_DEPARTMENT } from './sampleDepartments'
 import type { Membership, RolePreview, Tenant, TenantContextValue } from './tenantTypes'
 
 export const TenantContext = createContext<TenantContextValue | null>(null)
@@ -193,7 +195,10 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
   const membership = useMemo(() => withDemoAdminHealth(previewMembership()), [baseMembership, rolePreview, canRolePreview, tenant?.mode, platformDemoMode, realDemoTenant]) // eslint-disable-line react-hooks/exhaustive-deps
   function previewMembership(): Membership | null {
     if (!(rolePreview?.role && canRolePreview)) return baseMembership
-    const preview = {...baseMembership as Membership, role: rolePreview.role, departmentNames: [], capabilities: [], customCapabilities: [], assignments: [], dialysisUnit: false}
+    // «Προβολή ως» in a hospital has no chosen department: «Μητρώα» and «Προμηθευτές» stay hidden (owner, 11/12/2026);
+    // the sample data keeps them.
+    const previewMenuIds = tenant?.mode === 'demo' || platformDemoMode ? undefined : []
+    const preview = {...baseMembership as Membership, role: rolePreview.role, departmentNames: [], capabilities: [], customCapabilities: [], assignments: [], dialysisUnit: false, registerDepartmentIds: previewMenuIds, supplierDepartmentIds: previewMenuIds}
     // A Division Director oversees the departments of the chosen division: in a hospital by id, in the
     // sample data by the names its records carry (the first sample division when none is chosen).
     if (rolePreview.role === ROLES.DIVISION_DIRECTOR) {
@@ -212,9 +217,15 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
     }
     if (tenant?.mode !== 'demo' && !platformDemoMode) return {...preview, departmentIds: [], previewDepartment: null}
     // Sample data: a department-scoped role without a chosen department is in the ICU.
-    const ownDepartment = rolePreview.department || (uxPolicyFor(rolePreview.role).scope === SCOPES.DEPARTMENT ? SAMPLE_DEFAULT_DEPARTMENT : null)
-    return {...preview, previewDepartment: ownDepartment}
+    // A laboratory role is previewed with the sample «Εργαστήριο» chosen as its department: the role reads the whole hospital, as before.
+    const ownDepartment = (isLabRole(rolePreview.role) ? '' : rolePreview.department) || (uxPolicyFor(rolePreview.role).scope === SCOPES.DEPARTMENT ? SAMPLE_DEFAULT_DEPARTMENT : null)
+    // The Laboratory head reads the staff of the laboratory only.
+    const staffDepartment = uxPolicyFor(rolePreview.role).staffScope === SCOPES.DEPARTMENT ? SAMPLE_LABORATORY_DEPARTMENT : null
+    return {...preview, previewDepartment: ownDepartment, previewStaffDepartment: staffDepartment}
   }
+
+  // Υβριδικό προσωπικό (δεύτερο τμήμα): ο ρόλος και το εύρος του τμήματος εργασίας της ημέρας.
+  const { effective: workplaceScope, workplace } = useHybridWorkplace({ tenant, membership, role, userId: user?.id, userName: profile?.fullName || profile?.email || '', sample: Boolean(tenant?.mode === 'demo' || platformDemoMode), previewing: Boolean(canRolePreview && rolePreview?.role) })
 
   const setTenantByMembership = useCallback((membershipId: string) => {
     if (!memberships.some((item) => item.id === membershipId) && !ownerDemoMemberships.some((item) => item.id === membershipId)) return false
@@ -260,10 +271,11 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
 
   const value = useMemo<TenantContextValue>(() => ({
     tenant,
-    membership,
+    membership: workplaceScope.membership,
     memberships,
     activeMembershipId,
-    role,
+    role: workplaceScope.role,
+    workplace,
     loading: tenantLoading,
     isDemo: Boolean(isDemoSession || platformDemoMode || tenant?.mode === 'demo'),
     operatingProfile: normalizeProfile(tenant),
@@ -290,10 +302,11 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
     selectDivision: setSelectedDivision,
     updateRolePreviewDepartment: (department='', departmentName='', departmentKind='') => { if (canRolePreview) setRolePreview(current=>current?{...current,department,departmentName,departmentKind}:current) },
     stopRolePreview: () => setRolePreview(null),
-    uxPolicy: uxPolicyFor(role),
-    canAccessRecord: (record) => recordWithinRoleScope({role, membership, userId:user?.id, record}),
-    canSeeSensitiveEmployeeHealth: canSeeSensitiveEmployeeHealth(role,membership?.capabilities,membership?.customCapabilities),
-  }), [tenant, membership, memberships, activeMembershipId, role, actualRole, rolePreview, selectedDivision, tenantLoading, canRolePreview, setTenantByMembership, enterPlatformDemo, enterSampleDemo, enterDemoOrganization, returnToPlatform, reloadMemberships, user?.id, isDemoSession, platformDemoMode])
+    uxPolicy: uxPolicyFor(workplaceScope.role),
+    canAccessRecord: (record) => recordWithinRoleScope({role: workplaceScope.role, membership: workplaceScope.membership, userId:user?.id, record}),
+    canAccessEmployee: (record) => employeeWithinRoleScope({role: workplaceScope.role, membership: workplaceScope.membership, userId:user?.id, record}),
+    canSeeSensitiveEmployeeHealth: canSeeSensitiveEmployeeHealth(workplaceScope.role,workplaceScope.membership?.capabilities,workplaceScope.membership?.customCapabilities),
+  }), [tenant, membership, workplaceScope, workplace, memberships, activeMembershipId, actualRole, rolePreview, selectedDivision, tenantLoading, canRolePreview, setTenantByMembership, enterPlatformDemo, enterSampleDemo, enterDemoOrganization, returnToPlatform, reloadMemberships, user?.id, isDemoSession, platformDemoMode])
 
   return <TenantContext.Provider value={value}>{children}</TenantContext.Provider>
 }

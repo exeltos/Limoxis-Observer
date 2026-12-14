@@ -40,19 +40,19 @@ export function percentStatus(value: unknown, target: number) {
 }
 
 // «Χρειάζονται προσοχή»: a missing roster first, then requests waiting over 3 days, a draft with
-// uncovered nights and training that expires within 30 days.
+// uncovered nights and training that expires within 30 days. Without the hospital's «Βάρδιες τμημάτων» (rosters = false) only the training.
 export interface AttentionItem { key: string, departmentId: string, tone: 'danger' | 'warning' | 'info', to: string, count?: number, title: string }
-export function attentionItems(departments: DivisionDepartment[] = [], nextMonth = '', language = 'el') {
+export function attentionItems(departments: DivisionDepartment[] = [], nextMonth = '', language = 'el', rosters = true) {
   const month = monthGenitive(nextMonth, language)
   const items: AttentionItem[] = []
-  for (const row of departments) {
+  for (const row of rosters ? departments : []) {
     if (row.rosterNextMonth === 'missing' || !row.rosterNextMonth) items.push({ key: `roster-${row.id}`, departmentId: row.id, tone: 'danger', to: 'rosters', title: `${row.name}: ${pick(language, `λείπει το πρόγραμμα ${month}`, `no ${month} roster yet`)}` })
   }
-  for (const row of departments) {
+  for (const row of rosters ? departments : []) {
     const waiting = Number(row.pendingRequestsOver3Days) || 0
     if (waiting) items.push({ key: `requests-${row.id}`, departmentId: row.id, tone: 'warning', to: 'rosters', count: waiting, title: `${row.name}: ${pick(language, waiting === 1 ? 'αίτημα περιμένει πάνω από 3 ημέρες' : 'αιτήματα περιμένουν πάνω από 3 ημέρες', waiting === 1 ? 'a request waiting over 3 days' : 'requests waiting over 3 days')}` })
   }
-  for (const row of departments) {
+  for (const row of rosters ? departments : []) {
     const nights = Number(row.uncoveredNights) || 0
     if (row.rosterNextMonth === 'draft' && nights) items.push({ key: `nights-${row.id}`, departmentId: row.id, tone: 'warning', to: 'rosters', count: nights, title: `${row.name}: ${pick(language, nights === 1 ? 'ακάλυπτη νύχτα στο πρόχειρο' : 'ακάλυπτες νύχτες στο πρόχειρο', nights === 1 ? 'uncovered night in the draft' : 'uncovered nights in the draft')}` })
   }

@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Page } from '../../design-system/Page'
 import { FilterBar } from '../../design-system/FilterBar'
 import { RegistryPagination } from '../../design-system/RegistryPagination'
+import { RegistryTable } from '../../design-system/RegistryTable'
+import { useSortedPaging } from '../quality/useSortedPaging'
 import { RegistryTotals } from '../../design-system/RegistryTotals'
 import { ExportMenu } from '../../design-system/ExportMenu'
 import { OverflowMenu } from '../../design-system/OverflowMenu'
@@ -53,7 +55,6 @@ export function PlatformUsersRegistry({ tabs = null, language = 'el', users = []
   const en = language === 'en', tx = (el: string, enText: string) => (en ? enText : el)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
-  const [page, setPage] = useState(1), [pageSize, setPageSize] = useState(15)
   const [sessions, setSessions] = useState<LoginSession[]>([])
   const [newMode, setNewMode] = useState(''), [newOrganizationId, setNewOrganizationId] = useState('')
   useEffect(() => { let active = true; listLoginSessions({ days: 90 }).then(rows => { if (active) setSessions(rows || []) }).catch(() => { if (active) setSessions([]) }); return () => { active = false } }, [])
@@ -76,12 +77,18 @@ export function PlatformUsersRegistry({ tabs = null, language = 'el', users = []
       return matchesSearch(query, [user.name, user.email, user.username, user.organization?.name, user.organization?.code, user.role ? roleLabel(user.role, language) : '', ({ hospital: say('Νοσοκομείο', 'Hospital'), demo: 'Demo', platform: say('Πλατφόρμα', 'Platform'), none: say('Χωρίς οργανισμό', 'No organization') } as Record<string, string>)[user.kind], userStateLabel(say, platformUserState(user)), onlineIds.has(user.userId) ? say('Συνδεδεμένος τώρα', 'Online now') : ''])
     })
   }, [sorted, filter, query, en, language, onlineIds])
-  const totalPages = Math.max(1, Math.ceil(visible.length / pageSize)), safePage = Math.min(page, totalPages)
-  const paged = useMemo(() => visible.slice((safePage - 1) * pageSize, safePage * pageSize), [visible, safePage, pageSize])
-  useEffect(() => setPage(1), [query, filter, pageSize])
+  // Pages of 15, the headers sort the whole list (owner, 09/12/2026: the same table on every owner screen).
+  const paging = useSortedPaging(visible, `${query}|${filter}`, {
+    user: (user: PlatformUserRow) => user.name,
+    role: (user: PlatformUserRow) => roleText(user),
+    organization: (user: PlatformUserRow) => user.organization?.name || kindLabel(user.kind),
+    last: (user: PlatformUserRow) => onlineIds.has(user.userId) ? '9999' : latest.get(user.userId)?.startedAt || '',
+    status: (user: PlatformUserRow) => stateLabel(platformUserState(user)),
+  })
   // The totals beside the search, as on Organizations (owner, 10/11/2026): each one filters the list; a second click clears it.
+  // No «1 Owner» total: one account, always there (owner, 09/12/2026).
   const toggle = (key: string) => setFilter(current => (current === key ? 'all' : key))
-  const totals = ([['hospital', tx('χρήστες νοσοκομείων', 'hospital users'), counts.hospital || 0, undefined, true], ['online', tx('συνδεδεμένοι τώρα', 'online now'), counts.online, 'good'], ['demo', 'Demo', counts.demo || 0], ['platform', tx('Ιδιοκτήτης', 'Owner'), counts.platform || 0], ['invited', tx('εκκρεμείς προσκλήσεις', 'pending invitations'), counts.invited, 'warning'], ['inactive', tx('ανενεργοί', 'inactive'), counts.inactive, 'danger'], ['none', tx('χωρίς οργανισμό', 'no organization'), counts.none || 0]] satisfies TotalRow[]).map(([key, label, value, tone, always]) => ({ key, label, value, always, tone: value ? tone : undefined, active: filter === key, onClick: () => toggle(key) }))
+  const totals = ([['hospital', tx('χρήστες νοσοκομείων', 'hospital users'), counts.hospital || 0, undefined, true], ['online', tx('συνδεδεμένοι τώρα', 'online now'), counts.online, 'good'], ['demo', 'Demo', counts.demo || 0], ['invited', tx('εκκρεμείς προσκλήσεις', 'pending invitations'), counts.invited, 'warning'], ['inactive', tx('ανενεργοί', 'inactive'), counts.inactive, 'danger'], ['none', tx('χωρίς οργανισμό', 'no organization'), counts.none || 0]] satisfies TotalRow[]).map(([key, label, value, tone, always]) => ({ key, label, value, always, tone: value ? tone : undefined, active: filter === key, onClick: () => toggle(key) }))
   function exportUsers() {
     exportRegistry({ name: tx('xristes', 'users'),
       headers: [tx('Ονοματεπώνυμο', 'Name'), 'Email', tx('Όνομα χρήστη', 'Username'), tx('Ρόλος', 'Role'), tx('Οργανισμός', 'Organization'), tx('Τύπος', 'Type'), tx('Κατάσταση', 'Status'), tx('Τελευταία σύνδεση', 'Last sign-in')],
@@ -94,7 +101,7 @@ export function PlatformUsersRegistry({ tabs = null, language = 'el', users = []
   const organizationOptions = useMemo(() => productionOrganizations.map(org => ({ value: org.id, label: org.name, description: org.code })), [productionOrganizations])
   const closeNew = () => { setNewMode(''); setNewOrganizationId('') }
   const lastSignIn = (user: PlatformUserRow) => lastSignInContent(latest.get(user.userId), onlineIds.has(user.userId), tx)
-  return <Page title={tx('Χρήστες πλατφόρμας', 'Platform users')}
+  return <Page title={tx('Χρήστες', 'Users')}
     actions={<div className="row-actions">
       <ExportMenu items={[{ id: 'users', label: tx('Excel: χρήστες', 'Excel: users'), disabled: !visible.length, onClick: exportUsers }]}/>
       {onNewUser && <OverflowMenu label={tx('Νέος χρήστης', 'New user')} triggerTone="primary" width={280} trigger={<><UserPlus size={15} aria-hidden="true"/>{tx('Νέος χρήστης', 'New user')}</>} items={[
@@ -107,24 +114,26 @@ export function PlatformUsersRegistry({ tabs = null, language = 'el', users = []
       <FilterBar query={query} onQueryChange={setQuery} placeholder={tx('Αναζήτηση…', 'Search…')} end={sorted.length ? <RegistryTotals label={tx('Σύνολα χρηστών', 'User totals')} items={totals}/> : null}/>
       <div className="platform-center-section platform-registry-card workspace-column">
         {loading ? <div className="registry-empty-state"><span>{tx('Φόρτωση…', 'Loading…')}</span></div> : visible.length ? <>
-          <div className="scroll-table">
-            <table className="data-table sticky-table">
-              <thead><tr><th>{tx('Χρήστης', 'User')}</th><th>{tx('Όνομα χρήστη', 'Username')}</th><th>{tx('Ρόλος', 'Role')}</th><th>{tx('Οργανισμός', 'Organization')}</th><th>{tx('Τελευταία σύνδεση', 'Last sign-in')}</th><th>{tx('Κατάσταση', 'Status')}</th></tr></thead>
-              <tbody>{paged.map(user => {
-                const state = platformUserState(user)
-                const open = canOpen(user) ? () => onOpenUser?.(user) : undefined
-                return <tr key={user.id} tabIndex={open ? 0 : undefined} className={open ? 'platform-owner-clickable-row' : ''} onClick={open} onKeyDown={open ? event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open() } } : undefined}>
+          <RegistryTable
+            columns={[{ key: 'user', label: tx('Χρήστης', 'User'), sortable: true }, { key: 'role', label: tx('Ρόλος', 'Role'), sortable: true }, { key: 'organization', label: tx('Οργανισμός', 'Organization'), sortable: true }, { key: 'last', label: tx('Τελευταία σύνδεση', 'Last sign-in'), sortable: true }, { key: 'status', label: tx('Κατάσταση', 'Status'), sortable: true }]}
+            rows={paging.rows}
+            sort={paging.sort}
+            onSort={paging.onSort}
+            rowKey={user => user.id}
+            rowProps={user => { const open = canOpen(user) ? () => onOpenUser?.(user) : undefined; return { tabIndex: open ? 0 : undefined, className: open ? 'platform-owner-clickable-row' : '', onClick: open, onKeyDown: open ? event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open() } } : undefined } }}
+            renderRow={user => {
+              const state = platformUserState(user)
+              return <>
                   <td><UserNameCell name={user.name} email={user.email} online={onlineIds.has(user.userId)} tx={tx}/></td>
-                  <td>{user.username ? <code>{user.username}</code> : '—'}</td>
                   <td>{roleText(user)}</td>
-                  <td>{user.organization ? <><strong>{user.organization.name}</strong><small><span className={`status-badge ${user.kind === 'demo' ? 'temporary' : 'info'}`}>{kindLabel(user.kind)}</span> {user.organization.code}</small></> : <span className="status-badge">{kindLabel(user.kind)}</span>}</td>
+                  {/* A chip only where it says something: Demo, or the platform itself; a hospital is the usual case (owner, 09/12/2026). */}
+                  <td>{user.organization ? <><strong>{user.organization.name}</strong><small>{user.kind === 'demo' && <><span className="status-badge temporary">{kindLabel(user.kind)}</span> </>}{user.organization.code}</small></> : <span className="status-badge">{kindLabel(user.kind)}</span>}</td>
                   <td className="platform-users-last">{lastSignIn(user)}</td>
                   <td><span className={`status-badge ${USER_STATE_BADGE[state]}`}>{stateLabel(state)}</span></td>
-                </tr>
-              })}</tbody>
-            </table>
-          </div>
-          <RegistryPagination language={language} page={safePage} totalPages={totalPages} totalItems={visible.length} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize}/>
+              </>
+            }}
+          />
+          <RegistryPagination language={language} {...paging.props}/>
         </> : <div className="registry-empty-state"><strong>{tx('Δεν βρέθηκαν χρήστες', 'No users found')}</strong><span>{tx('Δοκιμάστε άλλη αναζήτηση ή φίλτρο.', 'Try another search or filter.')}</span></div>}
       </div>
     </div>

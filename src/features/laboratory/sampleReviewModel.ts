@@ -56,9 +56,11 @@ export const reasonLabel = (code: string, language = 'el') => NO_SURVEILLANCE_RE
 
 // Laboratory list filter: «Μόνο θετικά» keeps positive results; negatives are never
 // removed from the data, only hidden from this view.
-export const LAB_RESULT_SCOPES = Object.freeze({ ALL: 'all', POSITIVE: 'positive' })
+// «Θετικά ασθενών» (owner, 13/12/2026): the home's «Θετικά δείγματα» count the patients' positives only, not the staff or
+// environment samples, so the list it opens keeps the same.
+export const LAB_RESULT_SCOPES = Object.freeze({ ALL: 'all', POSITIVE: 'positive', POSITIVE_PATIENTS: 'positivePatients' })
 export const defaultLabScope = (role: string | null | undefined) => canReviewSamples(role) ? LAB_RESULT_SCOPES.POSITIVE : LAB_RESULT_SCOPES.ALL
-export const matchesLabScope = (sample: Sample, scope: string) => scope !== LAB_RESULT_SCOPES.POSITIVE || clean(sample?.result).toLowerCase() === 'positive'
+export const matchesLabScope = (sample: Sample, scope: string) => scope === LAB_RESULT_SCOPES.ALL || (clean(sample?.result).toLowerCase() === 'positive' && (scope !== LAB_RESULT_SCOPES.POSITIVE_PATIENTS || !(sample as { subjectType?: string }).subjectType || (sample as { subjectType?: string }).subjectType === 'patient'))
 
 // «Άνοιγμα επεισοδίου»: the patient record opens on its surveillance tab with the new-episode
 // flow already started for this sample (the page links the sample once the episode exists).

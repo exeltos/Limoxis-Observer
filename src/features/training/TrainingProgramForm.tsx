@@ -36,7 +36,7 @@ function unique(values: unknown[]){return [...new Set(values.map(x=>String(x||''
 
 // `compact` (a new programme): the essentials first, the rest under «More details». The status is not asked: it follows the start date.
 // `departmentMode` («Εκπαίδευση τμήματος» of the Department Manager): the type is «Ενδοτμηματική» and the organiser his
-// department (both fixed, not asked), no cost and no knowledge test; the status only when a saved programme is edited.
+// department (both fixed, not asked), no cost and no knowledge test; the status only when a saved programme is edited (never for a cancelled one: it stays cancelled).
 interface TrainingProgramFormProps { value: TrainingProgramDraft|null|undefined, onChange?: (value: TrainingProgramDraft)=>void, language?: string, readOnly?: boolean, employees?: Pick<TrainingEmployee,'firstName'|'lastName'|'department'>[], departments?: DepartmentOption[], compact?: boolean, departmentMode?: boolean }
 export function TrainingProgramForm({value,onChange,language='el',readOnly=false,employees=[],departments=[],compact=false,departmentMode=false}: TrainingProgramFormProps){
  const [more,setMore]=useState(!compact)
@@ -54,7 +54,7 @@ export function TrainingProgramForm({value,onChange,language='el',readOnly=false
   <SearchableSelect label={en?'Instructor *':'Εκπαιδευτής *'} disabled={readOnly} value={v.trainer} onChange={x=>set('trainer',x||'')} options={personOptions} allowCustom placeholder={en?'Select or type a name':'Επιλέξτε ή πληκτρολογήστε όνομα'}/>
   <ManualDateField label={en?'Start date':'Ημερομηνία έναρξης'} value={v.startDate} onChange={x=>set('startDate',x)} optional disabled={readOnly}/><ManualDateField label={en?'Completion / due date *':'Ημερομηνία ολοκλήρωσης / προθεσμία *'} value={v.dueDate} onChange={x=>set('dueDate',x)} disabled={readOnly}/>
   {datesInvalid&&<div className="source-truth-note entry-span-2">{en?'The due date cannot precede the start date.':'Η προθεσμία δεν μπορεί να προηγείται της ημερομηνίας έναρξης.'}</div>}
-  {!compact&&(!departmentMode||Boolean(v.id))&&<SearchableSelect label={en?'Status':'Κατάσταση'} disabled={readOnly} value={v.status} onChange={x=>set('status',x||'active')} options={[{value:'planned',label:en?'Planned':'Προγραμματισμένο'},{value:'active',label:en?'Active':'Ενεργό'},{value:'completed',label:en?'Completed':'Ολοκληρωμένο'},...(departmentMode?[]:[{value:'cancelled',label:en?'Cancelled':'Ακυρωμένο'}])]}/>}
+  {!compact&&(!departmentMode||(Boolean(v.id)&&v.status!=='cancelled'))&&<SearchableSelect label={en?'Status':'Κατάσταση'} disabled={readOnly} value={v.status} onChange={x=>set('status',x||'active')} options={[{value:'planned',label:en?'Planned':'Προγραμματισμένο'},{value:'active',label:en?'Active':'Ενεργό'},{value:'completed',label:en?'Completed':'Ολοκληρωμένο'},...(departmentMode?[]:[{value:'cancelled',label:en?'Cancelled':'Ακυρωμένο'}])]}/>}
   {compact&&<button type="button" className="entry-span-2 training-form-more" aria-expanded={more} onClick={()=>setMore(value=>!value)}>{more?<ChevronUp size={15}/>:<ChevronDown size={15}/>}{more?(en?'Fewer details':'Λιγότερα στοιχεία'):(en?'More details':'Περισσότερα στοιχεία')}</button>}
   {more&&<>
   <SearchableSelect label={en?'Category':'Κατηγορία'} disabled={readOnly} value={v.category} onChange={x=>set('category',x||'ipc')} options={TRAINING_CATEGORY_OPTIONS.map(([key,elLabel,enLabel])=>({value:key,label:en?enLabel:elLabel}))}/>

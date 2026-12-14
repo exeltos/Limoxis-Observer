@@ -35,3 +35,11 @@
 .control-history-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .control-history-table tr.control-history-missed td{background:var(--lo-status-danger-bg)!important}
 .control-history-table tr.control-history-missed td:nth-child(4){color:var(--lo-status-danger-fg)}
+/* Outside the window of its time (?execute=1): the check, its next window, the way back and who to ask. */
+.inline-empty.control-held-screen{display:flex;flex-direction:column;align-items:center;gap:8px;padding:32px 20px;text-align:center}
+.inline-empty.control-held-screen>svg{color:var(--lo-color-muted)}
+.inline-empty.control-held-screen>strong{font-size:16px;color:var(--lo-color-text)}
+.control-held-screen .control-held-next{font-size:14px;font-weight:700;color:var(--lo-color-text)}
+.inline-empty.control-held-screen>.button{margin-top:6px}
+/* The departments' period sits left of the record's «⋯» (top right of the card), never under it. */
+.control-record-shell>.entity-record-body:has(>.entity-record-general-actions) .control-record-departments>.lo-section-header{padding-right:44px}

@@ -292,6 +292,7 @@ export function NewSurveillanceFlow({
       )}
       {!sample && (
         <SearchableSelect
+          className="surveillance-sample-choice"
           label={t('svSampleField')}
           hint={t('svSampleHint')}
           value={sampleChoice}

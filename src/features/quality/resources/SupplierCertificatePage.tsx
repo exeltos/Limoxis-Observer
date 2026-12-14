@@ -12,6 +12,7 @@ import { loadSupplierCertificateAccess, submitSupplierCertificate } from './supp
 import './resources.css'
 import { hospitalToday } from '../../../core/dates/hospitalDate'
 import type { SupplierAccess, SupplierAccessItem } from './resourceTypes'
+import { currentBrand } from '../../../core/brand/brand'
 
 const asDate = (value: string) => new Date(String(value).length === 10 ? `${value}T12:00:00` : value)
 const day = (value: string | null | undefined, en: boolean) => (value ? asDate(value).toLocaleDateString(en ? 'en-GB' : 'el-GR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—')
@@ -55,7 +56,7 @@ export function SupplierCertificatePage() {
   const total = info.items.length
   const submitted = total - pending.length
   const percent = total ? Math.round((submitted / total) * 100) : 0
-  const hospital = info.organizationName || 'Limoxis Observer'
+  const hospital = info.organizationName || currentBrand().name
   const onSubmitted = async (item: SupplierAccessItem) => { if (info.demo) setDone(current => ({ ...current, [item.id]: new Date().toISOString() })); else await load() }
 
   return <Frame band={band}><div className="supplier-portal-card">
@@ -79,7 +80,7 @@ export function SupplierCertificatePage() {
     <footer className="supplier-portal-footer">
       <p><Lock size={15} aria-hidden="true" /><span>{en ? `Personal link, no account or password needed${info.expiresAt && !complete ? `, valid until ${day(info.expiresAt, en)}` : ''}. Do not forward it. The files go only to the hospital’s supplier records.` : `Προσωπικός σύνδεσμος, χωρίς λογαριασμό ή κωδικό${info.expiresAt && !complete ? ` (ισχύει έως ${day(info.expiresAt, en)})` : ''}. Μην τον προωθήσετε. Τα αρχεία καταχωρίζονται μόνο στο αρχείο προμηθευτών του νοσοκομείου.`}</span></p>
       <p>{info.organizationEmail || info.organizationPhone ? <><Mail size={15} aria-hidden="true" /><span>{en ? 'Questions: ' : 'Για απορίες: '}{info.organizationEmail && <a href={`mailto:${info.organizationEmail}`}>{info.organizationEmail}</a>}{info.organizationEmail && info.organizationPhone && ' · '}{info.organizationPhone && <span className="supplier-portal-phone"><Phone size={13} aria-hidden="true" />{info.organizationPhone}</span>}</span></> : <><Mail size={15} aria-hidden="true" /><span>{en ? 'Questions: contact the hospital’s Quality Office.' : 'Για απορίες επικοινωνήστε με το Γραφείο Ποιότητας του νοσοκομείου.'}</span></>}</p>
-      <p className="supplier-portal-powered">Limoxis Observer</p>
+      <p className="supplier-portal-powered">{currentBrand().name}</p>
     </footer>
   </div></Frame>
 }
@@ -87,7 +88,7 @@ export function SupplierCertificatePage() {
 // The hospital at the top: its logo (organizations.branding) or initials, its name and
 // the Quality Office.
 function HospitalBand({ info, en, toggle }: { info: Partial<SupplierAccess>, en: boolean, toggle: ReactNode }) {
-  const name = info.organizationName || 'Limoxis Observer'
+  const name = info.organizationName || currentBrand().name
   return <header className="supplier-portal-band">
     {info.organizationLogo ? <img className="supplier-portal-logo" src={info.organizationLogo} alt="" /> : <span className="supplier-portal-monogram" aria-hidden="true">{hospitalInitials(name)}</span>}
     <div><strong className="supplier-portal-hospital">{name}</strong><span>{en ? 'Quality Office · supplier certificates' : 'Γραφείο Ποιότητας · πιστοποιητικά προμηθευτών'}</span></div>

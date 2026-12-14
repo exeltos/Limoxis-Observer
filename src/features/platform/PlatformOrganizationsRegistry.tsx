@@ -1,11 +1,13 @@
 import './platformScreens.css'
 import { readSessionValue, writeSessionValue } from '../../core/storage/browserStorage'
 import { Plus } from 'lucide-react'
-import { useEffect,useMemo,useState } from 'react'
+import { useEffect,useMemo,useState,type HTMLAttributes,type KeyboardEvent } from 'react'
 import { Page } from '../../design-system/Page'
 import { FilterBar } from '../../design-system/FilterBar'
 import { Button } from '../../design-system/Button'
 import { RegistryPagination } from '../../design-system/RegistryPagination'
+import { RegistryTable } from '../../design-system/RegistryTable'
+import { useSortedPaging } from '../quality/useSortedPaging'
 import { RegistryTotals } from '../../design-system/RegistryTotals'
 import { StatusBadge } from '../../design-system/StatusBadge'
 import { ExportMenu } from '../../design-system/ExportMenu'
@@ -43,8 +45,6 @@ export function PlatformOrganizationsRegistry({
   onOpenOrganization: (organization: OrganizationRecordRow) => void
 }) {
   const language=tx('el','en')
-  const [page,setPage]=useState(1)
-  const [pageSize,setPageSize]=useState(15)
   const [statusFilter,setStatusFilter]=useState('')
   const [sessions,setSessions]=useState<LoginSession[]>([])
   useEffect(()=>{let active=true;listLoginSessions({days:90}).then(rows=>{if(active)setSessions(rows||[])}).catch(()=>{if(active)setSessions([])});return()=>{active=false}},[])
@@ -54,11 +54,13 @@ export function PlatformOrganizationsRegistry({
   const statusFor=(org: OrganizationRecordRow)=>statusOf(tx,org,factsOf(org).adminStatus)
   const countBy=(key: string)=>organizations.filter(org=>statusFor(org)[2]===key).length
   const shownOrganizations=statusFilter?organizations.filter(org=>statusFor(org)[2]===statusFilter):organizations
-  const totalPages=Math.max(1,Math.ceil(shownOrganizations.length/pageSize))
-  const safePage=Math.min(page,totalPages)
-  const pagedOrganizations=shownOrganizations.slice((safePage-1)*pageSize,safePage*pageSize)
-  useEffect(()=>setPage(1),[query,pageSize,statusFilter])
-  useEffect(()=>{if(page>totalPages)setPage(totalPages)},[page,totalPages])
+  // Pages of 15, the headers sort the whole list (owner, 10/12/2026: the same table on every owner screen).
+  const paging=useSortedPaging(shownOrganizations,`${query}|${statusFilter}`,{
+    organization:(org: OrganizationRecordRow)=>org.name,
+    users:(org: OrganizationRecordRow)=>factsOf(org).active,
+    last:(org: OrganizationRecordRow)=>factsOf(org).lastSession?.startedAt||'',
+    status:(org: OrganizationRecordRow)=>statusFor(org)[1],
+  })
   // Coming back from an organization record, its row stays highlighted.
   const [lastOpenedId,setLastOpenedId]=useState(()=>readSessionValue('limoxis.registry.platform-organizations.selected','')||'')
   const openOrganization=(org: OrganizationRecordRow)=>{const id=String(org.id);writeSessionValue('limoxis.registry.platform-organizations.selected',id);setLastOpenedId(id);onOpenOrganization(org)}
@@ -93,45 +95,37 @@ export function PlatformOrganizationsRegistry({
         <div className="platform-center-section platform-registry-card workspace-column">
           {shownOrganizations.length ? (
             <>
-              <div className="scroll-table">
-                <table className="data-table sticky-table">
-                  <thead>
-                    <tr>
-                      <th>{tx('Οργανισμός', 'Organization')}</th>
-                      <th>{tx('Χρήστες', 'Users')}</th>
-                      <th>{tx('Τελευταία σύνδεση', 'Last sign-in')}</th>
-                      <th>{tx('Κατάσταση', 'Status')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pagedOrganizations.map((org: OrganizationRecordRow) => {
-                      const item = factsOf(org), [tone, label] = statusFor(org)
-                      return (
-                      <tr
-                        key={org.id}
-                        tabIndex={0}
-                        data-record-id={org.id}
-                        className={`platform-owner-clickable-row${lastOpenedId === String(org.id) ? ' registry-row-returned' : ''}`}
-                        onClick={() => openOrganization(org)}
-                        onKeyDown={event => {
-                          if (event.key === 'Enter' || event.key === ' ') {
-                            event.preventDefault()
-                            openOrganization(org)
-                          }
-                        }}
-                      >
+              <RegistryTable
+                columns={[{key:'organization',label:tx('Οργανισμός', 'Organization'),sortable:true},{key:'users',label:tx('Χρήστες', 'Users'),sortable:true},{key:'last',label:tx('Τελευταία σύνδεση', 'Last sign-in'),sortable:true},{key:'status',label:tx('Κατάσταση', 'Status'),sortable:true}]}
+                rows={paging.rows}
+                sort={paging.sort}
+                onSort={paging.onSort}
+                rowKey={(org: OrganizationRecordRow)=>String(org.id)}
+                rowProps={(org: OrganizationRecordRow)=>({
+                  tabIndex:0,
+                  'data-record-id':org.id,
+                  className:`platform-owner-clickable-row${lastOpenedId === String(org.id) ? ' registry-row-returned' : ''}`,
+                  onClick:()=>openOrganization(org),
+                  onKeyDown:(event: KeyboardEvent<HTMLTableRowElement>)=>{
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      openOrganization(org)
+                    }
+                  },
+                } as HTMLAttributes<HTMLTableRowElement>)}
+                renderRow={(org: OrganizationRecordRow) => {
+                  const item = factsOf(org), [tone, label] = statusFor(org)
+                  return <>
                         <td>
                           <div className="platform-overview-org"><span className="platform-overview-avatar" aria-hidden="true">{initialsOf(org.name)}</span><span><strong>{org.name}</strong><small>{[org.code, org.city].filter(Boolean).join(' · ') || '—'}</small></span></div>
                         </td>
                         <td className="platform-overview-num">{item.active} / {item.total}</td>
                         <td className="platform-organizations-last">{lastSignIn(item.lastSession)}</td>
                         <td><StatusBadge tone={tone}>{label}</StatusBadge></td>
-                      </tr>
-                    )})}
-                  </tbody>
-                </table>
-              </div>
-              <RegistryPagination language={language} page={safePage} totalPages={totalPages} totalItems={shownOrganizations.length} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize}/>
+                  </>
+                }}
+              />
+              <RegistryPagination language={language} {...paging.props}/>
             </>
           ) : (
             <div className="registry-empty-state">

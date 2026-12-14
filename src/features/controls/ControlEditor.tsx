@@ -127,7 +127,7 @@ export function ControlEditor({initial,onCancel,onSave,departmentOnly=false,fixe
  function submit(){if(!valid)return;onSave({...draft,titleEn:draft.titleEn||draft.title,responseConfig:mode==='checklist'?{...response,checklist:checklist.filter(x=>String(x.el||'').trim())}:response,frequency:{...draft.frequency,timesPerDay:count,times:draft.frequency.kind==='daily'?times:[]}})}
 
  const title=initial?(en?'Edit check':'Επεξεργασία ελέγχου'):(en?'New check':'Νέος έλεγχος')
- const freqLabel:Record<string,string>={daily:en?'Daily':'Ημερήσια',weekly:en?'Weekly':'Εβδομαδιαία',monthly:en?'Monthly / every N months':'Μηνιαία / ανά Χ μήνες',yearly:en?'Yearly':'Ετήσια',custom:en?'Every N days':'Κάθε Χ ημέρες'}
+ const freqLabel:Record<string,string>={daily:en?'Daily':'Καθημερινά',weekly:en?'Weekly':'Εβδομαδιαία',monthly:en?'Monthly / every N months':'Μηνιαία / ανά Χ μήνες',yearly:en?'Yearly':'Ετήσια',custom:en?'Every N days':'Κάθε Χ ημέρες'}
  const intervalUnit=({weekly:en?'weeks':'εβδομάδες',monthly:en?'months':'μήνες',yearly:en?'years':'έτη',custom:en?'days':'ημέρες'} as Record<string,string>)[draft.frequency.kind as string]
  const multiText={searchPlaceholder:en?'Search…':'Αναζήτηση…',emptyLabel:en?'No match':'Καμία αντιστοιχία',selectAllLabel:en?'Select all':'Επιλογή όλων',clearAllLabel:en?'Clear all':'Αποεπιλογή όλων'}
  const selectText={emptyLabel:en?'No match':'Καμία αντιστοιχία',clearLabel:en?'Clear':'Καθαρισμός',customLabel:(text:string)=>en?`Use «${text}»`:`Χρήση «${text}»`}
@@ -247,10 +247,10 @@ export function ControlEditor({initial,onCancel,onSave,departmentOnly=false,fixe
     {tab==='instructions'&&<>
     <section className="control-editor-card control-editor-wide">
      <header><strong><FileText size={14}/> {en?'Goal & instructions':'Στόχος & οδηγίες'}</strong><span>{en?'Shown to whoever records':'Εμφανίζονται σε όποιον καταχωρεί'}</span></header>
-     <Field label={en?'Actions on deviation':'Ενέργειες σε απόκλιση'}><textarea rows={3} value={response.deviationActions||''} onChange={e=>setR('deviationActions',e.target.value)} placeholder={en?'Shown to the person recording when the result deviates, e.g. move vaccines to the backup fridge, inform the pharmacy.':'Εμφανίζεται σε όποιον καταχωρεί όταν το αποτέλεσμα αποκλίνει, π.χ. μεταφορά εμβολίων στο εφεδρικό ψυγείο, ενημέρωση φαρμακείου.'}/></Field>
+     <Field label={en?'Actions on deviation':'Ενέργειες σε απόκλιση'}><textarea rows={3} value={response.deviationActions||''} onChange={e=>{setR('deviationActionsEn','');setR('deviationActions',e.target.value)}} placeholder={en?'Shown to the person recording when the result deviates, e.g. move vaccines to the backup fridge, inform the pharmacy.':'Εμφανίζεται σε όποιον καταχωρεί όταν το αποτέλεσμα αποκλίνει, π.χ. μεταφορά εμβολίων στο εφεδρικό ψυγείο, ενημέρωση φαρμακείου.'}/></Field>
      <Field label={en?'Goal':'Στόχος'}><textarea rows={3} value={draft.goal||''} onChange={e=>set('goal',e.target.value)} placeholder={en?'What the check is for…':'Τι εξασφαλίζει ο έλεγχος…'}/></Field>
      <Field label={en?'Acceptance criteria':'Κριτήρια αποδοχής'}><textarea rows={3} value={draft.acceptanceCriteria||''} onChange={e=>set('acceptanceCriteria',e.target.value)} placeholder={en?'When the result is acceptable…':'Πότε το αποτέλεσμα είναι αποδεκτό…'}/></Field>
-     <Field label={en?'Instructions':'Οδηγίες'}><textarea rows={4} value={draft.description||''} onChange={e=>set('description',e.target.value)} placeholder={en?'Optional instructions…':'Προαιρετικές οδηγίες…'}/></Field>
+     <Field label={en?'Instructions':'Οδηγίες'}><textarea rows={4} value={draft.description||''} onChange={e=>{set('description',e.target.value);set('descriptionEn','')}} placeholder={en?'Optional instructions…':'Προαιρετικές οδηγίες…'}/></Field>
      <Field label={en?'Guidance notes':'Σημειώσεις καθοδήγησης'}><textarea rows={3} value={draft.guideNotes||''} onChange={e=>set('guideNotes',e.target.value)} placeholder={en?'Optional notes for whoever records…':'Προαιρετικές σημειώσεις για όποιον καταχωρεί…'}/></Field>
     </section>
 

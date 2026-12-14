@@ -1,9 +1,9 @@
 import { DEMO_REPORT_MARK_EL, DEMO_REPORT_MARK_EN, getReportBranding } from '../core/organization/branding'
 import { formatDateTime } from '../core/i18n/formatDay'
 import type { ReportBranding } from './types'
+import { previewHtml } from './printPreview'
 // Prints one part of the screen (a report inside a dialog) on its own: the
-// element is copied, with the app's stylesheets, into a new window that prints
-// itself. Printing the app page would carry the page behind the dialog along.
+// element is copied, with the app's stylesheets, into the print preview. Printing the app page would carry the page behind the dialog along.
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c])
 
 // The hospital band of the printed documents (reportDocument): logo, hospital, report header line, the date printed and,
@@ -29,20 +29,14 @@ interface PrintElementOptions {
 
 export function printElement(element: Element | null | undefined, { title = document.title, heading = [], branding = getReportBranding() }: PrintElementOptions = {}) {
   if (!element) return false
-  const win = window.open('', '_blank')
-  if (!win) return false
   const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')].map(node => node.outerHTML).join('')
   const band = brandBandHtml(branding, { language: document.documentElement.lang === 'en' ? 'en' : 'el' })
   const head = heading.filter(Boolean).length
     ? `<header style="margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #cbd8e3;font-family:Arial,sans-serif;color:#17324a">${heading.filter(Boolean).map((line, i) => (i ? `<div style="font-size:12px;color:#5d7083">${esc(line)}</div>` : `<h1 style="font-size:18px;margin:0 0 4px">${esc(line)}</h1>`)).join('')}</header>`
     : ''
-  win.document.open()
-  win.document.write(
+  // Seen first in the print preview inside the app (owner, 13/12/2026), then printed or saved as PDF.
+  return previewHtml(
     `<!doctype html><html lang="${esc(document.documentElement.lang || 'el')}"><head><meta charset="utf-8"><base href="${esc(document.baseURI)}"><title>${esc(title)}</title>${styles}<style>html,body{height:auto;overflow:visible;background:#fff}body{margin:0;padding:18px}@media print{body{padding:0}}</style></head><body>${band}${head}${element.outerHTML}</body></html>`,
+    { title },
   )
-  win.document.close()
-  win.focus()
-  // The copied stylesheets load before the print dialog takes its snapshot.
-  setTimeout(() => win.print(), 400)
-  return true
 }

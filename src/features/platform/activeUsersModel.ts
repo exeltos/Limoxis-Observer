@@ -3,13 +3,14 @@
 // person; the same checks run on the server (platform-create-active-users), which
 // also knows the existing accounts, usernames and employee codes.
 import { ROLE_LABELS, SYSTEM_ROLE_KEYS } from '../../core/permissions/roleLabels'
+import { passwordOk } from '../auth/passwordStrength'
 
 const ROLE_NAMES = ROLE_LABELS as Record<string, { el: string, en: string }>
 // Τμήμα όπως το δίνει η οθόνη ή η βάση: [{id, name, nameEn?}].
 export type DepartmentChoice = { id: string, name: string, nameEn?: string | null, is_active?: boolean | null }
 export type PasswordMode = 'random' | 'phone' | 'custom'
-// «Τον ορίζω εγώ»: at least 12 characters with an upper- and lower-case letter, a digit and a symbol (as on the server).
-export const strongTemporaryPassword = (value: unknown) => typeof value === 'string' && value.length >= 12 && value.length <= 128 && /[A-Z]/.test(value) && /[a-z]/.test(value) && /\d/.test(value) && /[^A-Za-z0-9]/.test(value)
+// «Τον ορίζω εγώ»: the platform password policy (10–72 characters, a letter and a number), as on the server.
+export const strongTemporaryPassword = passwordOk
 // Ένα πρόσωπο όπως το δίνει η φόρμα ή μια γραμμή του αρχείου (πριν τον έλεγχο).
 export type PersonInput = {
   line?: number
@@ -112,8 +113,10 @@ export function resolveRole(value: unknown) {
   if (!text) return null
   if (SYSTEM_ROLE_KEYS.includes(text)) return text
   const folded = fold(text)
-  return SYSTEM_ROLE_KEYS.find(role => fold(role) === folded || fold(ROLE_NAMES[role]?.el) === folded || fold(ROLE_NAMES[role]?.en) === folded) || null
+  return SYSTEM_ROLE_KEYS.find(role => fold(role) === folded || fold(ROLE_NAMES[role]?.el) === folded || fold(ROLE_NAMES[role]?.en) === folded) || LEGACY_ROLE_NAMES[folded] || null
 }
+// Names a file may still use after a role was renamed: «Εργαστήριο» is now «Εργαζόμενος εργαστηρίου» (10/12/2026).
+const LEGACY_ROLE_NAMES: Record<string, string> = { [fold('Εργαστήριο')]: 'laboratory', [fold('Laboratory')]: 'laboratory' }
 
 // departments: [{id, name, nameEn?}] — by Greek or English name.
 export function matchDepartment(departments: DepartmentChoice[] = [], name: string) {
@@ -249,10 +252,11 @@ export function markDuplicates(people: CheckedPerson[]) {
 }
 
 // The rows of the file ([header, ...rows]) as people; empty rows are left out.
-export function planFile(rows: unknown[][] = [], departments: DepartmentChoice[] = [], en = false, passwordMode = 'random', sendInvite = true, password = '', usernameRule: string = 'auto'): FilePlan {
+// `defaultRole`: the role of a row without one (and the «Role» column is then not required).
+export function planFile(rows: unknown[][] = [], departments: DepartmentChoice[] = [], en = false, passwordMode = 'random', sendInvite = true, password = '', usernameRule: string = 'auto', defaultRole = ''): FilePlan {
   const [header = [], ...body] = rows
   const columns = mapHeaders(header)
-  const missing = REQUIRED_COLUMNS.filter(key => columns[key] == null)
+  const missing = REQUIRED_COLUMNS.filter(key => columns[key] == null && !(key === 'role' && defaultRole))
   if (columns.email == null && columns.username == null) missing.push('email')
   if (missing.length) return { missingColumns: missing.map(key => COLUMNS.find(column => column[0] === key)![en ? 2 : 1]), people: [], tooMany: false }
   const cell = (row: unknown[], key: string) => (columns[key] == null ? '' : String(row[columns[key]] ?? '').trim())
@@ -260,7 +264,7 @@ export function planFile(rows: unknown[][] = [], departments: DepartmentChoice[]
   const people = filled.slice(0, MAX_FILE_ROWS).map(({ row, line }) => {
     const fromFile = cell(row, 'username')
     const fromRule = fromFile ? '' : ruleUsername(usernameRule, cell(row, 'fullName'), cell(row, 'employeeCode'))
-    const person = checkPerson({ line, fullName: cell(row, 'fullName'), email: cell(row, 'email'), username: fromFile || fromRule, role: cell(row, 'role'), department: cell(row, 'department'), employeeCode: cell(row, 'employeeCode'), phone: cell(row, 'phone'), passwordMode, divisionName: cell(row, 'division'), divisionDepartments: cell(row, 'divisionDepartments'), sendInvite, password: cell(row, 'password') || password }, departments)
+    const person = checkPerson({ line, fullName: cell(row, 'fullName'), email: cell(row, 'email'), username: fromFile || fromRule, role: cell(row, 'role') || defaultRole, department: cell(row, 'department'), employeeCode: cell(row, 'employeeCode'), phone: cell(row, 'phone'), passwordMode, divisionName: cell(row, 'division'), divisionDepartments: cell(row, 'divisionDepartments'), sendInvite, password: cell(row, 'password') || password }, departments)
     return { ...person, usernameSource: fromFile ? 'file' as const : fromRule ? 'rule' as const : '' as const }
   })
   return { missingColumns: [], people: markDuplicates(people), tooMany: filled.length > MAX_FILE_ROWS }
@@ -319,7 +323,7 @@ const ERRORS: Record<string, [string, string]> = {
   PHONE_REQUIRED: ['Ο κωδικός είναι το κινητό: λείπει ο αριθμός', 'The password is the mobile number: the number is missing'],
   PHONE_INVALID: ['Μη έγκυρο κινητό (10 ψηφία, ξεκινά από 69)', 'Invalid mobile number (10 digits starting with 69)'],
   PASSWORD_REQUIRED: ['Γράψτε τον κωδικό', 'Type the password'],
-  PASSWORD_WEAK: ['Ο κωδικός θέλει τουλάχιστον 12 χαρακτήρες, με κεφαλαίο, πεζό, αριθμό και σύμβολο', 'The password needs at least 12 characters with an upper- and lower-case letter, a digit and a symbol'],
+  PASSWORD_WEAK: ['Ο κωδικός θέλει 10 έως 72 χαρακτήρες, με ένα γράμμα και έναν αριθμό', 'The password needs 10 to 72 characters, with a letter and a number'],
   DIVISION_REQUIRED: ['Ο ρόλος χρειάζεται διεύθυνση', 'The role needs a division'],
   DIVISION_NOT_FOUND: ['Η διεύθυνση δεν βρέθηκε', 'Division not found'],
   DEPARTMENTS_REQUIRED: ['Επιλέξτε τα τμήματα που θα βλέπει', 'Choose the departments they will see'],

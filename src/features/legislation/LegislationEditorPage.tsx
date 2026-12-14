@@ -19,7 +19,7 @@ import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { useContextualNavigation } from '../../core/navigation/useContextualNavigation'
 import { useLegislationAccess } from './legislationAccess'
 import { loadLibrary, publishText, removeText, saveText, setCandidate } from './legislationService'
-import { KINDS, TEXT_STATUSES, TOPICS, hasUnpublished, newText, requirementId, textFromCandidate, textProblems, textStatusLabel, textStatusTone, unpublishedChanges } from './legislationModel'
+import { KINDS, TEXT_STATUSES, TOPICS, codeLabel, hasUnpublished, newText, requirementId, textFromCandidate, textProblems, textStatusLabel, textStatusTone, unpublishedChanges, versionLabel } from './legislationModel'
 import './legislation.css'
 import { TableSkeleton } from '../../design-system/LoadingSkeleton'
 import type { LegislationRequirement, LegislationText } from './legislationModel'
@@ -120,7 +120,7 @@ export function LegislationEditorPage() {
   </div>
   const changedFieldLabels: Record<string, string> = { title: en ? 'title' : 'τίτλος', titleEn: en ? 'English title' : 'αγγλικός τίτλος', kind: en ? 'kind' : 'είδος', reference: en ? 'reference' : 'δημοσίευση', issuer: en ? 'issuer' : 'φορέας', issuedOn: en ? 'date' : 'ημερομηνία', summary: en ? 'summary' : 'περίληψη', url: 'link', status: en ? 'status' : 'κατάσταση', topics: en ? 'topics' : 'θέματα' }
 
-  return <Page fill><EntityRecordShell className="quality-record-shell leg-record-shell workspace-fill" avatar={<BookMarked size={19} />} eyebrow={draft.code ? `${draft.code}${draft.version ? ` · v${draft.version}` : ''}` : (en ? 'New text' : 'Νέο κείμενο')} title={draft.title || (en ? 'New text' : 'Νέο κείμενο')}
+  return <Page fill><EntityRecordShell className="quality-record-shell leg-record-shell workspace-fill" avatar={<BookMarked size={19} />} eyebrow={draft.code ? `${codeLabel(draft.code, language)}${draft.version ? ` · ${versionLabel(draft.version, language)}` : ''}` : (en ? 'New text' : 'Νέο κείμενο')} title={draft.title || (en ? 'New text' : 'Νέο κείμενο')}
     subtitle={en ? 'Platform library' : 'Βιβλιοθήκη πλατφόρμας'}
     status={<span className="leg-status"><StatusBadge tone={textStatusTone(draft.status)}>{textStatusLabel(draft.status, language)}</StatusBadge><StatusBadge tone={draft.version ? (savedChanges && hasUnpublished(savedChanges) ? 'warning' : 'success') : 'info'}>{draft.version ? (savedChanges && hasUnpublished(savedChanges) ? (en ? 'Unpublished changes' : 'Μη δημοσιευμένες αλλαγές') : (en ? 'Published' : 'Δημοσιευμένο')) : (en ? 'Not published' : 'Μη δημοσιευμένο')}</StatusBadge></span>}
     headerActions={headerActions} tabs={[{ id: 'edit', label: en ? 'Text and requirements' : 'Κείμενο και απαιτήσεις', icon: BookMarked }]} activeTab="edit" onTabChange={() => {}} onBack={goBack}>

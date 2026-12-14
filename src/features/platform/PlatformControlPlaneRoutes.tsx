@@ -30,7 +30,7 @@ export function PlatformAuditSecurityPage(){
     className="platform-history-tabs"
     activeId={view}
     onChange={id=>navigate(id==='actions'?'/platform/audit':`/platform/audit?view=${id}`)}
-    ariaLabel={en?'History & health':'Ιστορικό & υγεία'}
+    ariaLabel={en?'Activity':'Δραστηριότητα'}
     tabs={[
       {id:'actions',label:en?'Actions & access':'Ενέργειες & πρόσβαση',icon:History},
       {id:'events',label:en?'Events & errors':'Συμβάντα & σφάλματα',icon:Activity},

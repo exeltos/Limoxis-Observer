@@ -126,7 +126,7 @@ describe('Environment tab: results outside limits', () => {
     await openTab(/Περιβάλλον/)
     const needingAction = screen.getAllByText('Χρειάζεται ενέργεια').length
     expect(needingAction).toBeGreaterThan(0)
-    expect(metric('Σημεία εκτός ορίων')).toHaveTextContent(String(needingAction))
+    expect(metric('σημεία εκτός ορίων')).toHaveTextContent(String(needingAction))
   })
 
   it('starts a re-sampling of the same point from the record of the sample, which sends it here', async () => {

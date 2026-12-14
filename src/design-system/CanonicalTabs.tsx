@@ -2,7 +2,6 @@ import { useEffect,useLayoutEffect,useReducer,useRef,useState,type KeyboardEvent
 import { ChevronDown,MoreHorizontal } from 'lucide-react'
 import { useLanguage } from '../core/i18n/LanguageContext'
 import { useTabStrip } from './useTabStrip'
-import { TabStripArrows } from './TabStripArrows'
 import type { IconType } from './types'
 import './CanonicalTabs.css'
 
@@ -99,6 +98,5 @@ export function CanonicalTabs({items,moreItems=[],value,onChange,ariaLabel,class
   return <nav ref={stripRef} className={`canonical-tabs ${className}`.trim()} role="tablist" aria-label={ariaLabel}>
     {shown.map((item,index)=>{const Icon=item.icon;return <button key={item.value} data-tab-index={index} type="button" role="tab" className={`canonical-tab ${value===item.value?'active':''}`} aria-selected={value===item.value} title={countOf(item)>0?countHint(item):undefined} onClick={()=>onChange(item.value)}>{Icon&&<Icon aria-hidden="true"/>}<span>{item.label}</span>{countOf(item)>0&&<b className="canonical-tab-count">{item.count}</b>}</button>})}
     {folded.length>0&&<MoreTabs items={folded} value={value} onChange={onChange}/>}
-    <TabStripArrows/>
   </nav>
 }

@@ -7,8 +7,11 @@ import { useTenant } from '../../core/tenant/TenantContext'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { userFacingError } from '../../core/feedback/userFacingError'
 import { APP_VERSION } from '../../core/version'
-import { BrandMark } from '../../design-system/BrandMark'
+import { BrandMark, BrandName } from '../../design-system/BrandMark'
+import { currentBrand } from '../../core/brand/brand'
 import { loadLoginNotice, type LoginNotice } from './loginNoticeService'
+import { AccessBlockedError, AccessBlockNotice, clearAccessBlock, OutsideNetworkNotice, outsideRedirectUrl, readAccessBlock, readOutsideHost, shouldRedirectOutside, type AccessBlock } from '../../core/auth/networkAccess'
+import { appAddressNetworkAllowed } from '../../core/auth/authService'
 
 // Decorative product preview for the brand panel (pure CSS/SVG, hidden from assistive technology).
 // Set by AuthContext when the Platform Owner ended the session; cleared on the next sign-in.
@@ -44,20 +47,38 @@ export function LoginPage() {
   const { language, setLanguage } = useLanguage()
   const location = useLocation()
   const [notice,setNotice]=useState<LoginNotice|null>(null)
+  // Outside the hospital's address/network: from the last attempt, or from the app that signed the user out.
+  const [accessBlock,setAccessBlock]=useState<AccessBlock|null>(()=>readAccessBlock())
   useEffect(()=>{let live=true;loadLoginNotice().then(value=>{if(live)setNotice(value)});return()=>{live=false}},[])
+  // The hospital's own address outside its networks: no form here, straight to the main address (boot screen meanwhile).
+  const ownAddress=currentBrand().id==='isowise'
+  const [addressChecked,setAddressChecked]=useState(!ownAddress)
+  useEffect(()=>{
+    if(addressChecked||authLoading)return
+    if(isAuthenticated){setAddressChecked(true);return}
+    let live=true
+    appAddressNetworkAllowed().then(allowed=>{
+      if(!live)return
+      if(shouldRedirectOutside(currentBrand().id,allowed)){window.location.replace(outsideRedirectUrl(window.location.hostname));return}
+      setAddressChecked(true)
+    })
+    return()=>{live=false}
+  },[addressChecked,authLoading,isAuthenticated])
   const [identifier,setIdentifier]=useState(''),[password,setPassword]=useState(''),[showPassword,setShowPassword]=useState(false),[capsLock,setCapsLock]=useState(false),[error,setError]=useState(''),[submitting,setSubmitting]=useState(false)
   const requestedReturnTo = typeof location.state?.from === 'string' && location.state.from.startsWith('/') && !location.state.from.startsWith('//')
     ? location.state.from
     : '/'
   const returnTo = requestedReturnTo.startsWith('/platform') ? '/platform' : requestedReturnTo
 
-  if (authLoading || (isAuthenticated && tenantLoading)) {
-    return <div className="boot-screen" role="status" aria-live="polite"><BrandMark size={50}/><span>Limoxis Observer</span></div>
+  if (authLoading || (isAuthenticated && tenantLoading) || (!isAuthenticated && !addressChecked)) {
+    return <div className="boot-screen" role="status" aria-live="polite"><BrandMark size={50}/><span>{currentBrand().name}</span></div>
   }
   if (isAuthenticated) return <Navigate to={returnTo} replace />
 
   const greek=language==='el'
-  const sessionEnded=readSessionEnded()
+  const sessionEnded=!accessBlock&&readSessionEnded()
+  // Sent here from a hospital's own address outside its networks (main address only).
+  const outsideHost=!ownAddress&&!accessBlock?readOutsideHost(location.search):null
   const maintenance=notice?(greek?(notice.noticeEl||notice.noticeEn):(notice.noticeEn||notice.noticeEl)):null
   const passwordDescribedBy=[capsLock&&'login-caps-lock',error&&'login-error'].filter(Boolean).join(' ')||undefined
   async function handleSubmit(event: FormEvent<HTMLFormElement>){
@@ -67,7 +88,9 @@ export function LoginPage() {
     try{
       await login(identifier.trim(),password)
       try{window.sessionStorage.removeItem('limoxis.sessionEnded')}catch{/* storage unavailable */}
+      clearAccessBlock()
     }catch(nextError){
+      if(nextError instanceof AccessBlockedError){setAccessBlock(nextError.block);setPassword('');return}
       setError(userFacingError(nextError,{language,context:'login'}))
     }finally{
       setSubmitting(false)
@@ -75,11 +98,11 @@ export function LoginPage() {
   }
   return (
     <div className="auth-layout login-layout">
-      <section className="auth-brand-panel" aria-label="Limoxis Observer">
+      <section className="auth-brand-panel" aria-label={currentBrand().name}>
         <Link className="auth-brand" to="/" title={greek?'Σελίδα παρουσίασης':'Presentation page'}>
           <BrandMark size={42} tone="light" className="auth-logo-mark"/>
           <div>
-            <strong>Limoxis Observer</strong>
+            <BrandName/>
             <span>{greek?'Πλατφόρμα λειτουργίας νοσοκομείου':'Hospital operations platform'}</span>
           </div>
         </Link>
@@ -104,14 +127,16 @@ export function LoginPage() {
         </button>
 
         <div className="auth-form-column">
-        <Link className="auth-mobile-brand" to="/" title={greek?'Σελίδα παρουσίασης':'Presentation page'}><BrandMark size={34}/><strong>Limoxis Observer</strong></Link>
+        <Link className="auth-mobile-brand" to="/" title={greek?'Σελίδα παρουσίασης':'Presentation page'}><BrandMark size={34}/><BrandName tone="light"/></Link>
+        {accessBlock&&<AccessBlockNotice block={accessBlock} greek={greek}/>}
+        {outsideHost&&<OutsideNetworkNotice greek={greek}/>}
         {sessionEnded&&<div className="login-notice" role="status"><Info size={16}/><div><strong>{greek?'Η σύνδεσή σας τερματίστηκε':'Your session was ended'}</strong><p>{greek?'Για λόγους ασφαλείας η σύνδεση τερματίστηκε από τον Ιδιοκτήτη πλατφόρμας ή έληξε. Συνδεθείτε ξανά.':'For security reasons the session was ended by the Platform Owner or expired. Please sign in again.'}</p></div></div>}
         {maintenance&&<div className="login-notice" role="status"><Info size={16}/><div><strong>{greek?'Ανακοίνωση':'Notice'}</strong><p>{maintenance}</p></div></div>}
         <form className="login-card" onSubmit={handleSubmit} aria-labelledby="login-title">
           <div className="login-heading">
             <span>{greek?'Καλώς ήρθατε':'Welcome back'}</span>
             <h2 id="login-title">{greek?'Σύνδεση':'Sign in'}</h2>
-            <p>{greek?'Χρησιμοποιήστε τα στοιχεία του λογαριασμού σας για πρόσβαση στο Limoxis Observer.':'Use your account credentials to access Limoxis Observer.'}</p>
+            <p>{greek?`Χρησιμοποιήστε τα στοιχεία του λογαριασμού σας για πρόσβαση στο ${currentBrand().name}.`:`Use your account credentials to access ${currentBrand().name}.`}</p>
           </div>
 
           <div className="login-field">
@@ -148,7 +173,7 @@ export function LoginPage() {
         </form>
         <footer className="auth-footer">
           <nav aria-label={greek?'Νομικά και υποστήριξη':'Legal and support'}><Link to="/privacy">{greek?'Πολιτική απορρήτου':'Privacy policy'}</Link><Link to="/terms">{greek?'Όροι χρήσης':'Terms of use'}</Link>{notice?.supportEmail&&<a href={`mailto:${notice.supportEmail}`}>{greek?'Υποστήριξη':'Support'}</a>}</nav>
-          <span>© {new Date().getFullYear()} Limoxis Observer · v{APP_VERSION}</span>
+          <span>© {new Date().getFullYear()} {currentBrand().name} · v{APP_VERSION}</span>
         </footer>
         </div>
       </section>

@@ -15,7 +15,7 @@ import { countDepartmentIncidents } from '../src/features/dashboard/departmentFo
 let tenant
 vi.mock('../src/core/tenant/TenantContext', () => ({ useTenant: () => tenant }))
 vi.mock('../src/core/notifications/NotificationContext', () => ({
-  useNotifications: () => ({ operational: [], visibleAnnouncements: [], notificationItems: [], unreadCount: 0, markRead: () => {}, markAllRead: () => {} }),
+  useNotifications: () => ({ operational: [], visibleAnnouncements: [], notificationItems: [], unreadItems: [], unreadCount: 0, markRead: () => {}, markAllRead: () => {} }),
 }))
 vi.mock('../src/features/quality/review/QualityObjectives', () => ({ useObjectives: () => ({ objectives: [] }) }))
 vi.mock('../src/features/calendar/useCalendarSources', () => ({ calendarKindsFor: () => [], useCalendarSources: () => null }))

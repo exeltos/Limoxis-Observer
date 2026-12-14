@@ -34,6 +34,25 @@ function lookupTranslation(key: string, language: Language): string {
 // still needs dictionary text, e.g. translate('copy.occupationalCopy.date', 'en').
 export const translate = (key: string, language?: string | null): string => lookupTranslation(key, language === 'en' ? 'en' : 'el')
 
+// A text saved in one language (the message of a recorded event), read in the other: found by its exact
+// wording in the dictionaries, so an event recorded from a Greek screen reads in English and back (owner, 9/12/2026).
+const textKeys: Partial<Record<Language, Map<string, string>>> = {}
+function keysOf(language: Language) {
+  const known = textKeys[language]
+  if (known || !strings[language]) return known
+  const map = new Map<string, string>()
+  const walk = (dict: Dictionary | undefined, prefix: string) => { for (const [part, value] of Object.entries(dict || {})) { const key = prefix ? `${prefix}.${part}` : part; if (typeof value === 'string') { if (!map.has(value)) map.set(value, key) } else walk(value, key) } }
+  walk(productStrings[language], ''); walk(strings[language], '')
+  return (textKeys[language] = map)
+}
+export function textInLanguage(text: string, language?: string | null): string {
+  const target: Language = language === 'en' ? 'en' : 'el', source: Language = target === 'en' ? 'el' : 'en'
+  const key = keysOf(source)?.get(text)
+  if (!key || lookupTranslation(key, source) !== text) return text
+  const translated = lookupTranslation(key, target)
+  return translated && translated !== key ? translated : text
+}
+
 const LANGUAGE_STORAGE_KEY = 'limoxis.language'
 
 function initialLanguage(): Language {

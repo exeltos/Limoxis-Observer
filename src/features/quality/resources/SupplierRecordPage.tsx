@@ -22,6 +22,7 @@ import { ActionButton } from '../../../design-system/ActionButton'
 import '../../../design-system/AttachmentField.css'
 import { useLanguage } from '../../../core/i18n/LanguageContext'
 import { useFeedback } from '../../../core/feedback/FeedbackContext'
+import { fileTooLargeErrorMessage, isFileTooLargeError, prepareUploadFile } from '../../../core/attachments/uploadLimits'
 import { useTenant } from '../../../core/tenant/TenantContext'
 import { MultiSelect } from '../../../design-system/MultiSelect'
 import { formatDay } from '../../../core/i18n/formatDay'
@@ -30,13 +31,14 @@ import { reportExports } from '../../../core/export/reportDocument'
 import { useContextualNavigation } from '../../../core/navigation/useContextualNavigation'
 import { useResources, useResourceAccess, supplierNotes } from './ResourcesPanel'
 import { removeSupplier, saveSupplier } from './resourceService'
-import { APPROVALS, CERTIFICATION_TYPES, CRITERIA, CRITICALITY, DOCUMENT_KINDS, NONCONFORMITY_SEVERITIES, SCORE_STEPS, SUPPLIER_CATEGORIES, approvalLabel, approvalTone, certificationState, certificationStateLabel, certificationStateTone, criticalityLabel, currentCertifications, documentKindLabel, isReplaced, replaceCandidates, replacementOf, equipmentStateLabel, equipmentStateTone, evaluationApproval, evaluationPercent, newCertification, newContact, newEvaluation, newNonconformity, newSupplier, severityLabel, severityTone, supplierCapaSource, supplierCategoryLabel, supplierCategoryOf, supplierProblems } from './resourceModel'
+import { APPROVALS, CERTIFICATION_TYPES, CRITERIA, CRITICALITY, DOCUMENT_KINDS, NONCONFORMITY_SEVERITIES, SCORE_STEPS, SUPPLIER_CATEGORIES, approvalLabel, approvalTone, certificationState, certificationStateLabel, certificationStateTone, criticalityLabel, currentCertifications, documentKindLabel, isReplaced, replaceCandidates, replacementOf, equipmentStateLabel, equipmentStateTone, evaluationApproval, evaluationPercent, newCertification, newContact, newEvaluation, newNonconformity, newSupplier, severityLabel, severityTone, supplierCapaSource, supplierCategoryLabel, supplierCategoryOf, supplierCodeLabel, supplierProblems } from './resourceModel'
 import { applyTemplate, everyCriterionScored, evaluationFromTemplate, evaluationTemplates, formatPercent, isTemplateEvaluation, resultFor, templateFor, weightedScore } from './supplierTemplates'
 import { supplierEvaluationDocument, thresholdText } from './supplierEvaluationReport'
 import { SupplierTemplatesPage } from './SupplierTemplatesPage'
 import { RenewalSendDialog, SupplierRenewalsPage, canRequestRenewal, useCertificateRequests } from './SupplierRenewalsPage'
 import { itemStatusLabel, itemStatusTone, renewalQueue } from './supplierRenewalModel'
 import { attachSupplierFile, certificationFromFile, openSupplierFile, removeSupplierFile, supplierDocumentRows, useSupplierFiles } from './supplierDocuments'
+import { SupplierFlowPanel } from './SupplierFlowPanel'
 import '../quality.css'
 import './resources.css'
 import { LinkedActions } from '../LinkedActions'
@@ -141,7 +143,7 @@ function SupplierRecord({ supplierId }: { supplierId?: string }) {
     const previous = supplierFiles.files.find(file => file.id === (draft.certifications || []).find(entry => entry.id === cert.id)?.attachmentId) || null
     let uploaded: SupplierFile | null = null
     if (pendingFile) {
-      try { uploaded = await attachSupplierFile(supplierFiles.cloud, tenant?.id, draft.id, pendingFile, cert.kind as string) } catch (error) { console.error(error); notify(en ? 'The file could not be uploaded.' : 'Δεν ήταν δυνατή η αποστολή του αρχείου.', 'error'); return false }
+      try { uploaded = await attachSupplierFile(supplierFiles.cloud, tenant?.id, draft.id, pendingFile, cert.kind as string) } catch (error) { console.error(error); notify(isFileTooLargeError(error) ? fileTooLargeErrorMessage(error, language) : en ? 'The file could not be uploaded.' : 'Δεν ήταν δυνατή η αποστολή του αρχείου.', 'error'); return false }
       cert.attachmentId = uploaded.id
     }
     const ok = await saveItem('certifications', cert)
@@ -163,7 +165,7 @@ function SupplierRecord({ supplierId }: { supplierId?: string }) {
       try { await removeSupplierFile(supplierFiles.cloud, doc.file); supplierFiles.setFiles(current => current.filter(file => file.id !== doc.file!.id)); if (!doc.cert) notify(en ? 'Deleted.' : 'Διαγράφηκε.', 'success') } catch (error) { console.error(error); notify(en ? 'The file could not be deleted.' : 'Δεν ήταν δυνατή η διαγραφή του αρχείου.', 'error') }
     }
   }
-  const viewFile = (file: SupplierFile | null) => openSupplierFile(supplierFiles.cloud, file).catch(() => notify(en ? 'The file could not be opened.' : 'Δεν ήταν δυνατό το άνοιγμα του αρχείου.', 'error'))
+  const viewFile = (file: SupplierFile | null) => openSupplierFile(supplierFiles.cloud, file, () => notify(en ? 'The file could not be opened.' : 'Δεν ήταν δυνατό το άνοιγμα του αρχείου.', 'error'))
   const editDocument = (doc: SupplierDocumentRow) => setEditing({ field: 'certifications', item: doc.cert ? structuredClone(doc.cert) : certificationFromFile(newCertification(), doc.file) })
   const openRow = (field: SupplierListField, item: SupplierListEntry) => (locked ? {} : { className: 'registry-row-clickable', tabIndex: 0, onClick: () => setEditing({ field, item: structuredClone(item) }), onKeyDown: (event: KeyboardEvent) => { if (event.key === 'Enter') setEditing({ field, item: structuredClone(item) }) } })
   const openCapa = (item: Nonconformity) => row && navigate('/quality/capas/new', { state: { qualitySource: supplierCapaSource(row, item, language) } })
@@ -236,11 +238,13 @@ function SupplierRecord({ supplierId }: { supplierId?: string }) {
   const nextText = row?.nextEvaluation ? `${en ? 'Next evaluation' : 'Επόμενη αξιολόγηση'}: ${formatDay(row.nextEvaluation, language)}` : (en ? 'Not evaluated yet' : 'Δεν έχει αξιολογηθεί')
   const own = templateFor(templates, supplierCategoryOf(draft.category))
 
-  return <Page fill><EntityRecordShell className="quality-record-shell resource-record-shell workspace-fill" avatar={<Truck size={19} />} eyebrow={row?.code || (en ? 'New supplier' : 'Νέος προμηθευτής')} title={draft.name || (en ? 'New supplier' : 'Νέος προμηθευτής')}
+  return <Page fill><EntityRecordShell className="quality-record-shell resource-record-shell workspace-fill" avatar={<Truck size={19} />} eyebrow={supplierCodeLabel(row?.code, language) || (en ? 'New supplier' : 'Νέος προμηθευτής')} title={draft.name || (en ? 'New supplier' : 'Νέος προμηθευτής')}
     subtitle={row ? [supplierCategoryLabel(row.category, language), row.taxId && `${en ? 'Tax ID' : 'ΑΦΜ'} ${row.taxId}`, nextText, `${en ? 'Criticality' : 'Κρισιμότητα'}: ${criticalityLabel(row.criticality, language)}`].filter(Boolean).join(' · ') : ''}
     status={row && <span className="resource-status"><StatusBadge tone={approvalTone(row.approval)}>{approvalLabel(row.approval, language)}{row.score != null ? ` · ${formatPercent(row.score, language)}` : ''}</StatusBadge>{row.status === 'inactive' && <StatusBadge tone="neutral">{en ? 'Inactive' : 'Ανενεργός'}</StatusBadge>}{notes.map(note => <StatusBadge key={note.key} tone={note.tone}>{note.label}</StatusBadge>)}{row.evaluationDue && <StatusBadge tone="warning">{en ? 'Evaluation due' : 'Οφείλεται αξιολόγηση'}</StatusBadge>}</span>}
     headerActions={headerActions} tabs={tabs} activeTab={tab} onTabChange={setTab} onBack={goBack}>
+    {/* The flow card beside the evaluations (owner, 13/12/2026): what the supplier needs next, and a button that does it. */}
     {tab === 'evaluations' && row && <RecordTabPanel title={en ? 'Evaluations' : 'Αξιολογήσεις'} subtitle={own ? (en ? `Template «${own.name}»: ${thresholdText(own, language)}, every ${row.evaluationMonths} months. ${nextText}.` : `Πρότυπο «${own.name}»: ${thresholdText(own, language)}, κάθε ${row.evaluationMonths} μήνες. ${nextText}.`) : `${en ? `Every ${row.evaluationMonths} months` : `Κάθε ${row.evaluationMonths} μήνες`}. ${nextText}.`}>
+      <div className="quality-record-layout supplier-flow-layout"><div className="supplier-flow-main">
       <RegistryTable className="quality-table" rows={evaluations} rowKey={item => item.id}
         columns={[{ key: 'date', label: en ? 'Date' : 'Ημερομηνία' }, { key: 'template', label: en ? 'Template' : 'Πρότυπο' }, { key: 'criteria', label: en ? 'Criteria' : 'Κριτήρια' }, { key: 'score', label: en ? 'Score' : 'Βαθμολογία' }, { key: 'result', label: en ? 'Result' : 'Αποτέλεσμα' }]}
         rowProps={item => openRow('evaluations', item)}
@@ -252,6 +256,9 @@ function SupplierRecord({ supplierId }: { supplierId?: string }) {
           <td><strong>{formatPercent(score, language)}</strong></td>
           <td><StatusBadge tone={approvalTone(result)}>{approvalLabel(result, language)}</StatusBadge></td>
         </> }} />
+      </div>
+      <SupplierFlowPanel row={row} language={language} canAct={access.canManage} onOpen={id => setTab(id === 'certificates' ? 'documents' : id === 'nonconformities' ? 'nonconformities' : 'evaluations')}
+        onStep={id => { if (id === 'certificates') setTab('documents'); else if (id === 'nonconformities') setTab('nonconformities'); else setEditing({ field: 'evaluations', item: startEvaluation() }) }} /></div>
     </RecordTabPanel>}
     {tab === 'nonconformities' && row && <RecordTabPanel title={en ? 'Nonconformities' : 'Μη συμμορφώσεις'} subtitle={en ? 'A defective batch, a late or wrong delivery, missing documents. A serious one becomes a corrective action.' : 'Ελαττωματική παρτίδα, καθυστερημένη ή λάθος παράδοση, ελλιπή έγγραφα. Μια σοβαρή γίνεται διορθωτική ενέργεια.'} actions={add('nonconformities', newNonconformity)}>
       <RegistryTable className="quality-table" rows={nonconformities} rowKey={item => item.id}
@@ -357,11 +364,17 @@ function criteriaSummary(item: Evaluation, en: boolean) {
 function DocumentFileField({ item, set, files, onView, en }: { item: SupplierListEntry, set: (next: Partial<SupplierListEntry>) => void, files: SupplierFile[], onView?: (file: SupplierFile) => void, en: boolean }) {
   const current = files.find(file => file.id === item.attachmentId) || null
   const picker = useRef<HTMLInputElement | null>(null)
+  // A file over 50 MB is refused at once, with its size and a tip (uploadLimits); a photo is made smaller first.
+  const [tooLarge, setTooLarge] = useState('')
+  async function choose(file: File | undefined) {
+    if (!file) return
+    try { set({ pendingFile: await prepareUploadFile(file) }); setTooLarge('') } catch (error) { setTooLarge(isFileTooLargeError(error) ? fileTooLargeErrorMessage(error, en ? 'en' : 'el') : '') }
+  }
   return <div className="resource-document-file"><span className="resource-document-file-label">{en ? 'File' : 'Αρχείο'}</span><div className="resource-document-file-row">
     {item.pendingFile ? <strong>{item.pendingFile.name}</strong> : current ? <button type="button" className="resource-file-link" onClick={() => onView?.(current)}>{current.name}</button> : <small>{en ? 'No file yet' : 'Χωρίς αρχείο'}</small>}
     <Button variant="secondary" onClick={() => picker.current?.click()}><FilePlus2 size={15} aria-hidden="true" />{current || item.pendingFile ? (en ? 'Replace the file' : 'Αλλαγή αρχείου') : (en ? 'Choose a file' : 'Επιλογή αρχείου')}</Button>
-    <input ref={picker} type="file" hidden onChange={event => { const file = event.target.files?.[0]; if (file) set({ pendingFile: file }) }} />
-  </div></div>
+    <input ref={picker} type="file" hidden onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void choose(file) }} />
+  </div>{tooLarge && <p className="attachment-size-error" role="alert">{tooLarge}</p>}</div>
 }
 
 // The supplier's equipment is not shown for now (equipment is hidden in the Quality Center); kept in the code.
@@ -380,7 +393,7 @@ function ReplaceDialog({ replacing, setReplacing, language, saving, onSave }: { 
   const toggle = (id: string, on: boolean) => setReplacing(current => current && ({ ...current, selected: on ? [...current.selected, id] : current.selected.filter(item => item !== id) }))
   return <ObserverDialog title={mode === 'old' ? (en ? 'Replaced by…' : 'Αντικαταστάθηκε από…') : (en ? 'Does it replace an older one?' : 'Αντικαθιστά παλαιότερο;')} onClose={() => setReplacing(null)}
     footer={<DialogActions onSave={() => onSave(replacing)} saveLabel={en ? 'Replace' : 'Αντικατάσταση'} disabled={saving || !selected.length}>
-      <Button variant="secondary" onClick={() => setReplacing(null)}>{mode === 'new' ? (en ? 'No' : 'Όχι') : (en ? 'Cancel' : 'Άκυρο')}</Button>
+      <Button variant="secondary" onClick={() => setReplacing(null)}>{mode === 'new' ? (en ? 'No' : 'Όχι') : (en ? 'Cancel' : 'Ακύρωση')}</Button>
     </DialogActions>}>
     <div className="resource-event-form">
       <p className="supplier-replace-text">{mode === 'old'

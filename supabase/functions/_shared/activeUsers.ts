@@ -3,6 +3,7 @@
 // user must change at the first sign-in (profiles.must_change_password).
 // Without I/O so that they are unit tested; used by platform-create-active-users.
 import { ALLOWED_ROLES, DEPARTMENT_ROLES, ROLE_LABELS } from './organizationAccount.ts'
+import { passwordOk } from './passwordPolicy.ts'
 
 export const MAX_ACTIVE_USERS_PER_CALL=25
 export const TEMPORARY_PASSWORD_LENGTH=14
@@ -12,8 +13,8 @@ export const temporaryPasswordExpiry=(now:Date=new Date())=>new Date(now.getTime
 // The roles that see the departments of a division, chosen one by one (not a single department).
 export const DIVISION_ROLES=['division_director']
 export type PasswordMode='random'|'phone'|'custom'
-// «Τον ορίζω εγώ»: the owner's own temporary password must be as strong as the one the user sets later.
-export const strongTemporaryPassword=(p:unknown)=>typeof p==='string'&&p.length>=12&&p.length<=128&&/[A-Z]/.test(p)&&/[a-z]/.test(p)&&/\d/.test(p)&&/[^A-Za-z0-9]/.test(p)
+// «Τον ορίζω εγώ»: the owner's own temporary password follows the platform policy (passwordPolicy.ts).
+export const strongTemporaryPassword=passwordOk
 // A person with a username only gets an Auth address that never receives mail
 // (the reserved .invalid domain): no e-mail is ever sent to it.
 export const SYNTHETIC_EMAIL_DOMAIN='users.limoxis.invalid'

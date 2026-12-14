@@ -6,7 +6,7 @@ const read = path => readSource(new URL(`../${path}`, import.meta.url))
 describe('outbreak/cluster alert notification wiring', () => {
   it('gates cluster alerts to the same roles the cluster-detection RPC authorizes', () => {
     const context = read('src/core/notifications/NotificationContext.jsx')
-    expect(context).toContain("CLUSTER_ALERT_ROLES=['hospital_admin','infection_control_lead','infection_control_member','laboratory','doctor_reviewer']")
+    expect(context).toContain("CLUSTER_ALERT_ROLES=['hospital_admin','infection_control_lead','infection_control_member','laboratory','laboratory_head','doctor_reviewer']")
     const migration = read('supabase/migrations/20260921140000_organism_cluster_detection.sql')
     expect(migration).toContain("array['hospital_admin','infection_control_lead','infection_control_member','laboratory','doctor_reviewer']")
   })

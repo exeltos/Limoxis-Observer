@@ -127,6 +127,7 @@ function mapDefinition(row:ControlDefinitionRow,assignments:ControlAssignmentRow
   organizationId:row.organization_id,
   title:row.title,
   titleEn:meta.titleEn||row.title,
+  descriptionEn:meta.descriptionEn||(row as {descriptionEn?:string}).descriptionEn||'',
   category:row.category,
   description:row.description||'',
   goal:row.goal||'',
@@ -410,6 +411,7 @@ function responsePayload(draft:ControlDraft,meta:{actorName?:string,createdBySco
   ...(draft.responseConfig||{}),
   __meta:{
    titleEn:draft.titleEn||draft.title,
+   descriptionEn:draft.descriptionEn||'',
    ownerLabel:draft.owner||'',
    ownerPerson:draft.ownerPerson||null,
    assignees:Object.fromEntries(Object.entries(draft.assignees||{}).filter(([department,person])=>person&&(draft.departments||[]).includes(department))),

@@ -42,10 +42,17 @@ export function questionFromRow(row: Row): AssessmentQuestion{
  return {id:row.question_key,type:row.question_type,text:row.text||'',points:num(row.points)??0,required:row.required!==false,options:sorted(row.training_assessment_options).map(o=>({id:o.option_key,text:o.text||'',correct:Boolean(o.correct)})),correctBoolean:row.correct_boolean==null?true:Boolean(row.correct_boolean),modelAnswer:row.model_answer||'',manualReview:Boolean(row.manual_review)}
 }
 
+// The programmes imported from FileMaker (owner, 11/12/2026): they belong to the department they name (department_id),
+// as the trainings a department head creates (20261231670700: private.training_program_department).
+export const IMPORTED_PROGRAM_PREFIX='TRN-FM-'
+export const isImportedProgramKey=(key: unknown)=>String(key||'').startsWith(IMPORTED_PROGRAM_PREFIX)
+
 export function programFromRow(row: Row,feedbackResponses: FeedbackResponse[]=[]): TrainingProgram{
+ const imported=isImportedProgramKey(row.program_key),organizer=row.organizer_department_id||(imported?row.department_id:null)
  const program: TrainingProgram={id:row.program_key,dbId:row.id,title:row.title||'',category:row.category||'',method:row.method||'',owner:row.owner||'',trainer:row.trainer||'',audience:row.audience||'',description:row.description||'',startDate:row.start_date||'',dueDate:row.due_date||'',validMonths:num(row.valid_months),requiresAssessment:Boolean(row.requires_assessment),passScore:num(row.pass_score),status:row.status||'planned',departmentId:row.department_id||null,userId:null,
-  // «Εκπαίδευση τμήματος» (20261231608000): the organising department, and whether its manager created it.
-  ...(row.organizer_department_id||row.created_by_department_manager?{organizerDepartmentId:row.organizer_department_id||null,departmentManaged:Boolean(row.created_by_department_manager)}:{}),
+  // «Εκπαίδευση τμήματος» (20261231608000): the organising department, and whether its head manages it (created by a
+  // department head, or imported from FileMaker with its department: 20261231670700).
+  ...(organizer||row.created_by_department_manager?{organizerDepartmentId:organizer||null,departmentManaged:Boolean(row.created_by_department_manager)||Boolean(imported&&organizer)}:{}),
   deliveryKind:row.delivery_kind||'',startTime:row.start_time?String(row.start_time).slice(0,5):'',durationHours:num(row.duration_hours),location:row.location||'',cost:num(row.cost),
   materials:sorted(row.training_program_materials).map(m=>({id:m.material_key,title:m.title||'',type:m.material_type||'',url:m.url||''})),
   assessmentQuestions:sorted(row.training_assessment_questions).map(questionFromRow),

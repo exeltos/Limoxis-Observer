@@ -216,7 +216,7 @@ export function AuditRunTab({ record, setRecord, organizationId, canManage, fina
         return <li key={row.id || index} className={`audit-question is-${row.answer || 'open'}`}>
           {first && chapter === 'all' && row.chapterRef && <h4 className="audit-chapter-title">{score.standards.length > 1 && row.standard ? `${standardShort(row.standard)} · ` : ''}{row.chapterRef}{row.chapterTitle ? ` · ${row.chapterTitle}` : ''}</h4>}
           <div className="audit-question-head">
-            <span className="audit-clause">{row.clauseRef || '—'}</span>
+            {row.clauseRef && <span className="audit-clause">{row.clauseRef}</span>}
             <strong>{en ? row.itemEn || row.item : row.item}</strong>
             {row.findingId && <button type="button" className="audit-finding-chip" disabled={dirty} title={dirty ? L(en, 'Αποθηκεύστε πρώτα', 'Save first') : L(en, 'Άνοιγμα ευρήματος', 'Open the finding')} onClick={() => goTo(`/quality/findings/${row.findingId}`, { tab: 'checklist' })}><SearchCheck size={12} /> {L(en, 'Εύρημα', 'Finding')}</button>}
             {row.critical && <StatusBadge tone="danger">{L(en, 'Κρίσιμη', 'Critical')}</StatusBadge>}

@@ -87,7 +87,7 @@ export function RichTextEditor({ value, onChange, language = 'el', disabled = fa
       {link !== null && <form className="reg-rte-link" onSubmit={applyLink}>
         <input autoFocus value={link} onChange={event => setLink(event.target.value)} aria-label={en ? 'Link address' : 'Διεύθυνση συνδέσμου'} onKeyDown={event => { if (event.key === 'Escape') setLink(null) }} />
         <button type="submit">{en ? 'Add' : 'Προσθήκη'}</button>
-        <button type="button" onClick={() => setLink(null)}>{en ? 'Cancel' : 'Άκυρο'}</button>
+        <button type="button" onClick={() => setLink(null)}>{en ? 'Cancel' : 'Ακύρωση'}</button>
       </form>}
     </div>
     <div ref={area} className="reg-rte-area reg-page-body" contentEditable={!disabled} suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label={label} spellCheck lang="el"

@@ -1,3 +1,4 @@
+import { previewFile } from '../../../design-system/printPreview'
 import { useEffect, useState } from 'react'
 import { cloudAttachmentsEnabled, deleteAttachment, getAttachmentUrl, loadAttachments, uploadAttachment } from '../../../core/attachments/attachmentService'
 import type { Certification, SupplierDocumentRow, SupplierFile } from './resourceTypes'
@@ -43,12 +44,8 @@ export async function removeSupplierFile(cloud: boolean, file: SupplierFile | nu
   else if (file.objectUrl) URL.revokeObjectURL(file.objectUrl)
 }
 
-export async function openSupplierFile(cloud: boolean, file: SupplierFile | null) {
-  if (!file) return
-  if (!cloud) { if (file.objectUrl) window.open(file.objectUrl, '_blank', 'noopener,noreferrer'); return }
-  const preview = window.open('about:blank', '_blank')
-  try {
-    const url = await getAttachmentUrl(file.storagePath as string)
-    if (preview && url) { preview.opener = null; preview.location.href = url } else preview?.close()
-  } catch (error) { preview?.close(); throw error }
+// The file opens in the preview inside the app (owner, 13/12/2026); an error reaches the caller.
+export function openSupplierFile(cloud: boolean, file: SupplierFile | null, onError?: (error: unknown) => void) {
+  if (!file || (!cloud && !file.objectUrl)) return
+  previewFile({ name: file.name || 'file', mime: file.type, load: () => (cloud ? getAttachmentUrl(file.storagePath as string) : file.objectUrl) }, { onError })
 }

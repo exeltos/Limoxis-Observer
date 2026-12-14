@@ -45,6 +45,7 @@
 .progressive-surveillance-scroll{padding:16px 20px 22px}
 .flow-patient-selector{max-width:520px;margin-bottom:10px}
 .surveillance-patient-entry{display:flex;flex-direction:column;gap:10px;max-width:none}
+.surveillance-sample-choice{margin-bottom:14px}
 .employee-surveillance-entry{max-width:760px}
 .bulk-surveillance-controls{padding:14px 0}
 .bulk-screening-types{padding-bottom:12px}
@@ -184,9 +185,6 @@
 .patient-no-admission-line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0;padding:10px 0;border-top:1px solid var(--lo-border-soft);border-bottom:1px solid var(--lo-border-soft);font-size:13px;color:var(--text-brand-284)}
 .record-summary-card .patient-no-admission-line{border-top:0;padding-top:4px}
 .patient-no-admission-view>.record-summary-grid{margin-bottom:12px}
-.notifiable-forms-link{margin:12px 0 0;font-size:.875rem}
-.notifiable-forms-link a{display:inline-flex;align-items:center;gap:6px;font-weight:600;text-decoration:none}
-.notifiable-forms-link a:hover{text-decoration:underline}
 .sample-followup-action{min-width:118px;justify-content:center}
 .sample-start-action{min-width:145px;justify-content:center}
 .clinical-stage-action{font-weight:700!important;border-color:var(--lo-color-primary)!important;color:var(--lo-color-primary)!important;background:var(--lo-color-primary-soft)!important;box-shadow:0 1px 2px rgba(15,56,82,.08)}

@@ -5,7 +5,7 @@ import { ControlDepartmentCards } from '../src/features/controls/ControlDepartme
 import { readSource } from './helpers/readSource'
 import type { ControlRow } from '../src/features/controls/controlTypes'
 
-const card = (department) => ({ department, controls: 2, overdue: 0, todayDone: 0, todayRequired: 0, rate: 90, lastAt: null })
+const card = (department) => ({ department, controls: 2, overdue: 0, todayDone: 0, todayRequired: 0, todayDue: 0, todayLater: 0, rate: 90, onTimeRate: 90, lastAt: null })
 
 describe('Controls: departments I see', () => {
   it('ticks every shown department while choosing and toggles a card on a click', () => {

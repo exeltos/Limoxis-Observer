@@ -1,3 +1,4 @@
+import { previewFile } from '../../design-system/printPreview'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CheckCircle2, ExternalLink } from 'lucide-react'
@@ -69,9 +70,8 @@ export function DepartmentDocumentsView({ rows, typeLabels }: { rows: DocumentRe
   async function open(doc: DocumentRecord) {
     const file = (doc.attachments || []).find(item => item.storagePath || item.url)
     if (!file) { navigate(`/documents/${doc.id}`); return }
-    const win = window.open('', '_blank')
-    try { const url = file.storagePath ? await getAttachmentUrl(file.storagePath) : String(file.url); if (win) { if (url) win.location.href = url; else win.close() } }
-    catch { win?.close(); notify(en ? 'The file could not be opened.' : 'Το αρχείο δεν άνοιξε.', 'error') }
+    // In the preview inside the app (owner, 13/12/2026).
+    previewFile({ name: file.name || doc.title || 'file', mime: file.type, load: () => (file.storagePath ? getAttachmentUrl(file.storagePath) : String(file.url)) }, { onError: () => notify(en ? 'The file could not be opened.' : 'Το αρχείο δεν άνοιξε.', 'error') })
   }
   async function read(doc: DocumentRecord) {
     const a = toRead(doc); if (!a || busy) return

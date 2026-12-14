@@ -194,7 +194,7 @@ export function WasteTable({ sort, onSort, rows, t, language, fmtDate, onOpen, r
               {x.indicator != null ? (
                 <>
                   <strong>
-                    {Number(x.indicator).toLocaleString(localeFromLanguage(language))}
+                    {fmtNumber(x.indicator, language)}
                   </strong>
                 </>
               ) : (
@@ -247,7 +247,7 @@ export function AntisepticTable({ sort, onSort, rows, t, language, onOpen, regis
           <td>
             {x.indicator != null ? (
               <>
-                <strong>{Number(x.indicator).toLocaleString(localeFromLanguage(language))}</strong>
+                <strong>{fmtNumber(x.indicator, language)}</strong>
               </>
             ) : (
               '—'
@@ -377,8 +377,8 @@ export function preventionSearchParts(tab: string, x: PreventionTabRow, { t, lan
   const number = (value: unknown) => (value == null || value === '' ? '' : Number(value).toLocaleString(localeFromLanguage(language)))
   if (tab === 'vaccinations') return [employee?.id, employee?.lastName, employee?.firstName, employee?.lastNameEn, employee?.firstNameEn, x.vaccine, x.dose, dayLabel(x.date, language), dayLabel(x.validUntil, language), x.status ? t(x.status) : '']
   if (tab === 'handHygiene') return [dayLabel(x.date, language), ...department, x.profession ? t(x.profession) : '', x.observations, x.compliant, x.rate == null ? '' : `${fmtNumber(x.rate, language)}%`, x.observer]
-  if (tab === 'waste') return [wastePeriodLabel(x, value => dayLabel(value, language)), ...department, x.wasteType || x.type, x.typeEn, `${number(x.weight)} kg`, x.containers, number(x.indicator), x.documentNumber]
-  if (tab === 'antiseptics') return [fmtMonth(x.period), ...department, x.product, x.productEn, `${number(x.litres)} L`, x.patientDays, number(x.indicator), x.method && x.method !== DEFAULT_SOURCE ? antisepticMethodLabel(x.method, language) : '']
+  if (tab === 'waste') return [wastePeriodLabel(x, value => dayLabel(value, language)), ...department, x.wasteType || x.type, x.typeEn, `${number(x.weight)} kg`, x.containers, fmtNumber(x.indicator, language), x.documentNumber]
+  if (tab === 'antiseptics') return [fmtMonth(x.period), ...department, x.product, x.productEn, `${number(x.litres)} L`, x.patientDays, fmtNumber(x.indicator, language), x.method && x.method !== DEFAULT_SOURCE ? antisepticMethodLabel(x.method, language) : '']
   return [dayLabel(x.date || x.period, language), x.templateTitle, x.templateName, x.bundle, ...department, x.shift ? (t(`shift_${x.shift}`) !== `shift_${x.shift}` ? t(`shift_${x.shift}`) : x.shift) : '', x.score == null ? '' : `${x.score}%`, x.allOrNone ? t('yes') : t('no')]
 }
 function localeFromLanguage(language: string) {

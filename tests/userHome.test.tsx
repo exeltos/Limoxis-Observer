@@ -56,7 +56,7 @@ let tenant
 let sources
 vi.mock('../src/core/tenant/TenantContext', () => ({ useTenant: () => tenant }))
 vi.mock('../src/core/notifications/NotificationContext', () => ({
-  useNotifications: () => ({ operational: [{ id: 'LIVE-department_user-controlsDueToday', title: 'Έλεγχοι για σήμερα', count: 2, to: '/controls?due=today' }, { id: 'LIVE-department_user-pendingSamples', title: 'Εκκρεμή δείγματα τμήματος', count: 1, to: '/laboratory' }], visibleAnnouncements: [], notificationItems: [], unreadCount: 0, markRead: () => {}, markAllRead: () => {} }),
+  useNotifications: () => ({ operational: [{ id: 'LIVE-department_user-controlsDueToday', title: 'Έλεγχοι για σήμερα', count: 2, to: '/controls?due=today' }, { id: 'LIVE-department_user-pendingSamples', title: 'Εκκρεμή δείγματα τμήματος', count: 1, to: '/laboratory' }], visibleAnnouncements: [], notificationItems: [], unreadItems: [], unreadCount: 0, markRead: () => {}, markAllRead: () => {} }),
 }))
 vi.mock('../src/features/quality/review/QualityObjectives', () => ({ useObjectives: () => ({ objectives: [] }) }))
 vi.mock('../src/features/calendar/useCalendarSources', () => ({ calendarKindsFor: () => ['controls', 'cultures', 'training', 'committees'], useCalendarSources: (_id, _kinds, _language, { enabled }) => enabled ? sources : null }))
@@ -104,7 +104,8 @@ describe('the home of the Department User', () => {
     const week = container.querySelector('.userhome-week-card') as HTMLElement
     expect(within(week).getByText('Επόμενες 7 ημέρες στο τμήμα')).toBeTruthy()
     expect(week.textContent).toContain('Καρότσι επειγόντων')
-    expect(week.textContent).toContain('Υγιεινή χεριών')
+    // A programme for the whole staff is listed only to whoever it is assigned to (owner 11/12/2026): here a colleague.
+    expect(week.textContent).not.toContain('Υγιεινή χεριών')
     // No supplier (no department) and no colleague's certificate expiry.
     expect(week.textContent).not.toContain('Προμηθευτής')
     expect(week.textContent).not.toContain('Παλιό')

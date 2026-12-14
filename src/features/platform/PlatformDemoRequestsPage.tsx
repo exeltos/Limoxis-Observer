@@ -5,6 +5,9 @@ import { Button } from '../../design-system/Button'
 import { Page } from '../../design-system/Page'
 import { FilterBar } from '../../design-system/FilterBar'
 import { RegistryTotals } from '../../design-system/RegistryTotals'
+import { RegistryTable } from '../../design-system/RegistryTable'
+import { RegistryPagination } from '../../design-system/RegistryPagination'
+import { useSortedPaging } from '../quality/useSortedPaging'
 import { ObserverDialog, DialogActions } from '../../design-system/ObserverDialog'
 import { SearchableSelect } from '../../design-system/SearchableSelect'
 import { DetailList } from '../../design-system/DetailList'
@@ -63,6 +66,8 @@ export function PlatformDemoRequestsPage() {
     const text = query.trim().toLocaleLowerCase('el')
     return (rows || []).filter(row => (!filter || row.status === filter) && (!text || [row.fullName, row.organizationName, row.email, row.phone, row.roleTitle].join(' ').toLocaleLowerCase('el').includes(text)))
   }, [rows, query, filter])
+  // Pages of 15, the headers sort the whole list (owner, 10/12/2026: the same table on every owner screen).
+  const paging = useSortedPaging(visible, `${query}|${filter}`, { date: (row: DemoRequest) => row.createdAt, name: (row: DemoRequest) => row.fullName, organization: (row: DemoRequest) => row.organizationName, email: (row: DemoRequest) => row.email, status: (row: DemoRequest) => statusLabel(row.status) })
   const totals = DEMO_REQUEST_STATUSES.map(key => ({ key, label: statusLabel(key).toLocaleLowerCase(en ? 'en' : 'el'), value: counts[key], always: key === 'new', tone: key === 'new' && counts.new ? 'warning' : undefined, active: filter === key, onClick: () => setFilter(current => current === key ? '' : key) }))
   const openRequest = (row: DemoRequest) => { setOpen(row); setStatus(row.status) }
   async function save() {
@@ -81,10 +86,15 @@ export function PlatformDemoRequestsPage() {
       <FilterBar query={query} onQueryChange={setQuery} placeholder={tx('Αναζήτηση ονόματος, οργανισμού ή email…', 'Search name, organization or email…')} end={rows?.length ? <RegistryTotals label={tx('Σύνολα αιτημάτων', 'Request totals')} items={totals}/> : null}/>
       <div className="platform-center-section platform-registry-card workspace-column">
         {loadError && <div className="data-access-state warning"><AlertTriangle size={16}/><span>{tx('Δεν ήταν δυνατή η φόρτωση των αιτημάτων.', 'The requests could not be loaded.')}</span></div>}
-        {rows === null ? <div className="registry-empty-state"><span>{tx('Φόρτωση…', 'Loading…')}</span></div> : visible.length ? <div className="scroll-table">
-          <table className="data-table sticky-table">
-            <thead><tr><th>{tx('Ημερομηνία', 'Date')}</th><th>{tx('Ονοματεπώνυμο', 'Full name')}</th><th>{tx('Οργανισμός', 'Organization')}</th><th>Email</th><th>{tx('Τηλέφωνο', 'Phone')}</th><th>{tx('Μήνυμα', 'Message')}</th><th>{tx('Κατάσταση', 'Status')}</th></tr></thead>
-            <tbody>{visible.map(row => <tr key={row.id} tabIndex={0} className="platform-owner-clickable-row" onClick={() => openRequest(row)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openRequest(row) } }}>
+        {rows === null ? <div className="registry-empty-state"><span>{tx('Φόρτωση…', 'Loading…')}</span></div> : visible.length ? <>
+          <RegistryTable
+            columns={[{ key: 'date', label: tx('Ημερομηνία', 'Date'), sortable: true }, { key: 'name', label: tx('Ονοματεπώνυμο', 'Full name'), sortable: true }, { key: 'organization', label: tx('Οργανισμός', 'Organization'), sortable: true }, { key: 'email', label: 'Email', sortable: true }, { key: 'phone', label: tx('Τηλέφωνο', 'Phone') }, { key: 'message', label: tx('Μήνυμα', 'Message') }, { key: 'status', label: tx('Κατάσταση', 'Status'), sortable: true }]}
+            rows={paging.rows}
+            sort={paging.sort}
+            onSort={paging.onSort}
+            rowKey={row => row.id}
+            rowProps={row => ({ tabIndex: 0, className: 'platform-owner-clickable-row', onClick: () => openRequest(row), onKeyDown: event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openRequest(row) } } })}
+            renderRow={row => <>
               <td>{formatDateTime(row.createdAt, language)}</td>
               <td><strong>{row.fullName}</strong><small>{row.roleTitle}</small></td>
               <td>{row.organizationName}<small>{facilityLabel(row)}</small></td>
@@ -92,9 +102,10 @@ export function PlatformDemoRequestsPage() {
               <td>{row.phone || '—'}</td>
               <td className="platform-demo-request-message">{row.message || '—'}</td>
               <td><span className={`status-badge ${STATUS_BADGE[row.status]}`.trim()}>{statusLabel(row.status)}</span></td>
-            </tr>)}</tbody>
-          </table>
-        </div> : <div className="registry-empty-state"><strong>{rows.length ? tx('Δεν βρέθηκαν αιτήματα', 'No requests found') : tx('Δεν υπάρχουν αιτήματα ακόμα', 'No requests yet')}</strong><span>{rows.length ? tx('Δοκιμάστε άλλη αναζήτηση ή φίλτρο.', 'Try another search or filter.') : tx('Τα αιτήματα της φόρμας «Ζητήστε παρουσίαση» εμφανίζονται εδώ.', 'Requests from the “Request a demo” form appear here.')}</span></div>}
+            </>}
+          />
+          <RegistryPagination language={language} {...paging.props}/>
+        </> : <div className="registry-empty-state"><strong>{rows.length ? tx('Δεν βρέθηκαν αιτήματα', 'No requests found') : tx('Δεν υπάρχουν αιτήματα ακόμα', 'No requests yet')}</strong><span>{rows.length ? tx('Δοκιμάστε άλλη αναζήτηση ή φίλτρο.', 'Try another search or filter.') : tx('Τα αιτήματα της φόρμας «Ζητήστε παρουσίαση» εμφανίζονται εδώ.', 'Requests from the “Request a demo” form appear here.')}</span></div>}
       </div>
     </div>
     {open && <ObserverDialog width="standard" title={open.fullName} subtitle={open.organizationName} onClose={() => setOpen(null)} footer={<DialogActions onSave={save} disabled={saving}/>}>

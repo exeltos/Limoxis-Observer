@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { AlertTriangle, CheckCircle2, ClipboardList, Droplets, ListPlus, Plus, UserX } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ClipboardList, Droplets, ListPlus, Pencil, Plus, UserX } from 'lucide-react'
 import { Button } from '../../design-system/Button'
 import { RegistryTable } from '../../design-system/RegistryTable'
 import { RegistryTotals } from '../../design-system/RegistryTotals'
@@ -16,7 +16,7 @@ import { hospitalToday } from '../../core/dates/hospitalDate'
 import { departmentNameLabel, useDepartments } from '../management/useLibraries'
 import {
   ACCESS_END_LABELS, ACCESS_SIGN_LABELS, ACCESS_TONES, ACCESS_TYPES, BSI_SOURCE_LABELS, EVENT_STATUS_LABELS, RATE_KEYS, RATE_LABELS, WEEKDAY_LABELS,
-  accessLabel, accessOn, catheterShare, countedEvents, dayCounts, dayRows, eventLabel, firstWorkingDays, fullName, hasRealName, isoWeekday, shortLabel, missingCensusMonths, monthOf, rateRows, sameEventAs, scheduleLabel,
+  accessLabel, accessOn, catheterShare, countedEvents, dayCounts, dayRows, eventLabel, firstWorkingDays, fullName, hasRealName, isoWeekday, patientName, shortLabel, missingCensusMonths, monthOf, rateRows, sameEventAs, scheduleLabel,
   type DialysisAccessType, type DialysisEvent, type DialysisEventKind, type DialysisPatient, type DialysisState,
 } from './dialysisModel'
 
@@ -38,7 +38,7 @@ export function AccessBadge({ type, en }: { type?: DialysisAccessType | null, en
 // Νοσηλεύεται: ο ασθενής της μονάδας έχει ανοιχτή νοσηλεία σε τμήμα του νοσοκομείου (π.χ. ΜΕΘ).
 export const inpatientLabel = (patient: DialysisPatient, en: boolean, departmentName: (name: string) => string = name => name) => patient.inpatient ? `${en ? 'Inpatient' : 'Νοσηλεύεται'}${patient.inpatient.department ? ` · ${departmentName(patient.inpatient.department)}` : ''}` : ''
 const PatientCell = ({ patient, en, full = false }: { patient: DialysisPatient, en: boolean, full?: boolean }) => { const { departments } = useDepartments(); return <span className="dialysis-patient-cell">
-  <strong>{full ? fullName(patient) : shortLabel(patient)}</strong>{(full || hasRealName(patient)) && <span className="dialysis-code">{patient.code}</span>}
+  <strong>{full ? patientName(patient) : shortLabel(patient)}</strong>{hasRealName(patient) && <span className="dialysis-code">{patient.code}</span>}
   {patient.hbsagPositive && <StatusBadge tone="warning">HBsAg+</StatusBadge>}
   {patient.inpatient && <span title={`${en ? 'Admitted on' : 'Εισαγωγή στις'} ${fmtDay(patient.inpatient.since)}`}><StatusBadge tone="info">{inpatientLabel(patient, en, name => departmentNameLabel(departments, name, en ? 'en' : 'el'))}</StatusBadge></span>}
 </span> }
@@ -73,16 +73,17 @@ export function DialysisToday({ state, en, rights, onMark, onEvent, onOpenPatien
           { key: 'shift', label: en ? 'Shift' : 'Βάρδια' }, { key: 'station', label: en ? 'Station' : 'Θέση' }, { key: 'patient', label: en ? 'Patient' : 'Ασθενής' },
           { key: 'access', label: en ? 'Access' : 'Προσπέλαση' }, { key: 'machine', label: en ? 'Machine' : 'Μηχάνημα' }, { key: 'status', label: en ? 'Status' : 'Κατάσταση' }, { key: 'menu', label: '', ariaLabel: en ? 'Actions' : 'Ενέργειες' },
         ]} rows={shown} rowKey={row => row.patient.id}
+        rowProps={row => ({ className: 'clickable-row', tabIndex: 0, onClick: () => onOpenPatient(row.patient), onKeyDown: event => { if (event.key === 'Enter' && event.target === event.currentTarget) onOpenPatient(row.patient) } })}
         renderRow={row => <>
           <td>{row.patient.shift}</td>
           <td>{row.patient.station || '—'}</td>
-          <td><button type="button" className="dialysis-link" onClick={() => onOpenPatient(row.patient)}><PatientCell patient={row.patient} en={en} /></button></td>
+          <td><PatientCell patient={row.patient} en={en} /></td>
           <td><AccessBadge type={row.access?.accessType} en={en} /></td>
           <td>{row.patient.machine || '—'}{row.patient.dedicatedMachine && <span className="dialysis-muted"> · {en ? 'dedicated' : 'αποκλειστικό'}</span>}</td>
-          <td>{row.session ? <StatusBadge tone={row.session.status === 'done' ? 'success' : 'danger'}>{row.session.status === 'done' ? (en ? 'Done' : 'Έγινε') : (en ? 'Absent' : 'Απουσία')}</StatusBadge>
-            : rights.canRecord && date <= today ? <span className="dialysis-mark"><Button variant="secondary" onClick={() => onMark(row.patient, date, 'done')}><CheckCircle2 size={14} />{en ? 'Done' : 'Έγινε'}</Button><Button variant="ghost" onClick={() => onMark(row.patient, date, 'missed')}><UserX size={14} />{en ? 'Absent' : 'Απουσία'}</Button></span>
+          <td onClick={event => event.stopPropagation()}>{row.session ? <StatusBadge tone={row.session.status === 'done' ? 'success' : 'danger'}>{row.session.status === 'done' ? (en ? 'Done' : 'Έγινε') : (en ? 'Absent' : 'Απουσία')}</StatusBadge>
+            : rights.canRecord && date <= today ? <span className="dialysis-mark"><Button variant="secondary" onClick={() => onMark(row.patient, date, 'done')}><CheckCircle2 size={14} />{en ? 'Done' : 'Έγινε'}</Button><Button variant="secondary" onClick={() => onMark(row.patient, date, 'missed')}><UserX size={14} />{en ? 'Absent' : 'Απουσία'}</Button></span>
               : <span className="dialysis-muted">{en ? 'Scheduled' : 'Προγραμματισμένη'}</span>}</td>
-          <td className="dialysis-menu-cell"><OverflowMenu label={en ? 'Actions' : 'Ενέργειες'} items={[
+          <td className="dialysis-menu-cell" onClick={event => event.stopPropagation()}><OverflowMenu label={en ? 'Actions' : 'Ενέργειες'} items={[
             rights.canRecord && row.session && { label: row.session.status === 'done' ? (en ? 'Mark absent' : 'Σήμανση απουσίας') : (en ? 'Mark done' : 'Σήμανση «Έγινε»'), onClick: () => onMark(row.patient, date, row.session?.status === 'done' ? 'missed' : 'done') },
             rights.canRecord && { label: en ? 'Signs of access infection' : 'Σημεία λοίμωξης στην προσπέλαση', icon: AlertTriangle, onClick: () => onEvent(row.patient, 'access_signs') },
             rights.canRecord && { label: en ? 'IV antimicrobial start' : 'Έναρξη ενδοφλέβιου αντιβιοτικού', onClick: () => onEvent(row.patient, 'iv_antimicrobial') },
@@ -227,7 +228,7 @@ export function DialysisIndicators({ state, en, rights, onCensus }: { state: Dia
     sections: [{ table: { columns: [en ? 'Access type' : 'Τύπος προσπέλασης', en ? 'Patient-months' : 'Μήνες-ασθενή', ...RATE_KEYS.map(key => en ? RATE_LABELS[key].en : RATE_LABELS[key].el)], rows: rows.map(row => [row.accessType === 'all' ? (en ? 'Total' : 'Σύνολο') : accessLabel(row.accessType, en), row.patientMonths, ...RATE_KEYS.map(key => `${number(row.rates[key], en)} (${row.counts[key]})`)]) } },
       { text: en ? 'Rate = events / patient-months × 100; in brackets the number of events. 21-day rule for positive blood cultures and IV antimicrobial starts.' : 'Δείκτης = συμβάντα / μήνες-ασθενή × 100· σε παρένθεση ο αριθμός των συμβάντων. Κανόνας 21 ημερών για θετικές αιμοκαλλιέργειες και ενάρξεις ενδοφλέβιου αντιβιοτικού.' }] })
   return <>
-    <FilterBar compact end={<>{rights.canRecord && <Button variant="secondary" onClick={() => onCensus(lastCensus && span === '1' ? end : undefined)}><Plus size={15} />{lastCensus && span === '1' ? (en ? 'Correct census' : 'Διόρθωση μέτρησης') : (en ? 'Monthly census' : 'Μηνιαία μέτρηση')}</Button>}<ExportMenu {...reportExports(build)} disabled={!census.length} /></>}>
+    <FilterBar compact end={<>{rights.canRecord && <Button variant="secondary" onClick={() => onCensus(lastCensus && span === '1' ? end : undefined)}>{lastCensus && span === '1' ? <Pencil size={15} /> : <Plus size={15} />}{lastCensus && span === '1' ? (en ? 'Correct census' : 'Διόρθωση μέτρησης') : (en ? 'Monthly census' : 'Μηνιαία μέτρηση')}</Button>}<ExportMenu {...reportExports(build)} disabled={!census.length} /></>}>
       <PeriodStepper label={periodLabel} onPrevious={() => setEnd(addMonths(end, -1))} onNext={() => setEnd(addMonths(end, 1))} nextDisabled={end >= thisMonth} />
       <SegmentedControl ariaLabel={en ? 'Period' : 'Περίοδος'} value={span} onChange={setSpan} options={[{ value: '1', label: en ? 'Month' : 'Μήνας' }, { value: '3', label: en ? '3 months' : '3 μήνες' }, { value: '12', label: en ? '12 months' : '12 μήνες' }]} />
     </FilterBar>

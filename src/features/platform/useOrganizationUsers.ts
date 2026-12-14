@@ -7,6 +7,8 @@ import { loadEmployeesAsync } from '../employees/employeeService'
 import { listLoginSessions } from './platformAuditService'
 import { platformUserState } from './PlatformUsersRegistry'
 import { userStateLabel } from './PlatformUserCells'
+import { loadSecondDepartments } from '../../core/workplace/workplaceService'
+import { mainScopeOf, type WorkplaceDepartment } from '../../core/workplace/workplaceModel'
 import { loadMemberAccess, loadMemberDepartments, passwordState, passwordStateLabel, type MemberAccess } from './memberAccess'
 import { loadEmployeeAccounts } from './bulkAccountsService'
 import type { Dispatch, SetStateAction } from 'react'
@@ -39,16 +41,20 @@ export function useOrganizationUsers({ organizationId, language, initialTab, sel
   const loadUsers = useCallback(async () => {
     setLoadingUsers(true)
     try {
-      const [memberRows, employeeRows, access, scopes] = await Promise.all([
+      const [memberRows, employeeRows, access, scopes, second] = await Promise.all([
         listOrganizationMembersDetailed(organizationId),
         loadEmployeesAsync(organizationId),
         // Temporary or own password, lock (owner, 23/11/2026); the list still shows without it.
         isOwnerPreview() ? previewMemberAccess(organizationId) as Map<string, MemberAccess> : loadMemberAccess(organizationId).catch(() => new Map<string, MemberAccess>()),
         isOwnerPreview() ? previewMemberDepartments(organizationId) : loadMemberDepartments(organizationId).catch(() => []),
+        // The second department of hybrid staff is not their «Τμήμα» (owner 10/12/2026).
+        isOwnerPreview() ? new Map<string, WorkplaceDepartment>() : loadSecondDepartments(organizationId).catch(() => new Map<string, WorkplaceDepartment>()),
       ])
       // «Τμήμα»: the department of a department role, else that of the linked employee record.
-      const scopeOf = new Map<string, string>(scopes.map((row: { membership_id: string, department_name: string }) => [row.membership_id, row.department_name]))
-      const rows: OrganizationMember[] = memberRows.map(row => ({ ...row, access: access.get(row.userId) || null, departmentName: scopeOf.get(row.id) || (employeeRows as OrganizationEmployee[]).find(employee => employee.userId === row.userId)?.department || '' }))
+      const mainScopes = (scopes as { membership_id: string, department_id?: string | null, department_name: string }[]).filter((row, _index, all) => row === mainScopeOf(all.filter(other => other.membership_id === row.membership_id), second.get(row.membership_id)?.id))
+      const scopeOf = new Map<string, string>(mainScopes.map((row: { membership_id: string, department_name: string }) => [row.membership_id, row.department_name]))
+      const scopeIdOf = new Map<string, string>(mainScopes.map((row: { membership_id: string, department_id?: string | null }) => [row.membership_id, row.department_id || '']))
+      const rows: OrganizationMember[] = memberRows.map(row => ({ ...row, access: access.get(row.userId) || null, departmentId: scopeIdOf.get(row.id) || '', departmentName: scopeOf.get(row.id) || (employeeRows as OrganizationEmployee[]).find(employee => employee.userId === row.userId)?.department || '' }))
       setUsers(rows)
       setEmployees(employeeRows as OrganizationEmployee[])
       setEmployeeLinkDrafts(

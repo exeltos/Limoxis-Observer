@@ -5,9 +5,9 @@ Scope: frontend authorization, role preview, Supabase authorization and RLS
 
 ## Decisions
 
-1. The product has 13 immutable organization system-role IDs: `hospital_admin`,
+1. The product has 14 immutable organization system-role IDs: `hospital_admin`,
    `infection_control_lead`, `infection_control_member`, `department_manager`,
-   `department_user`, `laboratory`, `doctor_reviewer`, `occupational_physician`,
+   `department_user`, `laboratory_head`, `laboratory`, `doctor_reviewer`, `occupational_physician`,
    `hr_office`, `quality_manager`, `committee_secretariat`, and `pharmacy`, plus
    the platform identity `platform_owner`. `demo` is an isolated demonstration
    role/environment and is not a production authorization role.

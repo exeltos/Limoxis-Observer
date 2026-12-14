@@ -19,7 +19,11 @@ export function criticalityLabel(level:string,language='el'){
 }
 function criticalityRank(record:PolicySource){return RANK[controlCriticality(record)]}
 export function requiresEvidence(record:PolicySource|null|undefined){return Boolean(record?.responseConfig?.requiresEvidence)}
-export function deviationActions(record:PolicySource,department:string){return String(assignmentResponse(record,department).deviationActions||'').trim()}
+export function deviationActions(record:PolicySource,department:string,language='el'){
+ const text=String(assignmentResponse(record,department).deviationActions||'').trim()
+ const base=record.responseConfig
+ return language==='en'&&base?.deviationActionsEn&&text===String(base.deviationActions||'').trim()?String(base.deviationActionsEn).trim():text
+}
 
 // Registry order: overdue first, then due soon; within each, high criticality first.
 export function compareControlPriority(a:{state?:string,item:PolicySource},b:{state?:string,item:PolicySource}){

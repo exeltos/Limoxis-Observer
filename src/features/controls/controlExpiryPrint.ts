@@ -1,3 +1,4 @@
+import { previewHtml } from '../../design-system/printPreview'
 // The change form of an expiry check, printed for the pharmacy or the
 // administration to sign: what was replaced or updated at this check (before →
 // after), what was checked with no change, and signature boxes.
@@ -5,6 +6,7 @@ import { expiryState,expiryWindow,formLabel } from './controlExpiry'
 import { rowFindingText } from './controlVocabulary'
 import type { ControlExecution, ControlRecord, StructuredRow } from './controlTypes'
 import type { ExpiryItem } from './controlExpiry'
+import { currentBrand } from '../../core/brand/brand'
 
 const esc=(value:unknown)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string,string>)[c])
 const day=(value:unknown)=>{const [y,m,d]=String(value||'').slice(0,10).split('-');return y&&m&&d?`${d}/${m}/${y}`:(value||'')}
@@ -53,7 +55,7 @@ ${changed.length?`<table><thead><tr><th>Υλικό / Φάρμακο</th><th>Πο
 ${unchanged.length?`<h2>Ελέγχθηκαν χωρίς αλλαγή (${unchanged.length})</h2><div class="checked">${unchanged.map(row=>`${esc(row.item)} <small style="display:inline">(λήξη ${esc(day(row.expiry)||'—')})</small>`).join(' · ')}</div>`:''}
 <h2>Σημειώσεις</h2><div class="notes">${esc(execution?.notes||'')}</div>
 <div class="signs">${sign('Ο/Η ελέγξας/ασα')}${sign('Προϊστάμενος/η τμήματος')}${sign('Φαρμακείο')}${sign('Διεύθυνση — Έγκριση')}</div>
-<div class="footer">Limoxis Observer · ${esc(record.id)}</div>
+<div class="footer">${esc(currentBrand().name)} · ${esc(record.id)}</div>
 </body></html>`
 }
 
@@ -77,15 +79,12 @@ tr.expired td:nth-child(${departments.length>1?6:5}){color:#b42318;font-weight:7
 <div class="meta"><div><span>Έλεγχος</span><strong>${esc(title)}</strong></div><div><span>${departments.length>1?'Τμήματα':'Τμήμα'}</span><strong>${esc(departments.join(', ')||'—')}</strong></div><div><span>Ημερομηνία · Συντάκτης</span><strong>${esc(now.toLocaleDateString('el-GR'))} · ${esc(actorName||'')}</strong></div></div>
 ${items.length?`<table><thead><tr><th>#</th><th>Υλικό / Φάρμακο</th>${departments.length>1?'<th>Τμήμα</th>':''}<th>Παρτίδα</th><th>Λήξη</th><th>Κατάσταση</th><th>Ποσότητα</th><th>Προς επιστροφή</th><th>Αντικατάσταση</th><th>Παρατήρηση</th></tr></thead><tbody>${rows}</tbody></table>`:'<p>Δεν υπάρχουν ληγμένα ή κοντόληκτα υλικά.</p>'}
 <div class="signs">${sign('Ο/Η συντάξας/ασα')}${sign('Προϊστάμενος/η τμήματος')}${sign('Φαρμακείο — Παραλαβή / Αντικατάσταση')}${sign('Διεύθυνση — Έγκριση')}</div>
-<div class="footer">Limoxis Observer</div>
+<div class="footer">${esc(currentBrand().name)}</div>
 </body></html>`
 }
 
 // pdf: a line above the page says to choose «Save as PDF» (hidden on paper).
-export function printHtml(html:string,{pdf=false}:{pdf?:boolean}={}){
- const w=window.open('','_blank','width=980,height=760')
- if(!w)return false
- const hint='<p class="rd-pdf-hint" style="margin:0 0 12px;padding:8px 14px;background:#17324a;color:#fff;font-size:12px;text-align:center">Για αρχείο PDF, επιλέξτε «Αποθήκευση ως PDF» στον εκτυπωτή.</p><style>@media print{.rd-pdf-hint{display:none}}</style>'
- const page=pdf?html.replace('<body>',`<body>${hint}`):html
- w.document.open();w.document.write(page);w.document.close();w.focus();setTimeout(()=>w.print(),150);return true
+export function printHtml(html:string,_options:{pdf?:boolean}={}){
+ // Seen first in the print preview inside the app (owner, 13/12/2026): «Αποθήκευση PDF» is a button there.
+ return previewHtml(html)
 }

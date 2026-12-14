@@ -43,7 +43,8 @@ async function openSample(id = 'LAB-260827-001') {
 }
 const body = () => document.querySelector<HTMLElement>('.entity-record-body')
 const openTab = name => fireEvent.click(screen.getByRole('tab', { name }))
-const menuItems = () => screen.getAllByRole('menuitem').map(item => item.textContent.trim())
+// An item with a second line (the organism of an AST / AMR action) reads «action · organism».
+const menuItems = () => screen.getAllByRole('menuitem').map(item => { const small = item.querySelector('small'); return small ? `${item.querySelector('span').firstChild.textContent} · ${small.textContent}` : item.textContent.trim() })
 const openMenu = button => { fireEvent.click(button); return menuItems() }
 const closeMenu = () => fireEvent.keyDown(document, { key: 'Escape' })
 
@@ -84,13 +85,16 @@ describe('laboratory record layout', () => {
     closeMenu()
   })
 
-  it('puts result, isolate and communication actions behind each card menu', async () => {
+  it('puts every result, organism and communication action in the one «⋯» of the result card', async () => {
     await openSample()
     openTab('Μικροβιολογικό αποτέλεσμα')
     const menus = within(body()).getAllByRole('button', { name: 'Περισσότερες ενέργειες' })
-    const expected = [['Επεξεργασία αποτελέσματος', 'Προσθήκη αντιβιογράμματος', 'Καταγραφή επικοινωνίας'], ['Προσθήκη αντιβιογράμματος', 'Ταξινόμηση AMR'], ['Καταγραφή επικοινωνίας']]
-    expect(menus).toHaveLength(3)
-    menus.forEach((menu, index) => { expect(openMenu(menu)).toEqual(expected[index]); closeMenu() })
+    expect(menus).toHaveLength(1)
+    expect(menus[0].closest('.lab-result-card')).not.toBeNull()
+    expect(openMenu(menus[0])).toEqual(['Επεξεργασία αποτελέσματος', 'Προσθήκη αντιβιογράμματος · Klebsiella pneumoniae', 'Ταξινόμηση AMR · Klebsiella pneumoniae', 'Καταγραφή επικοινωνίας'])
+    closeMenu()
+    expect(body().querySelector('.lab-isolate-card button[aria-label]')).toBeNull()
+    expect(body().querySelector('.lab-communication-card button[aria-label]')).toBeNull()
   })
 
   it('walks the user through the workflow with the next step as the primary action', async () => {
@@ -108,8 +112,10 @@ describe('laboratory record dialogs', () => {
   it('edits results, AST, AMR and communications in the shared dialog', async () => {
     await openSample()
     openTab('Μικροβιολογικό αποτέλεσμα')
-    const [resultMenu, isolateMenu, communicationMenu] = within(body()).getAllByRole('button', { name: 'Περισσότερες ενέργειες' })
-    for (const [menu, item] of [[resultMenu, 'Επεξεργασία αποτελέσματος'], [isolateMenu, 'Προσθήκη αντιβιογράμματος'], [isolateMenu, 'Ταξινόμηση AMR'], [communicationMenu, 'Καταγραφή επικοινωνίας']] as [HTMLElement, string][]) {
+    // One «⋯» for the whole result card (owner 10/12/2026).
+    const [resultMenu] = within(body()).getAllByRole('button', { name: 'Περισσότερες ενέργειες' })
+    const isolateMenu = resultMenu, communicationMenu = resultMenu
+    for (const [menu, item] of [[resultMenu, 'Επεξεργασία αποτελέσματος'], [isolateMenu, /^Προσθήκη αντιβιογράμματος/], [isolateMenu, /^Ταξινόμηση AMR/], [communicationMenu, 'Καταγραφή επικοινωνίας']] as [HTMLElement, string | RegExp][]) {
       fireEvent.click(menu)
       fireEvent.click(screen.getByRole('menuitem', { name: item }))
       const dialog = await screen.findByRole('dialog')
@@ -122,11 +128,13 @@ describe('laboratory record dialogs', () => {
   it('lays out the organism, AMR classification and notes as full-width rows, with read-back as a checkbox', async () => {
     await openSample()
     openTab('Μικροβιολογικό αποτέλεσμα')
-    const [resultMenu, isolateMenu, communicationMenu] = within(body()).getAllByRole('button', { name: 'Περισσότερες ενέργειες' })
+    // One «⋯» for the whole result card (owner 10/12/2026).
+    const [resultMenu] = within(body()).getAllByRole('button', { name: 'Περισσότερες ενέργειες' })
+    const isolateMenu = resultMenu, communicationMenu = resultMenu
     fireEvent.click(resultMenu); fireEvent.click(screen.getByRole('menuitem', { name: 'Επεξεργασία αποτελέσματος' }))
     expect(screen.getByRole('dialog').querySelector('.lab-dialog-span')).not.toBeNull()
     fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: /Κλείσιμο|Ακύρωση/ })[0])
-    fireEvent.click(isolateMenu); fireEvent.click(screen.getByRole('menuitem', { name: 'Ταξινόμηση AMR' }))
+    fireEvent.click(isolateMenu); fireEvent.click(screen.getByRole('menuitem', { name: /^Ταξινόμηση AMR/ }))
     expect(within(screen.getByRole('dialog')).getByText(/Κατηγορία/, { selector: '.lab-dialog-span .lo-field-label' })).toBeInTheDocument()
     expect(selectOptions(screen.getByRole('dialog'), /Κατηγορία/).map(option => option.textContent)).toEqual(['MDR – Πολυανθεκτικό', 'XDR – Εκτεταμένα ανθεκτικό', 'PDR – Παν-ανθεκτικό'])
     fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: /Κλείσιμο|Ακύρωση/ })[0])
@@ -171,8 +179,8 @@ describe('AMR classification badge', () => {
     const isolate = () => body().querySelector<HTMLElement>('.lab-isolate-card')
     expect(isolate()).toHaveAttribute('data-demo-step', 'microbiology_mdro:amr')
     expect(isolate().querySelector('.status-badge')).toBeNull()
-    fireEvent.click(within(isolate()).getByRole('button', { name: 'Περισσότερες ενέργειες' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Ταξινόμηση AMR' }))
+    fireEvent.click(within(body().querySelector<HTMLElement>('.lab-result-card')).getByRole('button', { name: 'Περισσότερες ενέργειες' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Ταξινόμηση AMR/ }))
     const dialog = await screen.findByRole('dialog')
     chooseOption(dialog, /Κατηγορία/, /^MDR/)
     fireEvent.click(within(dialog).getAllByRole('button').filter(button => /Αποθήκευση/.test(button.textContent)).at(-1))

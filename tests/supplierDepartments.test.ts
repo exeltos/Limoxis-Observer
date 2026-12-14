@@ -24,9 +24,10 @@ describe('Suppliers by department', () => {
     expect(SQL).not.toMatch(/\bdrop\b|alter policy/i)
   })
 
-  it('has a read-only page and a menu entry for the department roles only', () => {
+  it('has a read-only page and a menu entry for the head of the department only (owner, 11/12/2026)', () => {
     const nav = read('src/app/navigation.js')
-    expect(nav).toMatch(/to:'\/my-department\/suppliers'[^\n]*roles:\[ROLES\.DEPARTMENT_MANAGER,ROLES\.DEPARTMENT_USER,ROLES\.LINK_NURSE\]/)
-    expect(read('src/app/App.jsx')).toMatch(/path="my-department\/suppliers" element=\{gate\(CAPABILITIES\.VIEW_MY_DEPARTMENT/)
+    expect(nav).toContain('DEPARTMENT_HEADS=[ROLES.DEPARTMENT_MANAGER,ROLES.LABORATORY_HEAD]')
+    expect(nav).toMatch(/to:'\/my-department\/suppliers'[^\n]*roles:DEPARTMENT_HEADS/)
+    expect(read('src/app/App.jsx')).toMatch(/path="my-department\/suppliers" element=\{gateHead\(/)
   })
 })

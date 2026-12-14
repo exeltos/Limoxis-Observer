@@ -7,7 +7,7 @@ const GROUPS=['libraries','lira','sources','clinical']
 const GROUP_OF_TAB: Record<string,string>={liraKnowledge:'lira',liraAi:'lira',references:'sources'}
 
 // The platform's Central Management: the menu's sub-item (#management?group=…)
-// picks the screen shown (Lists, LIRA & AI, or the external sources of «Legislation & sources»).
+// picks the screen shown (Lists, or the external, clinical and LIRA sources of «Legislation & sources»).
 export function PlatformGlobalManagement(){
   const location=useLocation()
   const navigate=useNavigate()

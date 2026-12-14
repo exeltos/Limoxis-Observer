@@ -29,13 +29,15 @@ interface ChecklistAnswersProps {
   disabled?: boolean
   noteLabel?: string
   rowExtra?: (row: ChecklistRow) => ReactNode
+  // Rows of about 44px instead of 62px (a control entry).
+  compact?: boolean
 }
 
-export function ChecklistAnswers({ rows = [], onRowChange, onRowsChange, language = 'el', title, disabled = false, noteLabel, rowExtra }: ChecklistAnswersProps) {
+export function ChecklistAnswers({ rows = [], onRowChange, onRowsChange, language = 'el', title, disabled = false, noteLabel, rowExtra, compact = false }: ChecklistAnswersProps) {
   const en = language === 'en'
   const score = checklistScore(rows)
   return (
-    <section className="lo-checklist">
+    <section className={`lo-checklist${compact ? ' is-compact' : ''}`}>
       <SectionHeader title={title || (en ? 'Checklist' : 'Λίστα ελέγχου')} subtitle={score.applicable ? checklistSummary(rows, language) : en ? 'Answer every required item.' : 'Απαντήστε σε κάθε υποχρεωτικό σημείο.'} actions={!disabled && onRowsChange && <Button variant="secondary" onClick={() => onRowsChange(rows.map(row => (row.answer ? row : { ...row, answer: 'yes' })))}><CheckCheck size={15} /> {en ? 'Rest: Yes' : 'Υπόλοιπα: Ναι'}</Button>} />
       <ol className="lo-checklist-items">
         {rows.map((row, index) => (

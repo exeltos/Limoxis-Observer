@@ -11,7 +11,8 @@ import { ActionButton } from '../../design-system/ActionButton'
 import { Field } from '../../design-system/Field'
 import { SearchableSelect } from '../../design-system/SearchableSelect'
 import { useLanguage } from '../../core/i18n/LanguageContext'
-import { formatDateTime, formatDay } from '../../core/i18n/formatDay'
+import { formatDateTime } from '../../core/i18n/formatDay'
+import { dayLabel } from './PreventionTables'
 import { PreventionDepartmentField, selectTexts, usePreventionDepartments, usePreventionLibrary } from './PreventionFields'
 import type { PreventionDraft, WasteMeasurement } from './preventionTypes'
 import type { WastePatientDays } from './wasteCloudService'
@@ -432,7 +433,7 @@ export function WasteEntryEditor({
 
 function WasteRecordDetails({ record, language, locale }: { record: PreventionDraft<WasteMeasurement>; language: string; locale: string }) {
   const en = language === 'en'
-  const fmtDate = (value: string | null | undefined) => formatDay(value, language)
+  const fmtDate = (value: string | null | undefined) => dayLabel(value, language)
   const fmtNumber = (value: unknown, digits = 1) =>
     Number(value || 0).toLocaleString(locale, {
       maximumFractionDigits: digits,
@@ -440,7 +441,7 @@ function WasteRecordDetails({ record, language, locale }: { record: PreventionDr
     })
   const start = record.periodStart || record.date
   const end = record.periodEnd || record.date
-  const period = start === end ? fmtDate(start) : `${fmtDate(start)} — ${fmtDate(end)}`
+  const period = start === end ? fmtDate(start) : `${fmtDate(start)} – ${fmtDate(end)}`
   const patientDays = Number(record.patientDays) || 0
   const weight = Number(record.weight) || 0
   const indicator =

@@ -25,9 +25,11 @@ export function RequireCapability({ capability, children }: { capability: string
 }
 
 // excludeRoles: roles kept out even when they hold one of the capabilities (e.g. the HR office from the shift roster).
-export function RequireAnyCapability({ capabilities=[], excludeRoles=[], children }: { capabilities?: readonly string[]; excludeRoles?: readonly string[]; children?: ReactNode }) {
+// enabled: false when the hospital has switched the page off (e.g. «Βάρδιες τμημάτων»).
+export function RequireAnyCapability({ capabilities=[], excludeRoles=[], enabled=true, children }: { capabilities?: readonly string[]; excludeRoles?: readonly string[]; enabled?: boolean; children?: ReactNode }) {
   const { role, membership, loading } = useTenant()
   if (unresolvedTenantContext({ role, membership, loading })) return <RouteLoading />
+  if (!enabled) return denied()
   if (role && excludeRoles.includes(role)) return denied()
   return canAny(role, capabilities, membership?.capabilities ?? [], membership?.customCapabilities ?? []) ? children : denied()
 }

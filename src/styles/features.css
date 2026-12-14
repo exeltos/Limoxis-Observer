@@ -2312,7 +2312,7 @@ button{letter-spacing:0}
 .filter-field>span{font-size:10px!important;font-weight:650!important;color:#607184!important}
 
 /* Inputs / forms */
-.field{gap:5px!important}
+.field:not(:has(>.lo-field-label)){gap:5px!important}
 .field>span,.field-label{font-size:10.5px!important;font-weight:620!important;color:#536579!important}
 .field input,.field select,.field textarea,.input,.entry-grid input,.entry-grid select,.entry-grid textarea,.platform-form-grid input,.platform-form-grid select,.platform-form-grid textarea{min-height:34px!important;border:1px solid var(--lo-color-border)!important;border-radius:7px!important;background:#fff!important;color:var(--lo-color-text)!important;font-size:12px!important;padding:7px 9px!important;box-shadow:none!important}
 .field textarea,.entry-grid textarea{min-height:72px!important;resize:vertical!important}
@@ -2683,6 +2683,7 @@ button{letter-spacing:0}
 @media(max-width:700px){.patient-simple-dialog .entry-grid{grid-template-columns:1fr!important}}
 
 /* Patient registry flags: MDR / isolation badges next to clinical-scale risk flags. */
+.patient-pending-review{display:block;color:var(--warning-text);font-weight:600}
 .patient-flags-cell,.patient-infection-flags,.patient-signal-tags{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
 .patient-infection-organism{font-style:italic;font-size:12px;white-space:nowrap}
 
@@ -2753,6 +2754,7 @@ html body button.clinical-risk-flag strong{font-size:11.5px;font-weight:800}
 .auth-brand{display:flex;align-items:center;gap:12px}
 /* Το λογότυπο της σύνδεσης οδηγεί στη σελίδα παρουσίασης («/»). */
 a.auth-brand,a.auth-mobile-brand{color:inherit;text-decoration:none}
+.brand-name-split{letter-spacing:.06em}.brand-name-split small{margin-left:4px;position:relative;top:.28em;font-size:.7em;font-weight:600;letter-spacing:.02em}
 .auth-brand strong,.auth-brand span{display:block}.auth-brand strong{font-size:15px}.auth-brand div>span{margin-top:3px;font-size:10.5px;color:rgba(255,255,255,.62)}
 .auth-value .eyebrow{font-size:10.5px;font-weight:800;letter-spacing:.11em;color:rgba(255,255,255,.56)}
 .auth-value h1{max-width:560px;margin:14px 0 14px;font-size:36px;line-height:1.16;letter-spacing:-.025em;color:#fff}

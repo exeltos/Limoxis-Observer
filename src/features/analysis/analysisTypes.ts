@@ -6,6 +6,7 @@
 //    και το MetricRow (any[]) στο analysisPageModel.
 
 import type { Survey, SurveyQuestion, SurveyResponseInput } from '../quality/surveys/surveyTypes'
+import type { ControlFrequency } from '../controls/controlTypes'
 
 // --- 2) Συγκεντρωτικά (RPC JSON) ---
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- τα domain metrics είναι JSON από RPC (όπως το MetricRow)
@@ -63,8 +64,8 @@ export interface HandHygieneRow {
 export interface BundleRow { lifecycleStatus?: string, date?: string, score?: number | string | null, bundle?: string, departmentEn?: string, departmentEl?: string }
 export interface WasteRow { lifecycleStatus?: string, periodEnd?: string, date?: string, weight?: number | string, patientDays?: number | string, departmentEn?: string, departmentEl?: string }
 export interface ControlExecutionRow { cancelled_at?: string | null, performed_at?: string, status?: string, has_finding?: boolean, department_id?: string, control_id?: string, control_definition_id?: string }
-export interface ControlAssignmentRow { status?: string, next_due_at?: string | null, control_id?: string }
-export interface ControlDefinitionRow { id?: string, titleEn?: string, title_en?: string, title?: string, status?: string, category?: string | null }
+export interface ControlAssignmentRow { status?: string, next_due_at?: string | null, control_id?: string, department_id?: string | null, frequency_config?: ControlFrequency | null }
+export interface ControlDefinitionRow { id?: string, titleEn?: string, title_en?: string, title?: string, status?: string, category?: string | null, frequency_config?: ControlFrequency | null }
 export interface IncidentRow {
   lifecycleStatus?: string
   date?: string

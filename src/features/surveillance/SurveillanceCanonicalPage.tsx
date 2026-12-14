@@ -55,7 +55,7 @@ import {
   environmentalStatusDisplay,
 } from './EnvironmentalSurveillanceFlow'
 import { isEnvironmentalSample } from './environmentalSurveillanceData'
-import { PERIOD_DAYS, employeeScreeningLabel, inPeriod } from './surveillanceOptions'
+import { PERIOD_DAYS, employeeScreeningLabel, inPeriod, periodFromSearch, periodRange, periodRangeText } from './surveillanceOptions'
 import { surveillanceTabAccess } from './surveillanceTabAccess'
 import { loadOpenProtocolRuns } from './protocols/protocolService'
 import { useEpiIndex } from './epiQuestionnaire/useEpiIndex'
@@ -109,7 +109,9 @@ export function SurveillanceCanonicalPage() {
   const ownDepartmentOnly = uxPolicy?.scope === 'department'
   const { t, language } = useLanguage(),
     { notify, notifyError } = useFeedback()
-  const restored = location.state?.surveillanceView || {}
+  // A home figure (owner, 13/12/2026) opens the episodes started in its own period (?from=&to=), the other filters cleared.
+  const urlPeriod = periodFromSearch(location.search)
+  const restored = urlPeriod ? { mode: 'patients', period: urlPeriod } : location.state?.surveillanceView || {}
   const restoredMode = restored.mode === 'batches' ? 'employees' : restored.mode
   const section = useSectionTabs()
   const sectionMode = section ? SECTION_MODES[section.value] || null : null
@@ -347,7 +349,7 @@ export function SurveillanceCanonicalPage() {
     if (!printReportLater(build, { language, onError: failed })) notify(t('indicatorsRecords.allowPopups'), 'error')
   }
   // The list's period filter (the last 7, 30, 90 or 365 days) comes into the dialog as dates.
-  const periodFrom = period !== 'all' && Number(period) > 0 ? (() => { const day = new Date(`${hospitalToday()}T00:00:00Z`); day.setUTCDate(day.getUTCDate() - Number(period) + 1); return day.toISOString().slice(0, 10) })() : ''
+  const periodFrom = periodRange(period) ? periodRange(period)!.from : period !== 'all' && Number(period) > 0 ? (() => { const day = new Date(`${hospitalToday()}T00:00:00Z`); day.setUTCDate(day.getUTCDate() - Number(period) + 1); return day.toISOString().slice(0, 10) })() : ''
 
   // The arrows in the headers sort the whole filtered list; the page is cut afterwards.
   const { sorted: sortedRows, sort, onSort } = useTableSort(filtered, {
@@ -637,6 +639,7 @@ export function SurveillanceCanonicalPage() {
               <FilterSelect label={t('svPeriod')} value={period} onChange={setPeriod}>
                 <option value="all">{t('svPeriodAll')}</option>
                 {PERIOD_DAYS.map(days => <option key={days} value={String(days)}>{t(`svPeriod${days}`)}</option>)}
+                {periodRange(period) && <option value={period}>{periodRangeText(period)}</option>}
               </FilterSelect>
             </>
           }
@@ -724,7 +727,7 @@ export function SurveillanceCanonicalPage() {
           }}
         />
       )}
-      {infectionPrint && <InfectionReportDialog language={language} from={periodFrom} to={periodFrom ? hospitalToday() : ''} onPrint={printInfections} onClose={() => setInfectionPrint(false)} />}
+      {infectionPrint && <InfectionReportDialog language={language} from={periodFrom} to={periodRange(period) ? periodRange(period)!.to : periodFrom ? hospitalToday() : ''} onPrint={printInfections} onClose={() => setInfectionPrint(false)} />}
     </Page>
   )
 }

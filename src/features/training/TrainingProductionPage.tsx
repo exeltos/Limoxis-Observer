@@ -47,6 +47,8 @@ import { TrainingMyView } from './TrainingMyView'
 import { TrainingProgramView } from './TrainingProgramView'
 import { trainingProgramPageMode } from './trainingDepartmentPrograms'
 import { TrainingRequestsPanel } from './TrainingRequestsPanel'
+import { isMaterialLink,removeMaterialLinkAsync,saveMaterialLinkAsync } from './trainingMaterialLinks'
+import { AddMaterialLinkButton,MaterialLinkItem,TrainingMaterialLinkDialog } from './TrainingMaterialLinks'
 import { TrainingPocketCards } from './TrainingPocketCards'
 import { decideTrainingRequestAsync,loadTrainingRequestsAsync } from './trainingRequestService'
 import { trainingDecisionNoticeLink,trainingDecisionNoticeText } from './trainingDecisionNotice'
@@ -236,6 +238,23 @@ function ProgramRecord({pendingRequests=[],onShowRequests,en,language,organizati
   const saved=await onPersist({...state,assignments:[...state.assignments,...fromEmployees,...fromManual]},en?'Participants added.':'Οι συμμετέχοντες προστέθηκαν.')
   if(saved)setDialog(null)
  }
+ // «Προσθήκη συνδέσμου» (owner, 11/12/2026): the training office adds a link (OneDrive, YouTube) to any programme and
+ // removes it (a FileMaker material keeps its title: only its link is cleared). trainingMaterialLinks.
+ const [linkOpen,setLinkOpen]=useState(false),[linkBusy,setLinkBusy]=useState(false)
+ async function saveLink({title,url}: {title: string,url: string}){
+  if(linkBusy)return
+  setLinkBusy(true)
+  try{await saveMaterialLinkAsync(organizationId,program,{title,url});setLinkOpen(false);notify(en?'The link was added.':'Ο σύνδεσμος προστέθηκε.','success');await reload()}
+  catch(error){notifyError(error,'save',{operation:'training_material_link'})}
+  finally{setLinkBusy(false)}
+ }
+ async function removeLink(item: TrainingMaterial){
+  if(linkBusy||!await confirm({title:en?'Remove link':'Αφαίρεση συνδέσμου',message:en?`Remove the link “${item.title}” from the material?`:`Να αφαιρεθεί ο σύνδεσμος «${item.title}» από το υλικό;`,confirmLabel:en?'Remove':'Αφαίρεση',danger:true}))return
+  setLinkBusy(true)
+  try{await removeMaterialLinkAsync(organizationId,program,item);notify(en?'The link was removed.':'Ο σύνδεσμος αφαιρέθηκε.','success');await reload()}
+  catch(error){notifyError(error,'delete',{operation:'training_material_link_remove'})}
+  finally{setLinkBusy(false)}
+ }
  async function cancelProgram(){if(!await confirm({title:en?'Cancel the programme':'Ακύρωση προγράμματος',message:en?'The programme is marked as cancelled; its participants and results are kept.':'Το πρόγραμμα σημειώνεται ως ακυρωμένο· οι συμμετέχοντες και τα αποτελέσματα διατηρούνται.',confirmLabel:en?'Cancel the programme':'Ακύρωση προγράμματος',danger:true}))return;await onPersist({...state,programs:state.programs.map(x=>x.id===program.id?{...x,status:'cancelled'}:x)},en?'The programme was cancelled.':'Το πρόγραμμα ακυρώθηκε.')}
  const programMenu=!editing?<OverflowMenu label={en?'Programme actions':'Ενέργειες προγράμματος'} items={[
    {id:'edit',label:en?'Edit':'Επεξεργασία',icon:Pencil,onClick:()=>setEditing(true)},
@@ -265,8 +284,9 @@ function ProgramRecord({pendingRequests=[],onShowRequests,en,language,organizati
      {tab==='materials'&&<RecordTabPanel className="training-content-panel" title={en?'Material':'Υλικό'} subtitle={en?'Upload presentations, procedures, attendance sheets or supporting material.':'Ανεβάστε παρουσιάσεις, διαδικασίες, παρουσιολόγια ή άλλο υποστηρικτικό υλικό.'}>
        <div className="training-content-stack">
          {/* The files of the program are its attachments (below); only external links are listed here, so nothing shows twice. */}
-         {(program.materials||[]).some((m: TrainingMaterial)=>m.url)&&<ul className="training-material-list" aria-label={en?'Programme material':'Υλικό προγράμματος'}>{program.materials.filter((m: TrainingMaterial)=>m.url).map((m: TrainingMaterial)=><li key={m.id}><strong>{m.title}</strong>{m.type&&<span>{m.type}</span>}{m.url&&<a href={m.url} target="_blank" rel="noreferrer">{en?'Open':'Άνοιγμα'}</a>}</li>)}</ul>}
-         <AttachmentField organizationId={organizationId} entityType="training_program" entityId={program.dbId||program.id} value={[]} onChange={()=>{}}/>
+         {(program.materials||[]).some((m: TrainingMaterial)=>m.url)&&<ul className="training-material-list" aria-label={en?'Programme material':'Υλικό προγράμματος'}>{program.materials.filter((m: TrainingMaterial)=>m.url).map((m: TrainingMaterial)=>isMaterialLink(m)?<MaterialLinkItem key={m.id} en={en} item={m} busy={linkBusy} onRemove={removeLink}/>:<li key={m.id}><strong>{m.title}</strong>{m.type&&<span>{m.type}</span>}<a href={m.url} target="_blank" rel="noopener noreferrer">{en?'Open':'Άνοιγμα'}</a></li>)}</ul>}
+         <AttachmentField uploadContext="training_material" extraActions={<AddMaterialLinkButton en={en} disabled={linkBusy} onClick={()=>setLinkOpen(true)}/>} organizationId={organizationId} entityType="training_program" entityId={program.dbId||program.id} value={[]} onChange={()=>{}}/>
+         {linkOpen&&<TrainingMaterialLinkDialog en={en} busy={linkBusy} onClose={()=>setLinkOpen(false)} onSave={value=>void saveLink(value)}/>}
        </div>
      </RecordTabPanel>}
      {tab==='assessment'&&<TrainingAssessmentEditor program={program} state={state} onPersist={onPersist} busy={busy} en={en} language={language}/>}

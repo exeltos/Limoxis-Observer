@@ -1,3 +1,4 @@
+import { hospitalDay } from '../../core/dates/hospitalDate'
 import type { SpecimenItem } from './surveillanceListTypes'
 // The option lists of the surveillance and patient screens, in one place.
 // Records keep storing the same codes as before; only the labels and the way
@@ -84,10 +85,29 @@ export function listTexts(language='el'){
   }
 }
 
+// A period of the home's figures (owner, 13/12/2026): 'range:YYYY-MM-DD:YYYY-MM-DD', the hospital's days from and to.
+// A figure opens its list on the same period (?from=…&to=…), shown in the period filter as «01/12/2026 – 31/12/2026».
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+export function periodRange(period: unknown): { from: string, to: string } | null {
+  const [kind, from, to] = String(period ?? '').split(':')
+  return kind === 'range' && DAY.test(from || '') && DAY.test(to || '') ? { from, to } : null
+}
+export function periodFromSearch(search: string): string | null {
+  const params = new URLSearchParams(search), from = params.get('from') || '', to = params.get('to') || ''
+  return DAY.test(from) && DAY.test(to) ? `range:${from}:${to}` : null
+}
+export function periodRangeText(period: unknown) {
+  const range = periodRange(period)
+  const day = (value: string) => value.split('-').reverse().join('/')
+  return range ? `${day(range.from)} – ${day(range.to)}` : ''
+}
+
 // The period filter of the lists: the record started within the last N days («all» keeps everything).
 export const PERIOD_DAYS = [7, 30, 90, 365]
 export function inPeriod(value: string | null | undefined, period: string | number | null | undefined) {
   if (!period || period === 'all') return true
+  const range = periodRange(period)
+  if (range) { const day = value ? hospitalDay(value) : ''; return Boolean(day) && day >= range.from && day <= range.to }
   const time = value ? new Date(String(value).length <= 10 ? `${value}T12:00:00` : value).getTime() : NaN
   return !Number.isNaN(time) && Date.now() - time <= Number(period) * 86400000
 }

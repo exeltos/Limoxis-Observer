@@ -16,3 +16,5 @@
 .account-drawer-security{display:grid;gap:11px;padding:14px;background:var(--lo-color-surface);border:1px solid var(--line);border-radius:12px}
 .account-drawer-security label>span{margin-bottom:5px}
 @media(max-width:560px){.account-drawer{width:100vw}.account-drawer-layer{background:var(--surface-muted)}.account-drawer-header{padding-top:max(16px,env(safe-area-inset-top))}}
+/* «Ο λογαριασμός μου»: new password, its repetition and the ticked policy, beside the button. */
+.account-password-fields{display:grid;gap:10px}

@@ -2,6 +2,7 @@ import { Compass, FlaskConical, ListChecks, Star } from 'lucide-react'
 import { ObserverDialog } from '../../design-system/ObserverDialog'
 import { Button } from '../../design-system/Button'
 import './demoEvaluation.css'
+import { currentBrand } from '../../core/brand/brand'
 import type { DemoScenario } from './demoScenarios'
 
 // The first screen of an evaluation Demo, once per evaluator: what the Demo is,
@@ -19,7 +20,7 @@ export function DemoWelcome({language,organizationName,scenarios,onTour,onScenar
     {icon:<Star size={20}/>,title:tx('Η γνώμη σας μετράει','Your opinion counts'),
       text:tx('Μετά από κάθε σενάριο, πείτε μας πώς σας φάνηκε: χρησιμότητα, ευκολία, σαφήνεια και ένα σχόλιο.','After each scenario, tell us how you found it: usefulness, ease, clarity and a comment.')},
   ]
-  return <ObserverDialog width="wide" className="demo-welcome-dialog" eyebrow="DEMO" title={tx('Καλώς ήρθατε στο Limoxis Observer','Welcome to Limoxis Observer')}
+  return <ObserverDialog width="wide" className="demo-welcome-dialog" eyebrow="DEMO" title={tx(`Καλώς ήρθατε στο ${currentBrand().name}`,`Welcome to ${currentBrand().name}`)}
     onClose={onScenarios} footer={<>
       <Button variant="secondary" onClick={onScenarios}>{tx('Δείτε τα σενάρια','See the scenarios')}</Button>
       {first&&<Button onClick={()=>onTour(first)}><Compass size={16}/>{tx('Ξενάγηση','Tour')}: {en?first.titleEn:first.titleEl}</Button>}

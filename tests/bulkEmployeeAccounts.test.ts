@@ -35,7 +35,7 @@ import {
   selectionSummary,
   setRowRole,
 } from '../src/features/platform/bulkAccountsModel'
-import { passwordStrength } from '../src/features/auth/passwordStrength'
+import { passwordOk, passwordRules } from '../src/features/auth/passwordStrength'
 import { readSource } from './helpers/readSource'
 
 const root = path.resolve(__dirname, '..')
@@ -144,8 +144,11 @@ describe('the «Ορισμός κωδικού» link', () => {
   })
 
   it('uses the activation password policy', () => {
-    expect(strongPassword('Kalimera2026')).toBe(false)
-    expect(strongPassword('Kalimera2026!')).toBe(true)
+    expect(strongPassword('kalimera1')).toBe(false)
+    expect(strongPassword('kalimera26')).toBe(true)
+    expect(strongPassword('καλημέρα26')).toBe(true)
+    expect(strongPassword('1234567890')).toBe(false)
+    expect(strongPassword('a1'.repeat(37))).toBe(false)
   })
 })
 
@@ -241,9 +244,10 @@ describe('the screen model', () => {
     expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]])
   })
 
-  it('rates the password as the design shows', () => {
-    expect(passwordStrength('Kalimera2026')).toMatchObject({ score: 3, level: 'fair', label: 'μέτρια', hint: 'προσθέστε ένα σύμβολο (π.χ. ! ή #)' })
-    expect(passwordStrength('Kalimera2026!').level).toBe('strong')
+  it('ticks the rules of the screens as the server checks them', () => {
+    expect(passwordRules('kalimera26', 'kalimera26')).toEqual({ length: true, letter: true, number: true, match: true })
+    expect(passwordRules('kalimera', 'x')).toEqual({ length: false, letter: true, number: false, match: false })
+    for (const value of ['kalimera1', 'kalimera26', 'καλημέρα26', '1234567890', 'a1'.repeat(37)]) expect(passwordOk(value)).toBe(strongPassword(value))
   })
 })
 

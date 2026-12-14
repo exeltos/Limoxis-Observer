@@ -4,6 +4,8 @@ import { ObserverDialog, DialogActions } from '../../design-system/ObserverDialo
 import { SearchableSelect } from '../../design-system/SearchableSelect'
 import { roleLabel } from '../../core/permissions/roleLabels'
 import { creatableManagementRoles } from '../management/managementRoles'
+import { useLaboratoryDepartment } from '../../core/workplace/useLaboratoryDepartment'
+import { assignableRoles, roleAssignment } from '../../core/workplace/labDepartmentModel'
 import { needsDepartment } from '../platform/bulkAccountsModel'
 import type { Employee, EmployeeDepartment, SignedInProfile, SignedInUser } from './employeeTypes'
 
@@ -115,6 +117,9 @@ export function EmployeeAccountDialog({ employee, departments = [], language, sa
     [role, setRole] = useState(''),
     [departmentId, setDepartmentId] = useState(employee.departmentId || '')
   const scoped = needsDepartment(role)
+  // «Προϊστάμενος/Χρήστης Τμήματος» of the Laboratory department is the Laboratory head / staff (owner 10/12/2026).
+  const labDepartmentId = useLaboratoryDepartment().department?.id || null
+  const assigned = roleAssignment(role, scoped ? departmentId : null, labDepartmentId)
   const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && Boolean(role) && (!scoped || Boolean(departmentId))
   return (
     <ObserverDialog
@@ -135,8 +140,8 @@ export function EmployeeAccountDialog({ employee, departments = [], language, sa
               email: email.trim(),
               phone: phone.trim(),
               jobTitle: jobTitle.trim(),
-              role,
-              departmentId: scoped ? departmentId : null,
+              role: assigned.role,
+              departmentId: assigned.departmentId,
             })
           }
           disabled={!valid || saving}
@@ -161,7 +166,7 @@ export function EmployeeAccountDialog({ employee, departments = [], language, sa
           value={role}
           onChange={next => setRole(next || '')}
           placeholder={en ? 'Choose a role…' : 'Επιλέξτε ρόλο…'}
-          options={creatableManagementRoles.map(value => ({ value, label: roleLabel(value, language) }))}
+          options={assignableRoles(creatableManagementRoles).map(value => ({ value, label: roleLabel(value, language) }))}
         />
         {scoped && (
           <SearchableSelect

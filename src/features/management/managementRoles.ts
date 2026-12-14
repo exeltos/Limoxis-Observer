@@ -6,6 +6,7 @@ export const managementRoleNames: Record<string,string>={
   department_manager:'departmentManagerRole',
   department_user:'departmentUserRole',
   laboratory:'laboratoryRole',
+  laboratory_head:'laboratoryHeadRole',
   committee_secretariat:'committeeSecretariatRole',
   hr_office:'hrOfficeRole',
   pharmacy:'pharmacyRole',
@@ -21,7 +22,7 @@ export const managementRoleNames: Record<string,string>={
 
 export const creatableManagementRoles=[
   'hospital_admin','infection_control_lead','infection_control_member','department_manager',
-  'department_user','laboratory','committee_secretariat','hr_office','pharmacy',
+  'department_user','laboratory_head','laboratory','committee_secretariat','hr_office','pharmacy',
   'occupational_physician','doctor_reviewer','quality_manager','hospital_director','division_director','link_nurse','staff_user',
 ]
 

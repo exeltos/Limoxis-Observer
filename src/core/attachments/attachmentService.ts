@@ -2,6 +2,7 @@ import { supabase } from '../supabase/client'
 import type { Json } from '../supabase/database.types'
 import { hasSupabaseConfig } from '../config/env'
 import { isDemoDataEnvironment } from '../data/dataEnvironment'
+import { ATTACHMENT_MAX_BYTES, FileTooLargeError, isStorageSizeError, prepareUploadFile } from './uploadLimits'
 
 const BUCKET = 'attachments'
 
@@ -63,13 +64,16 @@ export async function loadAttachments(organizationId: string | null | undefined,
   return (data || []).map(row => fromRow(row))
 }
 
-export async function uploadAttachment(organizationId: string | null | undefined, entityType: string | null | undefined, entityId: string | number | null | undefined, file: File, { category = 'other', description = '' }: AttachmentMetadata = {}): Promise<StoredAttachment> {
+// The photo is made smaller and the size checked before anything is sent (uploadLimits): a file over the limit throws
+// FileTooLargeError at once, and the storage's own refusal of a large file becomes the same error.
+export async function uploadAttachment(organizationId: string | null | undefined, entityType: string | null | undefined, entityId: string | number | null | undefined, chosen: File, { category = 'other', description = '' }: AttachmentMetadata = {}): Promise<StoredAttachment> {
   if (!cloudAttachmentsEnabled()) throw new Error('CLOUD_ATTACHMENTS_DISABLED')
   if (!organizationId || !entityId) throw new Error('MISSING_ATTACHMENT_CONTEXT')
+  const file = await prepareUploadFile(chosen, ATTACHMENT_MAX_BYTES)
   const safeName = file.name.replace(/[^\w.-]+/g, '_')
   const storagePath = `${organizationId}/${entityType}/${entityId}/${Date.now()}-${safeName}`
   const { error: uploadError } = await supabase!.storage.from(BUCKET).upload(storagePath, file, { contentType: file.type || undefined })
-  if (uploadError) throw uploadError
+  if (uploadError) throw isStorageSizeError(uploadError) ? new FileTooLargeError(file, ATTACHMENT_MAX_BYTES) : uploadError
   const { data: authData } = await supabase!.auth.getUser()
   const { data, error } = await supabase!
     .from('attachments')

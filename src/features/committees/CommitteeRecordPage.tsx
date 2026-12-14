@@ -33,6 +33,7 @@ import { useContextualNavigation } from '../../core/navigation/useContextualNavi
 import { loadQualityRecords } from '../quality/qualityService'
 import { committeeDecisionSourceId } from '../quality/capaSources'
 import { useLanguage } from '../../core/i18n/LanguageContext'
+import { localCode } from '../../core/i18n/localCode'
 import { useNotifications } from '../../core/notifications/NotificationContext'
 import { useEmployeesData } from '../employees/useEmployeesData'
 import { useCommitteesData } from './useCommitteesData'
@@ -286,7 +287,7 @@ export function CommitteeRecordPage() {
       <EntityRecordShell
         className="committee-record-shell"
         avatar={<Users size={19} />}
-        eyebrow={record.id}
+        eyebrow={localCode(record.id, language)}
         title={(en && record.nameEn) || record.name}
         subtitle={(en && record.shortNameEn) || record.shortName || ''}
         status={

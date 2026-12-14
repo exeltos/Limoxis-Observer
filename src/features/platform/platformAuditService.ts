@@ -37,7 +37,7 @@ export async function listPlatformAuditEvents({limit=500}={}): Promise<AuditEven
   }))
 }
 
-// Sign-ins (Ιστορικό & υγεία › Συνδέσεις). Readable only by the Platform Owner (RLS + RPC checks).
+// Sign-ins (Δραστηριότητα › Συνδέσεις). Readable only by the Platform Owner (RLS + RPC checks).
 export async function listLoginSessions({days=30}={}): Promise<LoginSession[]>{
   if(isOwnerPreview())return previewLoginSessions()
   if(!hasSupabaseConfig||!supabase)return []

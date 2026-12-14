@@ -122,6 +122,8 @@ export function PharmacyPage() {
   // The consumption figures as one line beside the search (owner, 8/11/2026: no cards); period and target in the tooltip.
   const accessTone = kpis.current?.access == null || !byDdd ? undefined : kpis.current.access >= ACCESS_TARGET ? 'good' : kpis.current.access >= ACCESS_TARGET - 10 ? 'warning' : 'danger'
   const consumptionTotals = <RegistryTotals label={en ? 'Consumption figures' : 'Δείκτες κατανάλωσης'} items={[
+    // The month the figures are for, in view: the Indicators tab shows the year so far, a different number.
+    kpis.month && { key: 'period', always: true, value: 0, display: `${formatPeriod(kpis.month, en)}:`, label: '' },
     kpis.current && { key: 'grams', always: true, value: 0, display: `${grams(kpis.current.grams)} ${gramUnit(kpis.current.grams)}`, label: en ? 'consumption' : 'κατανάλωση', title: kpiPeriod || undefined },
     kpis.current?.access != null && { key: 'access', always: true, value: 0, display: `${number(kpis.current.access)}%`, label: en ? 'Access' : 'Πρόσβασης', tone: accessTone, title: [kpiPeriod, en ? `WHO target ≥ ${ACCESS_TARGET}%` : `στόχος ΠΟΥ ≥ ${ACCESS_TARGET}%`, !byDdd && (en ? 'of grams (no DDD)' : 'επί g (χωρίς DDD)')].filter(Boolean).join(' · ') },
     kpis.current?.reserve != null && { key: 'reserve', always: true, value: 0, display: `${number(kpis.current.reserve)}%`, label: en ? 'Reserve' : 'Εφεδρικά', title: [kpiPeriod, byDdd ? (en ? 'share (DDD)' : 'μερίδιο (DDD)') : (en ? 'share (g)' : 'μερίδιο (g)')].join(' · ') },
@@ -182,7 +184,7 @@ export function PharmacyPage() {
                 rows={paged}
                 rowKey={row => row.id}
                 rowProps={row => ({ className: 'clickable-row', tabIndex: 0, onClick: () => navigate(`/pharmacy/dispensing/${row.id}`), onKeyDown: event => { if (event.key === 'Enter') navigate(`/pharmacy/dispensing/${row.id}`) } })}
-                renderRow={row => { const category = awareCategoryFor(row.productEn || row.product); return <><td>{formatPeriod(row.period, en)}</td><td>{en ? row.departmentEn : row.departmentEl}</td><td>{en ? (row.productEn || row.product) : row.product}</td><td>{category ? <span className={`status-badge aware-${category}`} title={language === 'el' ? `AWaRe (ΠΟΥ): ${awareCategoryWhoName(category)}` : undefined}>{awareCategoryLabel(category, language)}</span> : '—'}</td><td>{row.quantityGrams} g</td><td>{(en && row.responsibleEn) || row.responsible || '—'}</td></> }} />
+                renderRow={row => { const category = awareCategoryFor(row.productEn || row.product); return <><td>{formatPeriod(row.period, en)}</td><td>{en ? row.departmentEn : row.departmentEl}</td><td>{en ? (row.productEn || row.product) : row.product}</td><td>{category ? <span className={`status-badge aware-${category}`} title={language === 'el' ? `AWaRe (ΠΟΥ): ${awareCategoryWhoName(category)}` : undefined}>{awareCategoryLabel(category, language)}</span> : '—'}</td><td>{Number(row.quantityGrams).toLocaleString(en ? 'en-GB' : 'el-GR', { maximumFractionDigits: 1 })} g</td><td>{(en && row.responsibleEn) || row.responsible || '—'}</td></> }} />
               {!filtered.length && <RegistryEmptyState filtered onClearFilters={clearFilters} language={language} />}
             </div>
           )}

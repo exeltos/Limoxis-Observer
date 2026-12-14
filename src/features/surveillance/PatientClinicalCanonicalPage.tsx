@@ -72,6 +72,7 @@ import type { ClinicalLibraries, EpiEntry, NewSampleDraft, ProtocolRequest, Reco
 import type { RecordNavigation } from '../../design-system/EntityRecordShell'
 import type { DateValue } from './surveillanceTypes'
 import type { AttachmentFile } from '../../design-system/AttachmentField'
+import { currentBrand } from '../../core/brand/brand'
 
 // The former clinical assessments tab is now the scales section of the forms tab:
 // an old link or a stored tab name lands on the new tab.
@@ -606,7 +607,7 @@ export function PatientClinicalCanonicalPage({ patientMode = false }: PatientCli
   const printEpisodeReport = () => {
     if (!record) return
     if (!printSurveillanceReport(record, { language, fmtDate, fmtDateTime, t, libraries: clinicalLibraries }))
-      notify(t('clinicalRecords.reportPopupBlocked'), 'error')
+      notify(t('clinicalRecords.reportPopupBlocked').replace('Limoxis Observer', currentBrand().name), 'error')
   }
   // The printed report (EntityRecordShell printReport): a document built from what this user can see.
   const printReport = () =>

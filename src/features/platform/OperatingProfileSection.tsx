@@ -1,6 +1,6 @@
 import './platformScreens.css'
 import { useEffect,useState,type Dispatch,type SetStateAction } from 'react'
-import { BarChart3,Check,Lock,LockOpen,Pencil,Save,TriangleAlert,X } from 'lucide-react'
+import { BarChart3,Check,Lock,Pencil,Save,TriangleAlert,X } from 'lucide-react'
 import { Button } from '../../design-system/Button'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { ADDONS,ADDON_LABELS,CORE_MODULES,MODULES,OPERATING_PROFILES,OPTIONAL_MODULES,PROFILE_LABELS,missingDependencies,normalizeProfile,profileFor,profileModules,type ProfileSource } from '../../core/organization/operatingProfile'
@@ -12,7 +12,7 @@ import { DialysisUnitChoice,LATER } from '../dialysis/DialysisUnitChoice'
 // What the owner saved (setOrganizationOperatingProfile): the id and the profile, addons and modules.
 export type OperatingProfileSaved = Awaited<ReturnType<typeof setOrganizationOperatingProfile>>
 // One module or add-on of a package, as a row of its list.
-type ModuleRow = { id: string, text: string, on: boolean, open?: boolean, fixed?: boolean, editable?: boolean, analysis?: boolean, warning?: string, onToggle?: ()=>void }
+type ModuleRow = { id: string, text: string, on: boolean, fixed?: boolean, editable?: boolean, analysis?: boolean, warning?: string, onToggle?: ()=>void }
 
 // The largest preset fully contained in a module list: the package a saved profile is shown under.
 // (By size: a hospital with its dialysis unit unlocked stays under «Full», not «Dialysis centre».)
@@ -55,10 +55,11 @@ export function OperatingProfileSection({organization,language='el',onSaved}: {o
     finally{setSaving(false)}
   }
   // One row per module: in the chosen package it is a button — the lock opens or closes the module.
-  const row=({id,text,on,open,fixed,editable,analysis,warning,onToggle}: ModuleRow)=>{
-    const icon=fixed||on?(open?<LockOpen size={12} aria-hidden="true"/>:<Check size={12} aria-hidden="true"/>):<Lock size={11} aria-hidden="true"/>
+  // Every active module looks the same (green tick), also one unlocked beyond the package; a locked one shows the lock.
+  const row=({id,text,on,fixed,editable,analysis,warning,onToggle}: ModuleRow)=>{
+    const icon=fixed||on?<Check size={12} aria-hidden="true"/>:<Lock size={11} aria-hidden="true"/>
     const body=<><span className="operating-profile-row-icon">{icon}</span><span className="operating-profile-row-text">{text}</span>{analysis&&<BarChart3 size={11} className="operating-profile-row-report" aria-label={tx('Έχει ανάλυση & αναφορά','Has analysis & report')}/>}</>
-    return <li key={id} className={`${on?'on':'off'}${open?' unlocked':''}`}>{editable&&!fixed?<button type="button" role="switch" aria-checked={on} title={on?tx('Πατήστε για κλείδωμα','Click to lock'):tx('Πατήστε για ξεκλείδωμα','Click to unlock')} onClick={onToggle}>{body}</button>:<span className="operating-profile-row-static">{body}</span>}{warning&&<span className="operating-profile-row-warning"><TriangleAlert size={11} aria-hidden="true"/>{tx('Χρειάζεται και: ','Also needs: ')}{warning}</span>}</li>
+    return <li key={id} className={on?'on':'off'}>{editable&&!fixed?<button type="button" role="switch" aria-checked={on} title={on?tx('Πατήστε για κλείδωμα','Click to lock'):tx('Πατήστε για ξεκλείδωμα','Click to unlock')} onClick={onToggle}>{body}</button>:<span className="operating-profile-row-static">{body}</span>}{warning&&<span className="operating-profile-row-warning"><TriangleAlert size={11} aria-hidden="true"/>{tx('Χρειάζεται και: ','Also needs: ')}{warning}</span>}</li>
   }
   return <div className="operating-profile">
     <section className="platform-form-section operating-profile-block">
@@ -70,11 +71,11 @@ export function OperatingProfileSection({organization,language='el',onSaved}: {o
             <label className="operating-profile-option-head"><input type="radio" name={`operating-profile-${organization.id}`} value={id} checked={selected} disabled={locked} onChange={()=>choose(id)}/><span><strong>{en?text.en:text.el}{current.profile===id&&<em className="operating-profile-current">{tx('Ενεργό','Current')}</em>}{custom&&<em className="operating-profile-custom">{tx('Προσαρμοσμένο','Custom')}</em>}</strong><small>{en?text.hintEn:text.hintEl}</small></span></label>
             <ul className="operating-profile-modules">
               {CORE_MODULES.map(key=>row({id:key,text:label(MODULES[key]),on:true,fixed:true}))}
-              {OPTIONAL_MODULES.map(key=>{const included=selected?modules.includes(key):preset.includes(key);return row({id:key,text:label(MODULES[key]),on:included,open:selected&&included&&!preset.includes(key),editable:selected&&!locked,analysis:MODULES[key].analysis,warning:selected&&included?needs(key):'',onToggle:()=>toggle(setModules,key)})})}
+              {OPTIONAL_MODULES.map(key=>{const included=selected?modules.includes(key):preset.includes(key);return row({id:key,text:label(MODULES[key]),on:included,editable:selected&&!locked,analysis:MODULES[key].analysis,warning:selected&&included?needs(key):'',onToggle:()=>toggle(setModules,key)})})}
             </ul>
             <p className="operating-profile-group-title">{tx('Πρόσθετα','Add-ons')}</p>
             <ul className="operating-profile-modules">
-              {ADDONS.map(key=>row({id:key,text:label(ADDON_LABELS[key]),on:addons.includes(key),open:selected&&addons.includes(key)&&!current.addons.includes(key),editable:selected&&!locked,analysis:true,onToggle:()=>toggle(setAddons,key)}))}
+              {ADDONS.map(key=>row({id:key,text:label(ADDON_LABELS[key]),on:addons.includes(key),editable:selected&&!locked,analysis:true,onToggle:()=>toggle(setAddons,key)}))}
             </ul>
           </div>})}
       </div>

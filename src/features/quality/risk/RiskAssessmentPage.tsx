@@ -193,6 +193,10 @@ export function RiskAssessmentPage(){
   {kpis&&<div className="risk-kpi-row">{kpis}</div>}
   <div className={`surface risk-workspace${registry?' is-registry':''}${name?` ${name}`:''}`} ref={bodyRef}>{/* The assessment's actions («⋯») only on «Στοιχεία»: a list opens its rows, no dots. */}{tab==='details'||tab==='methodology'?moreMenu:null}{registry?<>{(origin||(!canEdit&&canManage))&&<div className="risk-notices">{notices}</div>}{content}</>:<div className="risk-tab-scroll">{notices}{content}</div>}</div>
  </>
+ // The assessments by date: ‹ › moves to the year before or after, in place.
+ const years=[...all].sort((a,b)=>String(a.assessedOn||'').localeCompare(String(b.assessedOn||'')))
+ const at=years.findIndex(a=>a.code===assessment.code)
+ const yearNavigation=at>=0&&years.length>1?{position:at+1,total:years.length,hasPrevious:at>0,hasNext:at<years.length-1,previous:()=>at>0&&navigate(`/quality/risks/${years[at-1].code}`,{replace:true,state:location.state}),next:()=>at<years.length-1&&navigate(`/quality/risks/${years[at+1].code}`,{replace:true,state:location.state})}:null
  return <Page fill className="risk-assessment-page"><EntityRecordShell
   className="quality-record-shell risk-assessment-shell workspace-fill"
   avatar={<ShieldAlert size={19}/>}
@@ -201,6 +205,7 @@ export function RiskAssessmentPage(){
   subtitle={[assessment.formCode,assessment.periodLabel,fmtDate(assessment.assessedOn,locale)].filter(Boolean).join(' · ')}
   status={<AssessmentStatusBadge status={assessment.status} en={en}/>}
   headerActions={<>{exportMenu}{createAction}</>}
+  recordNavigation={yearNavigation}
   onBack={goBack} backLabel={origin?L(en,`Πίσω σε «${viewLabel(origin.tab)}»`,`Back to “${viewLabel(origin.tab)}”`):L(en,'Πίσω στο Κέντρο Ποιότητας','Back to the Quality Centre')}>
    {tab==='register'&&<RiskRegister frame={frame} key={JSON.stringify(preset)} preset={preset} risks={risks} en={en} cell={cell} onClearCell={()=>setView({riskTab:'register',riskOrigin:origin})} onOpen={openRisk} indicatorValues={indicatorValues} returned={riskRow.returned} evidenceOf={evidenceOf}/>}
    {tab==='analysis'&&<RiskAnalysis frame={analysisFrame} mark={view.riskMark||''} returned={riskRow.returned} summary={summary} risks={risks} indicatorValues={indicatorValues} en={en} onOpen={openRisk} onCell={(c: HeatCell)=>jump('register',{cell:c},`${c.kind}:${c.l}:${c.c}`)}/>}

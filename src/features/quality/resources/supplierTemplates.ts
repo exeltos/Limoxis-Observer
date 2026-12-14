@@ -14,7 +14,7 @@ export const DEFAULT_FREQUENCY = 12
 export const RESULTS = [
   { value: 'approved', label: ['Εγκεκριμένος', 'Approved'], tone: 'success' },
   { value: 'conditional', label: ['Υπό όρους', 'Conditional'], tone: 'warning' },
-  { value: 'rejected', label: ['Απορρίπτεται', 'Rejected'], tone: 'danger' },
+  { value: 'rejected', label: ['Μη εγκεκριμένος', 'Not approved'], tone: 'danger' },
 ]
 
 const itemId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`

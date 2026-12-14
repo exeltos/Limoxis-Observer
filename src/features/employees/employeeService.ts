@@ -100,6 +100,20 @@ export async function loadEmployeeHrOptionsAsync(organizationId: OrgId) {
   return { hrDepartments: unique('hrDepartment'), directorates: unique('directorate') }
 }
 
+// The job positions the hospital's employees already have (owner, 10/12/2026): the record page loads one employee,
+// so a hospital without its own list of positions still gets them in «Θέση εργασίας». Two columns only.
+export async function loadEmployeePositionsInUseAsync(organizationId: OrgId): Promise<Partial<Employee>[]> {
+  if(isDemoDataEnvironment()||isOwnerPreview())return []
+  productionContext(organizationId,'employees.positions')
+  const data = await selectAllPages(() => cloudClient()
+    .from('employees')
+    .select('id,position_name,position_name_en')
+    .eq('organization_id', organizationId)
+    .not('position_name', 'is', null)
+    .order('id'))
+  return data.map(row => ({ position: row.position_name || '', positionEn: row.position_name_en || row.position_name || '' }))
+}
+
 export async function loadEmployeesAsync(organizationId: OrgId): Promise<Employee[]> {
   if(isDemoDataEnvironment())return (await localStore()).loadEmployees()
   if(isOwnerPreview())return []

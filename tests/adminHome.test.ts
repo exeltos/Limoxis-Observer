@@ -71,7 +71,7 @@ describe('«Χρειάζονται και αυτά απόφαση»', () => {
     const items = otherDecisionItems(all)
     // The expired supplier certificates left the figures for this list (owner, 24/11/2026): urgent, first.
     expect(items.map(item => item.key)).toEqual(['expiredCertificates', 'criticalUncommunicated', 'pendingApprovals', 'missedObjectives', 'pendingMinutes', 'expiringCertificates', 'trainingRequests'])
-    expect(items[1]).toMatchObject({ title: 'Κρίσιμα χωρίς ενημέρωση', count: 1, urgent: true })
+    expect(items[1]).toMatchObject({ title: 'Κρίσιμα αποτελέσματα χωρίς επικοινωνία', count: 1, urgent: true })
     expect(otherDecisionItems(all, { moduleEnabled: module => module !== 'training', canOpen: to => to !== '/meetings', language: 'en' }).map(item => item.title)).toEqual(['Expired supplier certificates', 'Critical results not communicated', 'Antimicrobials to approve', 'Objectives not met', 'Suppliers: expiring in 30 days'])
     expect(otherDecisionItems({ overdueCapa: 4, overdueControls: 3 })).toEqual([])
   })
@@ -141,7 +141,7 @@ describe('the hospital\'s period on the administrator home (owner, 24/11/2026)',
   })
   it('shows the four period figures, the overdue corrective actions, the chart, the hospital organisms and the busy days', () => {
     const home = readSource('src/features/dashboard/AdminHome.tsx')
-    expect(home).toContain('...periodTiles(overview, { language, moduleEnabled: shownModule })')
+    expect(home).toContain('...periodTiles(overview, { language, moduleEnabled: shownModule, wholeHospital: true })')
     expect(home).toContain("<PositivesChart rows={overview?.positivesSeries || []}")
     expect(home).toContain("title={tr('Μικρόβια του νοσοκομείου', 'Hospital organisms')}")
     expect(home).toContain('const busyDays = (week || []).filter(day => day.today || day.chips.length > 0)')

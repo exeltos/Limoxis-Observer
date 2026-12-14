@@ -1,3 +1,4 @@
+import { localCode } from '../../../core/i18n/localCode'
 import { useDepartments } from '../../management/useLibraries'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FilterBar, FilterSelect } from '../../../design-system/FilterBar'
@@ -65,7 +66,7 @@ export function surveyCounts(surveys: SurveyListItem[] = []) {
 // `departmentNames`: the names of the departments a questionnaire is about, which the row shows.
 export function filterSurveys(surveys: SurveyListItem[], filters: SurveyFilters, language = 'el', departmentNames: (survey: SurveyListItem) => string[] = () => []) {
   return surveys
-    .filter(survey => matchesSearch(filters.query, [survey.code, survey.title, survey.titleEn, audienceLabel(survey.audience, language), ...departmentNames(survey), formatDay(survey.opensOn, language), formatDay(survey.closesOn, language), surveyClosingSoon(survey) ? (language === 'en' ? 'Closes soon' : 'Λήγει σύντομα') : '', surveyStatusLabel(survey.status, language)]))
+    .filter(survey => matchesSearch(filters.query, [survey.code, localCode(survey.code, language), survey.title, survey.titleEn, audienceLabel(survey.audience, language), ...departmentNames(survey), formatDay(survey.opensOn, language), formatDay(survey.closesOn, language), surveyClosingSoon(survey) ? (language === 'en' ? 'Closes soon' : 'Λήγει σύντομα') : '', surveyStatusLabel(survey.status, language)]))
     .filter(survey => filters.audience === 'all' || survey.audience === filters.audience)
     .filter(survey => filters.status === 'all' || survey.status === filters.status)
     .filter(survey => !filters.quick || (filters.quick === 'open' ? isSurveyOpen(survey) : filters.quick === 'closing' ? surveyClosingSoon(survey) : filters.quick === 'draft' ? survey.status === 'draft' : true))
@@ -107,9 +108,9 @@ export function SurveysList({ list, registry = null, filters, setFilters, onOpen
         emptyTitle={en ? 'No questionnaires yet' : 'Δεν υπάρχουν ερωτηματολόγια'} emptyText={en ? 'Start one from a template: inpatients, outpatients and emergency, or staff.' : 'Ξεκινήστε από πρότυπο: νοσηλευόμενοι, εξωτερικοί ασθενείς και ΤΕΠ, ή προσωπικό.'}
         rowProps={survey => ({ ...(registry?.rowProps(survey.id) || { className: 'registry-row-clickable' }), onClick: () => onOpen(survey) })}
         renderRow={survey => { const closing = surveyClosingSoon(survey); return <>
-          <td><strong>{en ? survey.titleEn || survey.title : survey.title}</strong><small>{[survey.code, audienceLabel(survey.audience, language), departmentsOf(survey), `${survey.questions?.length || 0} ${en ? 'questions' : 'ερωτήσεις'}`].filter(Boolean).join(' · ')}</small></td>
+          <td><strong>{en ? survey.titleEn || survey.title : survey.title}</strong><small>{[localCode(survey.code, language), audienceLabel(survey.audience, language), departmentsOf(survey), `${survey.questions?.length || 0} ${en ? 'questions' : 'ερωτήσεις'}`].filter(Boolean).join(' · ')}</small></td>
           <td className="nowrap-cell">{survey.opensOn && !survey.closesOn ? `${en ? 'from' : 'από'} ${formatDay(survey.opensOn, language)}` : [formatDay(survey.opensOn, language), formatDay(survey.closesOn, language)].filter(Boolean).join(' – ') || '—'}{closing && <small className="quality-overdue-text">{en ? 'Closes soon' : 'Λήγει σύντομα'}</small>}</td>
-          <td>{survey.responseCount || 0}{survey.targetResponses ? ` / ${survey.targetResponses}` : ''}<small>{en ? `${survey.recentCount || 0} in 30 days` : `${survey.recentCount || 0} σε 30 ημέρες`}</small></td>
+          <td>{survey.responseCount || 0}{survey.targetResponses ? ` / ${survey.targetResponses}` : ''}{/* The last 30 days only while it is open (owner, 13/12/2026). */}{survey.status !== 'closed' && <small>{en ? `${survey.recentCount || 0} in 30 days` : `${survey.recentCount || 0} σε 30 ημέρες`}</small>}</td>
           <td>{(() => { const value = satisfiedOf(survey); return value == null ? <span className="indicator-approval-none">—</span> : <><strong className={value < (survey.satisfiedTarget || 0) ? 'quality-overdue-text' : undefined}>{percentText(value, en)}%</strong><small>{en ? 'target' : 'στόχος'} {survey.satisfiedTarget || 80}%</small></> })()}</td>
           <td><StatusBadge tone={surveyStatusTone(survey.status)}>{surveyStatusLabel(survey.status, language)}</StatusBadge></td>
         </> }} />

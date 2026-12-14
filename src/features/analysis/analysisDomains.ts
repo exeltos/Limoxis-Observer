@@ -18,7 +18,7 @@ import { buildQualityFoodMetrics, qualityFoodSection } from './analysisQualityFo
 import { odipyGroupOf } from '../quality/odipyCategories'
 import { categoryKind, incidentCategoryLabel } from '../quality/qualityVocabulary'
 import { openIncidentRows } from '../quality/qualityRegister'
-import { controlTypeCode } from '../controls/controlVocabulary'
+import { overdueAssignments, overdueFigure } from '../controls/controlOverdue'
 import { loadKitchenLocal } from '../kitchen/kitchenService'
 import { withStatuses } from '../kitchen/kitchenModel'
 import { loadResourcesLocal } from '../quality/resources/resourceService'
@@ -76,9 +76,10 @@ export function collectDemoDomainMetrics(range: DateRange = {}, en = false, clus
   const incidents = (loadQualityLocal('incidents') as IncidentRow[]).filter(row => row.lifecycleStatus !== 'voided' && inRange(row.date, range))
   const capas = (loadQualityLocal('capas') as IncidentRow[]).filter(row => row.lifecycleStatus !== 'voided')
   const openNow = openIncidentRows(loadQualityLocal('incidents') as never, capas as never)
-  // Overdue checks as the «Έλεγχοι» screen reads them: a due time passed, the assignment not paused, the control in use, no culture sampling.
-  const liveControls = new Map((loadControlDefinitionsLocal() as ControlDefinitionRow[]).filter(row => !['archived', 'inactive'].includes(String(row.status || '')) && controlTypeCode(row.category) !== 'CTRL-ENV').map(row => [row.id, row]))
-  const overdueControlAssignments = assignments.filter(row => !['completed', 'cancelled', 'paused'].includes(String(row.status || '')) && liveControls.has(row.control_id || '') && row.next_due_at && row.next_due_at < new Date().toISOString())
+  // Overdue checks as every screen counts them (controlOverdue): checks × departments, not paused, the control in use,
+  // no culture sampling, the deadline now passed (a timed daily slot whose window closed is due at its next slot).
+  const controlsById = new Map((loadControlDefinitionsLocal() as ControlDefinitionRow[]).map(row => [row.id, row]))
+  const overdueControlAssignments = overdueAssignments(assignments.map(row => { const control = controlsById.get(row.control_id); return { department: String(row.department_id || ''), status: row.status ?? null, nextDueAt: row.next_due_at ?? null, frequency: row.frequency_config || control?.frequency_config || null, controlStatus: control?.status ?? null, category: control?.category ?? null } }))
   const avg = (rows: BundleRow[]) => rows.length ? Math.round(rows.reduce((sum, row) => sum + Number(row.score || 0), 0) / rows.length * 10) / 10 : null
   const byBundle = [...new Set(bundles.map(row => row.bundle))].map(key => { const rows = bundles.filter(row => row.bundle === key); return [key, rows.length, avg(rows.filter(row => row.score != null))] })
   const byBundleDepartment = [...new Set(bundles.map(row => (en ? row.departmentEn : row.departmentEl)))].map(key => { const rows = bundles.filter(row => (en ? row.departmentEn : row.departmentEl) === key); return [key, rows.length, avg(rows.filter(row => row.score != null))] })
@@ -125,8 +126,9 @@ export function collectDemoDomainMetrics(range: DateRange = {}, en = false, clus
       completed: executions.filter(row => row.status === 'completed').length,
       withFinding: executions.filter(row => row.has_finding).length,
       overdueAssignments: overdueControlAssignments.length,
-      // As «Έλεγχοι» counts its overdue: once per control, whatever the departments late with it.
-      overdueControls: new Set(overdueControlAssignments.map(row => row.control_id)).size,
+      // One definition (owner, 11/12/2026): the checks × departments overdue, «in M departments».
+      overdueControls: overdueControlAssignments.length,
+      overdueControlDepartments: overdueFigure(overdueControlAssignments).departments,
       byDepartment: sums(executions, row => row.department_id || '—', [() => 1, row => (row.has_finding ? 1 : 0)]),
       monthly: tally(executions, row => month(row.performed_at)).sort((a, b) => a[0].localeCompare(b[0])),
       findingsByControl: (() => { const titles = new Map((loadControlDefinitionsLocal() as ControlDefinitionRow[]).map(row => [row.id, (en ? row.titleEn || row.title_en : null) || row.title])); return executions.filter(row => row.has_finding).map(row => [titles.get(row.control_id || row.control_definition_id) || '—', row.department_id || '—', 1]) })(),
@@ -253,13 +255,22 @@ const BUNDLE_LABELS: Record<string, string[]> = { CLABSI: ['Δέσμη CLABSI', 
 const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 1000) / 10 : null)
 const fmtPct = (value: number | null) => (value == null ? '—' : `${String(value).replace('.', ',')}%`)
 
+// One department, one row (owner, 9/12/2026): the Demo's records name a department in Greek and in English, the
+// laboratory only by the Greek name, so the scoreboard groups by the Greek name and translates only when it shows it.
+function departmentNames() {
+  const names = new Map<string, [string, string]>()
+  const add = (el?: string | null, enName?: string | null) => { if (!el || !enName) return; const pair: [string, string] = [el, enName]; if (!names.has(el)) names.set(el, pair); if (!names.has(enName)) names.set(enName, pair) }
+  for (const item of Object.values(clinicalCases) as CaseRow[]) add(item.department, item.departmentEn)
+  try { for (const row of [...(loadHandHygieneLocal() as HandHygieneRow[]), ...(loadBundlesLocal() as BundleRow[])]) add(row.departmentEl, row.departmentEn) } catch { /* no local records (outside the browser): the surveillance names are enough */ }
+  return names
+}
 // One row per department with its surveillance, HAI, cultures, resistant
 // isolates and compliance (hand hygiene, bundles) for the overview.
-function departmentScoreboard(snapshot: AnalysisSnapshot | null | undefined) {
+function departmentScoreboard(snapshot: AnalysisSnapshot | null | undefined, en = false) {
   const d = snapshot?.domains || {}, s = d.surveillance || {}, hh = d.handHygiene || {}, b = d.bundles || {}
   const micro = snapshot?.microbiology || {}
-  const rows = new Map<string, DomainMetrics>()
-  const at = (name: string) => { if (!rows.has(name)) rows.set(name, { name }); return rows.get(name)! }
+  const rows = new Map<string, DomainMetrics>(), names = departmentNames()
+  const at = (shown: string) => { const pair = names.get(shown), name = pair ? pair[0] : shown; if (!rows.has(name)) rows.set(name, { name: pair ? pair[en ? 1 : 0] : shown }); return rows.get(name)! }
   for (const [name, n] of s.byDepartment || []) at(name).episodes = n
   for (const [name, , n] of s.haiByDepartment || []) at(name).hai = (at(name).hai || 0) + n
   for (const [name, n] of micro.byDepartment || []) at(typeof name === 'object' ? name?.name : name).positives = n
@@ -302,7 +313,7 @@ export function buildSectionModel(tab: string, snapshot: AnalysisSnapshot | null
         [tx('Εκπρόθεσμες διορθωτικές ενέργειες', 'Overdue corrective actions'), q.capaOverdue ?? 0, tx(`${q.capaOpen ?? 0} ανοιχτά`, `${q.capaOpen ?? 0} open`), q.capaOverdue ? 'danger' : '', 'now'],
       ],
       charts: [
-        { type: 'scoreboard', wide: true, ...(byHospital ? { title: tx('Σύγκριση νοσοκομείων', 'Hospitals side by side'), subtitle: tx('Οι βασικοί δείκτες κάθε νοσοκομείου για την περίοδο· η απόχρωση δείχνει το υψηλότερο σε κάθε στήλη.', 'Each hospital\'s headline figures for the period; shading marks the highest in each column.'), rowLabel: tx('Νοσοκομείο', 'Hospital'), rows: (snapshot.hospitals || []).map((row: DomainMetrics) => ({ ...row, key: row.organizationId })).sort((a: DomainMetrics, b: DomainMetrics) => b.episodes + b.positives - (a.episodes + a.positives)) } : { title: tx('Σύγκριση τμημάτων', 'Departments side by side'), subtitle: tx('Οι βασικοί δείκτες κάθε τμήματος για την περίοδο· η απόχρωση δείχνει το υψηλότερο σε κάθε στήλη.', 'Each department\'s headline figures for the period; shading marks the highest in each column.'), rows: departmentScoreboard(snapshot) }), columns: [
+        { type: 'scoreboard', wide: true, ...(byHospital ? { title: tx('Σύγκριση νοσοκομείων', 'Hospitals side by side'), subtitle: tx('Οι βασικοί δείκτες κάθε νοσοκομείου για την περίοδο· η απόχρωση δείχνει το υψηλότερο σε κάθε στήλη.', 'Each hospital\'s headline figures for the period; shading marks the highest in each column.'), rowLabel: tx('Νοσοκομείο', 'Hospital'), rows: (snapshot.hospitals || []).map((row: DomainMetrics) => ({ ...row, key: row.organizationId })).sort((a: DomainMetrics, b: DomainMetrics) => b.episodes + b.positives - (a.episodes + a.positives)) } : { title: tx('Σύγκριση τμημάτων', 'Departments side by side'), subtitle: tx('Οι βασικοί δείκτες κάθε τμήματος για την περίοδο· η απόχρωση δείχνει το υψηλότερο σε κάθε στήλη.', 'Each department\'s headline figures for the period; shading marks the highest in each column.'), rows: departmentScoreboard(snapshot, en) }), columns: [
           { key: 'episodes', label: tx('Επιτηρήσεις', 'Surveillance') },
           { key: 'hai', label: tx('ΛΣΦΥ', 'HAI'), tone: 'warn' },
           { key: 'positives', label: tx('Θετικές καλλιέργειες', 'Positive cultures') },

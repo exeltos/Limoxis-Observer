@@ -53,7 +53,7 @@ export interface MapRow { department: string, cells: Partial<Record<MapColumn, M
 // The screen each column opens.
 export const MAP_SCREENS: Record<MapColumn, string> = {
   positives: '/laboratory', episodes: '/surveillance?tab=episodes', handHygiene: '/prevention?tab=handHygiene',
-  overdueControls: '/controls', lateControls: '/controls', capa: '/quality?tab=actions', certificates: '/training',
+  overdueControls: '/controls', lateControls: '/controls', capa: '/quality?tab=actions&quick=overdue', certificates: '/calendar?view=list&scope=overdue&filter=expiries',
 }
 
 const trendOf = (now: number | null, before: number | null, comparing: boolean) => !comparing || now == null || before == null || now === before ? null : now > before ? 'up' as const : 'down' as const
@@ -102,7 +102,7 @@ export function departmentMap(matrix: HospitalMatrix | null, attention: Departme
         const hidden = hiddenControls?.has(name) ?? false
         cells[column] = column === 'overdueControls'
           ? countCell(hidden ? null : row?.overdueControls ?? null, null, false, tr('Εκπρόθεσμοι έλεγχοι τώρα', 'Overdue checks now'))
-          : countCell(hidden ? null : row?.lateControls ?? null, row?.compareLateControls ?? null, comparing, tr('Καθυστερημένες καταχωρίσεις (εκτός ±1 ώρας)', 'Late entries (outside ±1 hour)'))
+          : countCell(hidden ? null : row?.lateControls ?? null, row?.compareLateControls ?? null, comparing, tr('Καθυστερημένες καταχωρίσεις (μετά την επόμενη ώρα ελέγχου)', 'Late entries (after the next set time)'))
       } else {
         // Today's overdue corrective actions and expired staff certificates: any is red.
         const value = now ? now[column] : 0

@@ -3,7 +3,8 @@
 // the calendar and every export count the same assignments. (A control kept
 // for one department used to bring all its departments into adherence, the
 // calendar and the exports.)
-import { assignmentStatus, frequencyLabel, isControlDue } from './controlScheduling'
+import { assignmentStatus, frequencyLabel, isDueToday } from './controlScheduling'
+import { programmeAssignments, weekendClosed } from './controlOverdue'
 import { controlCriticality, criticalityLabel } from './controlCriticality'
 import { ownerText } from '../employees/peopleOptions'
 import type { ControlAssignment, ControlRecord, ControlRow } from './controlTypes'
@@ -31,14 +32,17 @@ export function controlSearchText(item: ControlRecord) {
 // The scope, then the search and the status: a status keeps the departments in it.
 export function filterControlRows(rows: ControlRow[] = [], { query = '', status = ALL, now = new Date(), ...scope }: { query?: string, status?: string, now?: Date, department?: string, frequency?: string, category?: string, criticality?: string } = {}) {
   const text = String(query || '').toLowerCase()
-  return scopeControlRows(rows, scope)
+  const scoped = scopeControlRows(rows, scope)
+  // «Overdue» as every screen counts it (controlOverdue): not the Monday–Friday departments at the weekend.
+  const closed = status === 'overdue' ? weekendClosed(programmeAssignments(scoped), now) : null
+  return scoped
     .filter(({ item }) => !text || controlSearchText(item).includes(text))
     .map((row) => {
       if (status === ALL) return row
       if (status === 'temporary') return { ...row, departments: row.departments.filter((dep) => Boolean(row.item.assignments?.[dep]?.hasDraft)) }
-      // «Due today»: the department still owes an entry in the current period, or is overdue.
-      if (status === 'today') return { ...row, departments: row.departments.filter((dep) => isControlDue(row.item, dep, now)) }
-      return { ...row, departments: row.departments.filter((dep) => assignmentStatus(row.item, dep, now) === status) }
+      // «Due today» (the home's «Έλεγχοι για σήμερα»): due by today 23:59, overdue ones included.
+      if (status === 'today') return { ...row, departments: row.departments.filter((dep) => isDueToday(row.item, dep, now)) }
+      return { ...row, departments: row.departments.filter((dep) => assignmentStatus(row.item, dep, now) === status && !closed?.has(dep)) }
     })
     .filter((row) => row.departments.length > 0)
 }

@@ -80,11 +80,11 @@ export function HandHygieneDetails({ record, language }: { record: HandHygieneSe
       <section>
         <SectionHeader
           title={en ? 'Recorded opportunities' : 'Καταγεγραμμένες ευκαιρίες'}
-          subtitle={en ? 'WHO 5 Moments' : '5 Στιγμές του ΠΟΥ'}
           actions={<StatusBadge>{items.length}</StatusBadge>}
         />
         <RegistryTable
           className="who-record-table"
+          sortable={false}
           columns={[
             { key: 'index', label: '#' },
             { key: 'professional', label: en ? 'Professional' : 'Επαγγελματίας' },
@@ -211,6 +211,15 @@ const SHIFT_LABELS: Record<string, [string, string]> = {
   evening: ['Απογευματινή', 'Evening'],
   night: ['Νυχτερινή', 'Night'],
 }
+// The bundle's source and version in the reader's language: «ΠΟΥ · έκδοση 1.0», "WHO · v1.0".
+const SOURCE_EL: Record<string, string> = { WHO: 'ΠΟΥ' }
+const templateSourceLabel = (source: string | null | undefined, version: string | null | undefined, en: boolean) => {
+  const name = String(source || '').trim()
+  const shown = en ? name : SOURCE_EL[name.toUpperCase()] || name
+  const ver = version || '1.0'
+  return [shown, en ? `v${ver}` : `έκδοση ${ver}`].filter(Boolean).join(' · ')
+}
+
 function shiftLabel(value: string | undefined, en: boolean) {
   const pair = SHIFT_LABELS[value as string]
   return pair ? (en ? pair[1] : pair[0]) : value || '—'
@@ -248,7 +257,7 @@ export function BundleDetails({ record, language, canEdit, onFollowUp }: { recor
       <section>
         <SectionHeader
           title={en ? record.templateName || template.name || record.bundle : record.templateTitle || template.title || record.templateName || template.name || record.bundle}
-          subtitle={`${record.templateSource || template.source || ''} · v${record.templateVersion || template.version || '1.0'}`}
+          subtitle={templateSourceLabel(record.templateSource || template.source, record.templateVersion || template.version, en)}
         />
         <DetailFields
           className="record-details-cols-6"

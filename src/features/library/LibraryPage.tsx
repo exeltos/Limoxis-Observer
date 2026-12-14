@@ -22,6 +22,7 @@ import { roleLabel } from '../../core/permissions/roleLabels'
 import { formatDay } from '../../core/i18n/formatDay'
 import { isDemoDataEnvironment } from '../../core/data/dataEnvironment'
 import { brandBandHtml } from '../../design-system/printElement'
+import { previewFile, previewHtml } from '../../design-system/printPreview'
 import { LINK_GROUPS } from './libraryCatalogue'
 import { LIBRARY_TABS, NEWS_FILTERS, NO_GUIDELINE_FILTERS, type GuidelineFilters, bulletLines, canManageHospitalLibrary, clinicalGuidePrintHtml, clinicalGuides, domainOf, filterGuidelines, filterNews, guidelineOptions, guidelineTitle, guidelineTopicCounts, initials, isRecentNews, linkGroups, logoTone, newsBucket, newsByPeriod, newsCounts, newsDate, sourceLines, sourceState, sourceStateLabel, topicLabel } from './libraryModel'
 import { fileUrl, loadLibrary, loadNews, loadSources } from './libraryService'
@@ -214,7 +215,7 @@ function GuidelineDrawer({ item, language, onClose, onEdit }: { item: LibraryIte
   const [saved, setSaved] = useState(() => readSaved().has(item.id))
   useEffect(() => { setSaved(readSaved().has(item.id)) }, [item.id])
   const toggleSaved = () => { const set = readSaved(); if (set.has(item.id)) set.delete(item.id); else set.add(item.id); writeSaved(set); setSaved(set.has(item.id)) }
-  const openFile = async () => { try { const url = await fileUrl(item); if (url) window.open(url, '_blank', 'noopener,noreferrer') } catch (error) { notifyError(error, 'load', { operation: 'library_file' }) } }
+  const openFile = () => previewFile({ name: item.fileName || item.titleEl || 'file', load: () => fileUrl(item) }, { onError: error => notifyError(error, 'load', { operation: 'library_file' }) })
   const { main, original } = guidelineTitle(item, language)
   // The guideline opens as a card in front of the list (owner 22/11/2026), not beside it.
   return <ObserverDialog width="standard" className="lib-detail-dialog" eyebrow={[L('Κατευθυντήρια οδηγία', 'Guideline'), item.organisation, item.year].filter(Boolean).join(' · ')} title={main} subtitle={original ? <span className="lib-drawer-original" lang="en">{original}</span> : undefined} onClose={onClose}><div className="lib-drawer">
@@ -291,15 +292,9 @@ function ClinicalDrawer({ item, language, onClose, onEdit }: { item: LibraryItem
   const sources = sourceLines((en ? item.noteEn : item.noteEl) || item.noteEl)
   const description = (en ? item.descriptionEn : item.descriptionEl) || item.descriptionEl
   const auto = useContext(AutoTranslatedContext)
-  const openFile = async () => { try { const url = await fileUrl(item); if (url) window.open(url, '_blank', 'noopener,noreferrer') } catch (error) { notifyError(error, 'load', { operation: 'library_file' }) } }
+  const openFile = () => previewFile({ name: item.fileName || item.titleEl || 'file', load: () => fileUrl(item) }, { onError: error => notifyError(error, 'load', { operation: 'library_file' }) })
   const print = () => {
-    const win = window.open('', '_blank', 'width=900,height=1000')
-    if (!win) return
-    win.document.open()
-    win.document.write(clinicalGuidePrintHtml(item, language, { band: brandBandHtml(undefined, { language }) }))
-    win.document.close()
-    win.focus()
-    setTimeout(() => win.print(), 250)
+    previewHtml(clinicalGuidePrintHtml(item, language, { band: brandBandHtml(undefined, { language }) }), { title: item.titleEl })
   }
   // The guide opens as a card in front of the cards (owner 22/11/2026), read like the one page it is.
   return <ObserverDialog width="standard" className="lib-detail-dialog" eyebrow={[L('Κλινικός οδηγός', 'Clinical guide'), item.organisation, item.year].filter(Boolean).join(' · ')} title={item.name} onClose={onClose}><div className="lib-drawer">

@@ -95,7 +95,8 @@ const RESOURCE_OPTIONS=[
  ...(EQUIPMENT_SHOWN?[{value:'equipment',icon:Stethoscope,label:['Εξοπλισμός','Equipment']}]:[]),
  {value:'suppliers',icon:Truck,label:['Προμηθευτές','Suppliers'],countTitle:['προμηθευτές ή πιστοποιητικά που θέλουν προσοχή','suppliers or certificates needing attention']},
 ]
-const ACTION_DEFAULTS={query:'',kind:'all',status:'all',department:'all',source:'all',quick:null,dueFrom:'',dueTo:''}
+// It opens on the open actions (the tab's number); «actions» shows them all.
+const ACTION_DEFAULTS={query:'',kind:'all',status:'all',department:'all',source:'all',quick:'open',dueFrom:'',dueTo:''}
 const AUDIT_DEFAULTS={query:'',status:'all',type:'all',standard:'all',department:'all',cycle:'all',mode:'programme',quick:null}
 
 function useQualityRecords(organizationId: string | null | undefined){
@@ -183,7 +184,8 @@ export function QualityPage({section=''}: { section?: string }={}){
  const objectives=useObjectives(tenant?.id)
  // The auditor's file of the year's objectives: the months of each and the last management review, read once the objectives are on screen.
  const [dossierData,setDossierData]=useState<DossierData | null>(null)
- const [objectiveFilters,setObjectiveFilters]=useState({query:'',state:'all',year:'auto',level:'all'})
+ // «?state=missed» (the home's «Objectives not met») opens the objectives that are not met.
+ const [objectiveFilters,setObjectiveFilters]=useState(()=>({query:'',state:new URLSearchParams(window.location.search).get('state')==='missed'?'missed':'all',year:'auto',level:'all'}))
  const dossierYear=objectiveFilters.year==='auto'||objectiveFilters.year==='all'?new Date().getFullYear():Number(objectiveFilters.year)
  useEffect(()=>{if(tab!=='indicators'||measureView!=='objectives'||objectives.loading||!tenant?.id){return undefined}let live=true;Promise.all([loadObjectiveHistories(tenant.id,objectives.objectives,objectives.definitions),loadReviews(tenant.id).catch(()=>[]),loadDossierExtras(tenant.id,dossierYear).catch(()=>null)]).then(([histories,reviews,extras])=>{if(live)setDossierData({histories,reviews,extras})}).catch(()=>{if(live)setDossierData(null)});return()=>{live=false}},[tab,measureView,objectives.loading,objectives.objectives,objectives.definitions,tenant?.id,dossierYear])
  const surveys=useSurveys()
@@ -207,16 +209,24 @@ export function QualityPage({section=''}: { section?: string }={}){
  const todayIso=hospitalToday()
 
  const overdueActions=actions.filter(isOverdueAction).length
- const missedObjectives=objectives.objectives.filter(isMissed).length
+ // A home figure (owner, 13/12/2026) opens its list already filtered: ?quick=overdue the overdue actions, ?quick=severe the
+ // open incidents of high severity (on «Incidents», or on «Reports» when only new reports have them).
+ const urlQuick=useRef(new URLSearchParams(window.location.search).get('quick'))
+ useEffect(()=>{if(urlQuick.current==='overdue'){urlQuick.current=null;actionView.clear();actionView.set('quick','overdue')}},[]) // eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{if(urlQuick.current!=='severe'||records.loading)return;urlQuick.current=null;const view=!incidents.counts.severe&&register.counts.severe?register:incidents;setTab(view===register?'reports':'incidents');view.clear();view.set('quick','severe')},[records.loading,incidents.counts.severe,register.counts.severe]) // eslint-disable-line react-hooks/exhaustive-deps
+ // Counted in the year the «Objectives» list shows, so the figure and the list it opens agree.
+ const missedObjectives=objectives.objectives.filter(inObjectiveYear).filter(isMissed).length
  const goReports=(quick: string)=>{setTab('reports');register.clear();register.set('quick',quick)}
  const goIncidents=(quick: string)=>{setTab('incidents');incidents.clear();if(quick)incidents.set('quick',quick)}
  const goActions=(quick: string)=>{setTab('actions');actionView.set('quick',quick)}
- const goObjectives=()=>{if(!measures){writeSessionValue(RETURN_KEY,'indicators:objectives');navigate('/quality/measures');return}setMeasureView('objectives');setObjectiveFilters(current=>({...current,state:'missed'}))}
- // «To assess» and the serious adverse events are counted on both tabs, as «Needs a decision now» lists them; each figure opens the tab that has them.
- const toAssessReports=register.counts.stages.toAssess||0,toAssessIncidents=incidents.counts.stages.toAssess||0
+ // The page stays mounted on the way to «Indicators & objectives», so the view and the filter are set before the move.
+ const goObjectives=()=>{setMeasureView('objectives');setObjectiveFilters(current=>({...current,state:'missed',level:'all',query:''}));if(!measures){writeSessionValue(RETURN_KEY,'indicators:objectives');navigate('/quality/measures')}}
+ // The serious adverse events are counted on both tabs, as «Needs a decision now» lists them; the figure opens the tab that has them.
+ const toAssessReports=register.counts.stages.toAssess||0
  const seriousCount=register.counts.sentinel+incidents.counts.sentinel
  const centerFigures=[
-  {key:'open',icon:Clock3,value:toAssessReports+toAssessIncidents,label:L('Προς αξιολόγηση (αναφορές και συμβάντα)','To assess (reports and incidents)'),tone:'warning',go:()=>toAssessReports||!toAssessIncidents?goReports('toAssess'):goIncidents('toAssess')},
+  // Only the new reports (owner, 13/12/2026): the figure counts what it opens; the incidents to assess are on their tab.
+  {key:'open',icon:Clock3,value:toAssessReports,label:L('Νέες αναφορές προς αξιολόγηση','New reports to assess'),tone:'warning',go:()=>goReports('toAssess')},
   {key:'sentinel',icon:AlertOctagon,value:seriousCount,label:L('Ανοιχτά σοβαρά ανεπιθύμητα συμβάντα','Open serious adverse events'),status:seriousCount?'danger':'good',target:L('στόχος: 0','target: 0'),go:()=>incidents.counts.sentinel||!register.counts.sentinel?goIncidents('sentinel'):goReports('sentinel')},
   {key:'overdue',icon:AlertTriangle,value:overdueActions,label:L('Εκπρόθεσμες ενέργειες','Overdue actions'),status:overdueActions?'danger':'good',target:L('στόχος: 0','target: 0'),go:()=>goActions('overdue')},
   {key:'objectives',icon:TrendingDown,value:missedObjectives,loading:objectives.loading,label:L('Στόχοι που δεν επιτυγχάνονται','Objectives not met'),tone:'danger',go:goObjectives},
@@ -228,6 +238,8 @@ export function QualityPage({section=''}: { section?: string }={}){
  const isStaleRegister=useCallback((item: Register)=>isStale(item,todayIso),[todayIso])
  const staleRegisters=registerList.registers.filter(isStaleRegister).length
  const latestAssessment=[...riskList.items].sort((a,b)=>String(b.assessedOn||'').localeCompare(String(a.assessedOn||'')))[0]
+ // The «Κίνδυνοι» tab opens this year's register at once (the latest assessment not archived); back from it shows every year.
+ const currentAssessment=[...riskList.items].filter(item=>item.status!=='archived').sort((a,b)=>String(b.assessedOn||'').localeCompare(String(a.assessedOn||'')))[0]||latestAssessment
  const latestRisks=latestAssessment?summarizeRisks(latestAssessment.risks||[]):null
  const tabFigures: Record<string, TabFigure[]>={
   risks:latestRisks?[
@@ -351,12 +363,9 @@ export function QualityPage({section=''}: { section?: string }={}){
  return <Page fill className="registry-fill-page" title={measures?L('Δείκτες & στόχοι','Indicators & objectives'):t('quality')} subtitle={measures?L('Οι δείκτες της πλατφόρμας και των μητρώων, οι στόχοι ποιότητας και τα ερωτηματολόγια ικανοποίησης.','The platform and register indicators, the quality objectives and the satisfaction questionnaires.'):L('Από την αναφορά και την απόκλιση ως τη διορθωτική ενέργεια, τους κινδύνους και τους πόρους.','From the report and deviation to corrective action, risks and resources.')}
   actions={<div className="row-actions">
    {download}
-    {/* Suppliers (owner, 19/11/2026): «Πρότυπα αξιολόγησης» is its own button beside Εξαγωγή; «Νέος προμηθευτής» only creates.
-        The renewals open from their count in the list. */}
-   {tab==='resources'&&resourceView==='suppliers'&&suppliersOn&&canManage&&<Button variant="secondary" onClick={()=>{writeSessionValue(RETURN_KEY,'resources:suppliers');goTo('/quality/suppliers/templates')}}><ListChecks size={15} aria-hidden="true"/>{L('Πρότυπα αξιολόγησης','Evaluation templates')}</Button>}
    <CreateAction options={createOptions} label={tab==='resources'&&resourceView==='suppliers'?L('Νέος προμηθευτής','New supplier'):L('Δημιουργία','Create')}/>
   </div>}>
-  {!measures&&<CanonicalTabs items={TABS.filter(item=>item.value!=='indicators'&&(!item.manage||canManage)&&(item.value!=='resources'||EQUIPMENT_SHOWN||suppliersOn)).map(item=>({value:item.value,icon:item.icon,label:item.label[en?1:0],count:tabCounts[item.value]||0,countTitle:item.countTitle?.[en?1:0]}))} value={tab} onChange={setTab} ariaLabel={t('quality')}/>}
+  {!measures&&<CanonicalTabs items={TABS.filter(item=>item.value!=='indicators'&&(!item.manage||canManage)&&(item.value!=='resources'||EQUIPMENT_SHOWN||suppliersOn)).map(item=>({value:item.value,icon:item.icon,label:item.label[en?1:0],count:tabCounts[item.value]||0,countTitle:item.countTitle?.[en?1:0]}))} value={tab} onChange={value=>{setTab(value);if(value==='risks'&&tab!=='risks'&&currentAssessment)navigate(`/quality/risks/${currentAssessment.code}`)}} ariaLabel={t('quality')}/>}
   {tab==='indicators'&&<CanonicalTabs items={INDICATOR_OPTIONS.map(option=>({value:option.value,icon:option.icon,label:option.label[en?1:0]}))} value={measureView} onChange={setMeasureView} ariaLabel={L('Δείκτες & στόχοι','Indicators & objectives')}/>}
   {tab==='resources'&&suppliersOn&&RESOURCE_OPTIONS.length>1&&<CanonicalTabs items={RESOURCE_OPTIONS.map(option=>({value:option.value,icon:option.icon,label:option.label[en?1:0]}))} value={resourceView} onChange={setResourceView} ariaLabel={L('Πόροι','Resources')}/>}
   {tab==='audits'&&<CanonicalTabs className="lo-subtabs" items={AUDIT_VIEWS.map(item=>({value:item.id,icon:item.icon,label:item.label[en?1:0]}))} value={AUDIT_VIEWS.some(item=>item.id===auditView.filters.mode)?auditView.filters.mode:'programme'} onChange={value=>auditView.set('mode',value)} ariaLabel={L('Επιθεωρήσεις','Audits')}/>}
@@ -375,7 +384,7 @@ export function QualityPage({section=''}: { section?: string }={}){
   {['equipment','suppliers'].map(kind=>incidentDialog===`${kind}-print`&&<PrintOptionsDialog key={kind} storageKey={`limoxis.quality.${kind}.print`} title={RESOURCE_PRINT[kind].title} options={[{key:'groupBy',label:L('Ομαδοποίηση','Group'),choices:[{value:'none',label:L('Χωρίς ομαδοποίηση','No grouping')},...RESOURCE_PRINT[kind].groups.map(([value,,label])=>({value,label}))]}]} onConfirm={options=>printResources(kind,options)} onClose={()=>setIncidentDialog(null)}/>)}
   {['equipment','suppliers'].map(kind=>incidentDialog===`${kind}-excel`&&<ExcelFieldsDialog key={kind} storageKey={`limoxis.quality.${kind}.excel`} fields={tableFields(resourceTable(kind))} onClose={()=>setIncidentDialog(null)} onConfirm={keys=>{exportRegistry(pickColumns(resourceTable(kind),keys));setIncidentDialog(null)}}/>)}
   {incidentDialog==='excel'&&<ExcelFieldsDialog storageKey="limoxis.quality.incidents.excel" fields={tableFields(incidentTable())} onClose={()=>setIncidentDialog(null)} onConfirm={keys=>{exportRegistry(pickColumns(incidentTable(),keys));setIncidentDialog(null)}}/>}
-  {tab==='audits'&&!['programme','self'].includes(auditView.filters.mode||'programme')&&<AuditsSummary rows={audits} counts={auditCount} view={auditView} loading={records.loading} language={language} filling={fillingProgramme} onFill={canManage?fillProgramme:null}/>}
+  {tab==='audits'&&auditView.filters.mode==='readiness'&&<AuditsSummary rows={audits} counts={auditCount} view={auditView} loading={records.loading} language={language} filling={fillingProgramme} onFill={canManage?fillProgramme:null}/>}
   {tab==='indicators'&&measureView==='indicators'&&<PageEmbedProvider><IndicatorsPage defaultPeriod="year" registryKey="quality.indicators" actionsSlot={indicatorActions} withRegisters/></PageEmbedProvider>}
   {!(tab==='indicators'&&measureView==='indicators')&&<section className="surface registry-workspace workspace-column workspace-fill">
    {tab==='reports'&&<ReportRegister inbox totals view={register} loading={records.loading} language={language} t={t} categories={categories} registry={registry}
@@ -416,7 +425,7 @@ export function QualityPage({section=''}: { section?: string }={}){
     {key:'draft',value:all.filter(item=>item.status==='draft').length,label:L('πρόχειρα','drafts'),active:surveyFilters.quick==='draft',onClick:()=>quick('draft')},
    ]}/>})()} list={surveys} registry={registry} filters={surveyFilters} setFilters={setSurveyFilters} onOpen={survey=>{writeSessionValue(RETURN_KEY,'indicators:surveys');registry.openRecord(navigate,`/quality/surveys/${survey.id}`,survey.id)}}/>}
    {tab==='resources'&&resourceView==='equipment'&&<EquipmentList filterEnd={asTotals(tabFigures.equipment,L('Εξοπλισμός','Equipment'))} list={resources} registry={registry} filters={equipmentFilters} setFilters={setEquipmentFilters} onOpen={row=>{writeSessionValue(RETURN_KEY,'resources:equipment');registry.openRecord(navigate,`/quality/equipment/${row.id}`,row.id)}}/>}
-   {tab==='resources'&&resourceView==='suppliers'&&suppliersOn&&<SuppliersList filterEnd={asTotals(tabFigures.suppliers,L('Προμηθευτές','Suppliers'))} list={resources} registry={registry} filters={supplierFilters} setFilters={setSupplierFilters} onOpen={row=>{writeSessionValue(RETURN_KEY,'resources:suppliers');registry.openRecord(navigate,`/quality/suppliers/${row.id}`,row.id)}}/>}
+   {tab==='resources'&&resourceView==='suppliers'&&suppliersOn&&<SuppliersList filterEnd={<>{asTotals(tabFigures.suppliers,L('Προμηθευτές','Suppliers'))}{/* Suppliers (owner, 13/12/2026): «Πρότυπα αξιολόγησης» sits at the end of the filter row, as the questionnaires do; «Νέος προμηθευτής» only creates. */}{canManage&&<Button variant="secondary" onClick={()=>{writeSessionValue(RETURN_KEY,'resources:suppliers');goTo('/quality/suppliers/templates')}}><ListChecks size={15} aria-hidden="true"/>{L('Πρότυπα αξιολόγησης','Evaluation templates')}</Button>}</>} list={resources} registry={registry} filters={supplierFilters} setFilters={setSupplierFilters} onOpen={row=>{writeSessionValue(RETURN_KEY,'resources:suppliers');registry.openRecord(navigate,`/quality/suppliers/${row.id}`,row.id)}}/>}
   </section>}</>}
  </Page>
 }

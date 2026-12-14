@@ -22,7 +22,8 @@ describe('annual control calendar', () => {
     expect(months[8]).toMatchObject({ when: 'past', done: 3, expected: 30, rate: 10, planned: 0 })
     expect(calendarTone(months[8])).toBe('low')
     expect(months[9].when).toBe('current')
-    expect((months[9] as FrequentCell).expected).toBe(7)
+    // By the calendar (owner, 11/12/2026): 1–7 October and today's 09:00, whose deadline has passed; 8 + 23 planned = 31.
+    expect((months[9] as FrequentCell).expected).toBe(8)
     expect(months[9].planned).toBe(23)
     expect(months[11]).toMatchObject({ when: 'future', expected: 0, planned: 31 })
     expect(calendarTone(months[11])).toBe('planned')

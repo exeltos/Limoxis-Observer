@@ -11,7 +11,7 @@ import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { hospitalToday } from '../../core/dates/hospitalDate'
 import {
   ACCESS_END_LABELS, ACCESS_LABELS, ACCESS_SIGN_LABELS, ACCESS_TYPES, BSI_SOURCE_LABELS, END_REASON_LABELS, EVENT_LABELS, SCHEDULE_LABELS, WEEKDAY_LABELS,
-  accessOn, censusCounts, censusTotal, firstWorkingDays, fullName, monthOf,
+  accessOn, censusCounts, censusTotal, firstWorkingDays, monthOf, patientName, patientTitle,
   type DialysisAccessType, type DialysisBsiSource, type DialysisCensusCounts, type DialysisEvent, type DialysisEventKind, type DialysisPatient, type DialysisSchedule, type DialysisState,
 } from './dialysisModel'
 import { addDialysisAccess, addDialysisEvent, enrollDialysisCandidates, loadDialysisUnitCandidates, registerDialysisPatient, reviewDialysisEvent, saveDialysisCensus, updateDialysisPatient, type DialysisPatientDraft, type DialysisUnitCandidate } from './dialysisService'
@@ -79,7 +79,7 @@ export function DialysisScheduleDialog({ organizationId, en, onClose, onSaved, p
     } catch (error) { notifyError(error, 'save', { operation: 'dialysis_patient_update' }) }
     finally { setSaving(false) }
   }
-  return <ObserverDialog title={`${en ? 'Programme' : 'Πρόγραμμα'} · ${fullName(patient)}`} onClose={onClose} footer={<DialogActions onSave={save} disabled={!ready || saving} />}>
+  return <ObserverDialog title={`${en ? 'Programme' : 'Πρόγραμμα'} · ${patientName(patient)}`} onClose={onClose} footer={<DialogActions onSave={save} disabled={!ready || saving} />}>
     <FormGrid columns={2}>
       <ChoiceField label={en ? 'Days' : 'Ημέρες'} value={draft.schedule} options={choices(SCHEDULE_LABELS, en)} onChange={value => set({ schedule: value as DialysisSchedule })} />
       <ChoiceField label={en ? 'Shift' : 'Βάρδια'} value={String(draft.shift)} options={SHIFTS.map(n => ({ value: String(n), label: `${en ? 'Shift' : 'Βάρδια'} ${n}` }))} onChange={value => set({ shift: Number(value) || 1 })} />
@@ -113,7 +113,7 @@ export function DialysisAccessDialog({ organizationId, en, onClose, onSaved, pat
     catch (error) { notifyError(error, 'save', { operation: 'dialysis_access' }) }
     finally { setSaving(false) }
   }
-  return <ObserverDialog title={`${en ? 'New access' : 'Νέα προσπέλαση'} · ${fullName(patient)}`} onClose={onClose} footer={<DialogActions onSave={save} disabled={!draft.placedOn || saving} />}>
+  return <ObserverDialog title={`${en ? 'New access' : 'Νέα προσπέλαση'} · ${patientName(patient)}`} onClose={onClose} footer={<DialogActions onSave={save} disabled={!draft.placedOn || saving} />}>
     <FormGrid columns={2}>
       <ChoiceField label={en ? 'Type' : 'Τύπος'} value={draft.accessType} options={choices(ACCESS_LABELS, en)} onChange={value => set({ accessType: value as DialysisAccessType })} />
       <ManualDateField label={en ? 'Since' : 'Από'} required value={draft.placedOn} onChange={value => set({ placedOn: value })} />
@@ -143,7 +143,7 @@ export function DialysisEventDialog({ organizationId, en, onClose, onSaved, stat
   const patients = state.patients.filter(row => row.status === 'active' || row.id === patientId)
   return <ObserverDialog title={en ? 'New dialysis event' : 'Νέο συμβάν αιμοκάθαρσης'} subtitle={en ? 'CDC/NHSN Dialysis Event.' : 'Συμβάν αιμοκάθαρσης κατά CDC/NHSN.'} onClose={onClose} footer={<DialogActions onSave={save} disabled={!ready || saving} />}>
     <FormGrid columns={2}>
-      <SearchableSelect label={en ? 'Patient' : 'Ασθενής'} required value={draft.dialysisPatientId} options={patients.map(row => ({ value: row.id, label: `${fullName(row)} · ${row.code}` }))} onChange={value => set({ dialysisPatientId: String(value) })} placeholder={en ? 'Search…' : 'Αναζήτηση…'} />
+      <SearchableSelect label={en ? 'Patient' : 'Ασθενής'} required value={draft.dialysisPatientId} options={patients.map(row => ({ value: row.id, label: patientTitle(row) }))} onChange={value => set({ dialysisPatientId: String(value) })} placeholder={en ? 'Search…' : 'Αναζήτηση…'} />
       <ManualDateField label={en ? 'Date' : 'Ημερομηνία'} required value={draft.eventDate} onChange={value => set({ eventDate: value })} />
       <ChoiceField label={en ? 'Event' : 'Συμβάν'} value={draft.kind} options={choices(EVENT_LABELS, en)} onChange={value => set({ kind: value as DialysisEventKind })} />
       {draft.kind === 'iv_antimicrobial' && <Field label={en ? 'Antimicrobial' : 'Αντιβιοτικό'}><input value={draft.antimicrobial} onChange={e => set({ antimicrobial: e.target.value })} /></Field>}
@@ -167,7 +167,7 @@ export function DialysisReviewDialog({ organizationId, en, onClose, onSaved, eve
     catch (error) { notifyError(error, 'save', { operation: 'dialysis_event_review' }) }
     finally { setSaving(false) }
   }
-  return <ObserverDialog width="compact" title={en ? 'Confirm the event' : 'Επιβεβαίωση συμβάντος'} subtitle={[patient ? fullName(patient) : '', event.organism].filter(Boolean).join(' · ')} onClose={onClose} footer={<DialogActions onSave={save} saveLabel={en ? 'Confirm' : 'Επιβεβαίωση'} disabled={!source || saving} />}>
+  return <ObserverDialog width="compact" title={en ? 'Confirm the event' : 'Επιβεβαίωση συμβάντος'} subtitle={[patient ? patientName(patient) : '', event.organism].filter(Boolean).join(' · ')} onClose={onClose} footer={<DialogActions onSave={save} saveLabel={en ? 'Confirm' : 'Επιβεβαίωση'} disabled={!source || saving} />}>
     <ChoiceField label={en ? 'Source of the infection' : 'Πηγή της λοίμωξης'} required value={source} options={choices(BSI_SOURCE_LABELS, en)} onChange={value => setSource(value as DialysisBsiSource)} />
     <p className="dialysis-dialog-note">{en ? 'Contamination does not count as a bloodstream infection. An uncertain source counts as access-related.' : 'Η επιμόλυνση δεν μετρά ως λοίμωξη αίματος. Η αβέβαιη πηγή μετρά ως λοίμωξη από την προσπέλαση.'}</p>
   </ObserverDialog>
@@ -233,7 +233,7 @@ export function DialysisUnitImportDialog({ organizationId, en, onClose, onSaved,
       <div className="dialysis-import-list">
         <CheckboxField label={en ? `All (${rows.length})` : `Όλοι (${rows.length})`} checked={all} onChange={value => setPicked(value ? rows.map(row => row.patientId) : [])} />
         {rows.map(row => <CheckboxField key={row.patientId} checked={picked.includes(row.patientId)} onChange={() => toggle(row.patientId)}
-          label={`${row.lastName} ${row.firstName} · ${row.code}`} hint={`${en ? 'Last record' : 'Τελευταία καταγραφή'} ${fmtDay(row.lastSeen)} · ${row.visits} ${en ? (row.visits === 1 ? 'record' : 'records') : (row.visits === 1 ? 'καταγραφή' : 'καταγραφές')}${row.openNow ? (en ? ' · open' : ' · ανοιχτή') : ''}`} />)}
+          label={patientTitle(row)} hint={`${en ? 'Last record' : 'Τελευταία καταγραφή'} ${fmtDay(row.lastSeen)} · ${row.visits} ${en ? (row.visits === 1 ? 'record' : 'records') : (row.visits === 1 ? 'καταγραφή' : 'καταγραφές')}${row.openNow ? (en ? ' · open' : ' · ανοιχτή') : ''}`} />)}
       </div>
     </>}
   </ObserverDialog>

@@ -25,3 +25,20 @@
 /* Compact dropdown selectors for surveillance clinical libraries */
 .library-clinical-grid{align-items:start}
 @media (max-width:900px){.library-clinical-grid{grid-template-columns:1fr}}
+
+/* The upload limit under the file picker, and the message of a file over it (uploadLimits). */
+.attachment-size-hint,.attachment-size-error{
+  grid-column:1/-1;
+  margin:-4px 0 0;
+  font-size:12px;
+  line-height:1.45;
+}
+.attachment-size-hint{color:var(--text-neutral-478)}
+.attachment-size-error{
+  padding:8px 10px;
+  border:1px solid var(--border-danger-869);
+  border-radius:8px;
+  background:var(--surface-danger-969);
+  color:var(--text-danger);
+  font-weight:600;
+}

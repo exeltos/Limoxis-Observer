@@ -9,6 +9,7 @@ import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { decideExternalMinutesAsync,loadExternalMinutesAsync } from './committeeExternalApprovalService'
 import type { ExternalMinutes } from './committeeTypes'
 import './minutesApproval.css'
+import { currentBrand } from '../../core/brand/brand'
 
 const day=(value: string|null|undefined,en: boolean)=>value?new Date(value).toLocaleDateString(en?'en-GB':'el-GR',{day:'2-digit',month:'2-digit',year:'numeric'}):'—'
 
@@ -39,7 +40,7 @@ export function MinutesApprovalPage(){
     finally{setBusy(false)}
   }
   return <Frame><div className="public-flow-card public-flow-wide minutes-approval-card">
-    <div className="minutes-approval-head"><div><span className="eyebrow">{m.organizationName||'Limoxis Observer'}</span><h1>{en?'Minutes for your approval':'Πρακτικά για έγκριση'}</h1><p>{en?`For ${m.memberName}`:`Για: ${m.memberName}`}</p></div><ShieldCheck size={30}/></div>
+    <div className="minutes-approval-head"><div><span className="eyebrow">{m.organizationName||currentBrand().name}</span><h1>{en?'Minutes for your approval':'Πρακτικά για έγκριση'}</h1><p>{en?`For ${m.memberName}`:`Για: ${m.memberName}`}</p></div><ShieldCheck size={30}/></div>
     <section className="minutes-approval-facts">
       <div><span>{en?'Committee':'Επιτροπή'}</span><strong>{m.committeeName||'—'}</strong></div>
       <div><span>{en?'Meeting':'Συνεδρίαση'}</span><strong>{m.meetingTitle||'—'}</strong></div>

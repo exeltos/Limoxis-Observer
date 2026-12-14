@@ -51,6 +51,9 @@ export function AuditPlanFields({ draft, setDraft, templates = [], competence, l
       title: draft.title || `${L(en, 'Επιθεώρηση', 'Audit')} ${standardShort(chosen.standard)}${draft.department ? ` — ${draft.department}` : ''}` })
   }
   const month = String(draft.plannedDate || '').slice(0, 7)
+  // An audit whose questions did not come from the library (or from a questionnaire no longer in it) shows what it has, not «Choose».
+  const ownQuestions = (draft.checklist || []).length
+  const current = !questionnaire && (draft.templateTitle || ownQuestions) ? (draft.templateTitle || L(en, `Δικές της ερωτήσεις · ${ownQuestions}`, `Its own questions · ${ownQuestions}`)) : ''
   return <>
     <Card title={L(en, 'Επιθεώρηση', 'Audit')} icon={ClipboardCheck}>
       <FormGrid columns={3}>
@@ -61,7 +64,7 @@ export function AuditPlanFields({ draft, setDraft, templates = [], competence, l
     </Card>
     <Card title={L(en, 'Ερωτηματολόγιο', 'Questionnaire')} icon={ShieldAlert} hint={questionnaire ? L(en, `${questionnaire.questions.length} ερωτήσεις · περιοχή τμήματος: ${areaLabel(draft.department ? departmentArea(draft.department) : '', language) || 'όλες'}`, `${questionnaire.questions.length} questions · department area: ${areaLabel(draft.department ? departmentArea(draft.department) : '', language) || 'all'}`) : undefined}>
       <FormGrid columns={2}>
-        <SearchableSelect label={L(en, 'Ερωτηματολόγιο', 'Questionnaire')} value={draft.templateId || ''} onChange={chooseTemplate} placeholder={forStandard.length ? L(en, 'Επιλέξτε ερωτηματολόγιο', 'Choose a questionnaire') : L(en, 'Κανένα για αυτό το πρότυπο', 'None for this standard')}
+        <SearchableSelect label={L(en, 'Ερωτηματολόγιο', 'Questionnaire')} value={draft.templateId || ''} onChange={chooseTemplate} placeholder={current || (forStandard.length ? L(en, 'Επιλέξτε ερωτηματολόγιο', 'Choose a questionnaire') : L(en, 'Κανένα για αυτό το πρότυπο', 'None for this standard'))}
           options={forStandard.map(item => ({ value: item.id, label: item.title, description: `${item.isSystem ? L(en, 'Βιβλιοθήκη πλατφόρμας', 'Platform library') : L(en, 'Του νοσοκομείου', 'Hospital copy')} · ${L(en, 'έκδοση', 'version')} ${item.version} · ${item.questions.length} ${L(en, 'ερωτήσεις', 'questions')}` }))} {...select(en)} />
         <MultiSelect label={L(en, 'Επιπλέον ερωτηματολόγια', 'More questionnaires')} tags options={forStandard.filter(item => item.id !== draft.templateId).map(item => ({ value: item.id, label: item.title }))} selected={draft.extraTemplateIds || []} onChange={value => patch({ extraTemplateIds: value })}
           placeholder={L(en, 'Μόνο το κύριο ερωτηματολόγιο', 'The main questionnaire only')} searchPlaceholder={L(en, 'Αναζήτηση ερωτηματολογίου', 'Search questionnaire')} emptyLabel={L(en, 'Δεν βρέθηκε', 'No match')} selectAllLabel={L(en, 'Επιλογή όλων', 'Select all')} clearAllLabel={L(en, 'Καθαρισμός', 'Clear')} countLabel={count => L(en, `${count} ερωτηματολόγια`, `${count} questionnaires`)} />

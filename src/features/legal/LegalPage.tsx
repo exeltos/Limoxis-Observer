@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Languages } from 'lucide-react'
 import { useLanguage } from '../../core/i18n/LanguageContext'
-import { BrandMark } from '../../design-system/BrandMark'
+import { BrandMark, BrandName } from '../../design-system/BrandMark'
 import { LEGAL_UPDATED, legalContent } from './legalContent'
 import './legal.css'
 
@@ -12,7 +12,7 @@ export function LegalPage({kind}:{kind:keyof typeof legalContent}){
   const updated=new Intl.DateTimeFormat(en?'en-GB':'el-GR',{dateStyle:'long'}).format(new Date(`${LEGAL_UPDATED}T12:00:00`))
   return <div className="legal-page">
     <header className="legal-header">
-      <Link to="/login" className="legal-brand"><BrandMark size={34}/><strong>Limoxis Observer</strong></Link>
+      <Link to="/login" className="legal-brand"><BrandMark size={34}/><BrandName tone="light"/></Link>
       <button type="button" className="auth-language legal-language" onClick={()=>setLanguage(en?'el':'en')}><Languages size={16}/>{en?'EL':'EN'}</button>
     </header>
     <main className="legal-card">

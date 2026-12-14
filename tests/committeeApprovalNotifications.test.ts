@@ -40,6 +40,6 @@ describe('committee minutes approval notifications',()=>{
   it('keeps email approval actions inside Limoxis Observer',()=>{
     const template=read('supabase/functions/_shared/committeeApprovalEmail.ts')
     expect(template).toContain('Προβολή πρακτικών')
-    expect(template).toContain('η έγκριση ή η απόρριψη ολοκληρώνεται μόνο αφού συνδεθείτε στο Limoxis Observer')
+    expect(template).toContain('η έγκριση ή η απόρριψη ολοκληρώνεται μόνο αφού συνδεθείτε στο ${brand.name}')
   })
 })

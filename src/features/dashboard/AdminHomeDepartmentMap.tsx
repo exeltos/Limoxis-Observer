@@ -16,7 +16,7 @@ const LABELS: Record<MapColumn, [string, string]> = {
   overdueControls: ['Εκπρό\u00ADθεσμοι', 'Overdue'],
   lateControls: ['Καθυστε\u00ADρήσεις', 'Late entries'],
   capa: ['Διορθω\u00ADτικές', 'Corrective'],
-  certificates: ['Ληγμένα πιστοπ.', 'Expired certs'],
+  certificates: ['Πιστοπ. προσωπικού', 'Staff certs'],
 }
 
 export function DepartmentMapCard({ rows, columns, loading, error, language, canOpen, onOpen }: { rows: MapRow[], columns: MapColumn[], loading: boolean, error: boolean, language: string, canOpen: (to: string) => boolean, onOpen: (to: string) => void }) {
@@ -36,7 +36,8 @@ export function DepartmentMapCard({ rows, columns, loading, error, language, can
           {columns.map(column => {
             const cell = row.cells[column]
             if (!cell) return <td key={column}/>
-            const to = MAP_SCREENS[column]
+            // The staff certificates open the department's own (owner, 13/12/2026).
+            const to = column === 'certificates' ? `${MAP_SCREENS[column]}&department=${encodeURIComponent(row.department)}` : MAP_SCREENS[column]
             const open = canOpen(to)
             return <td key={column}><button type="button" className={`adminhome-map-cell is-${cell.tone}`} disabled={!open} onClick={() => open && onOpen(to)} title={`${row.department} · ${cell.title}`} aria-label={`${row.department} · ${cell.title}`}>
               {cell.text}{cell.trend && <i className={cell.worse ? 'is-worse' : 'is-better'} aria-hidden="true">{cell.trend === 'up' ? '▲' : '▼'}</i>}

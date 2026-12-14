@@ -32,15 +32,19 @@ export const departmentTypeValue=(value: string|null|undefined)=>value&&DEPARTME
 // The kinds offered in the editor: the types above and «Κουζίνα (HACCP)», kept in departments.is_kitchen (its staff take the
 // kitchen's capabilities, 20261231642000) with department_type 'general'.
 // «Μονάδα αιμοκάθαρσης» is kept in departments.is_dialysis the same way (20261231648900).
-export const DEPARTMENT_KINDS=Object.freeze([...DEPARTMENT_TYPES,'kitchen','dialysis'])
-export const departmentKindValue=(value: string|null|undefined)=>value==='kitchen'||value==='dialysis'?value:departmentTypeValue(value)
-const departmentColumns=(kind: string|null|undefined)=>({department_type:departmentTypeValue(kind),is_kitchen:kind==='kitchen',is_dialysis:kind==='dialysis'})
-const departmentTuple=(row: DepartmentLibraryRow): LibraryTuple=>[row.name,row.name,{id:row.id,system:false,locked:false,source:'Hospital',version:'local',code:row.code||null,departmentType:row.is_kitchen?'kitchen':row.is_dialysis?'dialysis':departmentTypeValue(row.department_type)}]
+// «Εργαστήριο» in departments.is_laboratory (20261231670500): one per hospital; a trigger keeps
+// organizations.laboratory_department_id, so its Heads and Users are the laboratory staff.
+export const DEPARTMENT_KINDS=Object.freeze([...DEPARTMENT_TYPES,'kitchen','dialysis','laboratory'])
+export const departmentKindValue=(value: string|null|undefined)=>value==='kitchen'||value==='dialysis'||value==='laboratory'?value:departmentTypeValue(value)
+const departmentColumns=(kind: string|null|undefined)=>({department_type:departmentTypeValue(kind),is_kitchen:kind==='kitchen',is_dialysis:kind==='dialysis',is_laboratory:kind==='laboratory'})
+// One «Εργαστήριο» per hospital (as the database trigger keeps it): marking a department takes the kind off the others.
+export const oneLaboratory=<T extends unknown[]>(rows: T[],name: string,kind: string|null|undefined): T[]=>kind!=='laboratory'?rows:rows.map(row=>row?.[0]!==name&&(row?.[2] as LibraryMeta|undefined)?.departmentType==='laboratory'?[row[0],row[1],{...(row[2] as LibraryMeta),departmentType:'general'}] as unknown as T:row)
+const departmentTuple=(row: DepartmentLibraryRow): LibraryTuple=>[row.name,row.name,{id:row.id,system:false,locked:false,source:'Hospital',version:'local',code:row.code||null,departmentType:row.is_kitchen?'kitchen':row.is_dialysis?'dialysis':row.is_laboratory?'laboratory':departmentTypeValue(row.department_type)}]
 
 export async function loadManagementLibraries(organizationId: string): Promise<LibraryMap>{
   const supabase=assertCloud(organizationId)
   const [{data:departments,error:departmentError},{data:items,error:itemError}]=await Promise.all([
-    supabase.from('departments').select('id,name,code,is_active,department_type,is_kitchen,is_dialysis').eq('organization_id',organizationId).eq('is_active',true).order('name'),
+    supabase.from('departments').select('id,name,code,is_active,department_type,is_kitchen,is_dialysis,is_laboratory').eq('organization_id',organizationId).eq('is_active',true).order('name'),
     supabase.from('master_library_items').select('id,library_key,code,name_el,name_en,category,metadata,source_authority,source_version,is_active').eq('organization_id',organizationId).eq('is_active',true).order('name_el'),
   ])
   if(departmentError) throw departmentError
@@ -55,17 +59,17 @@ export async function createManagementLibraryItem(organizationId: string,library
   if(libraryKey==='departments'){
     const cleanName=String(nameEl||'').trim()
     if(!cleanName)throw new Error('Department name is required.')
-    const {data:existing,error:existingError}=await supabase.from('departments').select('id,name,code,is_active,department_type,is_kitchen,is_dialysis').eq('organization_id',organizationId).ilike('name',cleanName).maybeSingle()
+    const {data:existing,error:existingError}=await supabase.from('departments').select('id,name,code,is_active,department_type,is_kitchen,is_dialysis,is_laboratory').eq('organization_id',organizationId).ilike('name',cleanName).maybeSingle()
     if(existingError) throw existingError
     if(existing){
       if(existing.is_active===false){
-        const {data:reactivated,error:reactivateError}=await supabase.from('departments').update({is_active:true,name:cleanName,...(departmentType?departmentColumns(departmentType):{})}).eq('organization_id',organizationId).eq('id',existing.id).select('id,name,code,department_type,is_kitchen,is_dialysis').single()
+        const {data:reactivated,error:reactivateError}=await supabase.from('departments').update({is_active:true,name:cleanName,...(departmentType?departmentColumns(departmentType):{})}).eq('organization_id',organizationId).eq('id',existing.id).select('id,name,code,department_type,is_kitchen,is_dialysis,is_laboratory').single()
         if(reactivateError)throw reactivateError
         return departmentTuple(reactivated)
       }
       return departmentTuple(existing)
     }
-    const {data,error}=await supabase.from('departments').insert({organization_id:organizationId,name:cleanName,...departmentColumns(departmentType)}).select('id,name,code,department_type,is_kitchen,is_dialysis').single()
+    const {data,error}=await supabase.from('departments').insert({organization_id:organizationId,name:cleanName,...departmentColumns(departmentType)}).select('id,name,code,department_type,is_kitchen,is_dialysis,is_laboratory').single()
     if(error) throw error
     return departmentTuple(data)
   }
@@ -77,7 +81,7 @@ export async function createManagementLibraryItem(organizationId: string,library
 export async function updateManagementLibraryItem(organizationId: string,libraryKey: string,row: LibraryRow,{nameEl,nameEn,departmentType}: LibraryNames){
   const supabase=assertCloud(organizationId);const id=row?.[2]?.id;if(!id)throw new Error('Cloud library item id is missing.')
   if(libraryKey==='departments'){
-    const {data,error}=await supabase.from('departments').update({name:nameEl,...departmentColumns(departmentType??row?.[2]?.departmentType)}).eq('organization_id',organizationId).eq('id',id).select('id,name,code,department_type,is_kitchen,is_dialysis').single()
+    const {data,error}=await supabase.from('departments').update({name:nameEl,...departmentColumns(departmentType??row?.[2]?.departmentType)}).eq('organization_id',organizationId).eq('id',id).select('id,name,code,department_type,is_kitchen,is_dialysis,is_laboratory').single()
     if(error) throw error
     return departmentTuple(data)
   }
@@ -151,7 +155,7 @@ export async function loadGlobalExternalReferences(){
 
 export async function saveGlobalExternalReference(item: ExternalReferenceDraft){
   const supabase=requireCloud()
-  const payload={organization_id:null,source_key:(item.sourceKey||item.id) as string,authority:item.authority as string,title:(item.label||item.authority) as string,source_url:item.url||null,version_label:item.version||null,checked_at:new Date().toISOString(),status:item.status||'approved',metadata:{scope:item.scope||'',scope_en:item.scopeEn||item.scope||'',version_en:item.versionEn||item.version||''}}
+  const payload={organization_id:null,source_key:(item.sourceKey||item.id) as string,authority:item.authority as string,title:(item.label||item.authority) as string,source_url:item.url||null,version_label:item.version||null,checked_at:new Date().toISOString(),status:item.status||'approved',metadata:{scope:item.scope||'',scope_en:item.scopeEn||item.scope||'',version_en:item.versionEn||item.version||'',title_en:item.labelEn||''}}
   const existingId=isUuid(item.id)?item.id:null
   const query=existingId?supabase.from('external_reference_versions').update(payload).is('organization_id',null).eq('id',existingId):supabase.from('external_reference_versions').insert(payload)
   const {data,error}=await query.select('id,organization_id,source_key,authority,title,source_url,version_label,checked_at,status,metadata').single()
@@ -197,9 +201,9 @@ export async function deactivateCustomRole(organizationId: string,roleId: string
   const {error}=await supabase.from('custom_roles').update({is_active:false}).eq('organization_id',organizationId).eq('id',roleId);if(error)throw error
 }
 
-const referenceMeta=(row: ExternalReferenceRow)=>row.metadata as {scope?: string,scope_en?: string,version_en?: string}|null
+const referenceMeta=(row: ExternalReferenceRow)=>row.metadata as {scope?: string,scope_en?: string,version_en?: string,title_en?: string}|null
 const toExternalReference=(row: ExternalReferenceRow): ExternalReference=>({
-  id:row.id,label:row.title,authority:row.authority,version:row.version_label||'',versionEn:referenceMeta(row)?.version_en||row.version_label||'',status:row.status||'approved',scope:referenceMeta(row)?.scope||'',scopeEn:referenceMeta(row)?.scope_en||referenceMeta(row)?.scope||'',sourceKey:row.source_key,url:row.source_url||'',checkedAt:row.checked_at||null,isGlobal:row.organization_id==null,organizationId:row.organization_id||null,
+  id:row.id,label:row.title,...(referenceMeta(row)?.title_en?{labelEn:referenceMeta(row)?.title_en}:{}),authority:row.authority,version:row.version_label||'',versionEn:referenceMeta(row)?.version_en||row.version_label||'',status:row.status||'approved',scope:referenceMeta(row)?.scope||'',scopeEn:referenceMeta(row)?.scope_en||referenceMeta(row)?.scope||'',sourceKey:row.source_key,url:row.source_url||'',checkedAt:row.checked_at||null,isGlobal:row.organization_id==null,organizationId:row.organization_id||null,
 })
 
 export async function loadExternalReferences(organizationId: string|null|undefined){
@@ -211,7 +215,7 @@ export async function loadExternalReferences(organizationId: string|null|undefin
 export async function updateExternalReference(organizationId: string,item: ExternalReferenceDraft){
   const supabase=assertCloud(organizationId)
   const targetOrganization=item.isGlobal?null:organizationId
-  const payload={organization_id:targetOrganization,source_key:(item.sourceKey||item.id) as string,authority:item.authority as string,title:(item.label||item.authority) as string,source_url:item.url||null,version_label:item.version||null,checked_at:new Date().toISOString(),status:item.status||'approved',metadata:{scope:item.scope||'',scope_en:item.scopeEn||item.scope||'',version_en:item.versionEn||item.version||''}}
+  const payload={organization_id:targetOrganization,source_key:(item.sourceKey||item.id) as string,authority:item.authority as string,title:(item.label||item.authority) as string,source_url:item.url||null,version_label:item.version||null,checked_at:new Date().toISOString(),status:item.status||'approved',metadata:{scope:item.scope||'',scope_en:item.scopeEn||item.scope||'',version_en:item.versionEn||item.version||'',title_en:item.labelEn||''}}
   const existingId=isUuid(item.id)?item.id:null
   let query
   if(existingId){query=supabase.from('external_reference_versions').update(payload).eq('id',existingId);query=item.isGlobal?query.is('organization_id',null):query.eq('organization_id',organizationId)}

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { ClipboardCheck, Plus, Send, Trash2, Undo2, Lock } from 'lucide-react'
+import { ClipboardCheck, ClipboardList, Plus, Send, Trash2, Undo2, Lock } from 'lucide-react'
 import { Button } from '../../../design-system/Button'
 import { IconButton } from '../../../design-system/IconButton'
 import { RegistryTable } from '../../../design-system/RegistryTable'
@@ -61,7 +61,7 @@ export function SelfAssessmentPanel({ query = '', canManage = false, toolbarSlot
         <li><b>2</b><span>{L(en, 'Την ενεργοποιείτε: το τμήμα τη βλέπει', 'Release it: the department sees it')}</span></li>
         <li><b>3</b><span>{L(en, 'Το τμήμα τη συμπληρώνει και τα κενά φαίνονται εδώ', 'The department fills it in and the gaps show here')}</span></li>
       </ol>
-      {canManage && <Button onClick={() => navigate('/quality/self-assessments/new')}><Plus size={15} />{L(en, 'Νέα αυτοαξιολόγηση', 'New self-assessment')}</Button>}
+      <div className="row-actions">{canManage && <Button onClick={() => navigate('/quality/self-assessments/new')}><Plus size={15} />{L(en, 'Νέα αυτοαξιολόγηση', 'New self-assessment')}</Button>}<Button variant="secondary" onClick={() => navigate('/quality/audit-questionnaires')}><ClipboardList size={15} />{L(en, 'Ερωτηματολόγια', 'Questionnaires')}</Button></div>
     </div> : <>
     <p className="quality-summary-line self-summary">
       <span><b>{counts.total}</b> {L(en, 'αυτοαξιολογήσεις', 'self-assessments')}</span>

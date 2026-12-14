@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import { Copy, Info, ListChecks, Plus, Trash2 } from 'lucide-react'
 import { Page } from '../../../design-system/Page'
 import { BackButton } from '../../../design-system/BackButton'
@@ -55,27 +56,21 @@ export function AuditQuestionnairesPage() {
   return templateId ? <QuestionnaireEditor templateId={templateId} /> : <QuestionnaireLibrary />
 }
 
-function QuestionnaireLibrary() {
+// The questionnaire table: on its own page and as the «Ερωτηματολόγια» view of Audits,
+// whose search and standard filter it then follows; «Νέο ερωτηματολόγιο» goes to the filter bar.
+export function QuestionnairesTable({ query = '', standard = 'all', toolbarSlot = null, onClearFilters }: { query?: string, standard?: string, toolbarSlot?: Element | null, onClearFilters?: () => void }) {
   const { language } = useLanguage()
   const en = language === 'en'
   const { tenant } = useTenant()
   const navigate = useNavigate()
-  const { goBack } = useContextualNavigation('/quality')
   const access = useAccess()
   const { templates, loading } = useAuditTemplates(tenant?.id)
-  const [query, setQuery] = useState('')
-  const [standard, setStandard] = useState('all')
-  const rows = templates.filter(item => (standard === 'all' || item.standard === standard) && matchesSearch(query, [item.title, item.description, item.version, standardShort(item.standard), item.standardVersion, ...(item.departmentTypes?.length ? item.departmentTypes.map((area: string) => areaLabel(area, language)) : [L(en, 'Όλα τα τμήματα', 'Every department')]), item.isSystem ? L(en, 'Βιβλιοθήκη πλατφόρμας', 'Platform library') : L(en, 'Του νοσοκομείου', 'Hospital'), item.active !== false ? L(en, 'Ενεργό', 'Active') : L(en, 'Ανενεργό', 'Inactive')]))
-  return <Page fill className="audit-questionnaires-page" navigation={<BackButton onClick={goBack} label={L(en, 'Πίσω στις επιθεωρήσεις', 'Back to audits')} />}
-    title={L(en, 'Ερωτηματολόγια επιθεώρησης', 'Audit questionnaires')}
-    subtitle={L(en, 'Ένα ερωτηματολόγιο ανά πρότυπο, οργανωμένο ανά άρθρο ή κεφάλαιο. Είναι βοήθημα επιθεώρησης, όχι το κείμενο του προτύπου· δημιουργήστε αντίγραφο για να το προσαρμόσετε στο νοσοκομείο.', 'One questionnaire per standard, organised by clause or chapter. An audit aid, not the text of the standard; make a copy to adapt it to the hospital.')}
-    actions={<div className="row-actions"><ExportMenu disabled={!rows.length} onExcel={() => exportRegistry(questionsExport(rows, en))} />{access.canManage && <Button onClick={() => navigate('/quality/audit-questionnaires/new')}><Plus size={15} />{L(en, 'Νέο ερωτηματολόγιο', 'New questionnaire')}</Button>}</div>}>
-    <section className="surface registry-workspace workspace-column workspace-fill">
-      <FilterBar query={query} onQueryChange={setQuery} placeholder={L(en, 'Αναζήτηση…', 'Search…')} activeAdvancedCount={standard !== 'all' ? 1 : 0} onClear={() => { setQuery(''); setStandard('all') }}>
-        <FilterSelect label={L(en, 'Πρότυπο', 'Standard')} value={standard} onChange={setStandard}><option value="all">{L(en, 'Όλα', 'All')}</option>{AUDIT_STANDARDS.map(item => <option key={item.value} value={item.value}>{item.label[en ? 1 : 0]}</option>)}</FilterSelect>
-      </FilterBar>
-      <div className="scroll-table">
-        <RegistryTable bare className="quality-table audit-questionnaire-table" rows={rows} rowKey={row => row.id as string} empty={!loading && !rows.length} emptyFiltered={templates.length > 0} onClearFilters={() => { setQuery(''); setStandard('all') }}
+  const rows = templates.filter(item => (!standard || standard === 'all' || item.standard === standard) && matchesSearch(query, [item.title, item.description, item.version, standardShort(item.standard), item.standardVersion, ...(item.departmentTypes?.length ? item.departmentTypes.map((area: string) => areaLabel(area, language)) : [L(en, 'Όλα τα τμήματα', 'Every department')]), item.isSystem ? L(en, 'Βιβλιοθήκη πλατφόρμας', 'Platform library') : L(en, 'Του νοσοκομείου', 'Hospital'), item.active !== false ? L(en, 'Ενεργό', 'Active') : L(en, 'Ανενεργό', 'Inactive')]))
+  const toolbar = <><ExportMenu disabled={!rows.length} onExcel={() => exportRegistry(questionsExport(rows, en))} />{access.canManage && <Button onClick={() => navigate('/quality/audit-questionnaires/new')}><Plus size={15} />{L(en, 'Νέο ερωτηματολόγιο', 'New questionnaire')}</Button>}</>
+  return <>
+    {toolbarSlot && createPortal(toolbar, toolbarSlot)}
+    <div className="scroll-table">
+        <RegistryTable bare className="quality-table audit-questionnaire-table" rows={rows} rowKey={row => row.id as string} empty={!loading && !rows.length} emptyFiltered={templates.length > 0} onClearFilters={onClearFilters}
           columns={[{ key: 'title', label: L(en, 'Ερωτηματολόγιο', 'Questionnaire') }, { key: 'standard', label: L(en, 'Πρότυπο', 'Standard') }, { key: 'areas', label: L(en, 'Περιοχές', 'Areas') }, { key: 'questions', label: L(en, 'Ερωτήσεις', 'Questions') }, { key: 'origin', label: L(en, 'Προέλευση', 'Origin') }, { key: 'status', label: L(en, 'Κατάσταση', 'Status') }]}
           emptyTitle={L(en, 'Δεν υπάρχουν ερωτηματολόγια', 'No questionnaires')} emptyText={L(en, 'Η βιβλιοθήκη της πλατφόρμας δίνει ένα ερωτηματολόγιο ανά πρότυπο.', 'The platform library gives one questionnaire per standard.')}
           rowProps={row => ({ className: 'registry-row-clickable', onClick: () => navigate(`/quality/audit-questionnaires/${row.id}`) })}
@@ -87,7 +82,26 @@ function QuestionnaireLibrary() {
             <td>{row.isSystem ? L(en, 'Βιβλιοθήκη πλατφόρμας', 'Platform library') : L(en, 'Του νοσοκομείου', 'Hospital')}{!row.isSystem && row.basedOn && <small>{L(en, 'αντίγραφο της βιβλιοθήκης', 'copy of the library')}</small>}</td>
             <td><StatusBadge tone={row.active !== false ? 'success' : 'neutral'}>{row.active !== false ? L(en, 'Ενεργό', 'Active') : L(en, 'Ανενεργό', 'Inactive')}</StatusBadge></td>
           </>} />
-      </div>
+    </div>
+  </>
+}
+
+function QuestionnaireLibrary() {
+  const { language } = useLanguage()
+  const en = language === 'en'
+  const { goBack } = useContextualNavigation('/quality')
+  const [query, setQuery] = useState('')
+  const [standard, setStandard] = useState('all')
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null)
+  return <Page fill className="audit-questionnaires-page" navigation={<BackButton onClick={goBack} label={L(en, 'Πίσω στις επιθεωρήσεις', 'Back to audits')} />}
+    title={L(en, 'Ερωτηματολόγια επιθεώρησης', 'Audit questionnaires')}
+    subtitle={L(en, 'Ένα ερωτηματολόγιο ανά πρότυπο, οργανωμένο ανά άρθρο ή κεφάλαιο. Είναι βοήθημα επιθεώρησης, όχι το κείμενο του προτύπου· δημιουργήστε αντίγραφο για να το προσαρμόσετε στο νοσοκομείο.', 'One questionnaire per standard, organised by clause or chapter. An audit aid, not the text of the standard; make a copy to adapt it to the hospital.')}
+    actions={<div className="row-actions" ref={setSlot} />}>
+    <section className="surface registry-workspace workspace-column workspace-fill">
+      <FilterBar query={query} onQueryChange={setQuery} placeholder={L(en, 'Αναζήτηση…', 'Search…')} activeAdvancedCount={standard !== 'all' ? 1 : 0} onClear={() => { setQuery(''); setStandard('all') }}>
+        <FilterSelect label={L(en, 'Πρότυπο', 'Standard')} value={standard} onChange={setStandard}><option value="all">{L(en, 'Όλα', 'All')}</option>{AUDIT_STANDARDS.map(item => <option key={item.value} value={item.value}>{item.label[en ? 1 : 0]}</option>)}</FilterSelect>
+      </FilterBar>
+      <QuestionnairesTable query={query} standard={standard} toolbarSlot={slot} onClearFilters={() => { setQuery(''); setStandard('all') }} />
     </section>
   </Page>
 }

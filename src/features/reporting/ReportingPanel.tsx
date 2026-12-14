@@ -12,6 +12,7 @@ import { buildEarsNetRows, earsNetIsolates, EARS_NET_PATHOGENS, firstIsolates, t
 import { notifiableFindings, notificationStatus } from './notifiableFindings'
 import { deadlineStatusText, deadlineWords } from './eodyCatalogue'
 import { loadNotificationReports, saveNotificationReport } from './notificationReportsService'
+import { NotifiableDiseasesMenu } from './NotifiableDiseasesMenu'
 import type { Translate } from '../../types/featureTypes'
 import type { ReportPatient, ReportSample, ReportTenant } from './reportingTypes'
 import type { DataQualityCheck } from './dataQuality'
@@ -76,7 +77,7 @@ function NotificationRow({ finding, tx, en, onSave, readOnly }: { finding: Notif
 function Notifications({ findings, tx, en, onSave, unavailable }: { findings: NotifiableFinding[], tx: Translate, en: boolean, onSave: SaveFinding, unavailable: boolean }) {
   const pending = findings.filter(finding => notificationStatus(finding) === 'pending').length
   return <section className="reporting-card">
-    <header><Megaphone size={17} aria-hidden="true"/><div><h2>{tx('Υποχρεωτικές δηλώσεις ΕΟΔΥ', 'Mandatory EODY notifications')}</h2><p>{tx('Επικυρωμένα θετικά αποτελέσματα που αντιστοιχούν σε νόσημα υποχρεωτικής δήλωσης. Καταγράψτε πότε δηλώθηκαν και με ποιον αριθμό πρωτοκόλλου.', 'Validated positive results that match a notifiable disease. Record when they were notified and the reference number.')}</p></div>{pending > 0 && <span className="reporting-badge">{tx(`${pending} εκκρεμούν`, `${pending} pending`)}</span>}</header>
+    <header><Megaphone size={17} aria-hidden="true"/><div><h2>{tx('Υποχρεωτικές δηλώσεις ΕΟΔΥ', 'Mandatory EODY notifications')}</h2><p>{tx('Επικυρωμένα θετικά αποτελέσματα που αντιστοιχούν σε νόσημα υποχρεωτικής δήλωσης. Καταγράψτε πότε δηλώθηκαν και με ποιον αριθμό πρωτοκόλλου.', 'Validated positive results that match a notifiable disease. Record when they were notified and the reference number.')}</p></div>{pending > 0 && <span className="reporting-badge">{tx(`${pending} εκκρεμούν`, `${pending} pending`)}</span>}<NotifiableDiseasesMenu /></header>
     {unavailable && <p className="reporting-warning"><AlertTriangle size={15} aria-hidden="true"/>{tx('Δεν φορτώθηκαν οι καταγεγραμμένες δηλώσεις. Η επεξεργασία είναι απενεργοποιημένη ώστε να μη γραφτεί πάνω σε υπάρχουσα δήλωση· ανανεώστε τη σελίδα.', 'Saved notifications could not be loaded. Editing is disabled so an existing notification is not overwritten; reload the page.')}</p>}
     {findings.length === 0 ? <p className="reporting-ok"><CheckCircle2 size={15} aria-hidden="true"/>{tx('Δεν υπάρχουν ευρήματα προς δήλωση.', 'No findings to notify.')}</p> :
       <div className="reporting-table-wrap"><table className="reporting-table">

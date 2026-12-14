@@ -7,6 +7,7 @@ import { supplierCertificateRenewalEmail, supplierCertificateSubmittedEmail } fr
 import { runTranslations } from '../_shared/translateContent.ts'
 import { accountAccessAddedEmail, accountBatchSummaryEmail, accountCreatedEmail, accountReadyEmail } from '../_shared/accountCreatedEmail.ts'
 import { publicDemoRequestEmail } from '../_shared/publicDemoRequestEmail.ts'
+import { EMAIL_BRAND, emailBrandCache, type EmailBrand } from '../_shared/emailBrand.ts'
 
 // Called by pg_cron (private.platform_dispatch_scheduled_tasks / platform_dispatch_task)
 // with the shared secret from Vault, never by a browser. Tasks:
@@ -85,13 +86,13 @@ async function writeDigest(admin:Admin){
   return written
 }
 
-function messageFor(type:string,p:Record<string,unknown>,actionUrl:string){
-  if(type==='supplier_certificate_renewal')return supplierCertificateRenewalEmail({organizationName:String(p.organizationName||''),organizationEmail:String(p.organizationEmail||''),organizationPhone:String(p.organizationPhone||''),supplierName:String(p.supplierName||''),certificates:Array.isArray(p.certificates)?p.certificates:[],kind:p.kind==='reminder'?'reminder':'send',expiresAt:typeof p.expiresAt==='string'?p.expiresAt:null,firstSentAt:typeof p.firstSentAt==='string'?p.firstSentAt:null,actionUrl})
-  if(type==='supplier_certificate_submitted')return supplierCertificateSubmittedEmail({organizationName:String(p.organizationName||''),certificates:Array.isArray(p.certificates)?p.certificates:[],actionUrl:actionUrl.replace('/quality/resources/suppliers/renewals','/quality/suppliers/renewals')})
-  if(type==='account_created')return accountCreatedEmail({organizationName:String(p.organizationName||''),organizationEmail:String(p.organizationEmail||''),organizationPhone:String(p.organizationPhone||''),recipientName:String(p.recipientName||''),username:String(p.username||''),roleLabel:String(p.roleLabel||''),departmentName:String(p.departmentName||''),expiresAt:typeof p.expiresAt==='string'?p.expiresAt:null,kind:p.kind==='resend'?'resend':'send',actionUrl})
-  if(type==='account_access_added')return accountAccessAddedEmail({organizationName:String(p.organizationName||''),organizationEmail:String(p.organizationEmail||''),organizationPhone:String(p.organizationPhone||''),recipientName:String(p.recipientName||''),username:String(p.username||''),roleLabel:String(p.roleLabel||''),departmentName:String(p.departmentName||''),actionUrl})
-  if(type==='account_ready')return accountReadyEmail({organizationName:String(p.organizationName||''),organizationEmail:String(p.organizationEmail||''),organizationPhone:String(p.organizationPhone||''),recipientName:String(p.recipientName||''),username:String(p.username||''),roleLabel:String(p.roleLabel||''),departmentName:String(p.departmentName||''),actionUrl})
-  if(type==='account_batch_summary')return accountBatchSummaryEmail({organizationName:String(p.organizationName||''),recipientName:String(p.recipientName||''),createdAt:typeof p.createdAt==='string'?p.createdAt:null,people:Array.isArray(p.people)?p.people:[],actionUrl})
+function messageFor(type:string,p:Record<string,unknown>,actionUrl:string,brand:EmailBrand=EMAIL_BRAND){
+  if(type==='supplier_certificate_renewal')return supplierCertificateRenewalEmail({brand,organizationName:String(p.organizationName||''),organizationEmail:String(p.organizationEmail||''),organizationPhone:String(p.organizationPhone||''),supplierName:String(p.supplierName||''),certificates:Array.isArray(p.certificates)?p.certificates:[],kind:p.kind==='reminder'?'reminder':'send',expiresAt:typeof p.expiresAt==='string'?p.expiresAt:null,firstSentAt:typeof p.firstSentAt==='string'?p.firstSentAt:null,actionUrl})
+  if(type==='supplier_certificate_submitted')return supplierCertificateSubmittedEmail({brand,organizationName:String(p.organizationName||''),certificates:Array.isArray(p.certificates)?p.certificates:[],actionUrl:actionUrl.replace('/quality/resources/suppliers/renewals','/quality/suppliers/renewals')})
+  if(type==='account_created')return accountCreatedEmail({brand,organizationName:String(p.organizationName||''),organizationEmail:String(p.organizationEmail||''),organizationPhone:String(p.organizationPhone||''),recipientName:String(p.recipientName||''),username:String(p.username||''),roleLabel:String(p.roleLabel||''),departmentName:String(p.departmentName||''),expiresAt:typeof p.expiresAt==='string'?p.expiresAt:null,kind:p.kind==='resend'?'resend':'send',actionUrl})
+  if(type==='account_access_added')return accountAccessAddedEmail({brand,organizationName:String(p.organizationName||''),organizationEmail:String(p.organizationEmail||''),organizationPhone:String(p.organizationPhone||''),recipientName:String(p.recipientName||''),username:String(p.username||''),roleLabel:String(p.roleLabel||''),departmentName:String(p.departmentName||''),actionUrl})
+  if(type==='account_ready')return accountReadyEmail({brand,organizationName:String(p.organizationName||''),organizationEmail:String(p.organizationEmail||''),organizationPhone:String(p.organizationPhone||''),recipientName:String(p.recipientName||''),username:String(p.username||''),roleLabel:String(p.roleLabel||''),departmentName:String(p.departmentName||''),actionUrl})
+  if(type==='account_batch_summary')return accountBatchSummaryEmail({brand,organizationName:String(p.organizationName||''),recipientName:String(p.recipientName||''),createdAt:typeof p.createdAt==='string'?p.createdAt:null,people:Array.isArray(p.people)?p.people:[],actionUrl})
   if(type==='public_demo_request')return publicDemoRequestEmail({fullName:String(p.fullName||''),organizationName:String(p.organizationName||''),roleTitle:String(p.roleTitle||''),email:String(p.email||''),phone:String(p.phone||''),message:String(p.message||''),language:String(p.language||'el'),facilityLabel:String(p.facilityLabel||''),actionUrl})
   if(type==='legislation_update')return legislationUpdateEmail(p,actionUrl)
   if(type==='legislation_digest')return legislationDigestEmail(p as Parameters<typeof legislationDigestEmail>[0],actionUrl)
@@ -103,7 +104,7 @@ async function sendOutbox(admin:Admin){
   const smtpPass=Deno.env.get('SMTP_PASS')||Deno.env.get('GMAIL_SMTP_PASS')
   const smtpPort=Number(Deno.env.get('SMTP_PORT')||465)
   const appUrl=(Deno.env.get('APP_URL')||Deno.env.get('APP_BASE_URL')||'https://www.limoxis.com').replace(/\/$/,'')
-  const {data:rows,error:listError}=await admin.from('notification_outbox').select('id,notification_type,recipient_email,subject,payload,attempts')
+  const {data:rows,error:listError}=await admin.from('notification_outbox').select('id,organization_id,notification_type,recipient_email,subject,payload,attempts')
     .in('notification_type',MAILED).in('status',['pending','failed']).lte('available_at',new Date().toISOString()).lt('attempts',6)
     .order('created_at',{ascending:true}).limit(200)
   if(listError)throw new Error('Could not load the outbox')
@@ -113,14 +114,17 @@ async function sendOutbox(admin:Admin){
     return {sent:0,failed:rows.length,code:'EMAIL_SERVICE_NOT_CONFIGURED'}
   }
   const transport=nodemailer.createTransport({host:Deno.env.get('SMTP_HOST')||'smtp.gmail.com',port:smtpPort,secure:smtpPort===465,auth:{user:smtpUser,pass:smtpPass}})
+  // ΙΑΣΩ: «ISOWISE Limoxis» και σύνδεσμοι στη δική του διεύθυνση (organization_network_policies.app_origin).
+  const brandFor=emailBrandCache(admin,appUrl)
   let sent=0,failed=0
   for(const row of rows){
     const {data:claimed}=await admin.from('notification_outbox').update({status:'processing',attempts:Number(row.attempts||0)+1,updated_at:new Date().toISOString()}).eq('id',row.id).in('status',['pending','failed']).select('id').maybeSingle()
     if(!claimed?.id)continue
     try{
       const p=row.payload||{}
-      const message=messageFor(row.notification_type,p,`${appUrl}${p.path||'/'}`)
-      await transport.sendMail({from:`Limoxis Observer <${smtpUser}>`,to:row.recipient_email,subject:message.subject||row.subject,html:message.html,text:message.text,...('replyTo' in message&&message.replyTo?{replyTo:message.replyTo}:{})})
+      const brand=await brandFor(row.organization_id)
+      const message=messageFor(row.notification_type,p,`${brand.appUrl}${p.path||'/'}`,brand)
+      await transport.sendMail({from:`${brand.name} <${smtpUser}>`,to:row.recipient_email,subject:message.subject||row.subject,html:message.html,text:message.text,...('replyTo' in message&&message.replyTo?{replyTo:message.replyTo}:{})})
       // The account link's raw token is kept only until its e-mail is sent.
       await admin.from('notification_outbox').update({status:'sent',sent_at:new Date().toISOString(),last_error:null,updated_at:new Date().toISOString(),...(row.notification_type==='account_created'?{payload:{...p,path:'/activate'}}:{})}).eq('id',row.id)
       sent++

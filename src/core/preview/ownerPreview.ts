@@ -108,7 +108,7 @@ export const previewPlatformAnnouncements=()=>[
 // What resetting a Demo returns, for the preview's "Reset data" action.
 export const previewDemoSeedResult=()=>({ok:true,departments:8,patients:48,surveillanceCases:14,laboratorySamples:43,microbiologyResults:38,handHygieneSessions:36,employees:24,incidents:10,capa:6,documents:8,committees:2,controls:6,controlExecutions:350,trainingPrograms:5,trainingAssignments:72,antibioticDispensing:360,vaccinations:76,occupationalVisits:29,exposures:4})
 
-// Sign-ins (Ιστορικό & υγεία › Συνδέσεις): sessions with IP/device, failed attempts and one lock.
+// Sign-ins (Δραστηριότητα › Συνδέσεις): sessions with IP/device, failed attempts and one lock.
 const minutesAgo=(minutes: number)=>new Date(Date.now()-minutes*60000).toISOString()
 const DEVICE={win:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36',mac:'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',iphone:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'}
 // The same user ids as previewOrganizationMembers (u-<organization>-<index>), so the sessions match the members.

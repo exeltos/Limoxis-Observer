@@ -52,14 +52,14 @@ export function trainingParticipationExport(assignments: Row[],programs: Row[],c
  }
 }
 
-export function controlsExport(rows: {item: Row,departments: string[]}[],{en,frequencyLabel=()=>'' ,stateLabel=value=>value,criticality=()=>'',criticalityLabel=value=>value}: {en?: boolean,frequencyLabel?: Label,stateLabel?: (assignment: Row)=>unknown,criticality?: (item: Row)=>string,criticalityLabel?: Label}){
+export function controlsExport(rows: {item: Row,departments: string[]}[],{en,frequencyLabel=()=>'' ,stateLabel=value=>value,nextDue=(item,department)=>item.assignments?.[department]?.nextDueAt,criticality=()=>'',criticalityLabel=value=>value}: {en?: boolean,frequencyLabel?: Label,stateLabel?: (assignment: Row,item: Row,department: string)=>unknown,nextDue?: (item: Row,department: string)=>unknown,criticality?: (item: Row)=>string,criticalityLabel?: Label}){
  const lines: unknown[][]=[]
  for(const {item,departments} of rows){
   for(const department of departments){
    const assignment=item.assignments?.[department]||{}
    // Counted in the database (control_assignment_summary, voided entries left out).
    const summary=assignment.summary||{}
-   lines.push([item.id,item.title,item.category,department,frequencyLabel(assignment.frequency||item.frequency),criticalityLabel(criticality(item)),item.owner,summary.executions||0,summary.findings||0,day(assignment.lastCompletedAt,en),day(assignment.nextDueAt,en),stateLabel(assignment)])
+   lines.push([item.id,item.title,item.category,department,frequencyLabel(assignment.frequency||item.frequency),criticalityLabel(criticality(item)),item.owner,summary.executions||0,summary.findings||0,day(assignment.lastCompletedAt,en),day(nextDue(item,department) as string,en),stateLabel(assignment,item,department)])
   }
  }
  return {

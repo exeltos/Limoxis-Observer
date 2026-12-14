@@ -52,7 +52,6 @@ export function RiskRecordView({risk,assessment,organizationId,en,canEdit,indica
  const lineage=useMemo(()=>riskLineage(assessments.length?assessments:[{...assessment}],risk.lineageKey),[assessments,assessment,risk.lineageKey])
  const warnings=riskWarnings(risk).filter(w=>w.tone!=='info')
  const indicators=risk.indicatorKeys||[]
- const path=STAGES.map(([kind])=>s[kind].score).filter(Boolean).join(' → ')
  // ‹ › through the assessment's risks, in the register's order.
  const keys=useMemo(()=>[...(assessment.risks||[])].sort((a,b)=>(a.position??0)-(b.position??0)).map(item=>item.lineageKey),[assessment.risks])
  const index=keys.indexOf(risk.lineageKey)
@@ -67,9 +66,9 @@ export function RiskRecordView({risk,assessment,organizationId,en,canEdit,indica
   {id:'history',label:L(en,'Ιστορικό','History'),icon:History},
  ]
  const line=<p className="quality-summary-line quality-record-line">
-  <span className={['high','very_high'].includes(s.residual.level as string)?'is-late':undefined}>{L(en,'Εγγενής','Inherent')} {s.inherent.score??'—'} → {L(en,'Υπολειπόμενος','Residual')} {s.residual.score??'—'}{s.target.score?` → ${L(en,'Στόχος','Target')} ${s.target.score}`:''}{s.residual.level?` · ${levelLabel(s.residual.level,en).toLowerCase()}`:''}</span>
-  {(evidence.incidents.length+evidence.findings.length)>0&&<span>{L(en,'12μ','12m')}: {[evidence.incidents.length&&L(en,`${evidence.incidents.length} συμβάντα`,`${evidence.incidents.length} incidents`),evidence.findings.length&&L(en,`${evidence.findings.length} ευρήματα`,`${evidence.findings.length} findings`)].filter(Boolean).join(' · ')}</span>}
-  <span>{indicators.length?L(en,`δείκτες: ${indicators.length}`,`indicators: ${indicators.length}`):L(en,'χωρίς δείκτη','no indicator')}</span>
+  {s.residual.level&&<span className={['high','very_high'].includes(s.residual.level as string)?'is-late':undefined}>{L(en,`${levelLabel(s.residual.level,en)} κίνδυνος`,`${levelLabel(s.residual.level,en)} risk`)}</span>}
+  {(evidence.incidents.length+evidence.findings.length)>0&&<span>{[evidence.incidents.length&&L(en,`${evidence.incidents.length} ${evidence.incidents.length===1?'συμβάν':'συμβάντα'}`,`${evidence.incidents.length} ${evidence.incidents.length===1?'incident':'incidents'}`),evidence.findings.length&&L(en,`${evidence.findings.length} ${evidence.findings.length===1?'εύρημα':'ευρήματα'}`,`${evidence.findings.length} ${evidence.findings.length===1?'finding':'findings'}`)].filter(Boolean).join(', ')} {L(en,'το τελευταίο έτος','in the last year')}</span>}
+  <span>{indicators.length?L(en,`${indicators.length} ${indicators.length===1?'δείκτης':'δείκτες'}`,`${indicators.length} ${indicators.length===1?'indicator':'indicators'}`):L(en,'χωρίς δείκτη','no indicator')}</span>
   {capas.length>0&&<span>{L(en,`${capas.length} διορθωτικές ενέργειες`,`${capas.length} corrective actions`)}</span>}
   {warnings.map(w=><span key={w.id} className="is-late">{warningLabel(w.id,en)}</span>)}
  </p>
@@ -127,7 +126,6 @@ export function RiskRecordView({risk,assessment,organizationId,en,canEdit,indica
  return <EntityRecordShell className="quality-record-shell risk-editor-shell workspace-fill" avatar={<ClipboardList size={19}/>}
   eyebrow={[risk.lineageKey,sectionLabel(risk.section||'clinical',en),assessment.periodLabel].filter(Boolean).join(' · ')}
   title={txt(risk,'hazard',en)} subtitle={[txt(risk,'process',en),txt(risk,'scope',en)].filter(Boolean).join(' · ')||undefined}
-  status={<span className="risk-editor-path" title={L(en,'Εγγενής → υπολειπόμενος → στόχος','Inherent → residual → target')}>{path}</span>}
   headerActions={recordActions({en,canEdit,editing:false,isNew:false,onEdit,onDelete})}
   recordNavigation={recordNavigation}
   tabs={tabs} activeTab={tab} onTabChange={setTab} renderTab={id=>content[id]}

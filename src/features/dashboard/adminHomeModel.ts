@@ -14,10 +14,10 @@ interface HomeOptions { moduleEnabled?: (module: string) => boolean, canOpen?: (
 export const DECISION_ITEMS: readonly DecisionItem[] = Object.freeze([
   ['supplierRenewalsToApprove', 'Ανανεώσεις πιστοποιητικών προς έγκριση αποστολής', 'Certificate renewals awaiting approval to send', '/quality', 'suppliers'],
   ['supplierRenewalsToReview', 'Πιστοποιητικά προμηθευτών προς έλεγχο', 'Supplier certificates to review', '/quality', 'suppliers'],
-  ['expiredCertificates', 'Ληγμένα πιστοποιητικά χωρίς ανανέωση', 'Expired certificates not renewed', '/quality', 'suppliers'],
-  ['criticalUncommunicated', 'Κρίσιμα εργαστηριακά αποτελέσματα χωρίς ενημέρωση', 'Critical laboratory results not communicated', '/laboratory', 'laboratory'],
+  ['expiredCertificates', 'Ληγμένα πιστοποιητικά προμηθευτών', 'Expired supplier certificates', '/quality/suppliers/renewals', 'suppliers'],
+  ['criticalUncommunicated', 'Κρίσιμα αποτελέσματα χωρίς επικοινωνία', 'Critical results not communicated', '/laboratory', 'laboratory'],
   ['overdueControls', 'Εκπρόθεσμοι έλεγχοι', 'Overdue checks', '/controls', 'controls'],
-  ['overdueCapa', 'Εκπρόθεσμες διορθωτικές ενέργειες', 'Overdue corrective actions', '/quality', 'quality'],
+  ['overdueCapa', 'Εκπρόθεσμες διορθωτικές ενέργειες', 'Overdue corrective actions', '/quality?tab=actions&quick=overdue', 'quality'],
   ['pendingApprovals', 'Αντιμικροβιακές αγωγές προς έγκριση', 'Antimicrobial therapies awaiting approval', '/pharmacy', 'pharmacy'],
   ['kitchenUnverifiedDays', 'Ημέρες κουζίνας χωρίς επαλήθευση HACCP (30 ημ.)', 'Kitchen days without HACCP verification (30 d)', '/kitchen', 'kitchen'],
 ])
@@ -42,12 +42,12 @@ export function decisionItems(metrics: Metrics = {}, { moduleEnabled = () => tru
 export const TILE_DECISION_KEYS: ReadonlySet<string> = new Set(['overdueControls', 'overdueCapa', 'awaitingReview'])
 // Short titles: two columns of them fit the card on a tablet (the full title stays in each line's tooltip).
 export const HOME_DECISION_ITEMS: readonly DecisionItem[] = Object.freeze([
-  ['expiredCertificates', 'Ληγμένα πιστοποιητικά προμηθευτών', 'Expired supplier certificates', '/quality?tab=resources', 'suppliers'],
+  ['expiredCertificates', 'Ληγμένα πιστοποιητικά προμηθευτών', 'Expired supplier certificates', '/quality/suppliers/renewals', 'suppliers'],
   // The severe open incidents (owner, 24/11/2026: the Quality Manager's home is this home now; Codex on PR #705).
-  ['severeOpenIncidents', 'Σοβαρά ανοικτά συμβάντα', 'Severe open incidents', '/quality', 'quality'],
-  ['criticalUncommunicated', 'Κρίσιμα χωρίς ενημέρωση', 'Critical results not communicated', '/laboratory', 'laboratory'],
+  ['severeOpenIncidents', 'Σοβαρά ανοικτά συμβάντα', 'Severe open incidents', '/quality?tab=incidents&quick=severe', 'quality'],
+  ['criticalUncommunicated', 'Κρίσιμα αποτελέσματα χωρίς επικοινωνία', 'Critical results not communicated', '/laboratory', 'laboratory'],
   ['pendingApprovals', 'Αντιμικροβιακές προς έγκριση', 'Antimicrobials to approve', '/pharmacy', 'pharmacy'],
-  ['missedObjectives', 'Στόχοι που δεν επιτυγχάνονται', 'Objectives not met', '/quality/measures', ''],
+  ['missedObjectives', 'Στόχοι που δεν επιτυγχάνονται', 'Objectives not met', '/quality/measures?tab=objectives&state=missed', ''],
   ['pendingMinutes', 'Πρακτικά σε εκκρεμότητα', 'Minutes pending', '/meetings', 'governance'],
   ['expiringCertificates', 'Προμηθευτές: λήξη σε 30 ημέρες', 'Suppliers: expiring in 30 days', '/quality', 'suppliers'],
   ['supplierRenewalsToApprove', 'Ανανεώσεις προς αποστολή', 'Renewals to approve', '/quality', 'suppliers'],
@@ -92,13 +92,14 @@ export function adminHomeTiles(metrics: Metrics = {}, sources: AdminTileSources 
     detail: isolation === 0 ? tr('κανείς σε απομόνωση', 'no one in isolation') : isolation != null ? tr(`${isolation} σε απομόνωση`, `${isolation} in isolation`) : tr('ασθενείς σε επιτήρηση', 'patients under surveillance') })
   if (sources.awaitingReview !== null) add('laboratory', 'awaitingReview', sources.awaitingReview, { label: tr('Δείγματα προς έλεγχο', 'Samples to review'), to: '/surveillance?tab=episodes&review=1',
     tone: Number(sources.awaitingReview) > 0 ? 'danger' : null, detail: tr('θετικά χωρίς απόφαση', 'positive, no decision yet') })
-  const departments = sources.overdueControlDepartments
+  // «N σε M τμήματα»: the departments of the same count (dashboard_metrics), else the calendar's.
+  const departments = metric('overdueControlDepartments') ?? sources.overdueControlDepartments
   add('controls', 'overdueControls', metric('overdueControls'), { label: tr('Εκπρόθεσμοι έλεγχοι', 'Overdue checks'), to: '/controls', tone: Number(metrics.overdueControls) > 0 ? 'danger' : null,
     detail: departments ? (en ? `in ${plural(departments, 'department', 'departments')}` : `σε ${plural(departments, 'τμήμα', 'τμήματα')}`) : tr('εκτός προθεσμίας', 'past their due date') })
   const open = sources.openCapa
-  add('quality', 'overdueCapa', metric('overdueCapa'), { label: tr('Εκπρόθεσμες διορθωτικές', 'Overdue corrective actions'), to: '/quality?tab=actions', tone: Number(metrics.overdueCapa) > 0 ? 'danger' : null,
+  add('quality', 'overdueCapa', metric('overdueCapa'), { label: tr('Εκπρόθεσμες διορθωτικές', 'Overdue corrective actions'), to: '/quality?tab=actions&quick=overdue', tone: Number(metrics.overdueCapa) > 0 ? 'danger' : null,
     detail: open != null ? tr(`από ${open} ανοιχτές`, `of ${open} open`) : tr('εκτός προθεσμίας', 'past their due date') })
-  add('suppliers', 'expiredCertificates', metric('expiredCertificates'), { label: tr('Ληγμένα πιστοποιητικά', 'Expired certificates'), to: '/quality?tab=resources', tone: Number(metrics.expiredCertificates) > 0 ? 'warning' : null,
+  add('suppliers', 'expiredCertificates', metric('expiredCertificates'), { label: tr('Ληγμένα πιστοποιητικά', 'Expired certificates'), to: '/quality/suppliers/renewals', tone: Number(metrics.expiredCertificates) > 0 ? 'warning' : null,
     detail: tr('προμηθευτών, χωρίς ανανέωση', "suppliers', not renewed") })
   return tiles
 }

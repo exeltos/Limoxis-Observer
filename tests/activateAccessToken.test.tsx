@@ -28,14 +28,16 @@ beforeEach(() => window.history.replaceState(null, '', `/activate?access=${TOKEN
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 describe('ActivateAccountPage with an access link', () => {
-  it('shows what the link is for, rates the password and activates through redeem-access-token', async () => {
+  it('shows what the link is for, ticks the password rules and activates through redeem-access-token', async () => {
     functions.invoke.mockResolvedValueOnce({ data: CONTEXT, error: null }).mockResolvedValueOnce({ data: { ok: true, activated: true, username: 'IP40718' }, error: null })
     page()
     expect(await screen.findByText('Γ.Ν. Θεσσαλονίκης «Παπανικολάου»')).toBeInTheDocument()
     expect(functions.invoke).toHaveBeenCalledWith('redeem-access-token', { body: { action: 'inspect', token: TOKEN } })
     expect(screen.getByText('Χρήστης Τμήματος · ΜΕΘ')).toBeInTheDocument()
-    fill('Kalimera2026')
-    expect(screen.getByText(/μέτρια · προσθέστε ένα σύμβολο/)).toBeInTheDocument()
+    fill('kalimera')
+    expect(screen.getByText('Ένα γράμμα')).toHaveClass('ok')
+    expect(screen.getByText('Ένας αριθμός')).not.toHaveClass('ok')
+    expect(screen.getByRole('button', { name: 'Ενεργοποίηση λογαριασμού' })).toBeDisabled()
     fireEvent.submit(fill('Kalimera2026!'))
     await waitFor(() => expect(functions.invoke).toHaveBeenCalledTimes(2))
     expect(functions.invoke).toHaveBeenLastCalledWith('redeem-access-token', { body: { action: 'activate', token: TOKEN, password: 'Kalimera2026!' } })

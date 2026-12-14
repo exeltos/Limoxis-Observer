@@ -1,3 +1,4 @@
+import { localCode } from '../../../core/i18n/localCode'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { BarChart3, ClipboardList, Lock, MessageSquareText, Play, Plus, QrCode as QrIcon, RotateCcw, Smile, Trash2 } from 'lucide-react'
@@ -179,7 +180,7 @@ export function SurveyRecordPage() {
   const overall = survey.questions.find(question => question.id === 'overall') || survey.questions.find(question => question.type === 'rating')
   const comment = survey.questions.find(question => question.type === 'text')
 
-  return <Page fill><EntityRecordShell className="register-record-shell survey-record-shell workspace-fill" avatar={<Smile size={19} />} eyebrow={survey.code || (en ? 'New questionnaire' : 'Νέο ερωτηματολόγιο')} title={textOf(survey, language) || (en ? 'New questionnaire' : 'Νέο ερωτηματολόγιο')}
+  return <Page fill><EntityRecordShell className="register-record-shell survey-record-shell workspace-fill" avatar={<Smile size={19} />} eyebrow={localCode(survey.code, language) || (en ? 'New questionnaire' : 'Νέο ερωτηματολόγιο')} title={textOf(survey, language) || (en ? 'New questionnaire' : 'Νέο ερωτηματολόγιο')}
     subtitle={[audienceLabel(survey.audience, language), survey.opensOn && !survey.closesOn ? `${en ? 'From' : 'Από'} ${formatDay(survey.opensOn, language)}` : [survey.opensOn && formatDay(survey.opensOn, language), survey.closesOn && formatDay(survey.closesOn, language)].filter(Boolean).join(' – ')].filter(Boolean).join(' · ')}
     status={!isNew && <StatusBadge tone={surveyStatusTone(survey.status)}>{surveyStatusLabel(survey.status, language)}</StatusBadge>}
     headerActions={headerActions} tabs={tabs} activeTab={tab} onTabChange={setTab} onBack={goBack}>

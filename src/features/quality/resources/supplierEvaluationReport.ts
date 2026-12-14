@@ -2,7 +2,7 @@
 // the supplier, the evaluation's template and thresholds, a table of the criteria
 // with their weights, scores and weighted points, the result, the earlier
 // evaluations and the signatures. Pure: returns the document description.
-import { CRITERIA, SCORE_STEPS, approvalLabel, certificationState, currentCertifications, evaluationApproval, evaluationPercent, supplierCategoryLabel } from './resourceModel'
+import { CRITERIA, SCORE_STEPS, approvalLabel, certificationState, currentCertifications, evaluationApproval, evaluationPercent, supplierCategoryLabel, supplierCodeLabel } from './resourceModel'
 import { evaluationSheetRows, formatPercent, isTemplateEvaluation } from './supplierTemplates'
 import type { ReportSection } from '../../../core/export/reportDocument'
 import type { Evaluation, EvaluationCriterion, EvaluationResultFields, EvaluationTemplate, Supplier, SupplierSheetRow, Thresholds } from './resourceTypes'
@@ -53,7 +53,7 @@ export function supplierEvaluationDocument(supplier: Pick<Supplier, 'name' | 'co
     language,
     kind: L('Φύλλο αξιολόγησης προμηθευτή', 'Supplier evaluation sheet'),
     title: supplier.name,
-    code: supplier.code,
+    code: supplierCodeLabel(supplier.code, language),
     subtitle: sheet ? [sheet.templateName || L('Γενικά κριτήρια', 'General criteria'), sheet.templateVersion ? `${L('έκδοση', 'version')} ${sheet.templateVersion}` : ''].filter(Boolean).join(' · ') : L('Χωρίς αξιολόγηση', 'Not evaluated'),
     meta: [
       [L('Προμηθευτής', 'Supplier'), [supplier.name, supplier.legalName && supplier.legalName !== supplier.name ? `(${supplier.legalName})` : ''].filter(Boolean).join(' ')],

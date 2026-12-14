@@ -17,6 +17,8 @@
 }
 html:not(#lo-employee-details) body .employee-details-overview>.record-section-header{margin-bottom:0!important}
 html:not(#lo-employee-details) body .employee-details-overview>.employee-full-grid{margin-top:0!important}
+/* Edit mode: the date label already has a 6px margin; the generic label gap added 6px more and set the date input lower than the others. */
+.employee-details-overview .employee-full-grid.employee-inline-edit>.manual-date-field.detail-field{gap:0}
 .employee-details-overview .employee-full-grid:not(.employee-inline-edit) .detail-item:has(strong:empty) strong::after{content:'—';color:var(--text-neutral-651);font-weight:600}
 @media(max-width:1100px){.employee-details-overview>.source-truth-note{grid-template-columns:34px minmax(0,1fr)!important}}
 .my-profile-hero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:20px}

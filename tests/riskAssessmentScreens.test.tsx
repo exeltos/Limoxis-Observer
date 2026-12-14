@@ -53,10 +53,15 @@ beforeEach(() => { localStorage.clear(); profile = { id: 'owner-1', isPlatformOw
 afterEach(() => { cleanup(); localStorage.clear() })
 
 describe('risk assessment screens', () => {
-  it('lists the assessments in the Quality Center tab', async () => {
+  it('opens this year’s register from the tab and lists the assessments on back', async () => {
     await open('/quality')
     fireEvent.click(await screen.findByRole('tab', { name: /Κίνδυνοι/ }))
     const year = String(new Date(Date.now() - 7 * 86400000).getFullYear())
+    // The tab opens the current assessment’s register at once…
+    expect(await screen.findByRole('tab', { name: 'Μητρώο (14)' })).toBeInTheDocument()
+    expect(screen.getAllByText(`Εκτίμηση επικινδυνότητας ${year}`).length).toBeGreaterThan(0)
+    // …and back from it shows every year.
+    fireEvent.click(screen.getAllByRole('button', { name: /Πίσω/ })[0])
     expect(await screen.findByText(`Εκτίμηση επικινδυνότητας ${year}`)).toBeInTheDocument()
     // New assessment and Excel import live in the page's «Create» menu, as in every tab.
     fireEvent.click(screen.getByRole('button', { name: 'Δημιουργία' }))

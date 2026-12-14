@@ -1,6 +1,7 @@
 import { escapeHtml, printReport } from '../../core/export/reportDocument'
 import { getReportBranding } from '../../core/organization/branding'
 import type { TrainingCertificate, TrainingProgram } from './trainingTypes'
+import { currentBrand } from '../../core/brand/brand'
 
 // The certificate, or an attempt shown as one (with the date the training was completed).
 interface CertificateInput { certificate?: (Partial<TrainingCertificate> & { completedDate?: string | null }) | null, program?: Partial<TrainingProgram> | null, participantName?: string | null, en?: boolean }
@@ -27,7 +28,7 @@ export function certificateDocument({
   en = false,
   branding = getReportBranding(),
 }: CertificateInput & { branding?: ReturnType<typeof getReportBranding> }) {
-  const hospital = branding?.name || 'Limoxis Observer'
+  const hospital = branding?.name || currentBrand().name
   const number = certificate?.id || '—'
   const facts = [
     [

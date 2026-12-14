@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import { Button } from '../../design-system/Button'
+import { currentBrand } from '../brand/brand'
 
 // A browser that blocks site data (strict privacy settings, some private modes,
 // embedded third-party frames) makes every localStorage access throw. That is
@@ -41,8 +42,8 @@ export class AppErrorBoundary extends Component<{ children?: ReactNode }, Bounda
       : (english ? 'Something went wrong' : 'Παρουσιάστηκε πρόβλημα')
     const message = storageBlocked
       ? (english
-        ? 'Limoxis Observer needs to store data on this device. Allow cookies and site data for this site (or leave private browsing), then reload.'
-        : 'Το Limoxis Observer χρειάζεται να αποθηκεύει δεδομένα σε αυτή τη συσκευή. Επιτρέψτε τα cookies και τα δεδομένα ιστότοπου για αυτή τη σελίδα (ή βγείτε από την ιδιωτική περιήγηση) και επαναφορτώστε.')
+        ? `${currentBrand().name} needs to store data on this device. Allow cookies and site data for this site (or leave private browsing), then reload.`
+        : `Το ${currentBrand().name} χρειάζεται να αποθηκεύει δεδομένα σε αυτή τη συσκευή. Επιτρέψτε τα cookies και τα δεδομένα ιστότοπου για αυτή τη σελίδα (ή βγείτε από την ιδιωτική περιήγηση) και επαναφορτώστε.`)
       : (english
         ? 'The application could not display this screen. Your stored records have not been changed.'
         : 'Η εφαρμογή δεν μπόρεσε να εμφανίσει αυτή την οθόνη. Οι αποθηκευμένες εγγραφές σας δεν έχουν τροποποιηθεί.')

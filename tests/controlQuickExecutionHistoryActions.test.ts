@@ -9,7 +9,8 @@ describe('control quick execution and history actions',()=>{
  it('opens the control on a row click, with no execute button in the row (the execution is entered from the control)',()=>{
   expect(registry).toContain("function openControl(item:Pick<ControlRecord,'id'>,tab='')")
   expect(registry).toContain("registry.openRecord(navigate,`/controls/${item.id}${tab?`?tab=${tab}`:''}`")
-  expect(registry).toContain('onClick={()=>openControl(item)}')
+  // An expiry check with expired or expiring items opens straight on «Items & expiry» (owner, 11/12/2026).
+  expect(registry).toContain('onClick={()=>openControl(item,openTab)}')
   expect(registry).not.toContain('function quickExecute')
   expect(registry).not.toContain('Τα στοιχεία του ελεγκτή θα συμπληρωθούν αυτόματα.')
   expect(registry).not.toContain('control-action-col')

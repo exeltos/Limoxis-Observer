@@ -208,6 +208,9 @@ td.quality-register-actions{width:48px;text-align:right}
 .review-decisions-table td.review-decision-title{min-width:280px;white-space:normal;font-weight:600;color:var(--lo-color-text)}
 .review-action-row textarea{box-sizing:border-box;width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--lo-color-border-strong);border-radius:9px;font:inherit;line-height:1.4;resize:none;overflow:hidden}
 .quality-audit-finding-link:disabled{opacity:.55;cursor:not-allowed}
+/* The next audit is a date to come, not a problem: neutral. */
+.quality-audit-finding-link.is-neutral{border-color:var(--lo-color-border);color:var(--lo-color-primary)}
+.quality-audit-finding-link.is-neutral:hover{background:var(--lo-color-surface-muted)}
 
 /* Audit programme (QualityAuditParts.jsx): departments down, months across. */
 .quality-programme{display:flex;flex-direction:column;gap:12px;min-height:0;padding:12px 14px;overflow:auto}
@@ -219,8 +222,9 @@ td.quality-register-actions{width:48px;text-align:right}
 .quality-programme-legend strong{color:var(--lo-color-text)}
 .quality-programme-dot{display:inline-block;width:16px;height:18px;border-radius:4px}
 .quality-programme-legend .quality-programme-dot{width:10px;height:10px;border-radius:3px}
-.quality-programme-coverage{display:grid;gap:1px;margin-left:auto;padding:6px 10px;border:1px solid var(--lo-color-border);border-radius:8px;background:var(--lo-color-surface);color:var(--lo-status-success-fg);font:inherit;font-size:12px;font-weight:700;text-align:left;cursor:pointer}
+.quality-programme-coverage{display:flex;align-items:baseline;gap:8px;margin-left:auto;padding:5px 10px;white-space:nowrap;border:1px solid var(--lo-color-border);border-radius:8px;background:var(--lo-color-surface);color:var(--lo-status-success-fg);font:inherit;font-size:12px;font-weight:700;text-align:left;cursor:pointer}
 .quality-programme-coverage.is-gap{border-color:var(--lo-status-warning-border);color:var(--lo-status-warning-fg)}
+.quality-programme-coverage-names{display:none}
 .quality-programme-coverage small{font-size:11px;font-weight:600;color:var(--lo-color-primary)}
 .quality-programme-scroll{overflow-x:auto;border:1px solid var(--lo-color-border);border-radius:12px}
 .quality-programme-dot.is-done,.quality-programme-dot.is-late,.quality-programme-dot.is-running,.quality-programme-dot.is-cancelled{border:1px solid currentColor}
@@ -273,6 +277,7 @@ td.quality-register-actions{width:48px;text-align:right}
 /* The report form: labels and fields of one row share one line (department, date, time; severity, owner). */
 .quality-report-form .lo-form-grid{align-items:start!important}
 .quality-report-form .lo-form-grid>*{display:flex;flex-direction:column;gap:0;margin:0!important}
+.quality-report-form .lo-form-grid>.quality-report-privacy{flex-direction:row;grid-column:1/-1;justify-self:start;width:max-content;max-width:100%}
 .record-section.quality-report-form .lo-form-grid.cols-3>*>label{display:block!important;box-sizing:border-box;height:28px!important;line-height:16px!important;padding:0 0 12px!important}
 .record-section.quality-report-form .lo-form-grid.cols-3.lo-form-grid>*>span.lo-field-label{display:block!important;height:16px!important;line-height:16px!important;padding:0!important;box-sizing:border-box}
 .quality-report-form .lo-form-grid :is(input:not([type="checkbox"]),select,button.searchable-select-trigger){height:40px!important;min-height:40px!important;box-sizing:border-box}
@@ -370,23 +375,25 @@ button.quality-column{border:0;background:none;padding:0;font:inherit;cursor:poi
 .quality-dash .quality-attention-list button{padding:5px 6px}
 .quality-dash .quality-attention-list strong{font-size:12.5px;font-weight:600;color:var(--text-brand-169)}
 .quality-dash-analysis{gap:0;padding:0;overflow:hidden}
+.quality-dash-toggle{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+.quality-dash-toggle>.quality-panel-all{display:inline-flex;align-items:center;gap:6px}
+.quality-dash-toggle>.quality-panel-all:first-child{margin-right:auto}
+.quality-readiness-figure>strong{font-size:13px}
+.quality-readiness-figure.is-good>strong{color:var(--lo-status-success-fg)}
+.quality-readiness-figure.is-warning>strong{color:var(--lo-status-warning-fg)}
+.quality-readiness-figure.is-danger>strong{color:var(--lo-status-danger-fg)}
 .quality-dash-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;border-bottom:1px solid var(--border-faint)}
 .quality-dash-head>.quality-period-bar{margin-left:auto}
 .quality-dash-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .quality-dash-cell{display:grid;align-content:start;gap:10px;min-width:0;padding:12px 16px;border-right:1px solid var(--border-faint);border-bottom:1px solid var(--border-faint)}
 .quality-dash-cell:nth-child(3n){border-right:0}
 .quality-dash-cell:nth-child(n+4){border-bottom:0}
+.quality-dash-cell:nth-child(5):last-child{grid-column:span 2;border-right:0}
 .quality-dash-cell>h4{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0;font-size:12.5px;font-weight:700;color:var(--text-brand-267-5)}
 .quality-dash-cell>h4>small{font-size:11px;font-weight:500;color:var(--lo-color-muted)}
 .quality-dash-months .quality-columns{height:124px;gap:4px}
 .quality-dash .quality-bars{gap:4px}
 .quality-dash .quality-bars>li{grid-template-columns:minmax(90px,1.3fr) minmax(48px,1.3fr) 24px 34px;gap:8px}
-.quality-readiness-bars{display:grid;gap:6px;margin:0;padding:0;list-style:none}
-.quality-readiness-bars button{display:grid;grid-template-columns:64px minmax(0,1fr) 40px;align-items:center;gap:8px;width:100%;padding:2px 0;border:0;background:none;font:inherit;font-size:12px;color:var(--lo-color-text);text-align:left;cursor:pointer}
-.quality-readiness-bars strong{text-align:right}
-.quality-dash-links>.quality-panel-all{justify-self:start}
-.quality-readiness-bars .quality-bar>i{background:var(--lo-status-success-fg)}
-.quality-readiness-bars .quality-bar>i.is-low{background:var(--lo-status-warning-fg)}
 @media(max-width:1100px){.quality-dash-grid{grid-template-columns:minmax(0,1fr)}.quality-dash-cell{border-right:0;border-bottom:1px solid var(--border-faint)}}
 .quality-programme-months>span[role=button]{cursor:pointer}
 .quality-programme-months>span[role=button]:hover,.quality-programme-months>span[role=button]:focus-visible{outline:2px solid var(--lo-color-primary);outline-offset:1px}
@@ -477,6 +484,11 @@ button.quality-column{border:0;background:none;padding:0;font:inherit;cursor:poi
 .linked-actions-due{white-space:nowrap;color:var(--text-neutral-400);font-size:12px}
 /* The notes of the ΟΔΙΠΥ form above the report (owner 02/12/2026). */
 .quality-report-notice{grid-column:1/-1;margin:0;padding:10px 14px;border-radius:9px;background:var(--surface-warning-947);color:var(--text-neutral-392);font-size:12px;line-height:1.45}
+.quality-report-extras{display:flex;flex-wrap:wrap;gap:8px}
+.quality-report-extras-note{margin:0;color:var(--text-neutral-392);font-size:12px;line-height:1.45}
+.quality-report-lookup{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--lo-color-border);font-size:13px}
+.quality-report-lookup input{width:190px}
+.quality-report-lookup output{color:var(--text-neutral-392)}
 /* «Δράσεις μετά το συμβάν» (owner 02/12/2026): the entries with their author, then the new one. */
 .quality-incident-actions{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
 .quality-incident-actions h4{margin:0;font-size:13px}
@@ -485,3 +497,8 @@ button.quality-column{border:0;background:none;padding:0;font:inherit;cursor:poi
 .quality-incident-actions li p{margin:0 0 4px;white-space:pre-wrap}
 .quality-incident-actions li small{color:var(--muted)}
 .quality-incident-actions-add{display:flex;flex-direction:column;gap:6px}
+.quality-involved{display:grid;gap:8px}
+.quality-involved-list{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.quality-involved-list li{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--lo-color-border);border-radius:8px;background:var(--lo-color-surface);font-size:13px}
+.quality-involved-list li>span{flex:1;min-width:0}
+.quality-involved-list button{display:inline-flex;padding:2px;border:0;background:transparent;color:var(--lo-color-muted);cursor:pointer}

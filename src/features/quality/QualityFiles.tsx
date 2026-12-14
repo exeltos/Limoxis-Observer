@@ -1,9 +1,11 @@
+import { previewFile } from '../../design-system/printPreview'
 import { useEffect,useRef,useState } from 'react'
 import { Eye,Paperclip,Plus,X } from 'lucide-react'
 import { Button } from '../../design-system/Button'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { FormCard } from '../../design-system/FormCard'
 import { cloudAttachmentsEnabled,getAttachmentUrl,loadAttachments,uploadAttachment } from '../../core/attachments/attachmentService'
+import { prepareUploadFiles } from '../../core/attachments/uploadLimits'
 import type { QualityAttachment, QualityRecord } from './qualityTypes'
 import type { FeedbackContextValue } from '../../core/feedback/feedbackTypes'
 
@@ -26,18 +28,11 @@ export function QualityFilesRow({record,recordType,organizationId,canAdd,onOpen,
  },[organizationId,recordType,entityId])
  const files=loaded?.length?loaded:(record.attachments||[])
  const canView=(file: QualityAttachment)=>Boolean(file.storagePath||file.dataUrl||file.objectUrl||file.url)
- async function view(file: QualityAttachment){
+ // The file opens in the preview inside the app (owner, 13/12/2026).
+ function view(file: QualityAttachment){
   const direct=file.dataUrl||file.objectUrl||file.url
-  if(!file.storagePath){if(direct)window.open(direct,'_blank','noopener,noreferrer');return}
-  const tab=window.open('about:blank','_blank')
-  try{
-   const url=await getAttachmentUrl(file.storagePath)
-   if(!url){tab?.close();return}
-   if(tab){tab.opener=null;tab.location.href=url}else window.location.assign(url)
-  }catch{
-   tab?.close()
-   notify(en?'The file could not be opened.':'Δεν ήταν δυνατό το άνοιγμα του αρχείου.','error')
-  }
+  if(!file.storagePath&&!direct)return
+  previewFile({name:file.name||'file',mime:file.type,load:()=>file.storagePath?getAttachmentUrl(file.storagePath):direct},{onError:()=>notify(en?'The file could not be opened.':'Δεν ήταν δυνατό το άνοιγμα του αρχείου.','error')})
  }
  return <div className="quality-files-row">
   <Paperclip size={15} aria-hidden="true"/>
@@ -56,10 +51,11 @@ export function QualityFilesRow({record,recordType,organizationId,canAdd,onOpen,
 // Files picked before the record exists; they upload once it is saved.
 export function usePendingFiles(notify: FeedbackContextValue['notify'],en: boolean){
  const [files,setFiles]=useState<File[]>([])
- const add=(picked: FileList | File[])=>{
-  const list=[...picked]
-  if(list.some(file=>file.size>MAX_FILE_MB*1048576))notify(en?`Files over ${MAX_FILE_MB} MB were left out.`:`Αρχεία πάνω από ${MAX_FILE_MB} MB δεν προστέθηκαν.`,'warning')
-  setFiles(current=>[...current,...list.filter(file=>file.size<=MAX_FILE_MB*1048576)].slice(0,MAX_FILES))
+ // Photos are made smaller first; a file still over the limit is left out with its size and a tip (uploadLimits).
+ const add=async(picked: FileList | File[])=>{
+  const {accepted,message}=await prepareUploadFiles([...picked],MAX_FILE_MB*1048576,en?'en':'el')
+  if(message)notify(message,'warning')
+  setFiles(current=>[...current,...accepted].slice(0,MAX_FILES))
  }
  const remove=(index: number)=>setFiles(current=>current.filter((_,at)=>at!==index))
  // Returns how many could not be attached.
@@ -78,7 +74,7 @@ export function PendingFilesCard({pending,saving,en}: { pending: ReturnType<type
  const input=useRef<HTMLInputElement>(null)
  const on=cloudAttachmentsEnabled()
  return <FormCard wide title={en?'Attachments':'Επισυνάψεις'} icon={Paperclip} hint={on?(en?`Optional. Up to ${MAX_FILES} files of ${MAX_FILE_MB} MB.`:`Προαιρετικά. Έως ${MAX_FILES} αρχεία των ${MAX_FILE_MB} MB.`):(en?'Files are not stored in the demo.':'Στο demo δεν αποθηκεύονται αρχεία.')}>
-  <input ref={input} type="file" multiple hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onChange={event=>{pending.add(event.target.files||[]);event.target.value=''}}/>
+  <input ref={input} type="file" multiple hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" onChange={event=>{void pending.add([...(event.target.files||[])]);event.target.value=''}}/>
   {pending.files.length>0&&<ul className="quality-report-files">{pending.files.map((file: File,index: number)=><li key={`${file.name}-${index}`}><Paperclip size={14} aria-hidden="true"/><span>{file.name}</span><small>{fileSize(file.size)}</small><button type="button" aria-label={en?`Remove ${file.name}`:`Αφαίρεση ${file.name}`} onClick={()=>pending.remove(index)}><X size={14}/></button></li>)}</ul>}
   <div><Button variant="secondary" disabled={!on||pending.files.length>=MAX_FILES||saving} onClick={()=>input.current?.click()}><Plus size={15}/>{en?'Add files':'Προσθήκη αρχείων'}</Button></div>
  </FormCard>

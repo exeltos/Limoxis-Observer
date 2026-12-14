@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { EyeOff, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { Page } from '../../design-system/Page'
 import { ActionButton } from '../../design-system/ActionButton'
+import { Button } from '../../design-system/Button'
 import { RegistryTable } from '../../design-system/RegistryTable'
 import { StatusBadge } from '../../design-system/StatusBadge'
 import { ObserverDialog } from '../../design-system/ObserverDialog'
@@ -19,7 +20,7 @@ import { RegistryTotals } from '../../design-system/RegistryTotals'
 import { RegistryPagination } from '../../design-system/RegistryPagination'
 import { matchesSearch } from '../../core/i18n/searchMatch'
 import { useLibraries } from '../management/useLibraries'
-import { loadQualityRecords } from './qualityService'
+import { anonymousReportStatus, loadQualityRecords } from './qualityService'
 import { INCIDENT_CLASSES, incidentCategoryLabel, qualityStatusTone, vocabularyLabel } from './qualityVocabulary'
 import './quality.css'
 import type { QualityDraft, QualityRecord } from './qualityTypes'
@@ -65,6 +66,7 @@ export function MyReportsPage() {
   const asked = params.get('incident')
   useEffect(() => { if (asked && rows.length) { const found = rows.find(row => row.dbId === asked || row.id === asked); if (found) setOpen(found) } }, [asked, rows])
   // «Συμβάντα» (owner 02/12/2026): a named or an anonymous report, then the user's own reports below.
+  // One «Νέα αναφορά» (owner, 12/12/2026): named, confidential or anonymous is chosen first in the form.
   const newReport = (privacy: 'named' | 'anonymous') => navigate('/quality/report', { state: { privacy, limoxisFrom: { pathname: '/quality/my-reports', search: '', hash: '', state: null } } })
   const title = (row: QualityRecord) => (en ? row.titleEn || row.title : row.title)
   // One list (owner 02/12/2026): «Του τμήματος | Οι δικές μου» (the Division Director: «Της Διεύθυνσης»), the totals as
@@ -94,9 +96,9 @@ export function MyReportsPage() {
   const total = (key: typeof kind | 'all', label: string, tone?: string) => ({ key: key || 'all', value: counts[(key || 'all') as keyof typeof counts], label, tone: key === 'noAction' && counts.noAction ? 'warning' : tone, active: key === 'all' ? !kind : kind === key, always: key === 'all', onClick: () => setKind(current => (key === 'all' || current === key ? '' : key as typeof kind)) })
   const columns = [{ key: 'code', label: en ? 'Code' : 'Κωδικός' }, { key: 'title', label: en ? 'Title' : 'Τίτλος' }, { key: 'kind', label: en ? 'Kind' : 'Είδος' }, { key: 'category', label: en ? 'Category' : 'Κατηγορία' },
     ...(oneDepartment ? [] : [{ key: 'department', label: en ? 'Department' : 'Τμήμα' }]), { key: 'date', label: en ? 'Date' : 'Ημερομηνία' }, { key: 'actions', label: en ? 'Actions' : 'Δράσεις' }, { key: 'status', label: en ? 'Status' : 'Κατάσταση' }]
-  return <Page fill className="quality-my-reports" title={en ? 'Incidents' : 'Συμβάντα'} subtitle={scope === 'team' && teamRole ? (en ? 'The incidents of your department and the actions after each one. Report an incident with your name or anonymously.' : 'Τα συμβάντα του τμήματος και οι δράσεις μετά από καθένα. Αναφέρετε ένα συμβάν με το όνομά σας ή ανώνυμα.') : (en ? 'Report an incident with your name or anonymously. Below, the reports you made with your name and where each one stands.' : 'Αναφέρετε ένα συμβάν με το όνομά σας ή ανώνυμα. Από κάτω οι επώνυμες αναφορές σας και σε ποια κατάσταση βρίσκεται η καθεμία.')}
+  return <Page fill className="quality-my-reports" title={en ? 'Incidents' : 'Συμβάντα'} subtitle={scope === 'team' && teamRole ? (en ? 'The incidents of your department and the actions after each one. Report an incident with «New report»: named, confidential or anonymous.' : 'Τα συμβάντα του τμήματος και οι δράσεις μετά από καθένα. Αναφέρετε ένα συμβάν με «Νέα αναφορά»: επώνυμα, εμπιστευτικά ή ανώνυμα.') : (en ? 'Report an incident with «New report»: named, confidential or anonymous. Below, your reports and where each one stands; an anonymous one is found by its code.' : 'Αναφέρετε ένα συμβάν με «Νέα αναφορά»: επώνυμα, εμπιστευτικά ή ανώνυμα. Από κάτω οι αναφορές σας και σε ποια κατάσταση βρίσκεται η καθεμία· μια ανώνυμη βρίσκεται με τον κωδικό της.')}
     actions={<div className="row-actions">{teamRole && <SegmentedControl ariaLabel={en ? 'Which incidents' : 'Ποια συμβάντα'} value={scope} onChange={value => setScope(value as 'team' | 'mine')} options={[{ value: 'team', label: teamLabel }, { value: 'mine', label: en ? 'Mine' : 'Οι δικές μου' }]} />}
-      <ActionButton tone="primary" label={en ? 'Named report' : 'Επώνυμη αναφορά'} onClick={() => newReport('named')}><Plus size={18} /><span>{en ? 'Named report' : 'Επώνυμη αναφορά'}</span></ActionButton><ActionButton label={en ? 'Anonymous report' : 'Ανώνυμη αναφορά'} onClick={() => newReport('anonymous')}><EyeOff size={18} /><span>{en ? 'Anonymous report' : 'Ανώνυμη αναφορά'}</span></ActionButton></div>}>
+      <ActionButton tone="primary" label={en ? 'New report' : 'Νέα αναφορά'} onClick={() => newReport('named')}><Plus size={18} /><span>{en ? 'New report' : 'Νέα αναφορά'}</span></ActionButton></div>}>
     <div className="surface registry-workspace workspace-column workspace-fill">
       <FilterBar query={query} onQueryChange={setQuery} placeholder={en ? 'Search code, title, category…' : 'Αναζήτηση κωδικού, τίτλου, κατηγορίας…'} activeAdvancedCount={0} onClear={() => { setQuery(''); setKind('') }}
         end={<RegistryTotals label={en ? 'Totals' : 'Σύνολα'} items={[total('all', en ? 'all' : 'όλα'), total('incident', en ? 'incidents' : 'συμβάντα'), total('nearMiss', en ? 'near misses' : 'παρ’ ολίγον'), total('noAction', en ? 'without action' : 'χωρίς δράση')]} />} />
@@ -114,6 +116,7 @@ export function MyReportsPage() {
           <td><StatusBadge tone={qualityStatusTone(row.status)}>{t(row.status)}</StatusBadge></td>
         </>} />
       <RegistryPagination language={language} page={safePage} totalPages={totalPages} totalItems={shown.length} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
+      <AnonymousReportLookup organizationId={tenant?.id} en={en} statusLabel={status => t(status)} />
     </div>
     {open && <ObserverDialog eyebrow={open.displayId || open.id} title={title(open)} subtitle={isOwnReport(open, userId) ? (en ? 'Your incident report' : 'Η αναφορά συμβάντος σας') : (en ? 'Incident report' : 'Αναφορά συμβάντος')} onClose={() => setOpen(null)}>
       <div className="quality-report-summary">
@@ -126,4 +129,23 @@ export function MyReportsPage() {
       </div>
     </ObserverDialog>}
   </Page>
+}
+
+// «Βρείτε την αναφορά σας με τον κωδικό» (owner, 12/12/2026): an anonymous report keeps no name, so its author follows it
+// only by the code they were given. Only its status is shown, nothing else of the report.
+function AnonymousReportLookup({ organizationId, en, statusLabel }: { organizationId?: string | null, en: boolean, statusLabel: (status: string) => string }) {
+  const [code, setCode] = useState('')
+  const [result, setResult] = useState<{ status: string | null } | null>(null)
+  const [busy, setBusy] = useState(false)
+  async function find() {
+    if (!code.trim() || busy) return
+    setBusy(true)
+    try { setResult({ status: await anonymousReportStatus(organizationId, code) }) } catch { setResult({ status: null }) } finally { setBusy(false) }
+  }
+  return <form className="quality-report-lookup" onSubmit={event => { event.preventDefault(); void find() }}>
+    <label htmlFor="anonymous-report-code">{en ? 'Anonymous report? Find it by its code' : 'Ανώνυμη αναφορά; Βρείτε την με τον κωδικό'}</label>
+    <input id="anonymous-report-code" value={code} onChange={event => { setCode(event.target.value); setResult(null) }} placeholder="INC-…" autoComplete="off" />
+    <Button variant="secondary" type="submit" disabled={!code.trim() || busy}>{en ? 'Find' : 'Εύρεση'}</Button>
+    {result && <output aria-live="polite">{result.status ? <><StatusBadge tone={qualityStatusTone(result.status)}>{statusLabel(result.status)}</StatusBadge> {statusHint(result.status, en)}</> : (en ? 'No anonymous report with this code.' : 'Δεν βρέθηκε ανώνυμη αναφορά με αυτόν τον κωδικό.')}</output>}
+  </form>
 }

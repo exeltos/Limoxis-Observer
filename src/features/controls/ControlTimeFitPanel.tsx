@@ -64,12 +64,15 @@ export const timeFitNote = (language: string) => language === 'en'
   ? `For each daily check: its set times, the usual time of each entry in the last ${TIME_FIT_DAYS} days and the full hours that would catch the most entries in their window (±1 hour). A proposal is shown only when it is clearly better. Agree it with the department before changing it.`
   : `Για κάθε ημερήσιο έλεγχο: οι ώρες του, η συνήθης ώρα κάθε καταγραφής τις τελευταίες ${TIME_FIT_DAYS} ημέρες και οι ακέραιες ώρες που θα έπιαναν τις περισσότερες καταγραφές μέσα στο περιθώριο (±1 ώρα). Πρόταση εμφανίζεται μόνο όταν είναι σαφώς καλύτερη. Συμφωνήστε την με το τμήμα πριν την αλλαγή.`
 
-interface ControlTimeFitPanelProps { report: TimeFitReport, organizationId: string | null | undefined, language: string, canChange: boolean, onChanged?: () => void, onOpen?: (item: ControlRecord) => void }
-export function ControlTimeFitPanel({ report, organizationId, language, canChange, onChanged, onOpen }: ControlTimeFitPanelProps) {
+// onlyChanges / onOnlyChanges: the page keeps the choice, so its totals count the same lines as the table.
+interface ControlTimeFitPanelProps { report: TimeFitReport, organizationId: string | null | undefined, language: string, canChange: boolean, onChanged?: () => void, onOpen?: (item: ControlRecord) => void, onlyChanges?: boolean, onOnlyChanges?: (value: boolean) => void }
+export function ControlTimeFitPanel({ report, organizationId, language, canChange, onChanged, onOpen, onlyChanges: shownChanges, onOnlyChanges }: ControlTimeFitPanelProps) {
   const en = language === 'en'
   const { confirm, notify, notifyError } = useFeedback()
   const { lines, loading, failed, until } = report
-  const [onlyChanges, setOnlyChanges] = useState(true)
+  const [ownChanges, setOwnChanges] = useState(true)
+  const onlyChanges = shownChanges ?? ownChanges
+  const setOnlyChanges = (value: boolean) => { setOwnChanges(value); onOnlyChanges?.(value) }
   const [page, setPage] = useState(1), [pageSize, setPageSize] = useState(15)
   const [busy, setBusy] = useState('')
   // The department is the page's own filter («Filters»): the report already holds only its lines.

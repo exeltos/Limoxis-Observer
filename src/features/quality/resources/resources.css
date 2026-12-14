@@ -180,3 +180,6 @@
 .supplier-document-older{opacity:.72}
 .supplier-replace-text{margin:0 0 12px;line-height:1.5}
 .supplier-replace-options{display:grid;gap:8px}
+/* The supplier's flow card beside its evaluations (owner, 13/12/2026). */
+.supplier-flow-layout{padding:12px 14px 14px 0}
+.supplier-flow-main{min-width:0}

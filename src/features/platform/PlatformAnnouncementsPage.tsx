@@ -45,7 +45,8 @@ import type { PlatformSettings } from './platformSettingsService'
 // Delete in its «⋯»; a row opens it (no «⋯» on the row). The maintenance message, the band over every screen, is the
 // first, pinned item of the list and opens its own small editor.
 const day = (value: unknown) => (value ? String(value).slice(0, 10) : '')
-const fmt = (value: string | null | undefined) => (value ? new Date(value).toLocaleDateString('el-GR') : '—')
+// dd/mm/yyyy in both languages, in Athens time (owner, 9/12/2026).
+const fmt = (value: string | null | undefined) => (value ? new Date(value).toLocaleDateString('el-GR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Athens' }) : '—')
 // The two shortcuts of the «Where it shows» list: every registered hospital, every demo.
 const ALL_HOSPITALS = '__all_hospitals__'
 const ALL_DEMOS = '__all_demos__'
@@ -68,6 +69,7 @@ export function PlatformAnnouncementsPage() {
   const [uploading, setUploading] = useState(false)
   const [preview, setPreview] = useState<AnnouncementForm | null>(null)
   const [settings, setSettings] = useState<PlatformSettings | null>(null)
+  const [noticeSaving, setNoticeSaving] = useState(false)
   const [maintenance, setMaintenance] = useState<PlatformSettings | null>(null)
   const imageInput = useRef<HTMLInputElement>(null)
   const documentInput = useRef<HTMLInputElement>(null)
@@ -204,7 +206,7 @@ export function PlatformAnnouncementsPage() {
           avatar={<Megaphone size={20} />}
           eyebrow={tx('ΑΝΑΚΟΙΝΩΣΗ', 'ANNOUNCEMENT')}
           title={draft.id ? tx('Επεξεργασία ανακοίνωσης', 'Edit announcement') : tx('Νέα ανακοίνωση', 'New announcement')}
-          status={draft.id ? <StatusBadge tone={stopped ? 'neutral' : 'success'}>{stopped ? tx('Σταματημένη', 'Stopped') : tx('Ενεργή', 'Active')}</StatusBadge> : null}
+          status={draft.id ? <StatusBadge tone={stopped ? 'neutral' : 'success'}>{stopped ? tx('Σε παύση', 'Paused') : tx('Ενεργή', 'Active')}</StatusBadge> : null}
           headerActions={actions}
           onBack={() => setDraft(null)}
           backLabel={tx('Πίσω', 'Back')}
@@ -245,7 +247,7 @@ export function PlatformAnnouncementsPage() {
                   tags
                   options={[
                     { value: ALL_HOSPITALS, label: tx('Όλα τα νοσοκομεία (εγγεγραμμένα)', 'Every registered hospital') },
-                    { value: ALL_DEMOS, label: tx('Όλα τα demo', 'Every demo') },
+                    { value: ALL_DEMOS, label: tx('Όλα τα Demo', 'Every Demo') },
                     ...organizations.map(org => ({ value: org.id, label: (org.is_demo || org.mode === 'demo') ? `${org.name} · Demo` : org.name })),
                   ]}
                   selected={everyone(draft) ? [] : [...(draft.allHospitals ? [ALL_HOSPITALS] : []), ...(draft.showInDemo ? [ALL_DEMOS] : []), ...draft.audience]}
@@ -339,6 +341,22 @@ export function PlatformAnnouncementsPage() {
     { key: 'status', label: tx('Κατάσταση', 'Status'), sortable: true },
   ]
   const noticeOn = Boolean(settings?.maintenanceNoticeEnabled)
+  // The switch turns the band on or off at once; turning it on with no text opens the editor to write it first.
+  async function toggleNotice() {
+    if (!settings || noticeSaving) return
+    const next = !noticeOn
+    if (next && !String(settings.maintenanceNoticeEl || '').trim() && !String(settings.maintenanceNoticeEn || '').trim()) { setMaintenance({ ...settings, maintenanceNoticeEnabled: true }); return }
+    setNoticeSaving(true)
+    try {
+      const value = await updatePlatformSettings({ ...settings, maintenanceNoticeEnabled: next })
+      setSettings(value)
+      notify(next ? tx('Το μήνυμα συντήρησης εμφανίζεται.', 'The maintenance message is shown.') : tx('Το μήνυμα συντήρησης κρύφτηκε.', 'The maintenance message is hidden.'), 'success', { operation: 'platform_settings_update' })
+    } catch (error) {
+      notifyError(error, 'save', { operation: 'platform_settings_update' })
+    } finally {
+      setNoticeSaving(false)
+    }
+  }
   return (
     <Page
       title={tx('Ανακοινώσεις', 'Announcements')}
@@ -349,16 +367,22 @@ export function PlatformAnnouncementsPage() {
         </Button>
       }
     >
-      <div className="platform-registry-shell platform-announcements-page workspace-column">
-        <button type="button" className="platform-maintenance-item" disabled={!settings} onClick={() => setMaintenance(settings)}>
-          <span className="platform-maintenance-item-icon" aria-hidden="true"><Wrench size={16} /></span>
+      {/* The maintenance message: a slim card of its own with its on / off switch; the card opens its editor (owner, 09/12/2026). */}
+      <div className={`platform-maintenance-item${noticeOn ? ' is-on' : ''}`} onClick={() => settings && setMaintenance(settings)}>
+        <button type="button" className="platform-maintenance-item-open" disabled={!settings} onClick={event => { event.stopPropagation(); if (settings) setMaintenance(settings) }}>
+          <span className="platform-maintenance-item-icon" aria-hidden="true"><Wrench size={15} /></span>
           <span className="platform-maintenance-item-copy">
             <strong>{tx('Μήνυμα συντήρησης', 'Maintenance message')}</strong>
             <small>{tx('Λωρίδα πάνω σε όλες τις οθόνες', 'A band over every screen')}</small>
           </span>
-          <StatusBadge tone={noticeOn ? 'warning' : 'neutral'}>{noticeOn ? tx('Ενεργό', 'On') : tx('Ανενεργό', 'Off')}</StatusBadge>
-          <ChevronRight size={16} aria-hidden="true" />
         </button>
+        <button type="button" role="switch" aria-checked={noticeOn} aria-label={tx('Μήνυμα συντήρησης', 'Maintenance message')} className="platform-maintenance-switch" disabled={!settings || noticeSaving} onClick={event => { event.stopPropagation(); void toggleNotice() }}>
+          <span className="platform-maintenance-switch-track" aria-hidden="true"><span /></span>
+          <span>{noticeOn ? tx('Ενεργό', 'On') : tx('Ανενεργό', 'Off')}</span>
+        </button>
+        <ChevronRight size={16} aria-hidden="true" />
+      </div>
+      <div className="platform-registry-shell platform-announcements-page workspace-column">
         <div className="platform-center-section platform-registry-card workspace-column">
           <RegistryTable
             columns={columns}
@@ -378,7 +402,7 @@ export function PlatformAnnouncementsPage() {
                 <td className="platform-announcement-audience">{audienceSummary(row, orgName, tx)}</td>
                 <td>{row.seenCount}</td>
                 <td>
-                  <StatusBadge tone={row.status === 'active' ? 'success' : 'neutral'}>{row.status === 'active' ? tx('Ενεργή', 'Active') : tx('Σταματημένη', 'Stopped')}</StatusBadge>
+                  <StatusBadge tone={row.status === 'active' ? 'success' : 'neutral'}>{row.status === 'active' ? tx('Ενεργή', 'Active') : tx('Σε παύση', 'Paused')}</StatusBadge>
                 </td>
               </>
             )}

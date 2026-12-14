@@ -36,7 +36,7 @@ export function IndicatorBadge({keys=[],values,en}: {keys?: string[],values: Ind
  const items=keys.map(key=>values?.get(key)).filter(Boolean) as IndicatorValue[]
  const attention=items.some(item=>item.status==='attention'),worse=items.some(item=>item.trend==='worse')
  const tip=keys.map(key=>{const item=values?.get(key);return item?`${title(item,en)}: ${number(item.value)}${item.unit?` ${en?item.unitEn||item.unit:item.unit}`:''}`:key}).join('\n')
- return <span className={`risk-indicator-badge${attention?' attention':''}`} title={tip}><Gauge size={12} aria-hidden="true"/>{keys.length}{worse&&<ArrowUpRight size={12} aria-label={L(en,'κάποιος χειροτερεύει','one is worsening')}/>}</span>
+ return <span className={`risk-indicator-badge${attention?' attention':''}`} title={tip}><Gauge size={12} aria-hidden="true"/>{keys.length} {keys.length===1?L(en,'δείκτης','indicator'):L(en,'δείκτες','indicators')}{worse&&<ArrowUpRight size={12} aria-label={L(en,'κάποιος χειροτερεύει','one is worsening')}/>}</span>
 }
 
 // The editor field: linked indicators, the ones proposed from the risk's wording, and a list to add from.

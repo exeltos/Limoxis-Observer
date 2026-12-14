@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Navigate } from 'react-router-dom'
-import { ClipboardCheck, Search } from 'lucide-react'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { ClipboardCheck, Plus, Search } from 'lucide-react'
 import { Page } from '../../../design-system/Page'
 import { EntityRecordShell } from '../../../design-system/EntityRecordShell'
 import { Button } from '../../../design-system/Button'
@@ -35,6 +35,7 @@ export function SelfAssessmentCreatePage() {
   const addOns = membership?.capabilities ?? [], custom = membership?.customCapabilities ?? []
   const canManage = (!isRolePreview && actualRole === ROLES.PLATFORM_OWNER) || can(role, CAPABILITIES.MANAGE_QUALITY, addOns, custom)
   const { goBack } = useContextualNavigation('/quality')
+  const navigate = useNavigate()
   const { templates, loading } = useAuditTemplates(tenant?.id)
   const { departments } = useDepartments()
   // The ward checklist (a department's own checklist) first, then the standards' questionnaires.
@@ -79,7 +80,7 @@ export function SelfAssessmentCreatePage() {
         <Field label={L(en, 'Τίτλος', 'Title')}><input value={title} onChange={event => setTitle(event.target.value)} maxLength={160} /></Field>
         <ManualDateField label={L(en, 'Προθεσμία', 'Due date')} value={dueOn} onChange={setDueOn} />
       </FormGrid>
-      <p className="self-new-hint">{L(en, 'Θέλετε άλλες ερωτήσεις; Δημιουργήστε αντίγραφο του ερωτηματολογίου για το νοσοκομείο σας από τα «Ερωτηματολόγια».', 'Want other questions? Make a copy of the questionnaire for your hospital from «Questionnaires».')}</p>
+      <p className="self-new-hint">{L(en, 'Θέλετε άλλες ερωτήσεις;', 'Want other questions?')} <Button variant="secondary" onClick={() => navigate('/quality/audit-questionnaires/new')}><Plus size={15} />{L(en, 'Νέο ερωτηματολόγιο', 'New questionnaire')}</Button></p>
       <section className="self-departments" aria-label={L(en, 'Τμήματα', 'Departments')}>
         <header>
           <strong>{L(en, 'Τμήματα', 'Departments')} <span>{picked.length} {L(en, 'από', 'of')} {all.length}</span></strong>

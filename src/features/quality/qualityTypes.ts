@@ -153,6 +153,8 @@ export interface IncidentFields {
   visibility?: string
   visibleTo?: string | null
   reportKind?: string
+  // The kind the system gave a new report, while it waits for Quality («Νέες αναφορές»).
+  suggestedKind?: string
   sentinel?: boolean
   rcaDueDate?: string
   linkedPatient?: string

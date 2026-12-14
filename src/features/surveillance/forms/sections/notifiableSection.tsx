@@ -16,6 +16,7 @@ import { loadRecordNotificationReports, removeDemoNotificationReport, saveNotifi
 import { binMemoryRow } from '../../../../core/recycleBin/recycleBinService'
 import { deadlineStatusText, deadlineWords, eodyEntry, eodyEntryByName } from '../../../reporting/eodyCatalogue'
 import { NewNotificationDialog } from './notifiablePicker'
+import { NotifiableDiseasesMenu } from '../../../reporting/NotifiableDiseasesMenu'
 import { FormEmpty, FormRow, FormRows } from '../FormRow'
 import { FormSection } from '../FormSection'
 import { PrefilledList } from '../PrefilledList'
@@ -28,7 +29,7 @@ import type { EodyEntry } from '../../../reporting/eodyCatalogue'
 
 // The roles the database lets read and write notifiable disease reports (RLS of
 // notifiable_disease_reports). Everyone else does not even learn that a report exists.
-export const NOTIFIABLE_ROLES = Object.freeze([ROLES.PLATFORM_OWNER, ROLES.HOSPITAL_ADMIN, ROLES.INFECTION_CONTROL_LEAD, ROLES.INFECTION_CONTROL_MEMBER, ROLES.LABORATORY])
+export const NOTIFIABLE_ROLES = Object.freeze([ROLES.PLATFORM_OWNER, ROLES.HOSPITAL_ADMIN, ROLES.INFECTION_CONTROL_LEAD, ROLES.INFECTION_CONTROL_MEMBER, ROLES.LABORATORY, ROLES.LABORATORY_HEAD])
 // The EODY page that lists the blank notification forms (Word), per disease.
 export const EODY_FORMS_URL = 'https://www.eody.gov.gr/el/symvanta-dimosias-ygeias/epidimiologiki-epitirisi/systimata-epitirisis/systima-ypoxreotikis-dilosis.html'
 export const canSeeNotifiable = (ctx: Pick<EpisodeFormsCtx, 'role'>) =>
@@ -40,18 +41,23 @@ export function notifiableRows(ctx: Pick<EpisodeFormsCtx, 'language' | 't' | 'sa
   const en = ctx.language === 'en'
   // The episode's samples and the loaded reports carry the fields the reporting helper's types require.
   const findings = notifiableFindings((ctx.samples || []) as Parameters<typeof notifiableFindings>[0], reports as Parameters<typeof notifiableFindings>[1])
-  const seen = new Set<string | undefined>(findings.map(finding => finding.findingKey))
-  const rows: NotifiableRow[] = findings.map(finding => ({
+  // A saved report whose key was built from a differently shaped copy of the same sample still
+  // belongs to that finding: it is matched by the sample code and the disease, so it is not listed twice.
+  const sameSample = (finding: (typeof findings)[number], report: NotifiableReport) => Boolean(report.sampleId && report.diseaseCode === finding.rule.id
+    && [finding.sample.id, finding.sample.sampleCode].map(value => String(value || '')).includes(report.sampleId))
+  const matched = findings.map(finding => finding.report || reports.find(report => sameSample(finding, report)) || null)
+  const seen = new Set<string | undefined>([...findings.map(finding => finding.findingKey), ...matched.map(report => report?.findingKey)])
+  const rows: NotifiableRow[] = findings.map((finding, index) => ({
     key: finding.findingKey,
     finding,
-    report: finding.report,
+    report: matched[index],
     title: en ? finding.rule.en : finding.rule.el,
     sample: finding.sample.sampleCode || finding.sample.id,
     organism: finding.organism,
     date: finding.date,
     start: finding.date,
     entry: finding.entry,
-    status: finding.report?.status || 'pending',
+    status: matched[index]?.status || 'pending',
   }))
   for (const report of reports)
     if (!seen.has(report.findingKey) && report.patientRecordId)
@@ -163,12 +169,15 @@ export function NotifiableDialog({ ctx, row, onClose, onSaved }: NotifiableDialo
       ) : (
         <p className="field-hint">{t('episodeForms.notifiable.formAfterSave')}</p>
       )}
-      <p className="notifiable-forms-link">
-        <a href={EODY_FORMS_URL} target="_blank" rel="noreferrer">
-          <ExternalLink size={14} aria-hidden="true" />
-          {t('episodeForms.notifiable.eodyForms')}
-        </a>
-      </p>
+      <div className="notifiable-diseases-row">
+        <p className="notifiable-forms-link">
+          <a href={EODY_FORMS_URL} target="_blank" rel="noreferrer">
+            <ExternalLink size={14} aria-hidden="true" />
+            {t('episodeForms.notifiable.eodyForms')}
+          </a>
+        </p>
+        <NotifiableDiseasesMenu />
+      </div>
     </ObserverDialog>
   )
 }
@@ -205,6 +214,8 @@ function NotifiableSection({ ctx, section, reload }: NotifiableSectionProps) {
   return (
     <FormSection id="notifiable" title={t('episodeForms.notifiable.title')} icon={Megaphone} defaultOpen={rows.length > 0} summary={summary} needsAttention={pending > 0}
       actions={[{ id: 'new', label: t('episodeForms.notifiable.new'), icon: Plus, onClick: () => setPicking(true) }]}
+      // The whole ΕΟΔΥ catalogue, for reference: which diseases are notified and how soon.
+      aside={<NotifiableDiseasesMenu />}
     >
       {rows.length === 0 ? (
         <FormEmpty>{t('episodeForms.notifiable.empty')}</FormEmpty>

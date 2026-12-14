@@ -60,6 +60,8 @@ export interface DepartmentHomeOverview extends PeriodFigures {
   reassessmentsDueToday: number | null
   handHygieneTarget: number
   overdueControls: number | null
+  // The departments of the overdue checks (the administrator's home: «σε Ν τμήματα»).
+  overdueControlDepartments?: number | null
   controlsDueToday: number | null
   pendingRosterRequests: number
   trainingExpiring30: number | null
@@ -231,6 +233,7 @@ export function normalizeDepartmentHome(raw: Record<string, unknown> | null | un
     reassessmentsDueToday: maybe(data.reassessmentsDueToday),
     handHygieneTarget: maybe(data.handHygieneTarget) ?? DEFAULT_HAND_HYGIENE_TARGET,
     overdueControls: maybe(data.overdueControls),
+    overdueControlDepartments: maybe(data.overdueControlDepartments),
     controlsDueToday: maybe(data.controlsDueToday),
     pendingRosterRequests: count(data.pendingRosterRequests),
     trainingExpiring30: maybe(data.trainingExpiring30),

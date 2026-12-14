@@ -51,6 +51,11 @@ export const TEXT_STATUSES: LegislationOption[] = [
 ]
 export const textStatusLabel = (value: string | undefined, language: string) => pick(TEXT_STATUSES, value, language)
 export const textStatusTone = (value: string) => toneOf(TEXT_STATUSES, value)
+// The code and version as shown (owner, 9/12/2026): the stored code keeps «LEG-», the Greek screen reads «ΝΟΜ-»; the version reads «έκδ. 2» / "v. 2".
+export const codeLabel = (code: string | null | undefined, language: string) => language === 'en' ? String(code || '') : String(code || '').replace(/^LEG-/, 'ΝΟΜ-')
+// Keywords are word starts (owner, 9/12/2026): «λοιμωξ…, νοσοκομει…».
+export const keywordsLabel = (keywords: string[] | null | undefined) => (keywords || []).filter(Boolean).map(item => `${String(item).trim()}…`).join(', ')
+export const versionLabel = (version: number | string | null | undefined, language: string) => `${language === 'en' ? 'v.' : 'έκδ.'} ${version}`
 
 export const TOPICS: LegislationOption[] = [
   { value: 'infection', label: ['Πρόληψη λοιμώξεων', 'Infection prevention'] },
@@ -167,7 +172,7 @@ export const NO_FILTERS: RegisterFilters = { query: '', topic: 'all', kind: 'all
 // The search finds a text by anything its row shows (owner, 19/11/2026: the searches find everything): code, version,
 // title, kind, reference, issuer, topics, next review, state, plus the summary.
 export function registerSearchParts(entry: RegisterEntry, language = 'el') {
-  return [entry.text.code, `v${entry.text.version}`, entry.text.title, entry.text.reference, entry.text.issuer, entry.text.summary, kindLabel(entry.text.kind, language), textStatusLabel(entry.text.status, language), ...(entry.text.topics || []).map(topic => topicLabel(topic, language)), entry.row?.nextReviewOn ? formatDay(entry.row.nextReviewOn, language) : '', entry.reviewLate ? (language === 'en' ? 'Overdue' : 'Εκπρόθεσμη') : '', registerStateLabel(entry.state, language)]
+  return [entry.text.code, codeLabel(entry.text.code, language), versionLabel(entry.text.version, language), entry.text.title, entry.text.reference, entry.text.issuer, entry.text.summary, kindLabel(entry.text.kind, language), textStatusLabel(entry.text.status, language), ...(entry.text.topics || []).map(topic => topicLabel(topic, language)), entry.row?.nextReviewOn ? formatDay(entry.row.nextReviewOn, language) : '', entry.reviewLate ? (language === 'en' ? 'Overdue' : 'Εκπρόθεσμη') : '', registerStateLabel(entry.state, language)]
 }
 export function filterRegister(entries: RegisterEntry[] = [], filters: RegisterFilters = NO_FILTERS, language = 'el') {
   return entries
@@ -262,6 +267,6 @@ export function registerExport(entries: RegisterEntry[] = [], language = 'el') {
   return {
     name: en ? 'legislation-register' : 'mitroo-nomothesias',
     headers: en ? ['Code', 'Text', 'Kind', 'Reference', 'Status of text', 'Version', 'Applies', 'Requirements', 'Compliant', 'Partly', 'Not compliant', 'Not assessed', 'Compliance %', 'Next review', 'Register state'] : ['Κωδικός', 'Κείμενο', 'Είδος', 'Δημοσίευση', 'Κατάσταση κειμένου', 'Έκδοση', 'Αφορά', 'Απαιτήσεις', 'Συμμορφώνεται', 'Μερικώς', 'Δεν συμμορφώνεται', 'Δεν αξιολογήθηκε', 'Συμμόρφωση %', 'Επόμενη επανεξέταση', 'Κατάσταση στο μητρώο'],
-    rows: entries.map(entry => [entry.text.code, entry.text.title, kindLabel(entry.text.kind, language), entry.text.reference || '', textStatusLabel(entry.text.status, language), entry.text.version, entry.row ? (entry.row.applicable === false ? (en ? 'No' : 'Όχι') : (en ? 'Yes' : 'Ναι')) : '', entry.summary.total, entry.summary.compliant, entry.summary.partial, entry.summary.non_compliant, entry.summary.unassessed, entry.summary.percent ?? '', entry.row?.nextReviewOn || '', registerStateLabel(entry.state, language)]),
+    rows: entries.map(entry => [codeLabel(entry.text.code, language), entry.text.title, kindLabel(entry.text.kind, language), entry.text.reference || '', textStatusLabel(entry.text.status, language), entry.text.version, entry.row ? (entry.row.applicable === false ? (en ? 'No' : 'Όχι') : (en ? 'Yes' : 'Ναι')) : '', entry.summary.total, entry.summary.compliant, entry.summary.partial, entry.summary.non_compliant, entry.summary.unassessed, entry.summary.percent ?? '', entry.row?.nextReviewOn || '', registerStateLabel(entry.state, language)]),
   }
 }

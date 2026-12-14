@@ -12,7 +12,7 @@ import { isDemoDataEnvironment } from '../../../core/data/dataEnvironment'
 import { useDepartments } from '../../management/useLibraries'
 import { loadResources } from './resourceService'
 import { formatPercent } from './supplierTemplates'
-import { APPROVALS, CRITICALITY, DUE_STATES, EQUIPMENT_STATES, SUPPLIER_CATEGORIES, approvalLabel, approvalTone, criticalityLabel, criticalityTone, dueStateLabel, dueStateTone, equipmentStateLabel, equipmentStateTone, eventKindLabel, filterEquipment, filterSuppliers, supplierCategoryLabel, withEquipmentStatus, withSupplierStatus } from './resourceModel'
+import { APPROVALS, CRITICALITY, DUE_STATES, EQUIPMENT_STATES, SUPPLIER_CATEGORIES, approvalLabel, approvalTone, criticalityLabel, criticalityTone, dueStateLabel, dueStateTone, equipmentStateLabel, equipmentStateTone, eventKindLabel, filterEquipment, filterSuppliers, supplierCategoryLabel, supplierCodeLabel, withEquipmentStatus, withSupplierStatus } from './resourceModel'
 import './resources.css'
 import type { useRegistryMemory } from '../../../core/navigation/useRegistryMemory'
 import type { EquipmentFilters, EquipmentRow, ResourceState, SupplierFilters, SupplierRow, SupplierStatus } from './resourceTypes'
@@ -114,7 +114,7 @@ export function SuppliersList({ list, registry = null, filters, setFilters, onOp
   const end = filterEnd
   const set = (key: string, value: unknown) => setFilters(current => ({ ...current, [key]: value }))
   const rows = useMemo(() => filterSuppliers(list.suppliers, filters, language, row => supplierNotes(row, language).map(note => note.label)), [list.suppliers, filters, language])
-  const sortBy = { code: (row: SupplierRow) => row.code, criticality: (row: SupplierRow) => ({ high: 3, medium: 2, low: 1 } as Record<string, number>)[row.criticality] || 0, supplier: (row: SupplierRow) => row.name, evaluation: (row: SupplierRow) => row.latestEvaluation?.evaluatedOn || null, attention: (row: SupplierRow) => supplierNotes(row, language).length, approval: (row: SupplierRow) => row.approval }
+  const sortBy = { criticality: (row: SupplierRow) => ({ high: 3, medium: 2, low: 1 } as Record<string, number>)[row.criticality] || 0, supplier: (row: SupplierRow) => row.name, evaluation: (row: SupplierRow) => row.latestEvaluation?.evaluatedOn || null, attention: (row: SupplierRow) => supplierNotes(row, language).length, approval: (row: SupplierRow) => row.approval }
   const paging = useSortedPaging(rows, JSON.stringify(filters), sortBy)
   const advanced = (['category', 'approval', 'criticality'] as const).filter(key => filters[key] !== 'all').length + (filters.status !== 'active' ? 1 : 0)
   return <>
@@ -126,13 +126,12 @@ export function SuppliersList({ list, registry = null, filters, setFilters, onOp
     </FilterBar>
     <div className="scroll-table" ref={registry?.scrollRef as Ref<HTMLDivElement> | undefined}>
       <RegistryTable sort={paging.sort} onSort={paging.onSort} bare className="quality-table quality-register-table" rows={paging.rows} rowKey={row => row.id} empty={!list.loading && !rows.length} emptyFiltered={list.suppliers.length > 0} onClearFilters={() => setFilters(current => ({ ...current, query: '', category: 'all', approval: 'all', criticality: 'all', status: 'active', quick: null }))}
-        columns={withSort([{ key: 'code', label: t('code') }, { key: 'criticality', label: en ? 'Criticality' : 'Κρισιμότητα' }, { key: 'supplier', label: en ? 'Supplier' : 'Προμηθευτής' }, { key: 'evaluation', label: en ? 'Latest evaluation' : 'Τελευταία αξιολόγηση' }, { key: 'attention', label: en ? 'Needs attention' : 'Χρειάζεται προσοχή' }, { key: 'approval', label: en ? 'Approval' : 'Έγκριση' }], sortBy)}
+        columns={withSort([{ key: 'criticality', label: en ? 'Criticality' : 'Κρισιμότητα' }, { key: 'supplier', label: en ? 'Supplier' : 'Προμηθευτής' }, { key: 'evaluation', label: en ? 'Latest evaluation' : 'Τελευταία αξιολόγηση' }, { key: 'attention', label: en ? 'Needs attention' : 'Χρειάζεται προσοχή' }, { key: 'approval', label: en ? 'Approval' : 'Έγκριση' }], sortBy)}
         emptyTitle={en ? 'No suppliers' : 'Δεν υπάρχουν προμηθευτές'} emptyText={en ? 'Register the external providers whose products and services affect care.' : 'Καταχωρίστε τους εξωτερικούς παρόχους των οποίων τα προϊόντα και οι υπηρεσίες επηρεάζουν τη φροντίδα.'}
         rowProps={row => ({ ...(registry?.rowProps(row.id) || { className: 'registry-row-clickable' }), onClick: () => onOpen(row, paging.sorted) })}
         renderRow={row => { const notes = supplierNotes(row, language); return <>
-          <td className="code-cell"><strong>{row.code}</strong></td>
           <td><StatusBadge tone={criticalityTone(row.criticality)}>{criticalityLabel(row.criticality, language)}</StatusBadge></td>
-          <td>{row.name}<small>{supplierCategoryLabel(row.category, language)}</small></td>
+          <td>{row.name}<small>{[supplierCodeLabel(row.code, language), supplierCategoryLabel(row.category, language)].filter(Boolean).join(' · ')}</small></td>
           <td className="nowrap-cell">{row.latestEvaluation ? `${formatDay(row.latestEvaluation.evaluatedOn, language)} · ${formatPercent(row.score, language)}` : '—'}{row.evaluationDue ? <small className="quality-overdue-text">{en ? 'Evaluation due' : 'Οφείλεται αξιολόγηση'}{row.nextEvaluation ? ` · ${formatDay(row.nextEvaluation, language)}` : ''}</small> : row.nextEvaluation && <small>{en ? 'Next' : 'Επόμενη'} {formatDay(row.nextEvaluation, language)}</small>}</td>
           <td>{notes.length ? <span className="resource-notes">{notes.map(note => <StatusBadge key={note.key} tone={note.tone}>{note.label}</StatusBadge>)}</span> : '—'}</td>
           <td><StatusBadge tone={approvalTone(row.approval)}>{approvalLabel(row.approval, language)}</StatusBadge></td>

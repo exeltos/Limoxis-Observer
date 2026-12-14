@@ -165,6 +165,28 @@ export function slotOpens(frequency: Frequency, d: Day, index: number, timeZone 
   return zonedInstant(d.year, d.month, d.day, minutes, timeZone)
 }
 
+// The first on-time moment of slot `index` for the adherence marks (owner, 11/12/2026): the previous set time of
+// the day, the first one from midnight (a check done early in the same day, e.g. by the night shift, is on time).
+// As private.control_on_time_opens. The entry window keeps slotOpens.
+export function onTimeOpens(frequency: Frequency, d: Day, index: number, timeZone = CONTROL_TIME_ZONE) {
+  const starts = slotStarts(frequency)
+  const i = Math.min(Math.max(0, index), starts.length - 1)
+  return zonedInstant(d.year, d.month, d.day, i > 0 ? starts[i - 1] : 0, timeZone)
+}
+
+// The last on-time moment of slot `index` for the adherence marks (owner, 11/12/2026): the next set time of the
+// day (the 07:00 check counts on time until 15:00), the last one of the day until midnight; the control's own
+// margin (toleranceMinutes) when it has one. As private.control_on_time_deadlines. The entry window and the
+// overdue rule keep slotDeadline.
+export function onTimeDeadline(frequency: Frequency, d: Day, index: number, timeZone = CONTROL_TIME_ZONE) {
+  const starts = slotStarts(frequency)
+  const i = Math.min(Math.max(0, index), starts.length - 1)
+  const boundary = i < starts.length - 1 ? starts[i + 1] : DAY_MINUTES
+  const tolerance = Number(frequency.toleranceMinutes)
+  const minutes = tolerance > 0 ? Math.min(starts[i] + tolerance, boundary) : boundary
+  return minutes >= DAY_MINUTES ? endOfDay(d, timeZone) : zonedInstant(d.year, d.month, d.day, minutes, timeZone)
+}
+
 // The on-time window of slot `index` in minutes after midnight: [open, close]
 // (close 1440 is the end of the day), as slotOpens and slotDeadline.
 export function slotWindowMinutes(frequency: Frequency = {}, index = 0) {
@@ -211,6 +233,24 @@ export function nextDeadlineAfter(frequency: Frequency = {}, from: Instant = new
   return slotDeadline(frequency, workingDay(frequency, addDays(today, 4)), 0, timeZone).toISOString()
 }
 
+// A daily control with set times moves on from a slot whose window closed
+// without an entry (owner, 11/12/2026): the slot counts as missed and the
+// control is due by its next slot, as private.control_roll_missed_slots does in
+// the database every 10 minutes (20261231671000_controls_one_overdue_rule.sql).
+// Any other schedule (the day split evenly, weekly, monthly…) stays overdue
+// until it is done: it can still be recorded late.
+export const rollsMissedSlots = (frequency: Frequency = {}) => isDailyFrequency(frequency) && setTimes(frequency).length > 0
+
+// The deadline that applies now (private.control_current_due): next_due_at, or,
+// once the window of a timed daily slot has closed, the next slot's deadline, so
+// the screens are right between two runs of the database job.
+export function currentDue(nextDueAt: Instant | null | undefined, frequency: Frequency = {}, now: Instant = new Date(), timeZone = CONTROL_TIME_ZONE) {
+  if (!nextDueAt) return null
+  const due = new Date(nextDueAt)
+  if (!rollsMissedSlots(frequency) || due.getTime() >= new Date(now).getTime()) return due.toISOString()
+  return nextDeadlineAfter(frequency, now, timeZone)
+}
+
 // The first deadline of a new assignment: the open slot of today, or the end of
 // the current week, month or year (every N days: today).
 export function firstDue(frequency: Frequency = {}, now: Instant = new Date(), timeZone = CONTROL_TIME_ZONE) {
@@ -231,7 +271,7 @@ export function periodProgress(frequency: Frequency = {}, history: Partial<Entry
 }
 
 // Each entry of an assignment's history marked as counted (one of the
-// period's required entries) and on time (by its deadline), as the database
+// period's required entries) and on time (by onTimeDeadline), as the database
 // does in private.control_execution_marks.
 export function executionMarks<T extends Entry>(history: T[] = [], frequency: Frequency = {}, timeZone = CONTROL_TIME_ZONE) {
   const rows = history.filter(regular).slice().sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
@@ -246,7 +286,7 @@ export function executionMarks<T extends Entry>(history: T[] = [], frequency: Fr
       dayKey = key
       const counted = rank <= required
       const at = new Date(row.at)
-      return { row, at: row.at, counted, onTime: counted && at >= slotOpens(frequency, d, rank - 1, timeZone) && at <= slotDeadline(frequency, d, rank - 1, timeZone) }
+      return { row, at: row.at, counted, onTime: counted && at >= onTimeOpens(frequency, d, rank - 1, timeZone) && at <= onTimeDeadline(frequency, d, rank - 1, timeZone) }
     }
     const previous = rows[index - 1]
     return { row, at: row.at, counted: true, onTime: !previous || new Date(row.at) <= new Date(nextDueAfterExecution(frequency, previous.at, 1, timeZone)) }

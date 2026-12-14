@@ -27,10 +27,11 @@ import { heldBatchIds, newRecall, openRecalls } from './kitchenLiveRecallModel'
 import { RecallPlanSection } from './KitchenLiveRecall'
 import type { overview } from './kitchenModel'
 import type { KitchenBatch, KitchenProduct, KitchenScreenState, KitchenSettings, KitchenState } from './kitchenTypes'
+import { hospitalNow } from '../../core/dates/hospitalDate'
 
 export const fmtDay = (value: unknown) => { if (!value) return '—'; const [y, m, d] = String(value).slice(0, 10).split('-'); return `${d}/${m}/${y}` }
 export const fmtStamp = (value: string | null | undefined, language: string) => { if (!value) return ''; const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'el-GR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(d) }
-const timeOf = (value: string | null | undefined) => { if (!value) return ''; const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
+const timeOf = (value: string | null | undefined) => { if (!value) return ''; const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : hospitalNow(d).time }
 const inPeriod = (date: string, from: string, to: string) => (!from || String(date) >= from) && (!to || String(date).slice(0, 10) <= to)
 // What the Today tab shows (overview of the loaded kitchen).
 export type KitchenSummary = ReturnType<typeof overview<KitchenState>>

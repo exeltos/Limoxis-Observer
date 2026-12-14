@@ -17,7 +17,7 @@ const data={
 describe('LIRA operational overview',()=>{
  it('prioritizes urgent cross-domain signals for a department',()=>{
   const answer=buildOperationalOverview(data,{department:'ΜΕΘ',today:'2026-09-02',language:'el'})
-  expect(answer.points[0]).toContain('Γνωστοποίηση κρίσιμων εργαστηριακών')
+  expect(answer.points[0]).toContain('Κρίσιμα αποτελέσματα χωρίς επικοινωνία')
   expect(answer.points.join(' ')).toContain('Εκπρόθεσμη επανεκτίμηση επιτήρησης')
   expect(answer.points.join(' ')).toContain('Σοβαρά ανοικτά συμβάντα ποιότητας')
   expect(answer.metrics.handHygiene).toBe(75)

@@ -158,7 +158,7 @@ export function ExecutiveDashboardPage(){
  const departments=useMemo(()=>((ready(current.microbiology)?current.microbiology.data?.departments||[]:[]) as FigureDepartment[]).filter(item=>!item.organizationId||item.organizationId===organizationId),[current.microbiology,organizationId])
  const departmentName=department?(departments.find(item=>item.id===department)?.name||tx('Ένα τμήμα','One department')):tx('Όλα τα τμήματα','All departments')
  // «Αναλυτικά» opens the tab of this page that shows that Analysis section, with the same filters.
- const openAnalysis=(tab: string)=>userCan(CAPABILITIES.VIEW_ANALYSIS)?()=>{window.scrollTo?.(0,0);navigate({pathname:location.pathname,search:searchOf(filters,indicatorTabOf(tab))})}:undefined
+ const openAnalysis=(tab: string)=>userCan(CAPABILITIES.VIEW_ANALYSIS)?()=>{window.scrollTo?.(0,0);setSubSection(tab);navigate({pathname:location.pathname,search:searchOf(filters,indicatorTabOf(tab))})}:undefined
  const periodLabel=`${fmtDate(range.from)} – ${fmtDate(range.to)}`
  const previousLabel=compareMode==='departments'?tx('όλου του νοσοκομείου','the whole hospital'):previous?`${fmtDate(previous.from)} – ${fmtDate(previous.to)}`:''
  const presetLabels: Record<string,string>={month:tx('Τρέχων μήνας','This month'),'3m':tx('Τελευταίοι 3 μήνες','Last 3 months'),'6m':tx('Τελευταίοι 6 μήνες','Last 6 months'),'12m':tx('Τελευταίοι 12 μήνες','Last 12 months'),year:tx('Τρέχον έτος','This year'),custom:tx('Άλλο διάστημα','Custom range')}

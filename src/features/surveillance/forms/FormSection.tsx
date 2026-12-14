@@ -86,9 +86,11 @@ interface FormSectionProps {
   needsAttention?: boolean
   // A list becomes the section's «⋯» menu; anything else is shown as it is (a button).
   actions?: (OverflowItem | false | null | undefined)[] | ReactNode
+  // Shown before the actions, also while the section is closed (e.g. a reference list).
+  aside?: ReactNode
   children: ReactNode
 }
-export function FormSection({ id, title, icon: Icon, summary, defaultOpen = false, needsAttention = false, actions, children }: FormSectionProps) {
+export function FormSection({ id, title, icon: Icon, summary, defaultOpen = false, needsAttention = false, actions, aside, children }: FormSectionProps) {
   const { isOpen, toggle, offer, flat } = useFormsTab()
   const { t } = useLanguage()
   // The tab learns how each section would like to be; one that needs action opens itself
@@ -107,7 +109,7 @@ export function FormSection({ id, title, icon: Icon, summary, defaultOpen = fals
             {Icon && <Icon size={15} aria-hidden="true" />}
             <h3>{title}</h3>
           </div>
-          {actionNode && <div className="episode-form-section-actions">{actionNode}</div>}
+          {(aside || actionNode) && <div className="episode-form-section-actions">{aside}{actionNode}</div>}
         </div>
         <div className="episode-form-section-body" id={`episode-form-body-${id}`}>
           {children}
@@ -123,7 +125,7 @@ export function FormSection({ id, title, icon: Icon, summary, defaultOpen = fals
           <h3>{title}</h3>
           {!open && summary && <span className="episode-form-summary">{summary}</span>}
         </button>
-        {actionNode && <div className="episode-form-section-actions">{actionNode}</div>}
+        {(aside || actionNode) && <div className="episode-form-section-actions">{aside}{actionNode}</div>}
       </div>
       {/* Always mounted (hidden while closed): the data and dialogs of a section stay alive. */}
       <div className="episode-form-section-body" id={`episode-form-body-${id}`} hidden={!open}>

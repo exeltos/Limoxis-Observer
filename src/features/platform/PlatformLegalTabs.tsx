@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Globe2, History, Inbox, Link2, Radar, Scale } from 'lucide-react'
+import { Bot, Inbox, Link2, Radar, Scale } from 'lucide-react'
 import { ModuleTabs } from '../../design-system/ModuleTabs'
+import { SegmentedControl } from '../../design-system/SegmentedControl'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { loadCandidates, loadSources } from '../legislation/legislationService'
 import { sourceHealth } from '../legislation/legislationModel'
 import { loadPendingClinicalUpdates } from '../management/clinicalContentSourceService'
 import './platformLegalTabs.css'
 
-// «Νομοθεσία & πηγές» of the owner's menu (owner, 9/11/2026): one row of choices in the normal shell — the platform's
-// legislation library, what the automatic check found, the sources it checks, the Library's guides & links, the
-// external sources and the clinical sources' update center. Each choice keeps its own address, so the old links still open it.
+// «Νομοθεσία & πηγές» of the owner's menu (owner, 9/11/2026; 09/12/2026): one row of choices in the normal shell — the platform's
+// legislation library, what the automatic check found, «Πηγές» (the legislation sources, the external sources and the
+// clinical sources, one at a time through a switch), the Library's guides & links and the LIRA sources (formerly the
+// menu's «LIRA & AI»). Each choice keeps its own address, so the old links still open it.
 const TARGETS: Record<string, string> = {
   legislation: '/platform/legislation',
   review: '/platform/legislation?view=review',
@@ -18,7 +20,10 @@ const TARGETS: Record<string, string> = {
   guides: '/platform/library',
   references: '/platform#management?group=sources',
   clinical: '/platform#management?group=clinical',
+  lira: '/platform#management?group=lira',
 }
+// The three kinds of source share the one «Πηγές» tab.
+const SOURCE_KINDS = ['checks', 'references', 'clinical']
 
 // The counts on the tabs: legislation to review, failing sources and clinical source changes to review.
 export type LegalTabCounts = { review?: number, checks?: number, clinical?: number }
@@ -44,21 +49,33 @@ export function PlatformLegalTabs({ active, counts = null, clinicalCount }: { ac
   }, [counts])
   const shown: LegalTabCounts = { ...loaded, ...counts, ...(clinicalCount !== undefined ? { clinical: clinicalCount } : {}) }
   const count = (value: number | undefined) => (value !== undefined && value > 0 ? value : null)
+  const tab = SOURCE_KINDS.includes(active) ? 'sources' : active
   return (
     <ModuleTabs
       className="platform-legal-tabs"
-      activeId={active}
-      onChange={id => id !== active && navigate(TARGETS[id])}
+      activeId={tab}
+      onChange={id => id !== tab && navigate(TARGETS[id === 'sources' ? 'checks' : id])}
       ariaLabel={en ? 'Legislation & sources' : 'Νομοθεσία & πηγές'}
       tabs={[
         { id: 'legislation', label: en ? 'Legislation' : 'Νομοθεσία', icon: Scale },
         { id: 'review', label: en ? 'To review' : 'Προς έλεγχο', icon: Inbox, count: count(shown.review) },
-        { id: 'checks', label: en ? 'Legislation sources' : 'Πηγές νομοθεσίας', icon: Radar, count: count(shown.checks) },
+        // The legislation sources, the external sources and the governed clinical sources (SCCM, WHO, CDC…) in one tab.
+        { id: 'sources', label: en ? 'Sources' : 'Πηγές', icon: Radar, count: count((shown.checks || 0) + (shown.clinical || 0)) },
         { id: 'guides', label: en ? 'Guides & links' : 'Οδηγίες & σύνδεσμοι', icon: Link2 },
-        { id: 'references', label: en ? 'External sources' : 'Εξωτερικές πηγές', icon: Globe2 },
-        // The governed clinical sources (SCCM, WHO, CDC…): what changed since the last check, and its history (owner, 23/11/2026).
-        { id: 'clinical', label: en ? 'Clinical sources' : 'Κλινικές πηγές', icon: History, count: count(shown.clinical) },
+        { id: 'lira', label: en ? 'LIRA sources' : 'Πηγές LIRA', icon: Bot },
       ]}
     />
   )
+}
+
+// Inside «Πηγές»: which kind of source the list shows (legislation, external, clinical), first on the panel's toolbar.
+export function PlatformSourceKindSwitch({ active }: { active: string }) {
+  const { language } = useLanguage()
+  const navigate = useNavigate()
+  const en = language === 'en'
+  return <SegmentedControl className="platform-source-kinds" ariaLabel={en ? 'Kind of source' : 'Είδος πηγής'} value={active} onChange={id => id !== active && navigate(TARGETS[id])} options={[
+    { value: 'checks', label: en ? 'Legislation' : 'Νομοθεσίας' },
+    { value: 'references', label: en ? 'External' : 'Εξωτερικές' },
+    { value: 'clinical', label: en ? 'Clinical' : 'Κλινικές' },
+  ]} />
 }

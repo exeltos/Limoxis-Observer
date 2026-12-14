@@ -60,11 +60,13 @@ export function Overview({ record, members, en }: { record: Committee, members: 
   const next = [...meetings]
     .filter(x => (x.date ?? '') >= todayIso() && !['finalized', 'cancelled'].includes(x.status))
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))[0]
+  // Readiness shows only a tick or what is missing: the decision number and legal basis are already in the fields beside it.
+  const missing = en ? 'Missing' : 'Λείπει'
   const checks = [
     {
       ok: members.length > 0,
       label: en ? 'Committee composition' : 'Σύνθεση επιτροπής',
-      value: members.length
+      detail: members.length
         ? `${members.length} ${en ? 'active members' : 'ενεργά μέλη'}`
         : en
           ? 'No members yet'
@@ -73,18 +75,18 @@ export function Overview({ record, members, en }: { record: Committee, members: 
     {
       ok: Boolean(record.decisionNumber),
       label: en ? 'Constitution decision' : 'Πράξη σύστασης',
-      value: record.decisionNumber || (en ? 'Not recorded' : 'Δεν έχει καταχωριστεί'),
+      detail: record.decisionNumber ? '' : missing,
     },
     {
       ok: Boolean(record.legalBasis),
       label: en ? 'Institutional basis' : 'Θεσμική βάση',
-      value: record.legalBasis || (en ? 'Not recorded' : 'Δεν έχει καταχωριστεί'),
+      detail: record.legalBasis ? '' : missing,
     },
     {
       ok: Boolean(next),
       label: en ? 'Next meeting' : 'Επόμενη συνεδρίαση',
-      value: next
-        ? `${fmtDate(next.date)} · ${next.title}`
+      detail: next
+        ? fmtDate(next.date)
         : en
           ? 'Not scheduled'
           : 'Δεν έχει προγραμματιστεί',
@@ -104,7 +106,7 @@ export function Overview({ record, members, en }: { record: Committee, members: 
               { label: en ? 'Meeting frequency' : 'Συχνότητα', value: frequencyLabel(record.meetingFrequency, en) },
               { label: en ? 'Quorum' : 'Απαρτία', value: quorumLabel(record.quorumRule, en) },
               { label: en ? 'Committee role' : 'Ρόλος επιτροπής', value: record.committeeRole },
-              { label: en ? 'Responsibilities / mandate' : 'Αρμοδιότητες / σκοπός', value: mandateList(record.mandate), wide: true },
+              { label: en ? 'Responsibilities / mandate' : 'Αρμοδιότητες / σκοπός', value: mandateList(record.mandate), wide: true, hidden: Boolean(record.committeeRole) },
               { label: en ? 'Legal basis' : 'Νομική / θεσμική βάση', value: record.legalBasis, wide: true },
             ]}
           />
@@ -123,8 +125,8 @@ export function Overview({ record, members, en }: { record: Committee, members: 
                 {item.ok ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
               </span>
               <div>
-                <small>{item.label}</small>
-                <strong>{item.value}</strong>
+                <strong>{item.label}</strong>
+                {item.detail && <small>{item.detail}</small>}
               </div>
             </div>
           ))}

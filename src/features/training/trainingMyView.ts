@@ -168,6 +168,8 @@ export interface TrainingProgramRow {
   request: TrainingParticipationRequest | null
   // «Διοργάνωση»: the department that organised the programme ('' when unknown).
   organizer?: string
+  // A programme of the user's own department: its head assigns the staff, so no «Αίτηση συμμετοχής» (owner 11/12/2026).
+  ownDepartment?: boolean
 }
 
 // An active programme that has not started yet is still «Προγραμματισμένο».
@@ -250,9 +252,9 @@ export function latestOwnRequest(requests: TrainingParticipationRequest[], progr
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] || null
 }
 
-export interface TrainingProgramOptions { department?: TrainingDepartment | null, participation?: TrainingParticipation[] | null, requests?: TrainingParticipationRequest[], departments?: TrainingDepartment[], organizers?: Map<string, string>, en?: boolean }
+export interface TrainingProgramOptions { department?: TrainingDepartment | null, participation?: TrainingParticipation[] | null, requests?: TrainingParticipationRequest[], departments?: TrainingDepartment[], organizers?: Map<string, string>, en?: boolean, ownDepartments?: TrainingDepartment[] }
 // The programmes of the hospital, or of a department, with the user's own latest assignment and request.
-export function hospitalProgramRows(records: Records, own: Own, today: string, { department = null, participation = null, requests = [], departments = [], organizers = new Map(), en = false }: TrainingProgramOptions = {}): TrainingProgramRow[] {
+export function hospitalProgramRows(records: Records, own: Own, today: string, { department = null, participation = null, requests = [], departments = [], organizers = new Map(), en = false, ownDepartments = [] }: TrainingProgramOptions = {}): TrainingProgramRow[] {
   const mine = new Map(ownTrainingRows(records, own, today).map(row => [String(row.assignment.programId || ''), row]))
   const counts = participation || participationFromAssignments(records)
   // «Του τμήματός μου»: only what the department itself organised (owner 02/12/2026: «πάλι βλέπω και άλλων τμημάτων»).
@@ -263,17 +265,19 @@ export function hospitalProgramRows(records: Records, own: Own, today: string, {
     startDate: day(program.startDate), dueDate: day(program.dueDate), state: programState(program, today), own: mine.get(String(program.id)) || null,
     participation: programParticipation(program.id, counts, department), request: latestOwnRequest(requests, program.id, own),
     organizer: programOrganizer(program, departments.length ? departments : department ? [department] : [], organizers, en).name,
+    ownDepartment: ownDepartments.some(own => programOrganisedByDepartment(program, own, organizers)),
   })))
 }
 
 // «Εγώ»: the own training's button while it is open, «Ολοκληρώθηκε», the request waiting or rejected, or «Αίτηση
-// συμμετοχής» for a programme still running or planned; nothing for a completed programme the user did not attend.
+// συμμετοχής» for a programme still running or planned; nothing for a completed programme the user did not attend,
+// nor «Αίτηση» for a programme of the user's own department (its head assigns the staff; owner 11/12/2026).
 export type TrainingMeState = 'action' | 'completed' | 'pending' | 'rejected' | 'request' | null
-export function trainingMeState(row: Pick<TrainingProgramRow, 'own' | 'request' | 'state'>): TrainingMeState {
+export function trainingMeState(row: Pick<TrainingProgramRow, 'own' | 'request' | 'state' | 'ownDepartment'>): TrainingMeState {
   if (row.own) return row.own.status === 'completed' ? 'completed' : 'action'
   if (row.request?.status === 'pending') return 'pending'
   if (row.request?.status === 'rejected') return 'rejected'
-  return row.state === 'completed' ? null : 'request'
+  return row.state === 'completed' || row.ownDepartment ? null : 'request'
 }
 
 // The «Κατάσταση» filter, the «Κατηγορία» filter and the search (title, trainer, audience and the labels the screen shows).
@@ -300,10 +304,10 @@ export function programTiles(rows: TrainingProgramRow[], today: string, requests
   }
 }
 
-// The names (owner, 20/11/2026): only the Department Manager (and the Division Director), only for a department of
-// their own, and only who has not completed the programme. Nobody else sees a name on this screen; the database keeps
-// the assignments a role reads to its department anyway.
-const NAME_ROLES = new Set(['department_manager', 'division_director'])
+// The names (owner, 20/11/2026): only the department heads (the Department Manager, the Laboratory head: 11/12/2026)
+// and the Division Director, only for a department of their own, and only who has not completed the programme. Nobody
+// else sees a name on this screen; the database keeps the assignments a role reads to its department anyway.
+const NAME_ROLES = new Set(['department_manager', 'laboratory_head', 'division_director'])
 export function canSeeDepartmentNames(role: string | null | undefined, department: TrainingDepartment | null, ownDepartments: string[]) {
   if (!NAME_ROLES.has(String(role)) || !department) return false
   return ownDepartments.includes(department.id) || [department.name, department.nameEn].some(name => name && ownDepartments.includes(foldSearch(name).trim()))

@@ -29,9 +29,21 @@
 .training-requests-date{white-space:nowrap}
 .training-requests-actions{display:inline-flex;justify-content:flex-end;gap:6px;white-space:nowrap}
 .training-requests-table .training-my-open{min-height:30px;padding:4px 10px;font-size:12px;white-space:nowrap}
+/* A computer (1280–1600 px): the seven columns fit, «Εγώ» is never cut (owner, 11/12/2026). */
+@media (max-width:1600px){
+  .training-hospital-table .training-my-title strong,.training-hospital-table .training-my-title small{max-width:240px}
+  .training-hospital-audience{max-width:140px}
+  .training-hospital-organizer{max-width:130px}
+  .training-programme-participation .lo-meter{width:72px}
+}
+@media (max-width:1366px){
+  .training-hospital-table .training-my-title strong,.training-hospital-table .training-my-title small{max-width:200px}
+  .training-hospital-table th{white-space:normal}
+  .training-request-more{display:none}
+}
 /* A tablet: the six columns fit without a sideways scroll. */
 @media (max-width:1180px){
-  .training-hospital-table .training-my-title strong,.training-hospital-table .training-my-title small{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .training-hospital-table .training-my-title strong,.training-hospital-table .training-my-title small{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .training-hospital-table th{white-space:normal}
   .training-programme-participation .lo-meter{width:56px}
   /* «Αίτηση συμμετοχής» shortens to «Αίτηση». */

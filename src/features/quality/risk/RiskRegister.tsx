@@ -21,7 +21,7 @@ const QUICK: Record<string,(x: ScoredRisk)=>boolean>={highOrAbove:(x: ScoredRisk
 function RiskEvidence({evidence,en}: {evidence?: RiskEvidenceCount|null,en: boolean}){
  if(!evidence||(!evidence.incidents&&!evidence.findings))return null
  const parts=[evidence.incidents&&L(en,`${evidence.incidents} ${evidence.incidents===1?'συμβάν':'συμβάντα'}`,`${evidence.incidents} ${evidence.incidents===1?'incident':'incidents'}`),evidence.findings&&L(en,`${evidence.findings} ${evidence.findings===1?'εύρημα':'ευρήματα'}`,`${evidence.findings} ${evidence.findings===1?'finding':'findings'}`)].filter(Boolean)
- return <span className="risk-evidence" title={L(en,'Τους τελευταίους 12 μήνες','In the last 12 months')}>{L(en,'12μ','12m')}: {parts.join(' · ')}</span>
+ return <span className="risk-evidence" title={L(en,'Τους τελευταίους 12 μήνες','In the last 12 months')}>{L(en,'Τελευταίο έτος','Last year')}: {parts.join(', ')}</span>
 }
 
 interface RiskRegisterProps {

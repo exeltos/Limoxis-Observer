@@ -1,3 +1,4 @@
+import { readSource } from './helpers/readSource'
 import { describe, expect, it } from 'vitest'
 import { buildCalendarEvents, type CalendarEvent } from '../src/features/calendar/calendarEvents'
 import { calendarFilterCounts, calendarItemLine, dayCellGroups, dueInText, groupCalendarEvents, hasSingleDepartment, monthGlance, nextDaysGroups, overdueDurationText, pendingEvents, personInitials, searchCalendarGroups } from '../src/features/calendar/calendarView'
@@ -63,7 +64,11 @@ describe('calendar screen: month', () => {
   it('counts the month per chip, and the month at a glance', () => {
     const month = events.filter(e => e.date.startsWith('2026-11'))
     expect(calendarFilterCounts(month)).toEqual({ controls: 2, training: 1, expiries: 2 })
-    expect(monthGlance(events, { monthKey: '2026-11', today })).toEqual({ overdue: 1, week: 2, training: 1, expiries: 2 })
+    expect(monthGlance(events, { monthKey: '2026-11', today })).toEqual({ week: 2, training: 1, expiries: 2 })
+    // «Overdue» at a glance is the same number as «To do» and opens the overdue list.
+    const page = readSource('src/features/calendar/CalendarPage.tsx')
+    expect(page).toContain("onClick={openOverdue}><strong>{overdueCount}</strong>")
+    expect(page).toContain("function openOverdue(){setView('list');setScope('overdue');setPage(1)}")
   })
 
   it('lists the next 7 days from today and writes each item as kind and title', () => {

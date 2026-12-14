@@ -187,4 +187,42 @@ describe('Β: one definition and the measures the hospital records (ιδιοκτ
     expect(row?.delta).toMatchObject({ diff: 5, good: false, previous: 8 })
     expect(executiveKpis({ domains: { surveillance: { total: 40 } } } as never).some((item) => item.id === 'bacteremia')).toBe(false)
   })
+
+  it('a «Status today» card opens its own sub-tab, not the first one of «Organization»', async () => {
+    const { INDICATOR_TABS } = await import('../src/features/analysis/analysisPageModel')
+    const organisation = (INDICATOR_TABS as unknown as [string, string, string, unknown, string[]][]).find(([id]) => id === 'organisation')?.[4] || []
+    for (const item of executiveKpis({} as never).filter((row) => row.pointInTime && row.id !== 'overdueControls')) expect(organisation).toContain(item.tab)
+    expect(readSource('src/features/executive/ExecutiveDashboardPage.tsx')).toContain('window.scrollTo?.(0,0);setSubSection(tab);navigate(')
+    expect(JSON.stringify(executiveKpis({} as never).find((row) => row.id === 'certificates')?.label)).toContain('προμηθευτών')
+  })
+
+  it('the Director first sees only the documents in force', () => {
+    const page = readSource('src/features/documents/DocumentsPage.tsx')
+    expect(page).toContain("==='hospital_director'?'inForce':'current'")
+    expect(page).toContain("status==='inForce'?['published','approved'].includes(x?.status)")
+  })
+
+  it('the administrator home opens each list already filtered to what it counted', async () => {
+    const { inPeriod, periodFromSearch, periodRangeText } = await import('../src/features/surveillance/surveillanceOptions')
+    const period = periodFromSearch('?from=2026-12-01&to=2026-12-31')
+    expect(period).toBe('range:2026-12-01:2026-12-31')
+    expect(periodRangeText(period)).toBe('01/12/2026 – 31/12/2026')
+    expect(inPeriod('2026-12-05T08:00:00Z', period)).toBe(true)
+    expect(inPeriod('2026-11-30T21:30:00Z', period)).toBe(false)
+    expect(periodFromSearch('?from=x&to=2026-12-31')).toBeNull()
+    const { matchesLabScope, LAB_RESULT_SCOPES } = await import('../src/features/laboratory/sampleReviewModel')
+    expect(matchesLabScope({ result: 'positive', subjectType: 'environment' } as never, LAB_RESULT_SCOPES.POSITIVE_PATIENTS)).toBe(false)
+    expect(matchesLabScope({ result: 'positive', subjectType: 'patient' } as never, LAB_RESULT_SCOPES.POSITIVE_PATIENTS)).toBe(true)
+    const tiles = readSource('src/features/dashboard/homePeriodTiles.tsx')
+    expect(tiles).toContain('`/laboratory?positive=1&from=${o.from}&to=${o.to}`')
+    expect(tiles).toContain('`/surveillance?tab=episodes&from=${o.from}&to=${o.to}`')
+    const home = readSource('src/features/dashboard/adminHomeModel.ts')
+    expect(home).toContain("'/quality?tab=actions&quick=overdue'")
+    expect(home).toContain("'/quality/suppliers/renewals'")
+    expect(home).toContain("'/quality?tab=incidents&quick=severe'")
+    expect(readSource('src/features/dashboard/hospitalMatrixModel.ts')).toContain("certificates: '/calendar?view=list&scope=overdue&filter=expiries'")
+    const { isSevereOpen } = await import('../src/features/quality/qualityRegister')
+    expect(isSevereOpen({ severity: 'high', stage: 'investigation', status: 'open' } as never)).toBe(true)
+    expect(isSevereOpen({ severity: 'high', stage: 'closed', status: 'closed' } as never)).toBe(false)
+  })
 })

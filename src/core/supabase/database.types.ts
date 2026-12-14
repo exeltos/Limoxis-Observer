@@ -3991,6 +3991,7 @@ export type Database = {
           patient_days_tracked: boolean
           is_kitchen: boolean
           is_dialysis: boolean
+          is_laboratory: boolean
         }
         Insert: {
           code?: string | null
@@ -4004,6 +4005,7 @@ export type Database = {
           patient_days_tracked?: boolean
           is_kitchen?: boolean
           is_dialysis?: boolean
+          is_laboratory?: boolean
         }
         Update: {
           code?: string | null
@@ -4017,6 +4019,7 @@ export type Database = {
           patient_days_tracked?: boolean
           is_kitchen?: boolean
           is_dialysis?: boolean
+          is_laboratory?: boolean
         }
         Relationships: [
           {
@@ -10249,7 +10252,9 @@ export type Database = {
           operating_profile: string
           parent_id: string | null
           paused_at: string | null
+          product_brand: string
           region: string | null
+          rosters_enabled: boolean
           screen_guides_enabled: boolean | null
           status: Database["public"]["Enums"]["organization_status"]
           type: Database["public"]["Enums"]["organization_type"]
@@ -10281,7 +10286,9 @@ export type Database = {
           operating_profile?: string
           parent_id?: string | null
           paused_at?: string | null
+          product_brand?: string
           region?: string | null
+          rosters_enabled?: boolean
           screen_guides_enabled?: boolean | null
           status?: Database["public"]["Enums"]["organization_status"]
           type?: Database["public"]["Enums"]["organization_type"]
@@ -10313,7 +10320,9 @@ export type Database = {
           operating_profile?: string
           parent_id?: string | null
           paused_at?: string | null
+          product_brand?: string
           region?: string | null
+          rosters_enabled?: boolean
           screen_guides_enabled?: boolean | null
           status?: Database["public"]["Enums"]["organization_status"]
           type?: Database["public"]["Enums"]["organization_type"]
@@ -13841,6 +13850,7 @@ export type Database = {
       quality_incidents: {
         Row: {
           affects: string | null
+          awaiting_classification: boolean
           category: string
           code: string
           contributing_factors: string | null
@@ -13899,6 +13909,7 @@ export type Database = {
         }
         Insert: {
           affects?: string | null
+          awaiting_classification?: boolean
           category?: string
           code: string
           contributing_factors?: string | null
@@ -13957,6 +13968,7 @@ export type Database = {
         }
         Update: {
           affects?: string | null
+          awaiting_classification?: boolean
           category?: string
           code?: string
           contributing_factors?: string | null
@@ -18584,6 +18596,60 @@ export type Database = {
           },
         ]
       }
+      user_messages: {
+        Row: {
+          id: string
+          organization_id: string
+          recipient_user_id: string
+          kind: string
+          tone: string
+          title_el: string
+          title_en: string
+          body_el: string | null
+          body_en: string | null
+          link: string | null
+          entity_type: string | null
+          entity_id: string | null
+          created_at: string
+          popped_at: string | null
+          read_at: string | null
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          recipient_user_id: string
+          kind: string
+          tone?: string
+          title_el: string
+          title_en: string
+          body_el?: string | null
+          body_en?: string | null
+          link?: string | null
+          entity_type?: string | null
+          entity_id?: string | null
+          created_at?: string
+          popped_at?: string | null
+          read_at?: string | null
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          recipient_user_id?: string
+          kind?: string
+          tone?: string
+          title_el?: string
+          title_en?: string
+          body_el?: string | null
+          body_en?: string | null
+          link?: string | null
+          entity_type?: string | null
+          entity_id?: string | null
+          created_at?: string
+          popped_at?: string | null
+          read_at?: string | null
+        }
+        Relationships: []
+      }
       work_assignments: {
         Row: {
           assigned_by: string | null
@@ -18836,6 +18902,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      app_address_network_allowed: { Args: never; Returns: boolean }
       approve_lira_knowledge_source: {
         Args: { p_review_notes?: string; p_source_id: string }
         Returns: {
@@ -19299,6 +19366,7 @@ export type Database = {
       }
       current_demo_access: { Args: never; Returns: Json }
       current_membership_ids: { Args: never; Returns: string[] }
+      current_network_access: { Args: never; Returns: Json }
       current_user_can_access_control_department: {
         Args: { target_department: string; target_org: string }
         Returns: boolean
@@ -19842,8 +19910,26 @@ export type Database = {
         }
         Returns: Json
       }
+      platform_organization_network_access: {
+        Args: { p_organization_id: string }
+        Returns: Json
+      }
       platform_release_login_lock: {
         Args: { p_lock_id: number }
+        Returns: boolean
+      }
+      platform_save_organization_network_access: {
+        Args: {
+          p_app_origin: string
+          p_enforce_networks: boolean
+          p_enforce_origin: boolean
+          p_networks: Json
+          p_organization_id: string
+        }
+        Returns: Json
+      }
+      platform_set_network_exemption: {
+        Args: { p_exempt: boolean; p_organization_id: string; p_user_id: string }
         Returns: boolean
       }
       platform_report_summary: {
@@ -20195,6 +20281,10 @@ export type Database = {
         Args: { p_enabled: boolean; p_organization_id: string }
         Returns: boolean
       }
+      set_organization_rosters: {
+        Args: { p_enabled: boolean; p_organization_id: string }
+        Returns: boolean
+      }
       set_organization_screen_guides: {
         Args: { p_enabled: boolean; p_organization_id: string }
         Returns: boolean
@@ -20347,6 +20437,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      user_message_mark: {
+        Args: { p_ids: string[]; p_state: string }
+        Returns: undefined
+      }
       update_organization_profile: {
         Args: {
           p_bed_capacity?: number
@@ -20386,6 +20480,7 @@ export type Database = {
           parent_id: string | null
           paused_at: string | null
           region: string | null
+          rosters_enabled: boolean
           screen_guides_enabled: boolean | null
           status: Database["public"]["Enums"]["organization_status"]
           type: Database["public"]["Enums"]["organization_type"]

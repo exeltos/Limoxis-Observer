@@ -528,3 +528,7 @@ export function auditReadiness(audits: QualityAudit[] = [], findings: AuditFindi
     },
   }
 }
+
+// The lead auditor as a person: the team's lead by name, else what the audit
+// keeps (a name, or the role that leads it).
+export const auditLeadName = (audit: QualityAudit | null | undefined) => (audit?.team || []).find((member: AuditTeamMember) => member.role === 'lead')?.name || audit?.leadAuditor || ''

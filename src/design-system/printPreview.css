@@ -1,0 +1,10 @@
+/* The print and file preview inside the app (owner, 13/12/2026): the page or the file fills a tall window; the buttons below. */
+/* The window keeps the shared size; the frame inside is as tall as the screen allows (header and buttons ≈ 170px). */
+.print-preview-dialog .observer-dialog-body{display:flex;flex-direction:column;padding:0;overflow:hidden;flex:1 1 auto;min-height:0}
+.print-preview-stage{flex:1 1 auto;height:calc(100dvh - 210px);min-height:240px;display:flex;flex-direction:column;background:var(--surface-neutral-969)}
+.print-preview-frame{flex:1 1 auto;width:100%;min-height:0;border:0;background:var(--lo-card-bg)}
+.print-preview-note{margin:auto;padding:24px;color:var(--lo-color-muted);text-align:center}
+.print-preview-note.is-error{color:var(--text-danger)}
+.print-preview-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;width:100%}
+.print-preview-footer>small{color:var(--lo-color-muted)}
+.print-preview-footer>.row-actions{margin-left:auto}

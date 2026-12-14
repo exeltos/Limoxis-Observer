@@ -29,9 +29,10 @@ function subjectLabel(subjectType: string | null | undefined, language: string) 
 // organisms and AMR live exclusively on the Result tab so the two never
 // duplicate each other. Actions sit behind the card's ⋯ menu, matching the
 // record cards in Prevention, Quality and Controls.
-export function LaboratorySampleSummary({ sample, t, language, fmt, menu, banners, extras }: { sample: LabSample, t: LabelLookup, language: string, fmt: DateFormat, menu?: ReactNode, banners?: ReactNode, extras?: SampleExtras }) {
+export function LaboratorySampleSummary({ sample, t, language, fmt, menu, banners, extras, canOpenEpisode = false }: { sample: LabSample, t: LabelLookup, language: string, fmt: DateFormat, menu?: ReactNode, banners?: ReactNode, extras?: SampleExtras, canOpenEpisode?: boolean }) {
   const en = language === 'en'
-  const fields = sampleSummaryFields({ sample, t, language, fmt, extras })
+  // The linked episode opens from here for whoever may view surveillance (owner, 13/12/2026).
+  const fields = sampleSummaryFields({ sample, t, language, fmt, extras }).map(field => field.id === 'surveillance' && canOpenEpisode && sample.surveillanceCase ? { ...field, value: <Link className="lab-episode-link" to={`/surveillance/${encodeURIComponent(String(sample.surveillanceCase))}`}>{field.value}</Link> } : field)
   return <section className="lab-record-card lab-summary-card">
     <SectionHeader title={en ? 'Sample details' : 'Στοιχεία δείγματος'} actions={menu}/>
     {banners}
@@ -48,7 +49,7 @@ export function resultSummarySections(sample: LabSample, t: LabelLookup, languag
     { key: 'outcome', label: t('result'), value: (sample.subjectType && sample.subjectType !== 'patient' && environmentalResultWord(sample.microbiologyResults?.[0], language)) || t(sample.result as string) },
     (sample.organism || sample.result === 'positive') && { key: 'organism', label: t('organism'), value: sample.organism || t('laboratoryRecords.organismNotRecorded') },
     sample.cfuCount != null && { key: 'cfu', label: 'CFU', value: sample.cfuLimit != null ? `${sample.cfuCount} / ${sample.cfuLimit}` : String(sample.cfuCount) },
-    sample.critical && { key: 'critical', label: t('criticalResult'), value: communicated ? t('communicated') : t('laboratoryRecords.uncommunicatedCritical') },
+    sample.critical && { key: 'critical', label: t('criticalResult'), value: communicated ? t('communicated') : t('laboratoryRecords.criticalNotCommunicatedYet') },
   ].filter(Boolean)
   return [{ key: 'result', title: t('result'), items }]
 }

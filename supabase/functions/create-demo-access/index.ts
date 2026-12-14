@@ -21,8 +21,8 @@ const GREEK:Record<string,string>={α:'A',ά:'A',β:'V',γ:'G',δ:'D',ε:'E',έ:
 const initial=(value='')=>{const c=String(value).trim().charAt(0);return /[A-Za-z]/.test(c)?c.toUpperCase():(GREEK[c.toLowerCase()]||'D')}
 const addDays=(isoDate:string,days:number)=>{const date=new Date(`${isoDate}T00:00:00Z`);if(Number.isNaN(date.getTime()))return '';date.setUTCDate(date.getUTCDate()+days);return date.toISOString().slice(0,10)}
 const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const ROLES=['hospital_admin','infection_control_lead','infection_control_member','department_manager','link_nurse','department_user','laboratory','pharmacy','quality_manager','occupational_physician','hr_office','committee_secretariat','doctor_reviewer']
-const DEPARTMENT_ROLES=new Set(['department_manager','link_nurse','department_user','laboratory'])
+const ROLES=['hospital_admin','infection_control_lead','infection_control_member','department_manager','link_nurse','department_user','laboratory','laboratory_head','pharmacy','quality_manager','occupational_physician','hr_office','committee_secretariat','doctor_reviewer']
+const DEPARTMENT_ROLES=new Set(['department_manager','link_nurse','department_user','laboratory','laboratory_head'])
 const fmtDay=(value:string)=>{const m=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]}/${m[2]}/${m[1]}`:value}
 
 type Evaluator={fullName:string,email:string,role:string,departmentCode:string|null,access:'invite'|'password'}

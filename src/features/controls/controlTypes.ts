@@ -59,6 +59,8 @@ export interface ControlResponseConfig {
   criticality?: string
   requiresEvidence?: boolean
   deviationActions?: string
+  // The same actions in English, kept only while the Greek text is unchanged (the demo checks).
+  deviationActionsEn?: string
 }
 
 // A department's own limits and deviation text (response_override).
@@ -71,6 +73,7 @@ export interface ControlPerson { userId?: string | null, employeeId?: string | n
 // the owner and assignees, place and equipment, who created it and for whom.
 export interface ControlMeta {
   titleEn?: string
+  descriptionEn?: string
   ownerLabel?: string
   ownerPerson?: ControlPerson | null
   assignees?: Record<string, ControlPerson | null>
@@ -220,6 +223,7 @@ export interface ControlRecord {
   organizationId?: string | null
   title: string
   titleEn: string
+  descriptionEn?: string
   category: string
   description: string
   goal: string
@@ -253,6 +257,7 @@ export interface ControlDraft {
   dbId?: string
   title: string
   titleEn?: string
+  descriptionEn?: string
   category: string
   description?: string
   goal?: string

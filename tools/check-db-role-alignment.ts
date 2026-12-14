@@ -38,6 +38,9 @@ const KNOWN_CAPABILITY_DIFFERENCES = {
   'view_lab:link_nurse': 'department-scope policies on laboratory_samples',
   'view_lab:department_manager': 'department-scope policies on laboratory_samples',
   'view_lab:department_user': 'department-scope policies on laboratory_samples',
+  // The Staff User reads only their own assignments and certificates (employee_user_id = auth.uid() in
+  // training_assignments_read / training_certificates_read), never the hospital's training through view_training.
+  'view_training:staff_user': 'own rows only (employee_user_id = auth.uid())',
 }
 
 function latestDefinition(fn) {

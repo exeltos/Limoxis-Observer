@@ -25,7 +25,7 @@ export const MANUAL_SCREENS = [
   { id: 'overview', route: '/' },
   { id: 'patients', route: '/patients/PT-260190', tabs: [] },
   { id: 'laboratory', route: '/laboratory' },
-  { id: 'national', route: '/analysis', tabs: [['Αναφορές & AI', 'Reports & AI']] },
+  { id: 'national', route: '/analysis', tabs: [['Διερευνήσεις εξάρσεων', 'Outbreak investigations']] },
   { id: 'surveillance', route: '/surveillance' },
   { id: 'indicators', route: '/indicators' },
   { id: 'prevention', route: '/prevention' },
@@ -36,7 +36,7 @@ export const MANUAL_SCREENS = [
   { id: 'occupational_health', route: '/occupational-health' },
   { id: 'pharmacy', route: '/pharmacy' },
   { id: 'prevalence_survey', route: '/management', tabs: [['Δεδομένα δεικτών', 'Indicator data'], ['Επιπολασμός λοιμώξεων (PPS)', 'Prevalence survey (PPS)']] },
-  { id: 'lira', route: '/management', tabs: [['LIRA & AI', 'LIRA & AI']] },
+  { id: 'lira', route: '/management', tabs: [['LIRA & τεχνητή νοημοσύνη', 'LIRA & AI']] },
   { id: 'platform', route: '/platform', owner: true },
 ]
 

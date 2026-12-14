@@ -80,11 +80,15 @@ export function filterRegister(rows: RegisterRow[], { query = '', kind = 'all', 
     .filter((row: RegisterRow) => stage === 'all' || row.stage === stage)
     .filter((row: RegisterRow) => category === 'all' || row.category === category)
     .filter((row: RegisterRow) => department === 'all' || (language === 'en' ? row.departmentEn : row.department) === department)
-    .filter((row: RegisterRow) => !quick || (quick === 'open' ? row.type === 'report' && !['closed', 'voided'].includes(row.stage as string) : quick === 'sentinel' ? row.sentinel && !['closed', 'voided'].includes(row.stage as string) : quick === 'deviations' ? row.type === 'deviation' : quick === 'closed' ? row.status === 'closed' : INCIDENT_STAGES.includes(quick) ? row.stage === quick : true))
+    .filter((row: RegisterRow) => !quick || (quick === 'open' ? row.type === 'report' && !['closed', 'voided'].includes(row.stage as string) : quick === 'sentinel' ? row.sentinel && !['closed', 'voided'].includes(row.stage as string) : quick === 'severe' ? isSevereOpen(row) : quick === 'deviations' ? row.type === 'deviation' : quick === 'closed' ? row.status === 'closed' : INCIDENT_STAGES.includes(quick) ? row.stage === quick : true))
 }
+
+// «Σοβαρά ανοικτά συμβάντα» of the home (owner, 13/12/2026): high severity and not closed, the rule dashboard_metrics counts.
+export const isSevereOpen = (row: RegisterRow) => row.severity === 'high' && !['closed', 'voided'].includes(row.stage as string) && !['closed', 'completed', 'cancelled'].includes(String(row.status || ''))
 
 export function registerCounts(rows: RegisterRow[]) {
   return {
+    severe: rows.filter(isSevereOpen).length,
     total: rows.length,
     open: rows.filter((row: RegisterRow) => row.type === 'report' && !['closed', 'voided'].includes(row.stage as string)).length,
     sentinel: rows.filter((row: RegisterRow) => row.sentinel && !['closed', 'voided'].includes(row.stage as string)).length,

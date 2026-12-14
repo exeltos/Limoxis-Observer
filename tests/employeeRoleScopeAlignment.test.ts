@@ -1,6 +1,6 @@
 import { describe,expect,it } from 'vitest'
 import { CAPABILITIES,ROLES,can } from '../src/core/permissions/roles'
-import { recordWithinRoleScope,uxPolicyFor } from '../src/core/permissions/roleUxPolicy'
+import { employeeWithinRoleScope,recordWithinRoleScope,uxPolicyFor } from '../src/core/permissions/roleUxPolicy'
 import { SCOPES } from '../src/core/permissions/accessModel'
 
 const membership={organization:{id:'org-1'},departmentIds:['dept-lab']}
@@ -16,9 +16,27 @@ describe('employee role/scope alignment',()=>{
 
   it('treats Laboratory as an organization-wide role (the database lets it read every sample of the hospital)',()=>{
     expect(uxPolicyFor(ROLES.LABORATORY).scope).toBe(SCOPES.ORGANIZATION)
-    expect(can(ROLES.LABORATORY,CAPABILITIES.VIEW_STAFF)).toBe(true)
     expect(recordWithinRoleScope({role:ROLES.LABORATORY,membership,record:labEmployee})).toBe(true)
     expect(recordWithinRoleScope({role:ROLES.LABORATORY,membership,record:otherEmployee})).toBe(true)
+  })
+
+  it('gives «Εργαζόμενοι» to the Laboratory head only, for the own department (owner 10/12/2026)',()=>{
+    expect(can(ROLES.LABORATORY,CAPABILITIES.VIEW_STAFF)).toBe(false)
+    expect(can(ROLES.LABORATORY_HEAD,CAPABILITIES.VIEW_STAFF)).toBe(true)
+    expect(uxPolicyFor(ROLES.LABORATORY_HEAD).scope).toBe(SCOPES.ORGANIZATION)
+    expect(uxPolicyFor(ROLES.LABORATORY_HEAD).staffScope).toBe(SCOPES.DEPARTMENT)
+    // The laboratory's records stay the hospital's; its staff only the own department's.
+    expect(recordWithinRoleScope({role:ROLES.LABORATORY_HEAD,membership,record:otherEmployee})).toBe(true)
+    expect(employeeWithinRoleScope({role:ROLES.LABORATORY_HEAD,membership,record:labEmployee})).toBe(true)
+    expect(employeeWithinRoleScope({role:ROLES.LABORATORY_HEAD,membership,record:otherEmployee})).toBe(false)
+    expect(employeeWithinRoleScope({role:ROLES.LABORATORY_HEAD,membership:{organization:{id:'org-1'}},record:labEmployee})).toBe(false)
+    // The sample data: the laboratory by name.
+    const sample={previewStaffDepartment:'Εργαστήριο'}
+    expect(employeeWithinRoleScope({role:ROLES.LABORATORY_HEAD,membership:sample,record:{department:'Εργαστήριο'}})).toBe(true)
+    expect(employeeWithinRoleScope({role:ROLES.LABORATORY_HEAD,membership:sample,record:{department:'ΜΕΘ'}})).toBe(false)
+    // Every other role: the same scope as its records.
+    expect(employeeWithinRoleScope({role:ROLES.DEPARTMENT_MANAGER,membership,record:otherEmployee})).toBe(false)
+    expect(employeeWithinRoleScope({role:ROLES.HR_OFFICE,membership,record:otherEmployee})).toBe(true)
   })
 
   it('keeps Department Manager employee access inside its department scope',()=>{

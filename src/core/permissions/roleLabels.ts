@@ -1,5 +1,5 @@
 export const SYSTEM_ROLE_KEYS=Object.freeze([
-  'hospital_admin','infection_control_lead','infection_control_member','department_manager','department_user','laboratory','committee_secretariat','hr_office','pharmacy','occupational_physician','doctor_reviewer','quality_manager','hospital_director','division_director','link_nurse','staff_user',
+  'hospital_admin','infection_control_lead','infection_control_member','department_manager','department_user','laboratory','laboratory_head','committee_secretariat','hr_office','pharmacy','occupational_physician','doctor_reviewer','quality_manager','hospital_director','division_director','link_nurse','staff_user',
 ])
 
 // The one source of every role's name (menus, user button, management screens,
@@ -13,7 +13,8 @@ export const ROLE_LABELS=Object.freeze({
   infection_control_member:{el:'Μέλος Ομάδας Λοιμώξεων',en:'Infection Control Member'},
   department_manager:{el:'Προϊστάμενος Τμήματος',en:'Department Manager'},
   department_user:{el:'Χρήστης Τμήματος',en:'Department User'},
-  laboratory:{el:'Εργαστήριο',en:'Laboratory'},
+  laboratory:{el:'Εργαζόμενος εργαστηρίου',en:'Laboratory staff'},
+  laboratory_head:{el:'Προϊστάμενος εργαστηρίου',en:'Laboratory head'},
   committee_secretariat:{el:'Γραμματεία Επιτροπών',en:'Committee Secretariat'},
   hr_office:{el:'Γραφείο Προσωπικού',en:'HR Office'},
   pharmacy:{el:'Φαρμακείο',en:'Pharmacy'},
@@ -30,7 +31,7 @@ export const ROLE_LABELS=Object.freeze({
 // Dictionary key → role, for the screens that name a role by t(key).
 export const ROLE_LABEL_KEYS=Object.freeze({
   platformOwnerRole:'platform_owner',hospitalAdminRole:'hospital_admin',infectionControlLeadRole:'infection_control_lead',infectionControlMemberRole:'infection_control_member',
-  departmentManagerRole:'department_manager',departmentUserRole:'department_user',laboratoryRole:'laboratory',committeeSecretariatRole:'committee_secretariat',hrOfficeRole:'hr_office',
+  departmentManagerRole:'department_manager',departmentUserRole:'department_user',laboratoryRole:'laboratory',laboratoryHeadRole:'laboratory_head',committeeSecretariatRole:'committee_secretariat',hrOfficeRole:'hr_office',
   pharmacyRole:'pharmacy',occupationalPhysicianRole:'occupational_physician',doctorReviewerRole:'doctor_reviewer',qualityManagerRole:'quality_manager',hospitalDirectorRole:'hospital_director',divisionDirectorRole:'division_director',
   linkNurseRole:'link_nurse',staffUserRole:'staff_user',demoRole:'demo',
 })

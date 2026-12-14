@@ -1,3 +1,5 @@
+import { ATTACHMENT_MAX_BYTES, fileTooLargeErrorMessage, formatMegabytes, isFileTooLargeError, isStorageSizeError } from '../attachments/uploadLimits'
+
 const technicalTerms=/\b(supabase|postgres|postgresql|rls|row level security|rpc|storage bucket|service[_ -]?role|anon key|jwt|edge function|database|sql)\b/gi
 
 // Ό,τι φτάνει ως σφάλμα: Error, απάντηση της βάσης ({message, details, hint, code}) ή κείμενο.
@@ -97,6 +99,13 @@ export function userFacingError(error:unknown,{language='el',context='generic'}:
   const lower=raw.toLowerCase()
   const en=language==='en'
 
+  // A file over the upload limit: the checked file names its size and the tip (uploadLimits); the storage's own
+  // English refusal («The object exceeded the maximum allowed size») becomes the same message.
+  if(isFileTooLargeError(error))return fileTooLargeErrorMessage(error,language)
+  if(isStorageSizeError(error)){
+    const limit=formatMegabytes(ATTACHMENT_MAX_BYTES,language)
+    return en?`The file is larger than the ${limit} limit. For a video, add a link (OneDrive, YouTube); save a PDF or presentation at a reduced size.`:`Το αρχείο ξεπερνά το όριο των ${limit}. Για βίντεο προσθέστε σύνδεσμο (OneDrive, YouTube)· αποθηκεύστε το PDF ή την παρουσίαση σε μειωμένο μέγεθος.`
+  }
   if(asErrorLike(error)?.code==='CONFLICT'){
     return en?'Someone else already changed this data. Reload the page and re-apply your changes.':'Κάποιος άλλος έχει ήδη αλλάξει αυτά τα δεδομένα. Ανανεώστε τη σελίδα και επαναλάβετε τις αλλαγές σας.'
   }
@@ -113,6 +122,14 @@ export function userFacingError(error:unknown,{language='el',context='generic'}:
   if(lower.includes('training_assessment_not_configured'))return en?'The knowledge assessment has not been configured yet. Contact the training coordinator.':'Η αξιολόγηση γνώσεων δεν έχει διαμορφωθεί ακόμη. Επικοινωνήστε με τον υπεύθυνο εκπαίδευσης.'
   if(lower.includes('training_assessment_incomplete'))return en?'Answer all required questions before submitting.':'Απαντήστε σε όλες τις απαιτούμενες ερωτήσεις πριν από την υποβολή.'
   if(lower.includes('training_auth_required'))return en?'Sign in before recording this training action.':'Συνδεθείτε πριν καταγράψετε αυτή την ενέργεια εκπαίδευσης.'
+  // «Εκπαίδευση τμήματος» (20261231670600): a completed or cancelled programme changes only with a reason; only the
+  // department heads of the organising department change it.
+  // «Προσθήκη συνδέσμου» (20261231670800): the link of a training material.
+  if(lower.includes('training_material_link_invalid'))return en?'The link must start with http:// or https://, without spaces (up to 1000 characters).':'Ο σύνδεσμος πρέπει να ξεκινά με http:// ή https://, χωρίς κενά (έως 1000 χαρακτήρες).'
+  if(lower.includes('training_material_title_required'))return en?'Enter a title for the link.':'Συμπληρώστε τίτλο για τον σύνδεσμο.'
+  if(lower.includes('training_material_not_found'))return en?'The material was not found; refresh the page.':'Το υλικό δεν βρέθηκε· ανανεώστε τη σελίδα.'
+  if(lower.includes('training_amendment_reason_required'))return en?'The training is completed or cancelled: enter the amendment reason (at least 3 characters).':'Η εκπαίδευση έχει ολοκληρωθεί ή ακυρωθεί: συμπληρώστε την αιτιολογία τροποποίησης (τουλάχιστον 3 χαρακτήρες).'
+  if(lower.includes('training_department_scope_denied')||lower.includes('training_department_manager_required'))return en?'Only the head of the organising department can change this training.':'Μόνο ο Προϊστάμενος του τμήματος που διοργανώνει την εκπαίδευση μπορεί να την αλλάξει.'
   if(lower.includes('committee_meeting_cancellation_reason_required')){
     return en?'Enter a reason before cancelling the meeting.':'Συμπληρώστε αιτιολογία πριν ακυρώσετε τη συνεδρίαση.'
   }
