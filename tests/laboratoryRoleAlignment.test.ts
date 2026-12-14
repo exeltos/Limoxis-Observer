@@ -7,10 +7,21 @@ const roleMigration=readSource('supabase/migrations/20260902132048_laboratory_ro
 const finalizationMigration=readSource('supabase/migrations/20260902132420_laboratory_capability_scope_and_ast_finalization.sql')
 
 describe('Laboratory authorization alignment',()=>{
-  it('lets Hospital Admin operate Laboratory without role switching',()=>{
-    for(const capability of [CAPABILITIES.VIEW_LAB,CAPABILITIES.MANAGE_LAB_SAMPLES,CAPABILITIES.VALIDATE_LAB_RESULTS,CAPABILITIES.COMMUNICATE_CRITICAL_RESULTS,CAPABILITIES.CLASSIFY_RESISTANCE,CAPABILITIES.REOPEN_LAB_RECORD]){
-      expect(roleCapabilities[ROLES.HOSPITAL_ADMIN]).toContain(capability)
+  // The laboratory work is the laboratory's; Hospital Admin reads, exports and proposes a positive (owner, 14/12/2026).
+  it('lets Hospital Admin read the Laboratory but not do its work',()=>{
+    expect(roleCapabilities[ROLES.HOSPITAL_ADMIN]).toContain(CAPABILITIES.VIEW_LAB)
+    expect(roleCapabilities[ROLES.HOSPITAL_ADMIN]).toContain(CAPABILITIES.PROPOSE_LAB_POSITIVE)
+    for(const capability of [CAPABILITIES.MANAGE_LAB_SAMPLES,CAPABILITIES.REQUEST_LAB_SAMPLES,CAPABILITIES.VALIDATE_LAB_RESULTS,CAPABILITIES.COMMUNICATE_CRITICAL_RESULTS,CAPABILITIES.CLASSIFY_RESISTANCE,CAPABILITIES.REOPEN_LAB_RECORD]){
+      expect(roleCapabilities[ROLES.HOSPITAL_ADMIN]).not.toContain(capability)
     }
+  })
+
+  it('refuses the same laboratory writes to Hospital Admin in the database',()=>{
+    const migration=readSource('supabase/migrations/20261231700100_hospital_admin_lab_read_only.sql')
+    for(const table of ['laboratory_samples','antimicrobial_susceptibility_results','amr_classifications','critical_result_communications']){
+      expect(migration).toContain(`create policy ${table}_admin_no_insert on public.${table} as restrictive for insert`)
+    }
+    expect(migration).toContain("if p_table = ''laboratory_samples'' and not public.current_user_is_platform_owner()")
   })
 
   it('keeps the Laboratory add-on mapped to VIEW_LAB',()=>{

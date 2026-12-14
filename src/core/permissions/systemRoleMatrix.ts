@@ -74,6 +74,15 @@ const hospitalAdminExcluded=new Set([
   CAPABILITIES.REASSESS_SURVEILLANCE,
   CAPABILITIES.RECORD_SURVEILLANCE_OUTCOME,
   CAPABILITIES.REVIEW_CLINICAL,
+  // The laboratory work (registering a sample, the result, the antibiogram, validation, critical communication,
+  // reopening, resistance classification) is the laboratory's; Hospital Admin reads the Laboratory, exports and
+  // proposes a positive, as in the restrictive policies of 20261231700100_hospital_admin_lab_read_only.sql (owner, 14/12/2026).
+  CAPABILITIES.MANAGE_LAB_SAMPLES,
+  CAPABILITIES.REQUEST_LAB_SAMPLES,
+  CAPABILITIES.VALIDATE_LAB_RESULTS,
+  CAPABILITIES.COMMUNICATE_CRITICAL_RESULTS,
+  CAPABILITIES.REOPEN_LAB_RECORD,
+  CAPABILITIES.CLASSIFY_RESISTANCE,
 ])
 const hospitalAdminCapabilities=allCapabilities.filter(cap=>!(hospitalAdminExcluded as Set<string>).has(cap))
 const demoCapabilities=allCapabilities.filter(cap=>!([CAPABILITIES.VIEW_PLATFORM,CAPABILITIES.MANAGE_PLATFORM] as string[]).includes(cap))

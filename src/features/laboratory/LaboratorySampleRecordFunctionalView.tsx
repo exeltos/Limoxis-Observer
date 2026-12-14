@@ -22,7 +22,7 @@ import { formatDateTime } from '../../core/i18n/formatDay'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { useTenant } from '../../core/tenant/TenantContext'
-import { can, CAPABILITIES } from '../../core/permissions/roles'
+import { can, CAPABILITIES, ROLES } from '../../core/permissions/roles'
 import { useContextualNavigation } from '../../core/navigation/useContextualNavigation'
 import { useRecordSequenceNavigation } from '../../core/navigation/useRecordSequenceNavigation'
 import { downloadRecordJson } from '../../core/export/recordExport'
@@ -645,6 +645,8 @@ export function LaboratorySampleRecordFunctionalView() {
     })
   // «Delete» of the sample (with its results) is made from inside the record, in its «…» menu.
   const sampleDelete = deleteItem({
+    // Hospital Admin does not delete samples (laboratory work; bin_delete refuses it too).
+    allowed: role === ROLES.HOSPITAL_ADMIN ? false : undefined,
     createdBy: sample.createdBy,
     table: 'laboratory_samples',
     id: sample.recordId,
