@@ -1,7 +1,6 @@
 // Παραγωγή › «Αποψύξεις» και «Πολτοποιήσεις» (owner, 27/11/2026, structure A): every record of every day in one list, as
 // FileMaker's «Λίστα Αποψύξεων», with a «From / To» filter. Each record still belongs to its production day; a row opens it.
-import { CalendarDays, List, ShieldCheck } from 'lucide-react'
-import { ModeSwitch } from '../../design-system/ModeSwitch'
+import { ShieldCheck } from 'lucide-react'
 import { SignalBadge } from '../../design-system/StatusBadge'
 import { FilterDate, FilterSelect } from '../../design-system/FilterBar'
 import { useLanguage } from '../../core/i18n/LanguageContext'
@@ -72,13 +71,16 @@ export function PureeingListPanel({ state, filters, setFilters, onOpenDay, switc
   const rows = pureeingListRows(state, filters, language)
   // One line per day (owner 29/11/2026, phase B3), or every record.
   const grouped = (filters.group || 'day') === 'day'
-  const end = <><ModeSwitch ariaLabel={en ? 'Show' : 'Εμφάνιση'} value={grouped ? 'day' : 'all'} onChange={value => set('group', value)}
-    options={[{ value: 'day', label: en ? 'By day' : 'Ανά ημέρα', icon: CalendarDays }, { value: 'all', label: en ? 'All' : 'Όλες', icon: List }]} />{switcher}</>
+  // The By day / All choice sits inside Filters, so the row keeps the same four view buttons as Defrosting.
+  const end = switcher
+  const filterFields = <><FilterSelect label={en ? 'Show' : 'Εμφάνιση'} value={grouped ? 'day' : 'all'} onChange={value => set('group', value)}><option value="day">{en ? 'By day' : 'Ανά ημέρα'}</option><option value="all">{en ? 'All' : 'Όλες'}</option></FilterSelect><PeriodFilters filters={filters} set={set} en={en} /></>
+  const active = activeOf(filters) + (grouped ? 0 : 1)
+  const clear = () => setFilters(current => ({ ...current, query: '', from: '', to: '', limits: 'all', group: 'day' }))
   if (grouped) {
     const days = pureeingByDay(rows).map(row => ({ ...row, id: row.day }))
     return <KitchenList rows={days} query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search dish…' : 'Αναζήτηση πιάτου…'} end={end}
-      activeFilters={activeOf(filters)} onClear={() => setFilters(current => ({ ...current, query: '', from: '', to: '', limits: 'all' }))}
-      filters={<PeriodFilters filters={filters} set={set} en={en} />}
+      activeFilters={active} onClear={clear}
+      filters={filterFields}
       columns={[{ key: 'day', label: en ? 'Day' : 'Ημέρα' }, { key: 'count', label: en ? 'Pureeing' : 'Πολτοποιήσεις' }, { key: 'dishes', label: en ? 'Dishes / products' : 'Πιάτα / προϊόντα' }, { key: 'result', label: en ? 'Result' : 'Αποτέλεσμα' }]}
       empty={!days.length} emptyTitle={en ? 'No pureeing' : 'Καμία πολτοποίηση'} emptyText={en ? 'Pureeing is recorded in the production day.' : 'Η πολτοποίηση καταγράφεται στην ημέρα παραγωγής.'}
       rowProps={row => (row.productionId ? { className: 'registry-row-clickable', onClick: () => onOpenDay(row.productionId) } : {})}
@@ -90,8 +92,8 @@ export function PureeingListPanel({ state, filters, setFilters, onOpenDay, switc
       </>} />
   }
   return <KitchenList rows={rows} query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search dish…' : 'Αναζήτηση πιάτου…'} end={end}
-    activeFilters={activeOf(filters)} onClear={() => setFilters(current => ({ ...current, query: '', from: '', to: '', limits: 'all' }))}
-    filters={<PeriodFilters filters={filters} set={set} en={en} />}
+    activeFilters={active} onClear={clear}
+    filters={filterFields}
     columns={[{ key: 'day', label: en ? 'Day' : 'Ημέρα' }, { key: 'dish', label: en ? 'Dish / product' : 'Πιάτο / προϊόν' }, { key: 'method', label: en ? 'Method' : 'Μέθοδος' }, { key: 'visual', label: en ? 'Visual check' : 'Οπτικός έλεγχος' }, { key: 'blade', label: en ? 'Blade check' : 'Έλεγχος λεπίδας' }, { key: 'notes', label: en ? 'Notes' : 'Σημειώσεις' }, { key: 'result', label: en ? 'Result' : 'Αποτέλεσμα' }]}
     empty={!rows.length} emptyTitle={en ? 'No pureeing' : 'Καμία πολτοποίηση'} emptyText={en ? 'Pureeing is recorded in the production day.' : 'Η πολτοποίηση καταγράφεται στην ημέρα παραγωγής.'}
     rowProps={row => (row.productionId ? { className: 'registry-row-clickable', onClick: () => onOpenDay(row.productionId) } : {})}
