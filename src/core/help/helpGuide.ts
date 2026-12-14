@@ -315,7 +315,7 @@ export const guideContent = {
     },
     kitchen: {
       what: l('Κουζίνα κατά HACCP σε έξι καρτέλες (Σήμερα, Παραγγελίες & Παραλαβές, Αποθήκη, Παραγωγή, Επαλήθευση & Ανάκληση, Σχέδιο HACCP): παραγγελίες και παραλαβές και απόθεμα ανά παρτίδα, ημέρα παραγωγής με τις καταγραφές της, κρίσιμα όρια, επαλήθευση, ιχνηλασιμότητα, σχέδιο ανάκλησης, πραγματική ανάκληση με δέσμευση παρτίδων και άσκηση ανάκλησης.', 'Kitchen under HACCP in six tabs (Today, Orders & receipts, Storage, Production, Verification & recall, HACCP plan): orders and receipts and stock by batch, the production day with its records, critical limits, verification, traceability, the recall plan, real recalls that hold their batches and the recall drill.'),
-      users: l('Υπεύθυνος κουζίνας, Υπεύθυνος Ποιότητας, Διαχειριστής Νοσοκομείου.', 'Kitchen lead, Quality Manager, Hospital Admin.'),
+      users: l('Υπεύθυνος κουζίνας, Υπεύθυνος Ποιότητας. Ο Διαχειριστής Νοσοκομείου βλέπει μόνο.', 'Kitchen lead, Quality Manager. The Hospital Admin only reads.'),
       needs: null,
       analysis: l('Καρτέλα «Ποιότητα & ασφάλεια τροφίμων».', 'Tab “Food quality & safety”.'),
       start: l('Σχέδιο HACCP › ορίστε τα κρίσιμα όρια· Παραγγελίες & Παραλαβές › Παραλαβές: καταχωρίστε την πρώτη παραλαβή με «Παραλαβή»· Σήμερα: ανοίξτε την ημέρα με «Άνοιγμα ημέρας».', 'HACCP plan › set the critical limits; Orders & receipts › Receipts: record the first receipt with “Receipt”; Today: open the day with “Open today”.'),

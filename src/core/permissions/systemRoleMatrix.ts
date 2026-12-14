@@ -101,6 +101,10 @@ const hospitalAdminExcluded=new Set([
   // department staff sign (owner, 14/12/2026; 20261231700500_hospital_admin_no_control_execution.sql).
   CAPABILITIES.EXECUTE_CONTROL,
   CAPABILITIES.EDIT_CONTROL_EXECUTION,
+  // Kitchen is read only: the kitchen staff and the Quality Manager record and manage it (owner, 14/12/2026;
+  // 20261231700600_hospital_admin_kitchen_read_only.sql).
+  CAPABILITIES.RECORD_KITCHEN,
+  CAPABILITIES.MANAGE_KITCHEN,
 ])
 const hospitalAdminCapabilities=allCapabilities.filter(cap=>!(hospitalAdminExcluded as Set<string>).has(cap))
 const demoCapabilities=allCapabilities.filter(cap=>!([CAPABILITIES.VIEW_PLATFORM,CAPABILITIES.MANAGE_PLATFORM] as string[]).includes(cap))

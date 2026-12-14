@@ -101,7 +101,9 @@ describe('system-only capabilities never leak into custom roles or add-ons', () 
       // and Pharmacy too (owner, 14/12/2026).
       CAPABILITIES.RECORD_PHARMACY_CONSUMPTION, CAPABILITIES.MANAGE_PHARMACY,
       // and the executions of checks, signed by the department staff (owner, 14/12/2026).
-      CAPABILITIES.EXECUTE_CONTROL, CAPABILITIES.EDIT_CONTROL_EXECUTION]
+      CAPABILITIES.EXECUTE_CONTROL, CAPABILITIES.EDIT_CONTROL_EXECUTION,
+      // and the kitchen, kept by the kitchen staff and the Quality Manager (owner, 14/12/2026).
+      CAPABILITIES.RECORD_KITCHEN, CAPABILITIES.MANAGE_KITCHEN]
     const hospitalAdminReserved: string[] = [CAPABILITIES.VIEW_PLATFORM, CAPABILITIES.MANAGE_PLATFORM, CAPABILITIES.VIEW_OCCUPATIONAL_HEALTH, CAPABILITIES.MANAGE_OCCUPATIONAL_HEALTH, ...hospitalAdminClinical]
     for (const capability of allCapabilityIds) {
       if (hospitalAdminReserved.includes(capability)) {
