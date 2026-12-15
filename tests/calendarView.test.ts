@@ -1,7 +1,7 @@
 import { readSource } from './helpers/readSource'
 import { describe, expect, it } from 'vitest'
 import { buildCalendarEvents, type CalendarEvent } from '../src/features/calendar/calendarEvents'
-import { calendarFilterCounts, calendarItemLine, dayCellGroups, dueInText, groupCalendarEvents, hasSingleDepartment, monthGlance, nextDaysGroups, overdueDurationText, pendingEvents, personInitials, searchCalendarGroups } from '../src/features/calendar/calendarView'
+import { calendarFilterCounts, calendarItemLine, dayCellGroups, dueInText, groupCalendarEvents, hasSingleDepartment, monthGlance, nextDaysGroups, overdueDurationText, overseerMonthEvents, pendingEvents, personInitials, searchCalendarGroups } from '../src/features/calendar/calendarView'
 
 const today = '2026-11-20'
 const ev = (fields: Partial<CalendarEvent>): CalendarEvent => ({ id: Math.random().toString(36), date: today, kind: 'controls', title: 'T', state: 'due', ...fields }) as CalendarEvent
@@ -98,5 +98,13 @@ describe('calendar screen: department select', () => {
     expect(hasSingleDepartment('division_director', { previewDepartments: ['ΜΕΘ', 'ΤΕΠ'] })).toBe(false)
     expect(hasSingleDepartment('infection_control_lead', { departmentIds: [] })).toBe(false)
     expect(hasSingleDepartment('quality_manager', null)).toBe(false)
+  })
+})
+
+describe('calendar: the Division Director’s month (owner, 15/12/2026)', () => {
+  it('keeps only the controls not done on time, and everything else', () => {
+    const list = [ev({ state: 'done' }), ev({ state: 'planned' }), ev({ state: 'overdue' }), ev({ state: 'missed' }), ev({ state: 'late' }), ev({ kind: 'committees', state: 'planned' })]
+    expect(overseerMonthEvents(list).map(e => `${e.kind}:${e.state}`)).toEqual(['controls:overdue', 'controls:missed', 'controls:late', 'committees:planned'])
+    expect(readSource('src/features/calendar/CalendarPage.tsx')).toContain('const overseer=role===ROLES.DIVISION_DIRECTOR')
   })
 })
