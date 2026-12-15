@@ -108,3 +108,10 @@ describe('calendar: the Division Director’s month (owner, 15/12/2026)', () => 
     expect(readSource('src/features/calendar/CalendarPage.tsx')).toContain('const overseer=role===ROLES.DIVISION_DIRECTOR')
   })
 })
+
+describe('controls: the Division Director’s subtitle (owner, 15/12/2026)', () => {
+  it('names the departments of the division, not «your department»', () => {
+    expect(readSource('src/features/controls/ControlsPage.tsx')).toContain('role===ROLES.DIVISION_DIRECTOR?tx.divisionSubtitle:tx.departmentSubtitle')
+    expect(readSource('src/features/controls/controlsText.ts')).toContain("divisionSubtitle:'Οι προγραμματισμένοι έλεγχοι των τμημάτων της Διεύθυνσής σας.'")
+  })
+})
