@@ -36,6 +36,12 @@ describe('interviews: the Division Director role', () => {
     expect(DIVISION_CANDIDATE_FIELDS).not.toContain('idNumber')
   })
 
+  it('can open the interviews page and a candidate from the menu', () => {
+    const app = read('src/app/App.tsx')
+    expect(app).toContain('<Route path="interviews" element={gateAny([CAPABILITIES.VIEW_INTERVIEWS,CAPABILITIES.VIEW_DIVISION_INTERVIEWS],')
+    expect(app).toContain('<Route path="interviews/:candidateId" element={gateAny([CAPABILITIES.VIEW_INTERVIEWS,CAPABILITIES.VIEW_DIVISION_INTERVIEWS],')
+  })
+
   it('is created by the account functions', () => {
     expect(read('supabase/functions/_shared/organizationAccount.ts')).toContain("'division_director'")
     expect(read('supabase/functions/manage-organization-user/index.ts')).toContain('division_director:')
