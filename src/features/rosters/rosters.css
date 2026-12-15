@@ -38,7 +38,7 @@
 .roster-grid .roster-name-col{text-align:left}
 .roster-name{display:flex;align-items:center;gap:6px}
 .roster-name input{margin:0}
-.roster-name-text{max-width:210px;overflow:hidden;text-overflow:ellipsis}
+.roster-name-text{max-width:180px;overflow:hidden;text-overflow:ellipsis}
 .roster-grip{display:inline-grid;place-items:center;width:16px;color:#8696a8;cursor:grab}
 .roster-grip.is-fixed{cursor:default}
 .roster-head-tag{padding:1px 6px;border-radius:999px;background:#eaf2fb;color:#1d5f9c;font-size:10.5px;font-weight:700}
@@ -46,7 +46,7 @@
 .roster-grid tr.is-dragging{opacity:.45}
 .roster-history{background:#f3f5f8;color:#8696a8}
 .roster-grid thead th.roster-history{color:#8696a8;font-weight:500}
-.roster-cell{display:inline-grid;place-items:center;width:26px;height:24px;padding:0;border:0;border-radius:6px;font:inherit;font-weight:700;font-size:11px;cursor:pointer;background:transparent;color:#3c4c62}
+.roster-cell{display:inline-grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;font:inherit;font-weight:700;font-size:11px;cursor:pointer;background:transparent;color:#3c4c62}
 .roster-cell:disabled{cursor:default}
 .roster-cell.is-past{opacity:.55;cursor:default}
 .roster-cell:hover:not(:disabled){box-shadow:inset 0 0 0 1px #9fb2c8}
@@ -65,12 +65,14 @@
 .roster-cell.is-manual::after{content:'';position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:#1d5f9c}
 .roster-sum{min-width:24px;padding:0 4px;color:#3c4c62;font-weight:600;font-size:11.5px;border-left:1px solid #eef2f7}
 .roster-grid thead th.roster-sum{color:#14253d}
-.roster-total-col{min-width:74px;white-space:nowrap}
+.roster-total-col{min-width:46px;white-space:nowrap}
+/* The two totals' headings wrap to two lines so a month fits a desktop screen without sideways scrolling (owner, 15/12/2026). */
+.roster-grid thead th.roster-total-col{white-space:normal;max-width:64px}
 .roster-total-col.is-off-target{color:#a8323d}
 .roster-grid tfoot th,.roster-grid tfoot td{border-top:1px solid #eef2f7}
 .roster-grid tfoot tr:first-child th,.roster-grid tfoot tr:first-child td{border-top:2px solid #d6dee8}
 .roster-coverage .roster-name-col{font-weight:600;color:#56677a;font-size:12px}
-.roster-need{width:100%;min-width:26px;height:22px;padding:0;border:0;border-radius:5px;background:transparent;color:#56677a;font:inherit;font-size:10.5px;white-space:nowrap;cursor:pointer}
+.roster-need{width:100%;min-width:24px;height:22px;padding:0;border:0;border-radius:5px;background:transparent;color:#56677a;font:inherit;font-size:10.5px;white-space:nowrap;cursor:pointer}
 .roster-need:hover:not(:disabled){background:#eef3f9}
 .roster-need:disabled{cursor:default}
 .roster-need.is-short{background:#fde8ea;color:#a8323d;font-weight:700}
