@@ -36,6 +36,11 @@ describe('interviews: the Division Director role', () => {
     expect(DIVISION_CANDIDATE_FIELDS).not.toContain('idNumber')
   })
 
+  it('in the sample hospital lists only the previewed division categories', () => {
+    expect(read('src/features/interviews/interviewsService.ts')).toContain('new Set(categories?.length ? categories :')
+    expect(read('src/features/interviews/InterviewDivisions.tsx').match(/loadDivisionCandidates\(tenant\?\.id, categoryKey/g)).toHaveLength(2)
+  })
+
   it('can open the interviews page and a candidate from the menu', () => {
     const app = read('src/app/App.tsx')
     expect(app).toContain('<Route path="interviews" element={gateAny([CAPABILITIES.VIEW_INTERVIEWS,CAPABILITIES.VIEW_DIVISION_INTERVIEWS],')
