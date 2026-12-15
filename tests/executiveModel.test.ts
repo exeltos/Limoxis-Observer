@@ -196,6 +196,16 @@ describe('Β: one definition and the measures the hospital records (ιδιοκτ
     expect(JSON.stringify(executiveKpis({} as never).find((row) => row.id === 'certificates')?.label)).toContain('προμηθευτών')
   })
 
+  it('the Division Director’s department page opens each screen on that department', () => {
+    const home = readSource('src/features/division/DivisionHome.tsx')
+    expect(home).toContain('`/employees${named}`')
+    expect(home).toContain('`/registers${named}`')
+    expect(home).toContain('`/controls${named}`')
+    expect(home).toContain("navigate(to, { state: trainingState })")
+    expect(readSource('src/features/employees/EmployeesPage.tsx')).toContain("const [linkDepartment]=useState(")
+    expect(readSource('src/features/registers/RegistersPage.tsx')).toContain('startDepartment={overseer ? startDepartment : null}')
+  })
+
   it('the Director first sees only the documents in force', () => {
     const page = readSource('src/features/documents/DocumentsPage.tsx')
     expect(page).toContain("['hospital_director','division_director'].includes(String(isRolePreview?role:(actualRole||role)))?'inForce':'current'")

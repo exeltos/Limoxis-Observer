@@ -41,6 +41,9 @@ export function EmployeesPage(){
   const {notify}=useFeedback()
   const saved=registry.loadViewState({query:'',department:'all',status:'all',category:'all'})
   const [query,setQuery]=useState(saved.query); const [department,setDepartment]=useState(saved.department); const [status,setStatus]=useState(saved.status); const [category,setCategory]=useState(saved.category||'all')
+  // Opened from one department of the Division Director's home (?department=, its Greek name; owner, 15/12/2026).
+  const [linkDepartment]=useState(()=>typeof window!=='undefined'?new URLSearchParams(window.location.search).get('department'):null)
+  useEffect(()=>{if(!linkDepartment||!employeeRows.length)return;const key=linkDepartment.trim().toLocaleLowerCase('el'),match=employeeRows.find(x=>String(x.department||'').trim().toLocaleLowerCase('el')===key);setDepartment(language==='el'||!match?.departmentEn?linkDepartment:match.departmentEn)},[linkDepartment,employeeRows.length>0]) // eslint-disable-line react-hooks/exhaustive-deps
   const [importOpen,setImportOpen]=useState(false)
   const [excelMode,setExcelMode]=useState<boolean | null>(null)
   // The occupational physician sees each employee's latest completed visit and its fitness in the list.

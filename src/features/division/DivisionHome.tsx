@@ -202,12 +202,15 @@ export function DivisionDepartmentView({ departmentId }: { departmentId: string 
   </Page>
   const [pill, tone] = rosterPill(row, language)
   const month = monthGenitive(data?.nextMonth, language)
+  // Every screen opens on this department (owner, 15/12/2026): staff, registers and checks by its name, training by its id.
+  const named = `?department=${encodeURIComponent(row?.name || departmentId)}`
+  const trainingState = { trainingMyView: { view: 'department', departmentId, programFilter: 'all', category: 'all', status: 'open', query: '' } }
   const links: Array<[LucideIcon, string, string]> = [
     ...(rosters ? [[CalendarClock, tr('Πρόγραμμα βαρδιών', 'Shift roster'), rosterPath(departmentId)] as [LucideIcon, string, string]] : []),
-    [Users, tr('Προσωπικό', 'Staff'), '/employees'],
+    [Users, tr('Προσωπικό', 'Staff'), `/employees${named}`],
     [GraduationCap, tr('Εκπαίδευση', 'Training'), '/training'],
-    ...(registers ? [[ClipboardList, tr('Μητρώα', 'Registers'), '/registers'] as [LucideIcon, string, string]] : []),
-    [ListChecks, tr('Έλεγχοι', 'Checks'), '/controls'],
+    ...(registers ? [[ClipboardList, tr('Μητρώα', 'Registers'), `/registers${named}`] as [LucideIcon, string, string]] : []),
+    [ListChecks, tr('Έλεγχοι', 'Checks'), `/controls${named}`],
   ]
   return <Page fill className="dashboard-page division-page" title={row?.name || tr('Τμήμα', 'Department')} subtitle={[data?.division?.name, tr('μόνο ανάγνωση', 'read only')].filter(Boolean).join(' · ')} actions={back}>
     <DivisionKpis totals={{ ...(row || {}), rosterPublished: row?.rosterNextMonth === 'published' ? 1 : 0 }} nextMonth={data?.nextMonth} departmentCount={1} loading={loading} />
@@ -226,7 +229,7 @@ export function DivisionDepartmentView({ departmentId }: { departmentId: string 
       </Card>
       <Card className="dashboard-card">
         <CardHeader icon={ArrowRight} title={tr('Δείτε αναλυτικά', 'See in detail')} subtitle={tr('Οι οθόνες ανοίγουν μόνο για ανάγνωση.', 'The screens open read only.')} />
-        <div className="dashboard-week-list division-links">{links.map(([Icon, label, to]) => <button type="button" key={to} onClick={() => navigate(to)}><span className="dashboard-week-day"><Icon size={16} aria-hidden="true" /></span><span className="dashboard-week-copy"><strong>{label}</strong></span></button>)}</div>
+        <div className="dashboard-week-list division-links">{links.map(([Icon, label, to]) => <button type="button" key={to} onClick={() => (to === '/training' ? navigate(to, { state: trainingState }) : navigate(to))}><span className="dashboard-week-day"><Icon size={16} aria-hidden="true" /></span><span className="dashboard-week-copy"><strong>{label}</strong></span></button>)}</div>
       </Card>
     </div>}
   </Page>

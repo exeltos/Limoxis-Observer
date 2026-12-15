@@ -73,8 +73,9 @@ function useRegisterHealth(registers: Register[]) {
 
 // filterEnd: content at the right of the filter row (the Quality Center's view switch).
 // only: a predicate the caller narrows the list with (registers without recent entries).
-interface RegistersPanelProps { list: RegisterList, only?: ((register: Register) => boolean) | null, onBeforeOpen?: () => void, filterEnd?: ReactNode, onRowsChange?: (rows: Register[]) => void }
-export function RegistersPanel({ list, only = null, onBeforeOpen, filterEnd = null, onRowsChange }: RegistersPanelProps) {
+// startDepartment: the Greek name of a department to open filtered on (the Division Director's department view).
+interface RegistersPanelProps { list: RegisterList, only?: ((register: Register) => boolean) | null, onBeforeOpen?: () => void, filterEnd?: ReactNode, onRowsChange?: (rows: Register[]) => void, startDepartment?: string | null }
+export function RegistersPanel({ list, only = null, onBeforeOpen, filterEnd = null, onRowsChange, startDepartment = null }: RegistersPanelProps) {
   const { t, language } = useLanguage()
   const en = language === 'en'
   const navigate = useNavigate()
@@ -82,6 +83,14 @@ export function RegistersPanel({ list, only = null, onBeforeOpen, filterEnd = nu
   const [query, setQuery] = useState('')
   const [department, setDepartment] = useState('all')
   const [kind, setKind] = useState('all')
+  const [started, setStarted] = useState(false)
+  useEffect(() => {
+    if (started || !startDepartment) return
+    const match = list.registers.find(register => register.department === startDepartment)
+    if (!match) return
+    setDepartment((en ? match.departmentEn : match.department) || match.department)
+    setStarted(true)
+  }, [started, startDepartment, list.registers, en])
   const departments = useMemo(() => [...new Set(list.registers.map(register => (en ? register.departmentEn : register.department)).filter(Boolean))], [list.registers, en])
   const rows = useMemo(() => list.registers
     .filter(register => !only || only(register))

@@ -47,6 +47,8 @@ export function RegistersPage() {
     : access.canDefine && <ActionButton tone="primary" label={en ? 'New register' : 'Νέο μητρώο'} onClick={() => navigate('/registers/new')}><Plus size={18} /><span>{en ? 'New register' : 'Νέο μητρώο'}</span></ActionButton>
   // The Division Director reads the registers of many departments, without names (owner, 15/12/2026).
   const overseer = role === ROLES.DIVISION_DIRECTOR
+  // Opened from one department of the Division Director's home (?department=, its Greek name).
+  const [startDepartment] = useState(() => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('department') : null))
   return <Page fill title={overseer ? (en ? 'Department registers' : 'Μητρώα τμημάτων') : (en ? 'Department registers' : 'Μητρώα τμήματος')} subtitle={overseer ? (en ? 'The registers of the departments in your division: their indicators, without names, and their equipment.' : 'Τα μητρώα των τμημάτων της Διεύθυνσής σας: οι δείκτες τους, χωρίς ονόματα, και ο εξοπλισμός τους.') : (en ? 'The cases and monthly sheets your department records, the indicators computed from them, and its equipment.' : 'Τα περιστατικά και τα μηνιαία φύλλα που καταχωρεί το τμήμα σας, οι δείκτες που προκύπτουν από αυτά και ο εξοπλισμός του.')} actions={action}>
     {view === 'registers' && <FigureCards className="registers-figures" label={en ? 'Registers at a glance' : 'Σύνοψη μητρώων'}>
       <span><b>{list.loading ? '—' : active.length}</b> {en ? 'registers in use' : 'μητρώα σε χρήση'}</span>
@@ -55,7 +57,7 @@ export function RegistersPage() {
       <button type="button" className={`${stale.length ? 'is-late' : ''}${staleOnly ? ' is-active' : ''}`.trim() || undefined} aria-pressed={staleOnly} onClick={() => setStaleOnly(value => !value)}><b>{list.loading ? '—' : stale.length}</b> {en ? `no entry for ${STALE_DAYS}+ days` : `χωρίς καταχώριση ${STALE_DAYS}+ ημέρες`}</button>
     </FigureCards>}
     <section className="surface registry-workspace workspace-column workspace-fill registers-workspace">
-      {view === 'registers' && <RegistersPanel list={list} only={staleOnly ? isQuiet : null} filterEnd={viewSwitch} />}
+      {view === 'registers' && <RegistersPanel list={list} only={staleOnly ? isQuiet : null} filterEnd={viewSwitch} startDepartment={overseer ? startDepartment : null} />}
       {view === 'equipment' && <EquipmentList list={equipment} filters={equipmentFilters} setFilters={setEquipmentFilters as unknown as EquipmentListProps['setFilters']} filterEnd={viewSwitch as unknown as null} onOpen={row => goTo(`/quality/equipment/${row.id}`)} />}
     </section>
   </Page>
