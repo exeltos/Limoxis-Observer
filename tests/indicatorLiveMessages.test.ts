@@ -56,3 +56,11 @@ describe('Quality Centre for the Division Director', () => {
     expect(page).toContain("(tabState==='resources'&&!EQUIPMENT_SHOWN&&!suppliersOn)?'overview'")
   })
 })
+
+describe('Department registers for the Division Director', () => {
+  it('never gives the Division Director the patients’ names in the database', () => {
+    const sql = readSource('supabase/migrations/20261231702000_register_identity_no_division_director.sql')
+    expect(sql).toContain('create or replace function private.register_can_read_identity(p_register_id uuid)')
+    expect(sql).toContain('and not private.current_user_is_division_director(r.organization_id)')
+  })
+})
