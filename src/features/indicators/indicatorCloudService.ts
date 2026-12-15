@@ -1,7 +1,7 @@
 import { cloudClient } from '../../core/supabase/cloudContext'
 import { isDemoDataEnvironment } from '../../core/data/dataEnvironment'
 import { loadAccessDddTotal } from '../pharmacy/pharmacyCloudService'
-import { collectIndicatorMetrics } from './indicatorEngine'
+import { collectDemoIncidence,collectIndicatorMetrics } from './indicatorEngine'
 import { loadIndicatorDefinitionsLocal, loadIndicatorSnapshotsLocal, saveIndicatorSnapshotsLocal } from './indicatorStore'
 import type { CalculatedIndicatorOf, IndicatorCalculationInput, IndicatorDefinitionRow, IndicatorSnapshotRow, IndicatorTextDefinition, OperationalIndicator } from './indicatorTypes'
 
@@ -45,6 +45,15 @@ export async function collectCloudIndicatorMetrics(organizationId: string|null|u
  const metrics=(data||{}) as IndicatorMetrics
  if(metrics.aware_access_ddd_total==null)metrics.aware_access_ddd_total=await loadAccessDddTotal(organizationId,{from,to}).catch(()=>0)
  return metrics
+}
+
+// C. difficile, MRSA bloodstream infections and CRE as distinct patients of the period (the hospital overview).
+export async function collectInfectionIncidence(organizationId: string|null|undefined,{from,to,departmentId=null}: IndicatorMetricsOptions={}): Promise<Record<string, number>>{
+ if(isDemoDataEnvironment())return collectDemoIncidence({from,to,departmentId})
+ assertCloud(organizationId)
+ const {data,error}=await cloudClient().rpc('analysis_infection_incidence',{p_organization_id:organizationId,p_from:from as string,p_to:to as string,p_department_id:(departmentId||null) as string})
+ if(error)throw error
+ return (data||{}) as Record<string, number>
 }
 
 function mapOperationalDefinition(r: IndicatorDefinitionRow): OperationalIndicator{

@@ -51,6 +51,11 @@
       "authenticated": true,
       "reason": "Analytics positive-culture findings (organism, resistance class, department, sample type; no patient identity); rows only for Platform Owner or the organisation's Hospital Admin / IPC Lead / IPC Member / Laboratory / Doctor Reviewer / Hospital Director."
     },
+    "analysis_infection_incidence": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Hospital overview incidence: distinct patients with C. difficile, MRSA bloodstream infection and carbapenem-resistant Enterobacterales in the period; counts only for Platform Owner or the organisation's Hospital Admin / IPC Lead / IPC Member / Laboratory / Doctor Reviewer / Hospital Director."
+    },
     "analysis_amr_susceptibility": {
       "category": "rpc",
       "authenticated": true,

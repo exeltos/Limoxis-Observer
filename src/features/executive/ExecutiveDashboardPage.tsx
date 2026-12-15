@@ -24,12 +24,12 @@ import { periodTag,readSharedPeriod,writeSharedPeriod } from '../analysis/shared
 import { loadCommittees } from '../committees/committeeData'
 import { signalDemoScenario } from '../demo/demoScenarioSignals'
 import { TARGETS,executiveKpis,judgedByTarget,filtersToQuery,parseFilters,periodRange,previousRange,indicatorRates,targetsFromObjectives,trainingNotComparable,visibleFor,withDeltas } from './executiveModel'
-import { calculateCloudDefinition,collectCloudIndicatorMetrics,loadOperationalIndicatorDefinitions } from '../indicators/indicatorCloudService'
+import { calculateCloudDefinition,collectCloudIndicatorMetrics,collectInfectionIncidence,loadOperationalIndicatorDefinitions } from '../indicators/indicatorCloudService'
 import type { OperationalIndicator } from '../indicators/indicatorTypes'
 import { loadObjectives } from '../quality/review/reviewService'
 import { loadExecutiveParts,loadGovernanceStatus,loadPatientDayDepartments,separateMdrPatients } from './executiveService'
 import { departmentGrid,departmentProfile,patientDaysIn,rateMeasures,separateHai,summaryHighlights,yearAgoRange } from './executiveInsights'
-import { collectIndicatorMetrics } from '../indicators/indicatorEngine'
+import { collectDemoIncidence,collectIndicatorMetrics } from '../indicators/indicatorEngine'
 import { loadPatientDayPeriods } from '../management/patientDayPeriodsCloudService'
 import { ExecutiveDepartments } from './ExecutiveDepartments'
 import { boardReportDocument,departmentReportDocument } from './executiveReports'
@@ -137,7 +137,7 @@ export function ExecutiveDashboardPage(){
  const ratesKey=[organizationId,range.from,range.to,previous?.from,previous?.to,department,previousDepartment].join('|')
  // The demo's indicator values do not follow the period (the same figure for every year): there the sample data of each
  // period are used, so the figures, the bars and the comparison agree (ιδιοκτήτης 16/11/2026).
- useEffect(()=>{if(isDemo){const devices=(period: DayRange|null,departmentId: string)=>(period?{deviceMetrics:collectIndicatorMetrics({from:period.from,to:period.to,departmentId:departmentId||null})}:{});setRates({now:devices(range,department),before:devices(previous,previousDepartment),key:ratesKey});return undefined}if(!organizationId)return undefined;let live=true;(async()=>{const definitions=await loadOperationalIndicatorDefinitions(organizationId).catch(()=>[] as OperationalIndicator[]);const at=async(period: DayRange|null,departmentId: string)=>{if(!period)return {};const metrics=await collectCloudIndicatorMetrics(organizationId,{from:period.from,to:period.to,departmentId:departmentId||null}).catch(()=>null);return metrics?{...indicatorRates(definitions,def=>calculateCloudDefinition(def,metrics).value),deviceMetrics:metrics}:{}};const [now,before]=await Promise.all([at(range,department),at(previous,previousDepartment)]);if(live)setRates({now,before,key:ratesKey})})();return()=>{live=false}},[isDemo,organizationId,range,previous,department,previousDepartment,ratesKey])
+ useEffect(()=>{if(isDemo){const devices=(period: DayRange|null,departmentId: string)=>(period?{indicatorMetrics:{...collectIndicatorMetrics({from:period.from,to:period.to,departmentId:departmentId||null}),...collectDemoIncidence({from:period.from,to:period.to,departmentId:departmentId||null})}}:{});setRates({now:devices(range,department),before:devices(previous,previousDepartment),key:ratesKey});return undefined}if(!organizationId)return undefined;let live=true;(async()=>{const definitions=await loadOperationalIndicatorDefinitions(organizationId).catch(()=>[] as OperationalIndicator[]);const at=async(period: DayRange|null,departmentId: string)=>{if(!period)return {};const scope={from:period.from,to:period.to,departmentId:departmentId||null};const [metrics,incidence]=await Promise.all([collectCloudIndicatorMetrics(organizationId,scope).catch(()=>null),collectInfectionIncidence(organizationId,scope).catch(()=>({}))]);return metrics?{...indicatorRates(definitions,def=>calculateCloudDefinition(def,metrics).value),indicatorMetrics:{...metrics,...incidence}}:{}};const [now,before]=await Promise.all([at(range,department),at(previous,previousDepartment)]);if(live)setRates({now,before,key:ratesKey})})();return()=>{live=false}},[isDemo,organizationId,range,previous,department,previousDepartment,ratesKey])
  const snapshot=useMemo(()=>snapshotOf(current),[current])
  const governance=ready(current.governance)?current.governance.data as ExecFigures:null
  const previousSnapshot=useMemo(()=>(previous&&['domains','people','qualityFood','microbiology'].every(key=>ready(before[key]))?snapshotOf(before):null),[previous,before])
@@ -193,7 +193,9 @@ export function ExecutiveDashboardPage(){
  // The Analysis sections this viewer may see (modules of the operating profile; the Director reads aggregates only, no reporting lists).
  const sectionVisible=(id: string)=>(!(TAB_MODULES as Record<string,string[]>)[id]||(TAB_MODULES as Record<string,string[]>)[id].some(module=>moduleEnabled(module)))&&!(id==='reporting'&&role===ROLES.HOSPITAL_DIRECTOR)
  const tabVisible=([id,,,,sections]: TabRow)=>id==='summary'||(canAnalysis&&sections.some(sectionVisible))
- const grid=useMemo(()=>departmentGrid(snapshot,previousSnapshot,targets),[snapshot,previousSnapshot,targets])
+ // Each department's patient days (Δεδομένα), for its HAI per 1,000 of them.
+ const departmentDays=useMemo(()=>{const at=(period: DayRange|null)=>new Map(departments.map(item=>[item.name,period?patientDaysIn(dayPeriods,period,item.id):null] as [string, number|null]).filter((entry): entry is [string, number]=>Boolean(entry[1])));return {now:at(range),before:at(previous)}},[departments,dayPeriods,range,previous])
+ const grid=useMemo(()=>departmentGrid(snapshot,previousSnapshot,targets,[],departmentDays),[snapshot,previousSnapshot,targets,departmentDays])
  const [chosenDepartment,setChosenDepartment]=useState('')
  const previousYear=previous?String(previous.from).slice(0,4):'',sameYear=String(range.from).slice(0,4)===String(range.to).slice(0,4)
  // «Ίδια περίοδος 2025» (owner, 8/11/2026: not «Πέρσι»); the column of the period is its year when it is one year.

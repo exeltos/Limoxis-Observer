@@ -68,6 +68,23 @@ export function demoScope({from=null,to=null,departmentId=null}: IndicatorDemoSc
 }
 const YEAR_MS=365*86400000
 
+// The three incidence measures of the hospital overview (owner, 15/12/2026), as distinct patients in the period, the
+// same rules as the database (public.analysis_infection_incidence): C. difficile, MRSA in a blood culture, carbapenem-
+// resistant Enterobacterales.
+const ENTEROBACTERALES=/(escherichia|klebsiella|enterobacter|proteus|serratia|citrobacter|morganella|providencia)/
+export function collectDemoIncidence({from=null,to=null,departmentId=null}: IndicatorDemoScope={}){
+ const {inPeriod,inDepartment}=demoScope({from,to,departmentId})
+ const rows=laboratorySamples.filter(x=>inDepartment(x)&&inPeriod(x.collectedAt)&&x.result==='positive'&&x.organism&&x.patientId&&['validated','amended'].includes(x.resultStatus as string))
+ const resistantTo=(x: typeof rows[number],pattern: RegExp)=>(x.ast||[]).some(row=>row.sir==='R'&&pattern.test(String(row.drug||'').toLowerCase()))
+ const patients=(keep: (x: typeof rows[number])=>boolean)=>new Set(rows.filter(keep).map(x=>x.patientId)).size
+ const organism=(x: typeof rows[number])=>String(x.organism).toLowerCase(),flag=(x: typeof rows[number])=>String(x.resistance||'').toUpperCase()
+ return {
+  cdiff_patients:patients(x=>organism(x).includes('difficile')),
+  mrsa_bsi_patients:patients(x=>organism(x).includes('staphylococcus aureus')&&x.type==='bloodCulture'&&(flag(x).includes('MRSA')||resistantTo(x,/oxacillin|cefoxitin/))),
+  cre_patients:patients(x=>ENTEROBACTERALES.test(organism(x))&&(/(CRE|CPE|KPC|NDM|VIM|OXA-48|CARBAPENEM)/.test(flag(x))||resistantTo(x,/meropenem|imipenem|ertapenem/))),
+ }
+}
+
 export function collectIndicatorMetrics({from=null,to=null,departmentId=null}: IndicatorDemoScope={}){
  const scope=demoScope({from,to,departmentId}),{inPeriod,within,inDepartment}=scope
  // Surveillance episodes running in the period: started by its end and still open, or started inside it.

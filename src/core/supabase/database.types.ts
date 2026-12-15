@@ -18788,6 +18788,15 @@ export type Database = {
           tested: number
         }[]
       }
+      analysis_infection_incidence: {
+        Args: {
+          p_department_id?: string
+          p_from: string
+          p_organization_id: string
+          p_to: string
+        }
+        Returns: Json
+      }
       analysis_crosstab_metrics: {
         Args: {
           p_department_id?: string

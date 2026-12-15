@@ -107,4 +107,13 @@ describe('Β2: HAI not classified (ιδιοκτήτης 16/11/2026)', () => {
     expect(attention[0]).toMatchObject({ id: 'haiUnclassified', level: 'warning', text: 'Η ΛΣΦΥ δεν υπολογίζεται: 464 επεισόδια επιτήρησης χωρίς ταξινόμηση' })
     expect(attention[1].id).toBe('bundles')
   })
+  it('reads each department HAI per 1,000 of its patient days when they are known, without the episodes column', () => {
+    const snapshot = { domains: { surveillance: { haiByDepartment: [['ΜΕΘ', 'BSI', 3], ['Παθολογική', 'UTI', 2]], byDepartment: [['ΜΕΘ', 9]] } } }
+    const grid = departmentGrid(snapshot, null, {}, [], { now: new Map([['ΜΕΘ', 1500]]) })
+    expect(grid.columns.map(column => column.label[0])).toEqual(['ΛΣΦΥ / 1.000 κλινοημέρες'])
+    expect(grid.rows.find(row => row.name === 'ΜΕΘ').cells[0].value).toBe(2)
+    expect(grid.rows.find(row => row.name === 'Παθολογική')).toBeUndefined()
+    // Without patient days: the counts, as before.
+    expect(departmentGrid(snapshot, null, {}).rows.find(row => row.name === 'Παθολογική').cells[0].value).toBe(2)
+  })
 })

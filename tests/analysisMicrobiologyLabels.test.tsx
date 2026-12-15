@@ -151,6 +151,6 @@ describe('cloud status and type codes on the other Δείκτες tabs read in G
   it('HAI types keep their acronym, while the bundles of the same name read as bundles', () => {
     // Without any HAI classified, one line replaces the empty infection charts.
     expect(buildSectionModel('surveillance', snapshot, el, t).charts.some(item => item.type === 'note')).toBe(true)
-    expect(chart('prevention', 'Συμμόρφωση ανά δέσμη').rows.map(row => row[0])).toEqual(['Δέσμη CLABSI', 'Δέσμη PIV (περιφερικός φλεβικός καθετήρας)', 'Δέσμη HD (αιμοκάθαρση)'])
+    expect(chart('prevention', 'Συμμόρφωση ανά δέσμη').rows.map(row => row[0])).toEqual(['Δέσμη κεντρικού φλεβικού καθετήρα', 'Δέσμη περιφερικού φλεβικού καθετήρα', 'Δέσμη αιμοκάθαρσης'])
   })
 })

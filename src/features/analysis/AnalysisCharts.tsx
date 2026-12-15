@@ -50,7 +50,9 @@ function barChange(diff: number,suffix: string,en: boolean){const rounded=Math.r
 
 // Donut for part-to-whole: fixed categorical order, 2px surface gaps, legend
 // with value and share; hovering a slice or legend row shows it in the centre.
-export function DonutChart({rows,en,centerLabel,max:limit=6}: {rows?: readonly ChartRow[]|null; en: boolean; centerLabel?: string; max?: number}){
+export function DonutChart({rows,en,centerLabel,max:limit=6,colors}: {rows?: readonly ChartRow[]|null; en: boolean; centerLabel?: string; max?: number; colors?: Readonly<Record<string, string>>|null}){
+ // A slice may carry its own colour (a death red); the others keep the series order.
+ const colorOf=(label: string,index: number)=>colors?.[label]||SERIES_COLORS[index%SERIES_COLORS.length]
  const [active,setActive]=useState<number|null>(null)
  let data=numericRows(rows).filter(([,v])=>v>0)
  if(data.length>limit){const rest=data.slice(limit-1).reduce((s,[,v])=>s+v,0);data=[...data.slice(0,limit-1),[en?'Other':'Λοιπά',rest]]}
@@ -63,12 +65,12 @@ export function DonutChart({rows,en,centerLabel,max:limit=6}: {rows?: readonly C
  return <div className="viz-donut">
   <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={centerLabel}>
    <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="#eef2f5" strokeWidth={stroke}/>
-   <g transform={`rotate(-90 ${size/2} ${size/2})`}>{slices.map(s=><circle key={s.label} cx={size/2} cy={size/2} r={r} fill="none" stroke={SERIES_COLORS[s.index%SERIES_COLORS.length]} strokeWidth={active===s.index?stroke+6:stroke} strokeDasharray={`${s.dash} ${c-s.dash}`} strokeDashoffset={-s.offset} opacity={active==null||active===s.index?1:.35} onMouseEnter={()=>setActive(s.index)} onMouseLeave={()=>setActive(null)} style={{cursor:'pointer',transition:'opacity .12s, stroke-width .12s'}}><title>{`${s.label}: ${fmt(s.value,en)} (${Math.round(s.value/total*100)}%)`}</title></circle>)}</g>
+   <g transform={`rotate(-90 ${size/2} ${size/2})`}>{slices.map(s=><circle key={s.label} cx={size/2} cy={size/2} r={r} fill="none" stroke={colorOf(s.label,s.index)} strokeWidth={active===s.index?stroke+6:stroke} strokeDasharray={`${s.dash} ${c-s.dash}`} strokeDashoffset={-s.offset} opacity={active==null||active===s.index?1:.35} onMouseEnter={()=>setActive(s.index)} onMouseLeave={()=>setActive(null)} style={{cursor:'pointer',transition:'opacity .12s, stroke-width .12s'}}><title>{`${s.label}: ${fmt(s.value,en)} (${Math.round(s.value/total*100)}%)`}</title></circle>)}</g>
    <text x="50%" y="47%" textAnchor="middle" className="viz-donut-value">{fmt(shown?shown.value:total,en)}</text>
    <text x="50%" y="59%" textAnchor="middle" className="viz-donut-caption">{shown?`${Math.round(shown.value/total*100)}%`:centerLabel}</text>
   </svg>
   <ul className="viz-legend">{slices.map(s=><li key={s.label} className={active===s.index?'is-active':''} onMouseEnter={()=>setActive(s.index)} onMouseLeave={()=>setActive(null)}>
-   <i style={{background:SERIES_COLORS[s.index%SERIES_COLORS.length]}}/><span>{s.label}</span><strong>{fmt(s.value,en)}</strong><em>{Math.round(s.value/total*100)}%</em>
+   <i style={{background:colorOf(s.label,s.index)}}/><span>{s.label}</span><strong>{fmt(s.value,en)}</strong><em>{Math.round(s.value/total*100)}%</em>
   </li>)}</ul>
  </div>
 }
