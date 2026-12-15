@@ -51,7 +51,9 @@ import './rosters.css'
 // on a name sets the shifts that person may take. The new roster starts from the end of the previous one.
 // The department's people send requests (leave, a day off, a day they cannot work, a swap) and see the roster once it
 // is published; every change after publishing is logged.
-const WRITERS: Set<unknown> = new Set([ROLES.HOSPITAL_ADMIN, ROLES.DEPARTMENT_MANAGER, ROLES.DEMO, ROLES.PLATFORM_OWNER])
+// Hospital Admin reads every department's roster but does not build or change it (owner, 15/12/2026;
+// 20261231700800_hospital_admin_rosters_read_only.sql).
+const WRITERS: Set<unknown> = new Set([ROLES.DEPARTMENT_MANAGER, ROLES.DEMO, ROLES.PLATFORM_OWNER])
 const STAFF: Set<unknown> = new Set([ROLES.DEPARTMENT_USER, ROLES.LINK_NURSE])
 
 export function RostersPage() {
@@ -64,7 +66,8 @@ export function RostersPage() {
   const canEdit = WRITERS.has(role)
   const staffMode = !canEdit && STAFF.has(role)
   // The Division Director reads the rosters and requests of the division's departments: nothing to approve, edit or publish.
-  const overseer = role === ROLES.DIVISION_DIRECTOR
+  // Hospital Admin reads the same way, for every department.
+  const overseer = role === ROLES.DIVISION_DIRECTOR || role === ROLES.HOSPITAL_ADMIN
   const [roster, setRoster] = useState<Roster | null>(null)
   // The codes on the sheet: letters, or the hospital's own payroll numbers (ΙΑΣΩ: 4, 12, 19, 20, R, Α, Γ, Κ, B, as in
   // its Excel); chosen per department in the rules, by default the numbers in ΙΑΣΩ (owner, 8/11/2026).
@@ -690,7 +693,7 @@ export function RostersPage() {
       {loading ? (
         <div className="inline-empty">{tx('Φόρτωση…', 'Loading…')}</div>
       ) : !department && departments.length ? (
-        <div className="inline-empty">{tx('Επιλέξτε τμήμα για να δείτε ή να φτιάξετε το πρόγραμμα βαρδιών του.', 'Choose a department to see or make its shift roster.')}</div>
+        <div className="inline-empty">{canEdit ? tx('Επιλέξτε τμήμα για να δείτε ή να φτιάξετε το πρόγραμμα βαρδιών του.', 'Choose a department to see or make its shift roster.') : tx('Επιλέξτε τμήμα για να δείτε το πρόγραμμα βαρδιών του.', 'Choose a department to see its shift roster.')}</div>
       ) : !roster ? (
         <div className="inline-empty">{tx('Δεν υπάρχει τμήμα για πρόγραμμα βαρδιών.', 'No department to make a roster for.')}</div>
       ) : !visible ? (
