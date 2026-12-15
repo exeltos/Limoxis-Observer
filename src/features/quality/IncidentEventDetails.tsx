@@ -76,7 +76,7 @@ export function IncidentEventFields({ record, onChange, language }: { record: Qu
       </FormGrid>
     </>}
     {blocks.includes('blueCode') && <>
-      <FormGrid columns={2}>
+      <FormGrid columns={3}>
         <MultiSelect label={en ? 'Interventions' : 'Παρεμβάσεις'} options={detailOptions(BLUE_CODE_INTERVENTIONS, language)} selected={block('blueCode').interventions} onChange={value => set('blueCode', { interventions: value })} placeholder={en ? 'Choose…' : 'Επιλέξτε…'} searchPlaceholder={en ? 'Search…' : 'Αναζήτηση…'} emptyLabel={en ? 'No match' : 'Δεν βρέθηκε'} selectAllLabel={en ? 'All' : 'Όλες'} clearAllLabel={en ? 'None' : 'Καμία'} countLabel={count => (en ? `${count} interventions` : `${count} παρεμβάσεις`)} />
         {choice('blueCode', 'outcome', en ? 'Outcome' : 'Έκβαση', BLUE_CODE_OUTCOMES)}
         {select('blueCode', 'transferTo', en ? 'Transfer to' : 'Μεταφορά σε', TRANSFER_TARGETS)}

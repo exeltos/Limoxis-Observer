@@ -66,7 +66,7 @@ export const ODIPY_GROUPS = [
   ] },
   { key: 'outcome', el: 'Κλινικά συμβάντα έκβασης', en: 'Clinical outcome incidents', outsideForm: true, items: [
     item('death', 'Θάνατος', 'Death'),
-    item('blue-code', 'Μπλε κωδικός (ανακοπή)', 'Code blue (cardiac arrest)'),
+    item('blue-code', 'Μπλε κωδικός', 'Code blue'),
     item('obstetric', 'Μαιευτικό συμβάν', 'Obstetric incident'),
     item('readmission', 'Επανεισαγωγή', 'Readmission'),
     item('haemorrhage', 'Αιμορραγία', 'Haemorrhage'),

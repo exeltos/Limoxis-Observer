@@ -14,7 +14,7 @@ export const EVENT_TYPES = [
   option('death', 'Θάνατος', 'Death'),
   option('injury_fall_exposure', 'Τραυματισμός / πτώση / έκθεση', 'Injury / fall / exposure'),
   option('obstetric', 'Μαιευτικό συμβάν', 'Obstetric incident'),
-  option('blue_code', 'Μπλε κωδικός (ανακοπή)', 'Blue code (cardiac arrest)'),
+  option('blue_code', 'Μπλε κωδικός', 'Blue code'),
   option('return_to_theatre', 'Επιστροφή στο χειρουργείο', 'Return to theatre'),
   option('readmission', 'Επανεισαγωγή', 'Readmission'),
   option('haemorrhage', 'Αιμορραγία', 'Haemorrhage'),
