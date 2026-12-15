@@ -53,7 +53,7 @@ export function emptyIncidentReport() {
     immediateActions: '', immediateActionsEn: '', owners: [], owner: '', ownerId: null,
     anonymous: false, privacy: 'named', visibility: 'admin', visibleTo: '', reportKind: 'report', sentinel: false, rcaDueDate: '', eventType: '',
     affects: '', involvedPeople: '', patientReference: '',
-    fall: null, sharp: null, blueCode: null, obstetric: null,
+    fall: null, sharp: null, blueCode: null, obstetric: null, death: null,
   }
 }
 

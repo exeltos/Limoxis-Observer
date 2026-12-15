@@ -13621,6 +13621,113 @@ export type Database = {
           },
         ]
       }
+      quality_incident_deaths: {
+        Row: {
+          admission_date: string | null
+          autopsy_referral: boolean | null
+          burial: string | null
+          case_number: string | null
+          created_at: string
+          created_by: string | null
+          death_date: string | null
+          death_time: string | null
+          doctor_employee_id: string | null
+          doctor_label: string | null
+          evaluator_employee_id: string | null
+          evaluator_label: string | null
+          incident_id: string
+          is_neonate: boolean | null
+          kya: boolean | null
+          mother_name: string | null
+          newborn_surname: string | null
+          organization_id: string
+          registry_number: string | null
+          sex: string | null
+          status: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          admission_date?: string | null
+          autopsy_referral?: boolean | null
+          burial?: string | null
+          case_number?: string | null
+          created_at?: string
+          created_by?: string | null
+          death_date?: string | null
+          death_time?: string | null
+          doctor_employee_id?: string | null
+          doctor_label?: string | null
+          evaluator_employee_id?: string | null
+          evaluator_label?: string | null
+          incident_id: string
+          is_neonate?: boolean | null
+          kya?: boolean | null
+          mother_name?: string | null
+          newborn_surname?: string | null
+          organization_id: string
+          registry_number?: string | null
+          sex?: string | null
+          status?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          admission_date?: string | null
+          autopsy_referral?: boolean | null
+          burial?: string | null
+          case_number?: string | null
+          created_at?: string
+          created_by?: string | null
+          death_date?: string | null
+          death_time?: string | null
+          doctor_employee_id?: string | null
+          doctor_label?: string | null
+          evaluator_employee_id?: string | null
+          evaluator_label?: string | null
+          incident_id?: string
+          is_neonate?: boolean | null
+          kya?: boolean | null
+          mother_name?: string | null
+          newborn_surname?: string | null
+          organization_id?: string
+          registry_number?: string | null
+          sex?: string | null
+          status?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quality_incident_deaths_doctor_employee_id_fkey"
+            columns: ["doctor_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quality_incident_deaths_evaluator_employee_id_fkey"
+            columns: ["evaluator_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quality_incident_deaths_incident_id_organization_id_fkey"
+            columns: ["incident_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "quality_incidents"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "quality_incident_deaths_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quality_incident_falls: {
         Row: {
           bed_rails: string | null
