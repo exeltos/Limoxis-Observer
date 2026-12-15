@@ -67,7 +67,7 @@ describe('Division Director home', () => {
     for (const label of ['Προσωπικό', 'Βάρδιες Δεκεμβρίου', 'Εκπαίδευση', 'Εμβολιασμός γρίπης']) expect(screen.getAllByText(label).length).toBeGreaterThan(0)
     expect(screen.getByText('1/3')).toBeTruthy()
     const table = screen.getByRole('table')
-    for (const header of ['Τμήμα', 'Αιτήματα', 'Γρίπη', 'Υγιεινή χεριών', /Πτώσεις \/ Κατακλίσεις/]) expect(within(table).getByText(header)).toBeTruthy()
+    for (const header of ['Τμήμα', 'Αιτήματα', 'Γρίπη', /Υγιεινή χεριών/, /Πτώσεις \/ Κατακλίσεις/]) expect(within(table).getByText(header)).toBeTruthy()
     expect(within(table).getByText('Δημοσιευμένο')).toBeTruthy()
     expect(within(table).getByText('Πρόχειρο · 3 νύχτες')).toBeTruthy()
     expect(within(table).getByText('Λείπει')).toBeTruthy()
