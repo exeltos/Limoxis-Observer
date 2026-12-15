@@ -228,7 +228,7 @@ export function DivisionDepartmentView({ departmentId }: { departmentId: string 
         </dl>
       </Card>
       <Card className="dashboard-card">
-        <CardHeader icon={ArrowRight} title={tr('Δείτε αναλυτικά', 'See in detail')} subtitle={tr('Οι οθόνες ανοίγουν μόνο για ανάγνωση.', 'The screens open read only.')} />
+        <CardHeader icon={ArrowRight} title={tr('Δείτε αναλυτικά', 'See in detail')} subtitle={tr('Ανοίγουν σε αυτό το τμήμα, για ανάγνωση· στην Εκπαίδευση μπορείτε και να δημιουργήσετε εκπαίδευση τμήματος.', 'They open on this department, read only; in Training you can also create a department training.')} />
         <div className="dashboard-week-list division-links">{links.map(([Icon, label, to]) => <button type="button" key={to} onClick={() => (to === '/training' ? navigate(to, { state: trainingState }) : navigate(to))}><span className="dashboard-week-day"><Icon size={16} aria-hidden="true" /></span><span className="dashboard-week-copy"><strong>{label}</strong></span></button>)}</div>
       </Card>
     </div>}

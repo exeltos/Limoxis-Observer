@@ -202,6 +202,7 @@ describe('Β: one definition and the measures the hospital records (ιδιοκτ
     expect(home).toContain('`/registers${named}`')
     expect(home).toContain('`/controls${named}`')
     expect(home).toContain("navigate(to, { state: trainingState })")
+    expect(home).toContain('in Training you can also create a department training.')
     expect(readSource('src/features/employees/EmployeesPage.tsx')).toContain("const [linkDepartment]=useState(")
     expect(readSource('src/features/registers/RegistersPage.tsx')).toContain('startDepartment={overseer ? startDepartment : null}')
   })
