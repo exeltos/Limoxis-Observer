@@ -1,4 +1,4 @@
-import { Activity, UsersRound, Award, CalendarClock, Target, Truck, BarChart3, Beaker, BookOpenCheck, Building2, CalendarCheck, CalendarDays, CalendarRange, ChefHat, Droplets, ClipboardCheck, ClipboardList, FileText, ListChecks, Gauge, GraduationCap, Home, LayoutDashboard, LibraryBig, LineChart, MessagesSquare, Network, Pill, ShieldCheck, Stethoscope, UserSearch, Users } from 'lucide-react'
+import { Activity, UsersRound, Award, CalendarClock, Target, Truck, BarChart3, Beaker, BookOpenCheck, Building2, CalendarCheck, CalendarDays, CalendarRange, ChefHat, Droplets, ClipboardCheck, ClipboardList, FileText, ListChecks, Gauge, GraduationCap, Home, LayoutDashboard, LibraryBig, LineChart, MessagesSquare, Pill, ShieldCheck, Stethoscope, UserSearch, Users } from 'lucide-react'
 import { CAPABILITIES, MANAGEMENT_CAPABILITIES, ROLES, can, canAny, isProfileDisabled } from '../core/permissions/roles'
 import { sectionTabsFor } from '../core/navigation/sectionTabs'
 import type { LucideIcon } from 'lucide-react'
@@ -57,7 +57,7 @@ export const navigation: NavItem[]=[
   {to:'/',key:'dashboard',label:'sidebarNav.home',icon:LayoutDashboard,capability:CAPABILITIES.VIEW_DASHBOARD,excludeRoles:[ROLES.DEPARTMENT_MANAGER,ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE]},
   {to:'/my-department',key:'myDepartment',icon:Home,capability:CAPABILITIES.VIEW_MY_DEPARTMENT,roles:[ROLES.DEPARTMENT_MANAGER,ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE]},
   // «Τμήματα Διεύθυνσης»: the Division Director's departments, one row each (read only).
-  {to:'/division',key:'divisionDepartments',label:'sidebarNav.divisionDepartments',icon:Network,capability:CAPABILITIES.VIEW_MY_DEPARTMENT,roles:[ROLES.DIVISION_DIRECTOR]},
+  // «Τμήματα Διεύθυνσης» (/division) left the menu (owner, 15/12/2026): the Home shows the same table; the route stays.
   // «Επιτήρηση» (Surveillance): the patient registry, the surveillance episodes and the outbreak investigations, one section with tabs.
   // The department's roles have neither (owner 01/12/2026: «επιτήρηση μόνο ο προϊστάμενος λοιμώξεων… το τμήμα δεν χρειάζεται
   // να βλέπει εργαστήριο, τρυβλία ή καλλιέργειες εργαζομένων»): they see their department's patients («Ασθενείς») instead.
@@ -226,7 +226,7 @@ const roleMenuPolicy: Readonly<Record<string, ListPolicy | GroupedPolicy>>=Objec
   ),
   // The Division Director: the division's departments, their rosters and staff, read only.
   [ROLES.DIVISION_DIRECTOR]:policy(
-    ['dashboard','divisionDepartments','rosters','employees','training','interviews','calendar'],
+    ['dashboard','rosters','employees','training','interviews','calendar'],
     ['controls','departmentRegisters','quality','documents','library'],
     ['management','pharmacy','occupationalHealth','qualityMeasures'],
   ),

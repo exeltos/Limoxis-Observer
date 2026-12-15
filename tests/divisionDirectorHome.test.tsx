@@ -209,13 +209,12 @@ describe('role preview: the division picker', () => {
 })
 
 describe('Division Director: menu and read-only access', () => {
-  it('has the division departments, the rosters and the read-only screens in the menu', () => {
+  it('has the rosters and the read-only screens in the menu; the division departments only on the Home', () => {
     const items = navigationFor({ role: ROLES.DIVISION_DIRECTOR })
     const keys = items.map(item => item.key)
-    for (const key of ['dashboard', 'divisionDepartments', 'rosters', 'employees', 'training', 'interviews', 'calendar', 'controls', 'departmentRegisters', 'quality', 'documents', 'library']) expect(keys).toContain(key)
-    for (const key of ['management', 'qualityMeasures', 'myDepartment', 'pharmacy', 'occupationalHealth']) expect(keys).not.toContain(key)
+    for (const key of ['dashboard', 'rosters', 'employees', 'training', 'interviews', 'calendar', 'controls', 'departmentRegisters', 'quality', 'documents', 'library']) expect(keys).toContain(key)
+    for (const key of ['divisionDepartments', 'management', 'qualityMeasures', 'myDepartment', 'pharmacy', 'occupationalHealth']) expect(keys).not.toContain(key)
     expect(items.find(item => item.key === 'rosters').label).toBe('sidebarNav.divisionRosters')
-    expect(items.find(item => item.key === 'divisionDepartments').to).toBe('/division')
     // the other roles keep their labels and menus
     expect(navigationFor({ role: ROLES.DEPARTMENT_MANAGER }).find(item => item.key === 'rosters').label).toBe('sidebarNav.rosters')
     expect(navigationFor({ role: ROLES.QUALITY_MANAGER }).map(item => item.key)).not.toContain('departmentRegisters')
