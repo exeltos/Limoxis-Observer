@@ -40,7 +40,7 @@ describe('the programme’s page: editor, read-only or the list', () => {
 })
 
 describe('who manages a department training', () => {
-  it('only a department head creates one (the Department Manager, the Laboratory head), for a department of their own', () => {
+  it('only a department head creates one (the Department Manager, the Laboratory head, the Division Director), for a department of their own', () => {
     expect(canCreateDepartmentTraining('department_manager', false, icu)).toBe(true)
     expect(canCreateDepartmentTraining('laboratory_head', false, [icu, medicine])).toBe(true)
     expect(canCreateDepartmentTraining('laboratory_head', false, [])).toBe(false)
@@ -51,7 +51,8 @@ describe('who manages a department training', () => {
     expect(canCreateDepartmentTraining('department_manager', false, null)).toBe(false)
     expect(canCreateDepartmentTraining('department_manager', true, icu)).toBe(false)
     expect(canCreateDepartmentTraining('department_user', false, icu)).toBe(false)
-    expect(canCreateDepartmentTraining('division_director', false, icu)).toBe(false)
+    expect(canCreateDepartmentTraining('division_director', false, [icu, medicine])).toBe(true)
+    expect(canCreateDepartmentTraining('division_director', false, [])).toBe(false)
   })
 
   it('manages only a department training of an own department; a locked one through the amendment with a reason', () => {
