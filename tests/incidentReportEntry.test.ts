@@ -47,7 +47,12 @@ describe('the ΟΔΙΠΥ fields on the report (owner 02/12/2026)', () => {
   it('asks whom it concerns and the category, both required, and keeps them on the record', () => {
     expect(form).toContain('draft.affects && isOdipyCategory(draft.category)')
     expect(form).toContain("category: !isIncident ? subject : isOdipyCategory(draft.category) ? draft.category : 'other',")
-    expect(form).toContain("odipyGroupOptions(language).filter(group => group.value !== 'outcome')")
+    expect(form).toContain('...odipyGroupOptions(language)]}')
+  })
+  it('lets the employee report a death or a blue code with its details, in the same incident (owner 15/12/2026)', () => {
+    expect(form).toContain("onChange={value => patch({ category: String(value), eventType: odipyEventType(String(value)) })}")
+    expect(form).toContain('{draft.eventType && <IncidentEventFields record={draft}')
+    expect(form).toContain("eventType: isIncident ? odipyEventType(draft.category) : '',")
   })
   it('asks for the people involved, the patient of the department, and shows the form’s notes', () => {
     expect(form).toContain("value={draft.involvedPeople} onChange={value => set('involvedPeople', value)} employees={employeeRows}")

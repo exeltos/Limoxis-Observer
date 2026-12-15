@@ -278,8 +278,8 @@ td.quality-register-actions{width:48px;text-align:right}
 .quality-report-form .lo-form-grid{align-items:start!important}
 .quality-report-form .lo-form-grid>*{display:flex;flex-direction:column;gap:0;margin:0!important}
 .quality-report-form .lo-form-grid>.quality-report-privacy{flex-direction:row;grid-column:1/-1;justify-self:start;width:max-content;max-width:100%}
-.record-section.quality-report-form .lo-form-grid.cols-3>*>label{display:block!important;box-sizing:border-box;height:28px!important;line-height:16px!important;padding:0 0 12px!important}
-.record-section.quality-report-form .lo-form-grid.cols-3.lo-form-grid>*>span.lo-field-label{display:block!important;height:16px!important;line-height:16px!important;padding:0!important;box-sizing:border-box}
+.record-section.quality-report-form .lo-form-grid.cols-3:not(.quality-event-details>*)>*>label{display:block!important;box-sizing:border-box;height:28px!important;line-height:16px!important;padding:0 0 12px!important}
+.record-section.quality-report-form .lo-form-grid.cols-3:not(.quality-event-details>*).lo-form-grid>*>span.lo-field-label{display:block!important;height:16px!important;line-height:16px!important;padding:0!important;box-sizing:border-box}
 .quality-report-form .lo-form-grid :is(input:not([type="checkbox"]),select,button.searchable-select-trigger){height:40px!important;min-height:40px!important;box-sizing:border-box}
 .quality-report-form .lo-form-grid .time-field-control{margin-top:1px}
 .quality-report-pair.lo-form-grid>*>label{display:block;height:24px;padding-bottom:5px;box-sizing:border-box}
