@@ -334,8 +334,28 @@ export function buildSectionModel(tab: string, snapshot: AnalysisSnapshot | null
     case 'surveillance': {
       // No HAI classified (or no device recorded) in the period: one line instead of empty charts.
       const classified = (s.byCaseStatus || []).reduce((sum: number, [, n]: MetricRow) => sum + (Number(n) || 0), 0)
+      // The four infection rates (owner, 15/12/2026): HAI per 1,000 patient days (the summary's figure) and the device
+      // infections per 1,000 device days of the ICU/NICU registers. Under 50 device days a rate swings with one case: said so.
+      const m = (options.rates?.deviceMetrics || {}) as Record<string, unknown>
+      const num = (...keys: string[]) => { for (const key of keys) { const value = Number(m[key]); if (m[key] != null && Number.isFinite(value)) return value } return null }
+      const fmt = (value: number) => new Intl.NumberFormat(en ? 'en-GB' : 'el-GR', { maximumFractionDigits: 1 }).format(value)
+      const deviceRate = (label: [string, string], events: number | null, days: number | null, unit: [string, string]): MetricRow => {
+        if (!days) return [tx(...label), '—', tx(`χωρίς ${unit[0]} στην περίοδο`, `no ${unit[1]} in the period`)]
+        const value = Math.round((events || 0) / days * 1000 * 10) / 10, few = days < 50
+        return [tx(...label), value, tx(`${events || 0} λοιμώξεις σε ${fmt(days)} ${unit[0]}${few ? ' · λίγα δεδομένα' : ''}`, `${events || 0} infections in ${fmt(days)} ${unit[1]}${few ? ' · few data' : ''}`), few ? '' : value > 0 ? 'warning' : 'good']
+      }
+      const haiRate = override('haiRate'), patientDays = num('patient_days')
+      // Handed in by «Εικόνα νοσοκομείου» (even empty): the summary's figure, never a second one.
+      const haiValue = options.rates && 'haiRate' in options.rates ? haiRate : haiRate ?? (classified && patientDays ? Math.round((s.haiConfirmed ?? 0) / patientDays * 1000 * 100) / 100 : null)
+      const rateRows: MetricRow[] = [
+        [tx('ΛΣΦΥ ανά 1.000 κλινοημέρες', 'HAI per 1,000 patient days'), classified && haiValue != null ? haiValue : '—', !classified ? tx('δεν γίνεται ταξινόμηση', 'not classified') : haiValue == null ? tx('λείπουν οι κλινοημέρες της περιόδου', 'the patient days of the period are missing') : tx('επιβεβαιωμένες ΛΣΦΥ', 'confirmed HAI'), haiValue ? 'warning' : ''],
+        deviceRate(['Βακτηριαιμίες κεντρικού καθετήρα ανά 1.000 ημέρες', 'Central line bloodstream infections per 1,000 days'], num('clabsi_episodes', 'clabsi_events'), num('cvc_device_days', 'central_line_days'), ['ημέρες κεντρικού καθετήρα', 'central line days']),
+        deviceRate(['Πνευμονίες αναπνευστήρα ανά 1.000 ημέρες', 'Ventilator pneumonias per 1,000 days'], num('vap_episodes', 'vap_events'), num('ventilator_device_days', 'ventilator_days'), ['ημέρες μηχανικού αερισμού', 'ventilator days']),
+        deviceRate(['Ουρολοιμώξεις καθετήρα ανά 1.000 ημέρες', 'Catheter urinary infections per 1,000 days'], num('cauti_events'), num('urinary_catheter_days'), ['ημέρες ουροκαθετήρα', 'urinary catheter days']),
+      ]
       return {
       kpis: [
+        ...rateRows,
         [tx('Επεισόδια επιτήρησης', 'Surveillance episodes'), s.total ?? 0, tx(`${s.active ?? 0} ενεργά · ${s.closed ?? 0} ολοκληρωμένα`, `${s.active ?? 0} active · ${s.closed ?? 0} completed`)],
         [tx('Επιβεβαιωμένες ΛΣΦΥ', 'Confirmed HAI'), classified ? (s.haiConfirmed ?? 0) : '—', classified ? tx(`${s.haiProbable ?? 0} πιθανές / υπό διερεύνηση`, `${s.haiProbable ?? 0} probable / suspected`) : tx('δεν γίνεται ταξινόμηση', 'not classified'), s.haiConfirmed ? 'warning' : ''],
         [tx('Ενεργές απομονώσεις', 'Active isolations'), s.isolationActive ?? 0, s.isolationReviewOverdue ? tx(`${s.isolationReviewOverdue} με εκπρόθεσμη επανεκτίμηση`, `${s.isolationReviewOverdue} with overdue review`) : tx('Χωρίς εκπρόθεσμες επανεκτιμήσεις', 'No overdue reviews'), s.isolationReviewOverdue ? 'danger' : '', 'now'],

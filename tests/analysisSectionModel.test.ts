@@ -30,9 +30,23 @@ describe('Analysis section model', () => {
     expect(model.charts.find(chart => chart.title === 'Υγιεινή χεριών ανά τμήμα').rows).toEqual([['ΜΕΘ', 80, '10']])
   })
 
+  it('shows the infection rates per 1,000 patient and device days, with few data under 50 days', () => {
+    const rates = { haiRate: 1.25, deviceMetrics: { clabsi_episodes: 5, cvc_device_days: 35, vap_episodes: 2, ventilator_device_days: 400, cauti_events: 0, urinary_catheter_days: 0 } }
+    const rows = buildSectionModel('surveillance', snapshot, tx, undefined, { rates }).kpis.slice(0, 4)
+    expect(rows.map(row => row[1])).toEqual([1.25, 142.9, 5, '—'])
+    expect(rows[1][2]).toContain('λίγα δεδομένα')
+    expect(rows[1][3]).toBe('')
+    expect(rows[2][2]).not.toContain('λίγα δεδομένα')
+    expect(rows[2][3]).toBe('warning')
+    // The demo's metric names give the same rates.
+    const demo = buildSectionModel('surveillance', snapshot, tx, undefined, { rates: { deviceMetrics: { clabsi_events: 1, central_line_days: 100, patient_days: 1000 } } }).kpis.slice(0, 2)
+    expect(demo.map(row => row[1])).toEqual([2, 10])
+  })
+
   it('shows confirmed HAI, isolations and translated classification labels', () => {
     const model = buildSectionModel('surveillance', snapshot, tx)
-    expect(model.kpis.map(row => row[1])).toEqual([6, 2, 1, 1])
+    // No patient or device days: the four rates read «—» (hidden), the counts follow.
+    expect(model.kpis.map(row => row[1])).toEqual(['—', '—', '—', '—', 6, 2, 1, 1])
     const overview = buildSectionModel('overview', snapshot, tx)
     expect(overview.charts.find(chart => chart.type === 'donut').rows).toEqual([['Επιβεβαιωμένη', 2], ['Υπό διερεύνηση', 1]])
     // The infection-type bars repeated the totals of the department × type table: left out.
