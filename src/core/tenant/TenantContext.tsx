@@ -14,7 +14,7 @@ import { readSessionJson, removeSessionValue, writeSessionJson } from '../storag
 import { useHybridWorkplace } from '../workplace/useHybridWorkplace'
 import { isLabRole } from '../workplace/workplaceModel'
 
-import { SAMPLE_DEFAULT_DEPARTMENT, SAMPLE_DEFAULT_DIVISION, SAMPLE_DIVISION_DEPARTMENTS, SAMPLE_LABORATORY_DEPARTMENT } from './sampleDepartments'
+import { SAMPLE_DEFAULT_DEPARTMENT, SAMPLE_DEFAULT_DIVISION, SAMPLE_DIVISION_CATEGORIES, SAMPLE_DIVISION_DEPARTMENTS, SAMPLE_LABORATORY_DEPARTMENT } from './sampleDepartments'
 import type { Membership, RolePreview, Tenant, TenantContextValue } from './tenantTypes'
 
 export const TenantContext = createContext<TenantContextValue | null>(null)
@@ -205,7 +205,7 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
       const sampleData = tenant?.mode === 'demo' || platformDemoMode
       const division = rolePreview.division || (sampleData ? SAMPLE_DEFAULT_DIVISION : '')
       const departmentIds = rolePreview.departmentIds?.length ? [...rolePreview.departmentIds] : sampleData ? [...(SAMPLE_DIVISION_DEPARTMENTS[division] || [])] : []
-      return {...preview, departmentIds, divisionId: division || null, divisionName: rolePreview.divisionName || '', previewDepartment: null, previewDepartments: sampleData ? departmentIds : null}
+      return {...preview, departmentIds, divisionId: division || null, divisionName: rolePreview.divisionName || '', previewDepartment: null, previewDepartments: sampleData ? departmentIds : null, previewCategories: sampleData ? [...(SAMPLE_DIVISION_CATEGORIES[division] || [])] : null}
     }
     // In a real organization the previewed department is a real department:
     // scope by its id (as a member of that department) and show its name. A kitchen

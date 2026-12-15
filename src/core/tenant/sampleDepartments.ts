@@ -30,3 +30,8 @@ export const SAMPLE_DIVISION_DEPARTMENTS: Readonly<Record<string, readonly strin
   'demo-div-2': Object.freeze(['Κουζίνα', 'Αποστείρωση', 'Τεχνική Υπηρεσία']),
 })
 export const SAMPLE_DEFAULT_DIVISION = 'demo-div-1'
+// The professional categories each sample division covers (hr_division_categories in a hospital).
+export const SAMPLE_DIVISION_CATEGORIES: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  'demo-div-1': Object.freeze(['nursing']),
+  'demo-div-2': Object.freeze(['technical', 'support', 'administrative']),
+})

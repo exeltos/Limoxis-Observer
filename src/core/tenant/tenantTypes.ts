@@ -48,6 +48,8 @@ export interface Membership {
   divisionId?: string | null
   divisionName?: string
   previewDepartments?: string[] | null
+  // A previewed Division Director in the sample data: the professional categories of the division.
+  previewCategories?: string[] | null
   // Πρόσθετα (organization_member_capabilities) και δικαιώματα προσαρμοσμένου ρόλου.
   capabilities: string[]
   customCapabilities: string[]

@@ -1,5 +1,6 @@
 import { CAPABILITIES,ROLES,can } from './roles'
 import { SCOPES } from './accessModel'
+import { professionalCategoryOf } from '../staff/professionalCategory'
 
 // Front-end UX scope. Supabase RLS is the authority; this policy mirrors the
 // same boundaries so the UI never advertises records/actions a role cannot use.
@@ -64,7 +65,10 @@ function withinScope(scope: string, {membership, userId, record}:{membership?: L
     if(previewDepartment) return [recordDepartment, record.department].includes(previewDepartment)
     // A previewed Division Director in the sample data: the departments of the division, by name.
     const previewDepartments=membership?.previewDepartments ?? null
+    // Only the staff of the division's professional categories, as the database does in a hospital (employees).
+    const previewCategories=membership?.previewCategories ?? null
     if(Array.isArray(previewDepartments)) return [recordDepartment, record.department].some(value=>Boolean(value)&&previewDepartments.includes(value))
+      && (!Array.isArray(previewCategories) || !previewCategories.length || !('profession' in record) || previewCategories.includes(professionalCategoryOf(record.profession, record.staffCategory) ?? ''))
     // Department-scoped roles must never gain access merely because a record is
     // missing its department key. RLS follows the same fail-closed principle.
     return Boolean(recordDepartment) && allowed.includes(recordDepartment)
