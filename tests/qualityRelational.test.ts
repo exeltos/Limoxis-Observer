@@ -19,6 +19,8 @@ const sqlList = pattern => [...migration.match(pattern)[1].matchAll(/'([a-z_]+)'
 describe('incident event details', () => {
   it('records the blocks of the event type, and sharps after a sharp-object injury', () => {
     expect(detailBlocks({ eventType: 'death' })).toEqual(['death'])
+    expect(detailBlocks({ eventType: 'blue_code', blueCode: { outcome: 'unsuccessful' } as never })).toEqual(['blueCode', 'death'])
+    expect(detailBlocks({ eventType: 'blue_code', blueCode: { outcome: 'successful' } as never })).toEqual(['blueCode'])
     expect(detailBlocks({ eventType: 'injury_fall_exposure' })).toEqual(['fall'])
     expect(detailBlocks({ eventType: 'injury_fall_exposure', fall: { injurySubcategory: 'sharp_object' } as never })).toEqual(['fall', 'sharp'])
     expect(detailBlocks({ eventType: 'blue_code' })).toEqual(['blueCode'])

@@ -99,10 +99,11 @@ export const emptyObstetric = (): IncidentObstetric => ({ subcategory: '' })
 export const emptyDeath = (): IncidentDeath => ({ deathDate: '', deathTime: '', admissionDate: '', caseNumber: '', registryNumber: '', sex: '', autopsyReferral: null, isNeonate: null, newbornSurname: '', motherName: '', burial: '', kya: null, doctorEmployeeId: '', doctorLabel: '', evaluatorEmployeeId: '', evaluatorLabel: '', deathStatus: '' })
 const EMPTY: { [K in IncidentDetailKey]: () => IncidentDetailBlocks[K] } = { fall: emptyFall, sharp: emptySharp, blueCode: emptyBlueCode, obstetric: emptyObstetric, death: emptyDeath }
 
-// The blocks an event type records; the sharps block follows a sharp-object injury.
+// The blocks an event type records; the sharps block follows a sharp-object injury, the death block a failed blue code.
 export function detailBlocks(record: QualityDraft = {}): IncidentDetailKey[] {
   if (record.eventType === 'injury_fall_exposure') return record.fall?.injurySubcategory === 'sharp_object' ? ['fall', 'sharp'] : ['fall']
-  if (record.eventType === 'blue_code') return ['blueCode']
+  // A blue code that failed is a death too, with its death details (FileMaker kept them so).
+  if (record.eventType === 'blue_code') return record.blueCode?.outcome === 'unsuccessful' ? ['blueCode', 'death'] : ['blueCode']
   if (record.eventType === 'obstetric') return ['obstetric']
   if (record.eventType === 'death') return ['death']
   return []
