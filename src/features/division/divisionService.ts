@@ -78,7 +78,7 @@ const SAMPLE_DIVISIONS: Array<{ id: string, name: string, categories: string[] }
   { id: 'demo-div-2', name: 'Διεύθυνση Λειτουργιών', categories: ['technical', 'support', 'administrative'] },
 ]
 // Hand hygiene, falls and flu vaccination come from the Demo's own records, as the other screens show them:
-// the observations of the last 90 days (Prevention), the falls reported in the last 30 days (Quality) and the
+// the observations of the last 12 months (Prevention), the falls reported in the last 30 days (Quality) and the
 // staff with a flu vaccination in the last 12 months (Occupational health). A department without staff in the
 // sample records keeps its written flu figure; one without observations shows «—».
 // Counted back from the sample records' own today (the authored day moved by the demo clock, as the records are).

@@ -79,7 +79,7 @@ export function DivisionDepartmentsTable({ departments = [], nextMonth, loading 
     ] : []),
     { key: 'trainingPct', label: tr('Εκπαίδευση', 'Training'), className: 'division-number' },
     { key: 'fluPct', label: tr('Γρίπη', 'Flu'), className: 'division-number' },
-    { key: 'handHygienePct', label: tr('Υγιεινή χεριών', 'Hand hygiene'), className: 'division-number' },
+    { key: 'handHygienePct', label: <>{tr('Υγιεινή χεριών', 'Hand hygiene')}<br />{tr('12 μήνες', '12 months')}</>, ariaLabel: tr('Υγιεινή χεριών 12 μήνες', 'Hand hygiene 12 months'), className: 'division-number' },
     { key: 'falls30', label: <>{tr('Πτώσεις / Κατακλίσεις', 'Falls / Pressure ulcers')}<br />{tr('30 ημ.', '30 days')}</>, ariaLabel: tr('Πτώσεις / Κατακλίσεις 30 ημ.', 'Falls / Pressure ulcers 30 days'), className: 'division-number', sortValue: (row: DivisionDepartment) => (Number(row.falls30) || 0) + (Number(row.pressureUlcers30) || 0) },
   ]
   return <RegistryTable className="division-table" columns={columns} rows={departments} rowKey={row => row.id} loading={loading} error={error} onRetry={onRetry}
