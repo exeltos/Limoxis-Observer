@@ -139,7 +139,7 @@ export function DocumentAcknowledgementsPage() {
   const title = en ? 'Read acknowledgements' : 'Επιβεβαιώσεις ανάγνωσης'
 
   // The Department Manager and the Division Director: the reads of their department (owner 02/12/2026).
-  if (!canSeeAll && (permissionRole === ROLES.DEPARTMENT_MANAGER || permissionRole === ROLES.DIVISION_DIRECTOR)) return <DepartmentReadsView organizationId={organizationId} isDemo={Boolean(isDemo)} language={language} />
+  if (!canSeeAll && (permissionRole === ROLES.DEPARTMENT_MANAGER || permissionRole === ROLES.DIVISION_DIRECTOR)) return <DepartmentReadsView organizationId={organizationId} isDemo={Boolean(isDemo)} language={language} division={permissionRole === ROLES.DIVISION_DIRECTOR} />
   if (!canSeeAll) {
     const mine = (n.visibleAnnouncements as NotifAnnouncement[]).filter((a) => a.requiresAck && String(a.linkPath || '').startsWith(DOCUMENT_LINK_PREFIX))
     return <Page title={en ? 'My protocols to read' : 'Πρωτόκολλα προς ανάγνωση'} subtitle={en ? 'Documents sent to you for read acknowledgement.' : 'Έγγραφα που σας στάλθηκαν για επιβεβαίωση ανάγνωσης.'}>

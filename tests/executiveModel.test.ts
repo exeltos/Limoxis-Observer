@@ -201,6 +201,8 @@ describe('Β: one definition and the measures the hospital records (ιδιοκτ
     expect(page).toContain("['hospital_director','division_director'].includes(String(isRolePreview?role:(actualRole||role)))?'inForce':'current'")
     expect(page).toContain("status==='inForce'?['published','approved'].includes(x?.status)")
     expect(page).toContain("subtitle={permissionRole==='division_director'?(en?'The documents of the departments in your division")
+    expect(readSource('src/features/documents/DepartmentReadsView.tsx')).toContain("subtitle={division ? (en ? 'Who in the departments of your division")
+    expect(readSource('src/features/documents/DocumentAcknowledgementsPage.tsx')).toContain('division={permissionRole === ROLES.DIVISION_DIRECTOR}')
   })
 
   it('the administrator home opens each list already filtered to what it counted', async () => {
