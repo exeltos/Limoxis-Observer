@@ -48,3 +48,11 @@ describe('Report and corrective action live messages (owner, 15/12/2026)', () =>
     expect(readSource('src/core/notifications/LiveMessageCards.tsx')).toContain("'capa_closed'")
   })
 })
+
+describe('Quality Centre for the Division Director', () => {
+  it('hides the Suppliers tab and falls back to the overview', () => {
+    const page = readSource('src/features/quality/QualityPage.tsx')
+    expect(page).toContain("const suppliersOn=moduleEnabled('suppliers')&&role!==ROLES.DIVISION_DIRECTOR")
+    expect(page).toContain("(tabState==='resources'&&!EQUIPMENT_SHOWN&&!suppliersOn)?'overview'")
+  })
+})

@@ -130,7 +130,8 @@ export function QualityPage({section=''}: { section?: string }={}){
  // Where «Indicators» puts its «Export» and «⋯» (the top bar).
  const [indicatorActions,setIndicatorActions]=useState<HTMLDivElement | null>(null)
  const {user}=useAuth()
- const suppliersOn=moduleEnabled('suppliers')
+ // The Division Director oversees departments, not the hospital's suppliers (owner, 15/12/2026): no Suppliers tab.
+ const suppliersOn=moduleEnabled('suppliers')&&role!==ROLES.DIVISION_DIRECTOR
  const navigate=useNavigate()
  const {goTo}=useContextualNavigation('/quality')
  const [initial]=useState(()=>qualityTabOf(new URLSearchParams(window.location.search).get('tab'))||qualityTabOf(readSessionValue(RETURN_KEY,''))||{tab:measures?'indicators':'overview',view:null})
@@ -140,7 +141,7 @@ export function QualityPage({section=''}: { section?: string }={}){
  const [tabState,setTab]=useState(measures?'indicators':initial.tab)
  // The Quality Center and «Indicators & objectives» are one page: going from the second to the first keeps the page (and
  // its last tab), so the Center never shows the indicators tab (it is not one of its tabs).
- const tab=measures?'indicators':tabState==='indicators'?'overview':tabState
+ const tab=measures?'indicators':tabState==='indicators'||(tabState==='resources'&&!EQUIPMENT_SHOWN&&!suppliersOn)?'overview':tabState
  const [measureView,setMeasureView]=useState(initial.tab==='indicators'&&initial.view||'indicators')
  const [resourceView,setResourceView]=useState(()=>EQUIPMENT_SHOWN?(initial.tab==='resources'&&initial.view||'equipment'):'suppliers')
  useEffect(()=>{if(EQUIPMENT_SHOWN&&!suppliersOn&&resourceView==='suppliers')setResourceView('equipment')},[suppliersOn,resourceView])
