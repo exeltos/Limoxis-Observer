@@ -14,8 +14,8 @@ const SHOWN = 3
 const CHECK_MS = 3000
 const typing = () => { const el = document.activeElement as HTMLElement | null; return Boolean(el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) }
 const ICONS = { danger: AlertOctagon, warning: AlertTriangle, info: Bell, success: CheckCircle2 }
-// Good news (an indicator back on target) is green; the database keeps it as «info».
-const GOOD_NEWS = new Set(['indicator_recovered'])
+// Good news (an indicator back on target, a corrective action completed) is green; the database keeps it as «info».
+const GOOD_NEWS = new Set(['indicator_recovered', 'capa_closed'])
 
 function timeOf(value: string, en: boolean) {
   const date = new Date(value)

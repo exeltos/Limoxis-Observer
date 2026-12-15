@@ -24,8 +24,27 @@ describe('Indicator live messages (owner, 15/12/2026)', () => {
     expect(INDICATOR_ALERT_ROLES).toContain('infection_control_lead')
     expect(INDICATOR_ALERT_ROLES).not.toContain('department_user')
     expect(readSource('src/core/notifications/NotificationContext.tsx')).toContain('runIndicatorAlerts(tenant.id,hospitalToday())')
-    expect(readSource('src/core/notifications/LiveMessageCards.tsx')).toContain("const GOOD_NEWS = new Set(['indicator_recovered'])")
+    expect(readSource('src/core/notifications/LiveMessageCards.tsx')).toContain("const GOOD_NEWS = new Set(['indicator_recovered', 'capa_closed'])")
     const quality = demoLiveMessages('quality_manager', Date.parse('2026-12-15T10:00:00Z'))
     expect(quality.map(row => row.kind)).toContain('indicator_breach')
+  })
+})
+
+describe('Report and corrective action live messages (owner, 15/12/2026)', () => {
+  const migration = readSource('supabase/migrations/20261231701900_report_live_messages.sql')
+
+  it('new infection reports, notifiable diseases and exposures reach the Infection Control team', () => {
+    expect(migration).toContain("'infection_case', 'warning'")
+    expect(migration).toContain("'notifiable_disease', 'danger'")
+    expect(migration).toContain("array['occupational_physician', 'infection_control_lead', 'infection_control_member']")
+    expect(migration).toContain('if (select auth.uid()) is null')
+    expect(migration).not.toMatch(/^\s*(drop|revoke|delete)\b/im)
+  })
+
+  it('a corrective action tells whoever opened it, and the reporter when it closes', () => {
+    expect(migration).toContain("'capa_verification', 'warning'")
+    expect(migration).toContain("'capa_closed', 'info'")
+    expect(migration).toContain('i.id::text = new.source_id::text')
+    expect(readSource('src/core/notifications/LiveMessageCards.tsx')).toContain("'capa_closed'")
   })
 })
