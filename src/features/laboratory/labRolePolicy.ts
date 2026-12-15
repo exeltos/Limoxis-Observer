@@ -32,4 +32,15 @@ export function labNewChoices({ canCreate, canPropose, en }: { canCreate: boolea
     canPropose && { id: 'proposal' as const, label: en ? 'Propose a positive' : 'Πρόταση θετικού' },
   ].filter((choice): choice is LabNewChoice => Boolean(choice))
 }
+// «Καταχώριση δείγματος»: από πού μπορεί να είναι το δείγμα (ιδιοκτήτης 15/12/2026). Τα τμήματα καταχωρούν μόνο
+// δείγματα ασθενή· δείγματα εργαζομένου και περιβάλλοντος καταχωρούν μόνο το Εργαστήριο και ο Έλεγχος Λοιμώξεων.
+// Το Εργαστήριο δεν καταχωρεί ασθενή (στέλνει «Πρόταση θετικού»). Η βάση κρατά τον ίδιο κανόνα
+// (20261231701700_lab_sample_subject_roles.sql).
+export type LabSampleSubject = 'patient' | 'employee' | 'environment'
+export const isInfectionControl = (role: string | null | undefined): boolean => role === ROLES.INFECTION_CONTROL_LEAD || role === ROLES.INFECTION_CONTROL_MEMBER
+export function labSampleSubjects({ role, canManage, canRequest, labProposer }: { role: string | null | undefined, canManage: boolean, canRequest: boolean, labProposer: boolean }): LabSampleSubject[] {
+  const patient = canRequest || (canManage && !labProposer)
+  const other = canManage || isInfectionControl(role)
+  return [patient && 'patient', other && 'employee', other && 'environment'].filter(Boolean) as LabSampleSubject[]
+}
 export const labNewLabel = (en: boolean): string => (en ? 'New' : 'Νέο')

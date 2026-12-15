@@ -14,7 +14,7 @@ import { ReportingPanel } from '../reporting/ReportingPanel'
 import { OverflowMenu } from '../../design-system/OverflowMenu'
 import { ObserverDialog } from '../../design-system/ObserverDialog'
 import { PlatesPanel } from './PlatesPanel'
-import { labCanExport, labNewChoices, labNewLabel, labShowsNotifiableTab } from './labRolePolicy'
+import { labCanExport, labNewChoices, labNewLabel, labSampleSubjects, labShowsNotifiableTab, type LabSampleSubject } from './labRolePolicy'
 import { Page } from '../../design-system/Page'
 import { EntityRecordShell } from '../../design-system/EntityRecordShell'
 import { FormSubmit, useFormValidation } from '../../design-system/FormValidation'
@@ -182,7 +182,10 @@ export function LaboratoryWorkspace() {
   const clearFilters = () => { setQuery(''); setStatus('all'); setResult('all'); setDepartment('all'); setPeriod('all'); setQuick('all'); setScope(LAB_RESULT_SCOPES.ALL) }
   // A department requests cultures for its own department; the laboratory manages all samples.
   const canRequestOnly = !can(role || actualRole, CAPABILITIES.MANAGE_LAB_SAMPLES, membership?.capabilities ?? [], membership?.customCapabilities ?? []) && can(role || actualRole, CAPABILITIES.REQUEST_LAB_SAMPLES, membership?.capabilities ?? [], membership?.customCapabilities ?? [])
-  const canCreate = canPerform({ role: role || actualRole, addOns: membership?.capabilities ?? [], customCapabilities: membership?.customCapabilities ?? [], action: UI_ACTIONS.CREATE, resourceCapability: canRequestOnly ? CAPABILITIES.REQUEST_LAB_SAMPLES : CAPABILITIES.MANAGE_LAB_SAMPLES })
+  const canCreateByCapability = canPerform({ role: role || actualRole, addOns: membership?.capabilities ?? [], customCapabilities: membership?.customCapabilities ?? [], action: UI_ACTIONS.CREATE, resourceCapability: canRequestOnly ? CAPABILITIES.REQUEST_LAB_SAMPLES : CAPABILITIES.MANAGE_LAB_SAMPLES })
+  // The departments register patient samples only; employee and environment samples are the laboratory's and Infection Control's.
+  const sampleSubjects = labSampleSubjects({ role: role || actualRole, canManage: canCreateByCapability && !canRequestOnly, canRequest: canCreateByCapability && canRequestOnly, labProposer })
+  const canCreate = sampleSubjects.length > 0
   const registerLabel = language === 'el' ? 'Καταχώριση δείγματος' : 'Register sample'
   const recorded = repositoryRows.filter(sample => canAccessRecord(sample))
   const empty = samplesLoading ? { title: language === 'el' ? 'Φόρτωση δειγμάτων…' : 'Loading samples…' }
@@ -280,7 +283,7 @@ export function LaboratoryWorkspace() {
     { key: 'use', label: t('patientDuplicate.useExisting'), onClick: (patient: Patient) => createSample({ ...duplicate.draft, newPatient: false, subjectCode: patient.id, subjectName: patient.name, subjectNameEn: patient.nameEn || patient.name }, true) },
   ]} />
   if (newOpen) return <>
-    <NewSampleCard allowPatient={!labProposer} scopedDepartmentIds={canRequestOnly ? membership?.departmentIds ?? [] : []} optionalQuestions={canRequestOnly} t={t} language={language} patients={patients} employees={employees as LabEmployee[]} recentSamples={repositoryRows} onClose={() => setNewOpen(false)} onSave={createSample}/>
+    <NewSampleCard subjects={sampleSubjects} scopedDepartmentIds={canRequestOnly ? membership?.departmentIds ?? [] : []} optionalQuestions={canRequestOnly} t={t} language={language} patients={patients} employees={employees as LabEmployee[]} recentSamples={repositoryRows} onClose={() => setNewOpen(false)} onSave={createSample}/>
     {duplicateDialog}
   </>
   // «Export» of the list as it is shown now (after the filters): print, PDF and Excel on the shared layout.
@@ -381,15 +384,16 @@ export function LaboratoryWorkspace() {
 // The departments a user may choose: all, or only those in their scope.
 function allowedDepartmentsFor(scopedIds: string[], departments: LibraryDepartment[]) { return scopedIds.length ? departments.filter(item => scopedIds.includes(item.id)) : departments }
 
-interface NewSampleCardProps { allowPatient?: boolean, scopedDepartmentIds?: string[], optionalQuestions?: boolean, t: LabelLookup, language: string, patients: Patient[], employees: LabEmployee[], recentSamples: LabSample[], onClose: () => void, onSave: (draft: NewSampleRequest) => unknown }
-function NewSampleCard({ allowPatient = true, scopedDepartmentIds = [], optionalQuestions = false, t, language, patients, employees, recentSamples, onClose, onSave }: NewSampleCardProps) {
+interface NewSampleCardProps { subjects?: LabSampleSubject[], scopedDepartmentIds?: string[], optionalQuestions?: boolean, t: LabelLookup, language: string, patients: Patient[], employees: LabEmployee[], recentSamples: LabSample[], onClose: () => void, onSave: (draft: NewSampleRequest) => unknown }
+function NewSampleCard({ subjects = ['patient', 'employee', 'environment'], scopedDepartmentIds = [], optionalQuestions = false, t, language, patients, employees, recentSamples, onClose, onSave }: NewSampleCardProps) {
   const en = language === 'en'
   const { libraries, departments } = useLibraries()
   const [typeChoice, setTypeChoice] = useState('')
-  const [subjectType, setSubjectType] = useState('')
+  // With one kind allowed (a department: the patient) it is chosen already.
+  const [subjectType, setSubjectType] = useState(subjects.length === 1 ? subjects[0] : '')
   const [patientMode, setPatientMode] = useState('')
   const emptyDraft = (type: string): NewSampleForm => ({ subjectType: type, subjectName: '', subjectNameEn: '', subjectCode: '', newPatient: false, departmentId: '', department: '', departmentEn: '', type: '', specimenTypeId: '', source: '', sourceEn: '', sourceCode: '', environmentType: '', anatomicalSite: '', collectedAt: '', priority: '' })
-  const [draft, setDraft] = useState(emptyDraft(''))
+  const [draft, setDraft] = useState(emptyDraft(subjects.length === 1 ? subjects[0] : ''))
   const [extras, setExtras] = useState<ExtraSampleDraft[]>([])
   const set = (key: string, value: unknown) => setDraft(current => ({ ...current, [key]: value }))
   function switchSubject(type: string) { setSubjectType(type); setPatientMode(''); setExtras([]); setDraft(emptyDraft(type)) }
@@ -414,7 +418,7 @@ function NewSampleCard({ allowPatient = true, scopedDepartmentIds = [], optional
     ['patient', UserRound, en ? 'Patient' : 'Ασθενής', en ? 'Clinical specimen linked to a patient' : 'Κλινικό δείγμα συνδεδεμένο με ασθενή'],
     ['employee', UsersRound, en ? 'Employee' : 'Εργαζόμενος', en ? 'Occupational screening specimen' : 'Προληπτικός έλεγχος εργαζομένου'],
     ['environment', Building2, en ? 'Environment' : 'Περιβάλλον', en ? 'Surface, equipment, water or air' : 'Επιφάνεια, εξοπλισμός, νερό ή αέρας'],
-  ] as SubjectChoice[]).filter(choice => allowPatient || choice[0] !== 'patient')
+  ] as SubjectChoice[]).filter(choice => (subjects as string[]).includes(choice[0]))
 
   const collectedDate = draft.collectedAt.slice(0, 10), collectedTime = draft.collectedAt.slice(11, 16)
   const setCollected = (date: string, time: string) => set('collectedAt', date ? `${date}T${time || '00:00'}` : '')

@@ -159,7 +159,7 @@ describe('screens', () => {
 
   it('stops the laboratory from registering patients in «Register sample»', () => {
     const workspace = readSource('src/features/laboratory/LaboratoryWorkspace.tsx')
-    expect(workspace).toMatch(/allowPatient=\{!labProposer\}/)
-    expect(workspace).toMatch(/filter\(choice => allowPatient \|\| choice\[0\] !== 'patient'\)/)
+    expect(workspace).toContain('labSampleSubjects({ role: role || actualRole, canManage: canCreateByCapability && !canRequestOnly, canRequest: canCreateByCapability && canRequestOnly, labProposer })')
+    expect(workspace).toContain("filter(choice => (subjects as string[]).includes(choice[0]))")
   })
 })
