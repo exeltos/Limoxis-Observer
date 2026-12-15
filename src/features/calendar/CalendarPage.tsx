@@ -176,7 +176,8 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
  const nextShown=nextGroups.slice(0,nextFit)
  // The chosen day keeps up to 3 items; a short screen (a tablet) leaves the rest of the column to the next 7 days.
  const dayShown=dayEvents.slice(0,sideHeight&&sideHeight<420?1:sideHeight&&sideHeight<560?2:3)
- const chipCounts=calendarFilterCounts(view==='month'?scoped.filter(e=>e.date.startsWith(monthKey)):pendingEvents(scoped,{today,scope:activeScope}))
+ // In «Pending» a chip counts the list's rows (a certificate of many people is one row), so the chips add up to the tab's number.
+ const chipCounts=calendarFilterCounts(view==='month'?scoped.filter(e=>e.date.startsWith(monthKey)):groupCalendarEvents(pendingEvents(scoped,{today,scope:activeScope})).map(group=>group.first))
  const chips=<div className="calendar-kinds" role="group" aria-label={en?'Show':'Εμφάνιση'}>{filterKinds.filter(filter=>view==='month'||chipCounts[filter]||!isOn(filter)).map(filter=><button key={filter} type="button" className={`calendar-kind-toggle filter-${filter} ${isOn(filter)?'':'off'}`} aria-pressed={isOn(filter)} onClick={()=>toggleFilter(filter)}><span className="calendar-dot"/>{calendarFilterLabel(filter,language,departmentView)}<b className="calendar-kind-count">{chipCounts[filter]||0}</b></button>)}</div>
  const departmentSelect=singleDepartment?null:<div className="calendar-department"><FilterSelect label={en?'Department':'Τμήμα'} value={department} onChange={value=>{setDepartment(value);setPage(1)}}><option value="all">{en?'All':'Όλα'}</option>{departments.map(d=><option key={d} value={d}>{d}</option>)}</FilterSelect></div>
  const title=departmentView?`${en?'Department calendar':'Ημερολόγιο τμήματος'}${departmentName?` · ${departmentName}`:''}`:(en?'Calendar':'Ημερολόγιο')

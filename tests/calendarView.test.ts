@@ -31,6 +31,9 @@ describe('calendar screen: to-do rows', () => {
     expect(groups[1].people).toEqual(['Νικόλαος Πετρόπουλος'])
     expect(searchCalendarGroups(groups, 'λαμπρου').map(g => g.first.title)).toEqual(['Πρόληψη CLABSI'])
     expect(personInitials('Νικόλαος Πετρόπουλος')).toBe('ΝΠ')
+    // The «Pending» chips count rows, as the tab does (owner, 15/12/2026): 2 rows, not 4 people.
+    expect(calendarFilterCounts(groups.map(group => group.first))).toEqual({ expiries: 2 })
+    expect(readSource('src/features/calendar/CalendarPage.tsx')).toContain('groupCalendarEvents(pendingEvents(scoped,{today,scope:activeScope})).map(group=>group.first)')
   })
 
   it('says how long an item is overdue and how soon it is due', () => {
