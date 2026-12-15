@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest'
+import { readSource } from './helpers/readSource'
+import { demoLiveMessages, INDICATOR_ALERT_ROLES } from '../src/core/notifications/liveMessagesService'
+
+describe('Indicator live messages (owner, 15/12/2026)', () => {
+  const migration = readSource('supabase/migrations/20261231701800_indicator_live_messages.sql')
+
+  it('the database computes the closed month in steps, once per hospital, department and month', () => {
+    expect(migration).toContain('create or replace function public.indicator_alerts_step(p_organization_id uuid)')
+    expect(migration).toContain('public.get_indicator_metric_snapshot(p_organization_id, v_period')
+    expect(migration).toContain('unique nulls not distinct (organization_id, department_id, period_start)')
+    expect(migration).toContain('if extract(day from v_today) < 5 then')
+    expect(migration).toContain("revoke all on function public.indicator_alerts_step(uuid) from public, anon;")
+  })
+
+  it('only a crossing of the target since the month before sends a message', () => {
+    expect(migration).toContain('continue when v_breach = v_was_breach;')
+    expect(migration).toContain("case when v_breach then 'indicator_breach' else 'indicator_recovered' end")
+    expect(migration).toContain("array['department_manager', 'infection_control_lead', 'infection_control_member', 'quality_manager']")
+    expect(migration).toContain("array['infection_control_lead', 'infection_control_member', 'quality_manager', 'hospital_admin', 'hospital_director']")
+  })
+
+  it('the app starts the check for those roles and shows good news in green', () => {
+    expect(INDICATOR_ALERT_ROLES).toContain('infection_control_lead')
+    expect(INDICATOR_ALERT_ROLES).not.toContain('department_user')
+    expect(readSource('src/core/notifications/NotificationContext.tsx')).toContain('runIndicatorAlerts(tenant.id,hospitalToday())')
+    expect(readSource('src/core/notifications/LiveMessageCards.tsx')).toContain("const GOOD_NEWS = new Set(['indicator_recovered'])")
+    const quality = demoLiveMessages('quality_manager', Date.parse('2026-12-15T10:00:00Z'))
+    expect(quality.map(row => row.kind)).toContain('indicator_breach')
+  })
+})

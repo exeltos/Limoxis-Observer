@@ -19849,6 +19849,10 @@ export type Database = {
       }
       is_org_admin: { Args: { target_org: string }; Returns: boolean }
       is_org_member: { Args: { target_org: string }; Returns: boolean }
+      indicator_alerts_step: {
+        Args: { p_organization_id: string }
+        Returns: boolean
+      }
       kitchen_batch_balances: {
         Args: { p_organization_id: string; p_since?: string }
         Returns: {

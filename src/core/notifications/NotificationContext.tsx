@@ -11,7 +11,7 @@ import { shiftDemoDatesInPlace } from '../data/demoClock'
 import type { NotificationContextValue, NotificationItem } from './notificationTypes'
 // The bell id of a live message is «live:<row id>».
 const liveIdOf=(id: string)=>id.startsWith('live:')?id.slice(5):null
-import { demoLiveMessages, loadLiveMessages, markLiveMessages, subscribeLiveMessages, type LiveMessage, type LiveMessageState } from './liveMessagesService'
+import { demoLiveMessages, INDICATOR_ALERT_ROLES, loadLiveMessages, markLiveMessages, runIndicatorAlerts, subscribeLiveMessages, type LiveMessage, type LiveMessageState } from './liveMessagesService'
 // The committee services (and their workflow module) load only when a real
 // hospital session asks for its pending committee items, not with the app shell.
 const membershipService=()=>import('../../features/committees/committeeMembershipService')
@@ -145,6 +145,8 @@ const hospitalRole=role==='platform_owner'?'hospital_admin':role;try{const metri
  useEffect(()=>{if(isDemo){setLiveRows(demoLiveMessages(role));return undefined}if(!tenant?.id||!user?.id){setLiveRows([]);return undefined}
   try{return subscribeLiveMessages(user.id,tenant.id,row=>setLiveRows(rows=>rows.some(item=>item.id===row.id)?rows:[...rows,row]))}catch{return undefined}},[isDemo,role,tenant?.id,user?.id])
  useEffect(()=>{if(isDemo||!tenant?.id||!user?.id)return undefined;let alive=true;loadLiveMessages(tenant.id).then(rows=>{if(alive)setLiveRows(rows)}).catch(()=>{});return()=>{alive=false}},[isDemo,tenant?.id,user?.id,dataTick])
+ // The month's indicator check (the database sends the messages, realtime brings them here).
+ useEffect(()=>{if(isDemo||!tenant?.id||!INDICATOR_ALERT_ROLES.includes(String(role||'')))return undefined;return whenIdle(()=>void runIndicatorAlerts(tenant.id,hospitalToday()).catch(()=>{}))},[isDemo,tenant?.id,role])
  const markLive=useCallback((ids: string[],state: LiveMessageState)=>{if(!ids.length)return;const now=new Date().toISOString(),set=new Set(ids)
   setLiveRows(rows=>rows.map(row=>set.has(row.id)?{...row,popped_at:row.popped_at||now,read_at:state==='read'?row.read_at||now:state==='unread'?null:row.read_at}:row))
   if(!isDemo)void markLiveMessages(ids,state).catch(()=>{})},[isDemo])

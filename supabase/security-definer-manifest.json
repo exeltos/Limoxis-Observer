@@ -11,6 +11,11 @@
       "authenticated": true,
       "reason": "Laboratory positive proposals: «Not for this department» with a reason; the proposal then shows for Infection Control. Checks auth.uid(), the network lock, the laboratory module, and that the caller is the Platform Owner, Hospital Admin, Infection Control or a department role of the proposal's department."
     },
+    "indicator_alerts_step": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Indicator live messages: one step of the monthly check (one hospital or department and one month), started in the background by the app. Returns false unless auth.uid() is set and the caller is the Platform Owner or Infection Control, Quality Manager, Hospital Admin or Hospital Director of that organisation. Computes the month through get_indicator_metric_snapshot under the caller (its own capability and scope checks apply), keeps the values in private tables and writes user_messages only to the indicator's recipients when the value crossed its target since the month before. Returns no data."
+    },
     "dialysis_unit_candidates": {
       "category": "rpc",
       "authenticated": true,
