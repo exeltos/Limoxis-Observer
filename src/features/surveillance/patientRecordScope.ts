@@ -206,6 +206,12 @@ function linkedAdmissionId(sample: EpisodeSample, episodes: ClinicalCaseLike[]) 
   return episode?.admissionId ? String(episode.admissionId) : ''
 }
 
+// The patient's samples are always shown newest first (owner 15/12/2026); a sample without a date goes last.
+function newestFirst<S extends EpisodeSample>(samples: S[]): S[] {
+  const when = (sample: EpisodeSample) => String(sample.collectedAt || sample.requestedAt || '')
+  return [...samples].sort((a, b) => when(b).localeCompare(when(a)))
+}
+
 interface SamplesForAdmissionOptions {
   admissions?: AdmissionStay[]
   episodes?: ClinicalCaseLike[]
@@ -219,7 +225,7 @@ interface SamplesForAdmissionOptions {
 export function samplesForAdmission<S extends EpisodeSample>(samples: S[] = [], patient: ClinicalPatient | null, admission: AdmissionStay | null, { admissions = [], episodes = [] }: SamplesForAdmissionOptions = {}) {
   if (!patient || !admission) return []
   const scopedEpisodes = episodesForAdmission(episodes, admission, { admissions })
-  return samples
+  return newestFirst(samples
     .filter(sample => {
       if (!samplePatient(sample, patient)) return false
       const linked = linkedAdmissionId(sample, episodes)
@@ -227,7 +233,7 @@ export function samplesForAdmission<S extends EpisodeSample>(samples: S[] = [], 
       const date = day(sample.collectedAt || sample.requestedAt)
       return (!date || withinAdmission(date, admission, admissions)) && sameDepartment(sample, admission)
     })
-    .map(sample => withInferredSurveillance(sample, scopedEpisodes))
+    .map(sample => withInferredSurveillance(sample, scopedEpisodes)))
 }
 
 interface SamplesOutsideAdmissionsOptions {
@@ -237,11 +243,11 @@ interface SamplesOutsideAdmissionsOptions {
 // never hides them.
 export function samplesOutsideAdmissions<S extends EpisodeSample>(samples: S[] = [], patient: ClinicalPatient | null, admissions: AdmissionStay[] = [], { episodes = [] }: SamplesOutsideAdmissionsOptions = {}) {
   if (!patient) return []
-  return samples.filter(
+  return newestFirst(samples.filter(
     sample =>
       samplePatient(sample, patient) &&
       !admissions.some(admission => samplesForAdmission([sample], patient, admission, { admissions, episodes }).length),
-  )
+  ))
 }
 
 // The episode's own samples, plus laboratory rows recorded for it afterwards:
@@ -259,7 +265,7 @@ export function samplesForEpisode<S extends EpisodeSample>(episode: ClinicalCase
       return linked || followUp
     })
     .map(sample => ({ ...sample, surveillanceCase: sample.surveillanceCase || episode.id }))
-  return [...base, ...extra]
+  return newestFirst([...base, ...extra])
 }
 
 // Days in hospital, counting the admission day as day 1 (the hospital day of

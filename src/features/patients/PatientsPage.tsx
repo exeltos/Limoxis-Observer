@@ -54,14 +54,14 @@ const PATIENT_STATUS_TONES: Record<string, string>={active:'success',transferred
 const effectiveStatus=(p: Patient): string=>p.hasAdmission===false?'noAdmission':p.status||''
 
 // The department's roles' patients (owner 01/12/2026): the same registry, of their department only (canAccessRecord and
-// the database), from the last 90 days by default (discharges do not always come over from the hospital systems).
+// the database), every patient by default, the newest admission first (owner 15/12/2026: no active filter).
 export function PatientsPage({departmentMode=false}: {departmentMode?: boolean}={}){
   const {t,language}=useLanguage()
   const {notify}=useFeedback()
   const navigate=useNavigate()
   const {canAccessRecord,tenant,isDemo,role,actualRole,membership}=useTenant()
   const registry=useRegistryMemory(departmentMode?'department-patients':'patients')
-  const saved=registry.loadViewState({query:'',department:'all',status:'all',period:departmentMode?'90':'all'})
+  const saved=registry.loadViewState({query:'',department:'all',status:'all',period:'all'})
   const [query,setQuery]=useState(saved.query)
   // null until the first load ends: the registry shows placeholders, not «no patients».
   const [loadedPatients,setPatients]=useState<Patient[]|null>(null)

@@ -28,11 +28,12 @@ describe('department patients', () => {
     expect(keys(ROLES.INFECTION_CONTROL_LEAD)).toContain('surveillance')
     expect(keys(ROLES.INFECTION_CONTROL_LEAD)).not.toContain('departmentPatients')
   })
-  it('opens the registry of the department, from the last 90 days', () => {
+  it('opens the registry of the department with every patient, no active filter', () => {
     const app = readSource('src/app/App.tsx')
     expect(app).toContain('<Route path="my-department/patients" element={gate(CAPABILITIES.VIEW_PATIENTS,<PatientsPage departmentMode/>)}/>')
     const page = readSource('src/features/patients/PatientsPage.tsx')
-    expect(page).toContain("period:departmentMode?'90':'all'")
+    expect(page).toContain("period:'all'})")
+    expect(page).not.toContain("departmentMode?'90'")
   })
   it('lets the Link Nurse and the Department User read their department’s patients only', () => {
     const sql = readSource('supabase/migrations/20261231647300_department_staff_read_patients.sql')

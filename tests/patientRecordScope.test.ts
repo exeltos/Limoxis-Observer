@@ -57,7 +57,7 @@ describe('samplesForAdmission', () => {
       { id: 'S6', patientId: 'P1', collectedAt: '2026-09-04' },
     ]
     // S6 has no record id, so it is matched by the patient id.
-    expect(samplesForAdmission(samples, patient, admission).map(s => s.id)).toEqual(['S1', 'S4', 'S6'])
+    expect(samplesForAdmission(samples, patient, admission).map(s => s.id)).toEqual(['S6', 'S1', 'S4'])
   })
 
   it('is empty without a patient or an admission', () => {
@@ -190,5 +190,13 @@ describe('sampleAwaitsResult', () => {
     expect(sampleAwaitsResult({ id: 'LAB-1', result: 'positive', organism: 'Staphylococcus epidermidis' })).toBe(false)
     expect(sampleAwaitsResult({ id: 'LAB-1', result: 'negative' })).toBe(false)
     expect(sampleAwaitsResult(null)).toBe(false)
+  })
+})
+
+describe('the patient samples order', () => {
+  it('lists the samples newest first, a sample without a date last', () => {
+    const episode = { id: 'SV-1', samples: [{ id: 'A', collectedAt: '2026-11-02T08:00' }, { id: 'B', collectedAt: '2026-12-10T09:30' }, { id: 'C' }] }
+    const rows = [{ id: 'D', requestedAt: '2026-12-01', surveillanceCase: 'SV-1' }]
+    expect(samplesForEpisode(episode, rows).map(sample => sample.id)).toEqual(['B', 'D', 'A', 'C'])
   })
 })
