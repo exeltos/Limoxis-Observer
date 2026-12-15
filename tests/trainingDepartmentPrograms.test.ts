@@ -226,6 +226,9 @@ describe('the screens', () => {
   it('«Νέα εκπαίδευση τμήματος» in the top bar, for the department heads only, with the choice of department', () => {
     const view = readSource('src/features/training/TrainingMyView.tsx')
     expect(view).toContain('const canCreate=canCreateDepartmentTraining(role,canManageTraining,ownDepartments)')
+    // «Της διεύθυνσής μου»: the Division Director sees the programmes of every department of the division.
+    expect(view).toContain("label:divisionView?tr('Της διεύθυνσής μου','My division')")
+    expect(view).toContain('.filter(row=>!wholeDivision||row.ownDepartment)')
     expect(view).toContain('ownDepartmentKeys(scope,membership,workplaceDepartmentNames(workplace))')
     expect(view).toContain('department={ownDepartment} departments={ownDepartments}')
     expect(view).toContain("{canCreate&&shownView!=='cards'&&<RecordActions actions={[UI_ACTIONS.CREATE]} resourceCapability={CAPABILITIES.VIEW_TRAINING} actionLabels={{[UI_ACTIONS.CREATE]:tr('Νέα εκπαίδευση τμήματος','New department training')}}")
