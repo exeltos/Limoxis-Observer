@@ -525,6 +525,11 @@
       "authenticated": true,
       "reason": "Shows or hides the LIRA button for every user of one organization; checks that the caller is the platform owner or that organization's admin and writes the audit log."
     },
+    "set_organization_patient_stays": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Turns the patient admissions and discharges on or off for one organization; checks that the caller is the platform owner or that organization's admin and writes the audit log."
+    },
     "set_organization_rosters": {
       "category": "rpc",
       "authenticated": true,

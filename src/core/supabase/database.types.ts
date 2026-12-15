@@ -10254,6 +10254,7 @@ export type Database = {
           paused_at: string | null
           product_brand: string
           region: string | null
+          patient_stays_enabled: boolean
           rosters_enabled: boolean
           screen_guides_enabled: boolean | null
           status: Database["public"]["Enums"]["organization_status"]
@@ -10288,6 +10289,7 @@ export type Database = {
           paused_at?: string | null
           product_brand?: string
           region?: string | null
+          patient_stays_enabled?: boolean
           rosters_enabled?: boolean
           screen_guides_enabled?: boolean | null
           status?: Database["public"]["Enums"]["organization_status"]
@@ -10322,6 +10324,7 @@ export type Database = {
           paused_at?: string | null
           product_brand?: string
           region?: string | null
+          patient_stays_enabled?: boolean
           rosters_enabled?: boolean
           screen_guides_enabled?: boolean | null
           status?: Database["public"]["Enums"]["organization_status"]
@@ -19817,6 +19820,13 @@ export type Database = {
           username: string
         }[]
       }
+      patient_last_samples: {
+        Args: { p_organization_id: string }
+        Returns: {
+          last_sample_at: string
+          patient_id: string
+        }[]
+      }
       patient_infection_flags: {
         Args: { p_organization_id: string }
         Returns: {
@@ -20287,6 +20297,10 @@ export type Database = {
         Returns: number
       }
       set_organization_lira_launcher: {
+        Args: { p_enabled: boolean; p_organization_id: string }
+        Returns: boolean
+      }
+      set_organization_patient_stays: {
         Args: { p_enabled: boolean; p_organization_id: string }
         Returns: boolean
       }

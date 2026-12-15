@@ -236,6 +236,13 @@ export function samplesForAdmission<S extends EpisodeSample>(samples: S[] = [], 
     .map(sample => withInferredSurveillance(sample, scopedEpisodes)))
 }
 
+// Every sample of the patient, whatever the admission: the record of a hospital without admissions and discharges
+// (organizations.patient_stays_enabled off) is not split by stay.
+export function samplesOfPatient<S extends EpisodeSample>(samples: S[] = [], patient: ClinicalPatient | null, { episodes = [] }: { episodes?: ClinicalCaseLike[] } = {}) {
+  if (!patient) return []
+  return newestFirst(samples.filter(sample => samplePatient(sample, patient)).map(sample => withInferredSurveillance(sample, episodes)))
+}
+
 interface SamplesOutsideAdmissionsOptions {
   episodes?: ClinicalCaseLike[]
 }

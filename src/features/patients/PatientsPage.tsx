@@ -11,7 +11,9 @@ import { UI_ACTIONS, canPerform } from '../../core/actions/actionPolicy'
 import { CAPABILITIES, can } from '../../core/permissions/roles'
 import { useLanguage,translate} from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
-import { useTenant } from '../../core/tenant/TenantContext'
+import { useOptionalTenant, useTenant } from '../../core/tenant/TenantContext'
+import { patientStaysEnabled } from '../../core/tenant/menuFlags'
+import { hospitalDate, hospitalToday } from '../../core/dates/hospitalDate'
 import { loadPatients, suggestPatientCode } from './patientsService'
 export { suggestPatientCode }
 import { ManualDateField } from '../../design-system/ManualDateField'
@@ -29,7 +31,7 @@ import { useFormValidation } from '../../design-system/FormValidation'
 import { PERIOD_DAYS,departmentOptions,inPeriod,listTexts } from '../surveillance/surveillanceOptions'
 import {ClinicalRiskText as ClinicalRiskTextJs} from '../clinical-scales/ClinicalRiskFlags'
 import {PatientInfectionFlags} from './PatientInfectionFlags'
-import {loadPatientInfectionFlags} from './patientInfectionFlagsService'
+import {loadPatientInfectionFlags,loadPatientLastSamples} from './patientInfectionFlagsService'
 import {loadLatestPatientRiskFlags} from '../clinical-scales/patientRiskFlagsService'
 import { RegistryTotals } from '../../design-system/RegistryTotals'
 import type { Patient, PatientDepartment, PatientFormDraft } from './patientTypes'
@@ -74,6 +76,16 @@ export function PatientsPage({departmentMode=false}: {departmentMode?: boolean}=
   const [pageSize,setPageSize]=useState(15)
   const [riskFlags,setRiskFlags]=useState<Record<string, RiskFlagRow[]>>({})
   const [infectionFlags,setInfectionFlags]=useState<Record<string, InfectionFlags>>({})
+  // A hospital without admissions and discharges: the list dates each patient by the latest sample, with no status.
+  const staysOn=patientStaysEnabled(tenant)
+  const [lastSamples,setLastSamples]=useState<Record<string, string>>({})
+  useEffect(()=>{
+    if(staysOn)return undefined
+    let alive=true
+    loadPatientLastSamples(tenant?.id,{isDemo}).then(value=>{if(alive)setLastSamples(value)}).catch(()=>{})
+    return ()=>{alive=false}
+  },[staysOn,tenant?.id,isDemo])
+  const listDate=useCallback((p: Patient)=>staysOn?(p.lastAdmissionDate||p.admissionDate||''):(lastSamples[p.recordId||'']||lastSamples[p.id]||''),[staysOn,lastSamples])
   useEffect(()=>{
     let alive=true
     loadPatients(tenant?.id,{isDemo}).then(list=>{if(alive)setPatients(isDemo?list.map(item=>({...item,hasAdmission:Boolean(item.admissionDate)})):list)}).catch(error=>{if(alive){setPatients([]);notify((error as Error|null)?.message||t('patientsLoadFailed'),'danger')}})
@@ -101,11 +113,11 @@ export function PatientsPage({departmentMode=false}: {departmentMode?: boolean}=
   const rows=useMemo(()=>patients
     .filter(p=>canAccessRecord(p))
     // Everything the row shows (owner, 19/11/2026): code, names, department, admission date, status, organism.
-    .filter(p=>{const flags=infectionFlags[p.recordId||'']||infectionFlags[p.id];const state=effectiveStatus(p);return matchesSearch(query,[p.id,p.name,p.nameEn,p.hospitalRecordNumber,p.department,p.departmentEn,formatDay(p.lastAdmissionDate||p.admissionDate,language),state==='noAdmission'?t('patientNoAdmission'):state==='discharged'?t('patientsCountDischarged'):t(p.status||''),flags?.organism?.name,flags?.resistance?.classification,flags?.resistance?.organism,flags?.isolation?t('infectionFlags.isolation'):''])})
+    .filter(p=>{const flags=infectionFlags[p.recordId||'']||infectionFlags[p.id];const state=effectiveStatus(p);return matchesSearch(query,[p.id,p.name,p.nameEn,p.hospitalRecordNumber,p.department,p.departmentEn,formatDay(listDate(p),language),state==='noAdmission'?t('patientNoAdmission'):state==='discharged'?t('patientsCountDischarged'):t(p.status||''),flags?.organism?.name,flags?.resistance?.classification,flags?.resistance?.organism,flags?.isolation?t('infectionFlags.isolation'):''])})
     .filter(p=>department==='all'||(language==='el'?p.department:p.departmentEn)===department)
-    .filter(p=>inPeriod(p.admissionDate,period))
-    .filter(p=>status==='all'||(status==='isolation'?isolated(p):effectiveStatus(p)===status)),[query,patients,department,status,period,language,canAccessRecord,isolated,infectionFlags,t])
-  const {sorted:sortedRows,sort,onSort}=useTableSort(rows,{name:p=>language==='el'?p.name:(p.nameEn||p.name),department:p=>language==='el'?p.department:p.departmentEn,admission:p=>p.lastAdmissionDate||p.admissionDate,status:p=>effectiveStatus(p)},{key:'admission',dir:'desc'})
+    .filter(p=>inPeriod(staysOn?p.admissionDate:listDate(p),period))
+    .filter(p=>status==='all'||(status==='isolation'?isolated(p):effectiveStatus(p)===status)),[query,patients,department,status,period,language,canAccessRecord,isolated,infectionFlags,t,staysOn,listDate])
+  const {sorted:sortedRows,sort,onSort}=useTableSort(rows,{name:p=>language==='el'?p.name:(p.nameEn||p.name),department:p=>language==='el'?p.department:p.departmentEn,admission:p=>listDate(p),status:p=>effectiveStatus(p)},{key:'admission',dir:'desc'})
   useEffect(()=>{setPage(1)},[sort])
   const totalPages=Math.max(1,Math.ceil(rows.length/pageSize))
   const safePage=Math.min(page,totalPages)
@@ -140,9 +152,9 @@ export function PatientsPage({departmentMode=false}: {departmentMode?: boolean}=
   }
   return <Page fill title={t(departmentMode?'departmentPatientsTitle':'patientRegistry')} actions={<div className="record-actions"><ExportMenu {...registryMenu(()=>patientsListExport(sortedRows,{language,t,fmt}),{language,kind:t('patientRegistry'),onBlocked:()=>notify(t('indicatorsRecords.allowPopups'),'error')})} disabled={!rows.length}/>{departmentMode?canRequestSample&&<Button onClick={()=>navigate('/laboratory?new=1')}><Plus size={14} aria-hidden="true"/>{t('departmentNewSample')}</Button>:<RecordActions actions={[UI_ACTIONS.CREATE]} actionCapabilities={pageCaps} onAction={pageAction} actionLabels={{[UI_ACTIONS.CREATE]:t('newPatient')}}/>}</div>}>
     <div className="surface clinical-surface workspace-fill patient-registry-shell">
-      <FilterBar query={query} onQueryChange={setQuery} placeholder={t('searchPatients')} end={<RegistryTotals label={t('patientRegistry')} items={([['all',UsersRound,'patientsCountAll',patientSummary.total],['active',Activity,'patientsCountActive',patientSummary.active],['discharged',LogOut,'patientsCountDischarged',patientSummary.discharged],['isolation',ShieldAlert,'patientsCountIsolation',patientSummary.isolation]] as Array<[string, LucideIcon, string, number]>).map(([filter,icon,key,value]):{key:string,icon:LucideIcon,label:string,value:number,active:boolean,onToggle:()=>void,tone?:string}=>{const active=filter!=='all'&&status===filter;return {key:filter,icon,label:t(key),value,active,onToggle:()=>setStatus(filter==='all'||active?'all':filter)}}).map(item => ({ key: item.key, value: item.value, label: item.label, tone: item.tone === 'danger' || item.tone === 'warning' ? item.tone : undefined, active: item.active, onClick: item.onToggle }))} />} activeAdvancedCount={activeAdvancedCount} activeFilters={[department!=='all'&&{key:'department',label:`${t('department')}: ${department}`,onRemove:()=>setDepartment('all')},period!=='all'&&{key:'period',label:`${t('svPeriod')}: ${t(`svPeriod${period}`)}`,onRemove:()=>setPeriod('all')}].filter(Boolean)} onClear={()=>{setQuery('');setDepartment('all');setStatus('all');setPeriod('all')}}>
+      <FilterBar query={query} onQueryChange={setQuery} placeholder={t('searchPatients')} end={<RegistryTotals label={t('patientRegistry')} items={(([['all',UsersRound,'patientsCountAll',patientSummary.total],['active',Activity,'patientsCountActive',patientSummary.active],['discharged',LogOut,'patientsCountDischarged',patientSummary.discharged],['isolation',ShieldAlert,'patientsCountIsolation',patientSummary.isolation]] as Array<[string, LucideIcon, string, number]>).filter(([filter])=>staysOn||filter==='all'||filter==='isolation')).map(([filter,icon,key,value]):{key:string,icon:LucideIcon,label:string,value:number,active:boolean,onToggle:()=>void,tone?:string}=>{const active=filter!=='all'&&status===filter;return {key:filter,icon,label:t(key),value,active,onToggle:()=>setStatus(filter==='all'||active?'all':filter)}}).map(item => ({ key: item.key, value: item.value, label: item.label, tone: item.tone === 'danger' || item.tone === 'warning' ? item.tone : undefined, active: item.active, onClick: item.onToggle }))} />} activeAdvancedCount={activeAdvancedCount} activeFilters={[department!=='all'&&{key:'department',label:`${t('department')}: ${department}`,onRemove:()=>setDepartment('all')},period!=='all'&&{key:'period',label:`${t('svPeriod')}: ${t(`svPeriod${period}`)}`,onRemove:()=>setPeriod('all')}].filter(Boolean)} onClear={()=>{setQuery('');setDepartment('all');setStatus('all');setPeriod('all')}}>
         <FilterSelect label={t('department')} value={department} onChange={setDepartment}><option value="all">{t('allDepartments')}</option>{departments.map(x=><option key={x} value={x}>{x}</option>)}</FilterSelect>
-        <FilterSelect label={t('status')} value={status} onChange={setStatus}><option value="all">{t('all')}</option><option value="active">{t('active')}</option><option value="discharged">{t('patientsCountDischarged')}</option><option value="transferred">{t('transferred')}</option><option value="noAdmission">{t('patientNoAdmission')}</option><option value="deceased">{t('deceased')}</option><option value="isolation">{t('patientsCountIsolation')}</option></FilterSelect>
+        {staysOn&&<FilterSelect label={t('status')} value={status} onChange={setStatus}><option value="all">{t('all')}</option><option value="active">{t('active')}</option><option value="discharged">{t('patientsCountDischarged')}</option><option value="transferred">{t('transferred')}</option><option value="noAdmission">{t('patientNoAdmission')}</option><option value="deceased">{t('deceased')}</option><option value="isolation">{t('patientsCountIsolation')}</option></FilterSelect>}
       <FilterSelect label={t('svPeriod')} value={period} onChange={setPeriod}><option value="all">{t('svPeriodAll')}</option>{PERIOD_DAYS.map(days=><option key={days} value={String(days)}>{t(`svPeriod${days}`)}</option>)}</FilterSelect>
       </FilterBar>
       <RegistryTable
@@ -150,12 +162,12 @@ export function PatientsPage({departmentMode=false}: {departmentMode?: boolean}=
         wrapperRef={registry.scrollRef as Ref<HTMLDivElement>}
         sort={sort}
         onSort={onSort}
-        columns={[...(selectable?[{key:'select',className:'sample-review-select',label:<CheckboxField checked={allPicked} disabled={!pendingRows.length||busy} ariaLabel={selectionTexts(language).selectAll} onChange={()=>setSelected(allPicked?new Set():new Set(pendingRows.map(p=>p.id)))}/>}]:[]),{key:'name',label:t('patient'),sortable:true},{key:'department',label:t('department'),sortable:true},{key:'admission',label:t('admissionDate'),sortable:true},{key:'status',label:t('status'),sortable:true},{key:'infection',label:t('patientsColumnInfection')},{key:'scores',label:t('patientsColumnScores')}]}
+        columns={[...(selectable?[{key:'select',className:'sample-review-select',label:<CheckboxField checked={allPicked} disabled={!pendingRows.length||busy} ariaLabel={selectionTexts(language).selectAll} onChange={()=>setSelected(allPicked?new Set():new Set(pendingRows.map(p=>p.id)))}/>}]:[]),{key:'name',label:t('patient'),sortable:true},{key:'department',label:t('department'),sortable:true},{key:'admission',label:t(staysOn?'admissionDate':'patientsColumnLastSample'),sortable:true},...(staysOn?[{key:'status',label:t('status'),sortable:true}]:[]),{key:'infection',label:t('patientsColumnInfection')},{key:'scores',label:t('patientsColumnScores')}]}
         rows={pagedRows}
         loading={loading}
         rowKey={patient=>patient.id}
         rowProps={patient=>registry.rowProps(patient.id,()=>{registry.saveViewState({query,department,status,period});registry.openRecord(navigate,`/patients/${patient.id}`,patient.id,sortedRows.map(x=>x.id))})}
-        renderRow={patient=><>{selectable&&<td className="sample-review-select" onClick={event=>event.stopPropagation()} onKeyDown={event=>event.stopPropagation()}>{pending.has(patient.id)&&<CheckboxField checked={selected.has(patient.id)} disabled={busy} ariaLabel={`${selectionTexts(language).select}: ${language==='el'?patient.name:(patient.nameEn||patient.name)} · ${patient.id}`} onChange={()=>toggle(patient.id)}/>}</td>}<td><strong>{language==='el'?patient.name:(patient.nameEn||patient.name)}</strong><small>{[patient.id,patient.hospitalRecordNumber].filter(Boolean).join(' · ')}</small>{pending.has(patient.id)&&<small className="patient-pending-review">{(count=>`${count} ${t(count===1?'patientPendingSampleOne':'patientPendingSamples')}`)(pending.get(patient.id)?.length||0)}</small>}</td><td>{language==='el'?patient.department:patient.departmentEn}</td><td>{fmt(patient.lastAdmissionDate||patient.admissionDate)}</td><td><StatusBadge tone={PATIENT_STATUS_TONES[effectiveStatus(patient)]||'neutral'}>{effectiveStatus(patient)==='noAdmission'?t('patientNoAdmission'):effectiveStatus(patient)==='discharged'?t('patientsCountDischarged'):t(patient.status||'')}</StatusBadge></td><td><span className="patient-flags-cell"><PatientInfectionFlags flags={infectionFlags[patient.recordId||'']||infectionFlags[patient.id]} t={t} fmtDate={(value: string)=>fmt(String(value).slice(0,10))}/></span></td><td><span className="patient-flags-cell"><ClinicalRiskText rows={riskFlags[patient.recordId||'']||riskFlags[patient.id]||[]} language={language} max={2}/></span></td></>}
+        renderRow={patient=><>{selectable&&<td className="sample-review-select" onClick={event=>event.stopPropagation()} onKeyDown={event=>event.stopPropagation()}>{pending.has(patient.id)&&<CheckboxField checked={selected.has(patient.id)} disabled={busy} ariaLabel={`${selectionTexts(language).select}: ${language==='el'?patient.name:(patient.nameEn||patient.name)} · ${patient.id}`} onChange={()=>toggle(patient.id)}/>}</td>}<td><strong>{language==='el'?patient.name:(patient.nameEn||patient.name)}</strong><small>{[patient.id,patient.hospitalRecordNumber].filter(Boolean).join(' · ')}</small>{pending.has(patient.id)&&<small className="patient-pending-review">{(count=>`${count} ${t(count===1?'patientPendingSampleOne':'patientPendingSamples')}`)(pending.get(patient.id)?.length||0)}</small>}</td><td>{language==='el'?patient.department:patient.departmentEn}</td><td>{listDate(patient)?fmt(hospitalDate(listDate(patient))):'—'}</td>{staysOn&&<td><StatusBadge tone={PATIENT_STATUS_TONES[effectiveStatus(patient)]||'neutral'}>{effectiveStatus(patient)==='noAdmission'?t('patientNoAdmission'):effectiveStatus(patient)==='discharged'?t('patientsCountDischarged'):t(patient.status||'')}</StatusBadge></td>}<td><span className="patient-flags-cell"><PatientInfectionFlags flags={infectionFlags[patient.recordId||'']||infectionFlags[patient.id]} t={t} fmtDate={(value: string)=>fmt(String(value).slice(0,10))}/></span></td><td><span className="patient-flags-cell"><ClinicalRiskText rows={riskFlags[patient.recordId||'']||riskFlags[patient.id]||[]} language={language} max={2}/></span></td></>}
         emptyTitle={t('patientRegistryEmptyTitle')}
         emptyText={t('patientRegistryEmptyDescription')}
         emptyFiltered={scopedPatients.length>0}
@@ -176,6 +188,9 @@ export type PatientForm=ReturnType<typeof usePatientForm>
 // in-place edit of the patient record.
 export function usePatientForm({patient=null,departments=[],existingPatients=[]}: { patient?: Patient | null, departments?: PatientDepartment[], existingPatients?: Patient[] }){
   const {t,language}=useLanguage()
+  const tenant=useOptionalTenant()?.tenant
+  // Without admissions and discharges (patientStaysEnabled) the admission date is not asked: the stay starts today.
+  const askAdmission=patientStaysEnabled(tenant)
   const editing=Boolean(patient)
   const [draft,setDraft]=useState<PatientFormDraft>(()=>({
     patientCode:patient?.id||'',firstName:patient?.firstName||'',lastName:patient?.lastName||'',fatherName:patient?.fatherName||'',hospitalRecordNumber:patient?.hospitalRecordNumber||'',
@@ -206,27 +221,27 @@ export function usePatientForm({patient=null,departments=[],existingPatients=[]}
   // Warn while typing when the code is already taken, instead of failing on save.
   const codeKey=draft.patientCode.trim().toLowerCase()
   const duplicate=!editing&&codeKey?existingPatients.find(item=>String(item.id||item.patientCode||'').trim().toLowerCase()===codeKey):null
-  const invalid=Boolean(duplicate)||!draft.patientCode.trim()||!draft.firstName.trim()||!draft.lastName.trim()||!draft.sex||(!editing&&!draft.admissionDate)||birthInvalid||birthWeightInvalid||gestationInvalid
+  const invalid=Boolean(duplicate)||!draft.patientCode.trim()||!draft.firstName.trim()||!draft.lastName.trim()||!draft.sex||(!editing&&askAdmission&&!draft.admissionDate)||birthInvalid||birthWeightInvalid||gestationInvalid
   // The shared form rule: required marks, the missing-fields line, the first missing field focused.
   const validation=useFormValidation([
     {key:'patientCode',label:t('patientId'),valid:Boolean(draft.patientCode.trim())&&!duplicate,message:duplicate?`${t('patientCodeDuplicate')}${duplicate.name?` (${duplicate.name})`:''}`:undefined},
     {key:'firstName',label:t('firstName'),valid:Boolean(draft.firstName.trim())},
     {key:'lastName',label:t('lastName'),valid:Boolean(draft.lastName.trim())},
     {key:'sex',label:t('sex'),valid:Boolean(draft.sex)},
-    !editing&&{key:'admissionDate',label:t('admissionDate'),valid:Boolean(draft.admissionDate)},
+    !editing&&askAdmission&&{key:'admissionDate',label:t('admissionDate'),valid:Boolean(draft.admissionDate)},
     {key:'dateOfBirth',label:t('dateOfBirth'),valid:!birthInvalid,message:t('invalidDateOfBirth')},
     {key:'birthWeightGrams',label:translate('copy.patientsCopy.birthWeightG',language==='el'?'el':'en'),valid:!birthWeightInvalid,message:t('invalidBirthWeight')},
     {key:'gestationalAgeWeeks',label:translate('copy.patientsCopy.gestationalAgeWeeks',language==='el'?'el':'en'),valid:!gestationInvalid,message:t('invalidGestationalAge')},
   ])
   function payload(){
     const first=draft.firstName.trim(),last=draft.lastName.trim()
-    return {...draft,patientCode:draft.patientCode.trim(),name:`${first} ${last}`.trim(),nameEn:`${first} ${last}`.trim(),birthWeightGrams:draft.birthWeightGrams?Number(draft.birthWeightGrams):null,gestationalAgeWeeks:draft.gestationalAgeWeeks?Number(draft.gestationalAgeWeeks):null}
+    return {...draft,admissionDate:draft.admissionDate||(editing?'':hospitalToday()),patientCode:draft.patientCode.trim(),name:`${first} ${last}`.trim(),nameEn:`${first} ${last}`.trim(),birthWeightGrams:draft.birthWeightGrams?Number(draft.birthWeightGrams):null,gestationalAgeWeeks:draft.gestationalAgeWeeks?Number(draft.gestationalAgeWeeks):null}
   }
-  return {editing,draft,set,setDepartment,validation,birthInvalid,birthWeightInvalid,gestationInvalid,ageDays,ageYears,showNeonatal,duplicate,invalid,payload}
+  return {editing,askAdmission,draft,set,setDepartment,validation,birthInvalid,birthWeightInvalid,gestationInvalid,ageDays,ageYears,showNeonatal,duplicate,invalid,payload}
 }
 
 export function PatientFormFields({form,t,language,departments=[],className=''}: { form: PatientForm, t: (key: string) => string, language: string, departments?: PatientDepartment[], className?: string }){
-  const {editing,draft,set,setDepartment,validation,birthInvalid,birthWeightInvalid,gestationInvalid,ageDays,ageYears,showNeonatal,duplicate}=form
+  const {editing,askAdmission,draft,set,setDepartment,validation,birthInvalid,birthWeightInvalid,gestationInvalid,ageDays,ageYears,showNeonatal,duplicate}=form
   const lang=language==='el'?'el':'en'
   // Calculated age: the helper text under the date of birth.
   const ageHint=ageYears!=null&&ageDays!=null&&!birthInvalid?(ageDays<28?t('calculatedAgeDays').replace('{age}',String(ageDays)):ageDays<730?t('calculatedAgeMonthsDays').replace('{months}',String(Math.floor(ageDays/30.4375))).replace('{days}',String(Math.floor(ageDays%30.4375))):t('calculatedAge').replace('{age}',String(ageYears))):''
@@ -243,9 +258,9 @@ export function PatientFormFields({form,t,language,departments=[],className=''}:
       <Field label={translate('copy.patientsCopy.birthWeightG',lang)} {...optionalError('birthWeightGrams',birthWeightInvalid,t('invalidBirthWeight'))}><input type="number" min="1" value={draft.birthWeightGrams} onChange={e=>set('birthWeightGrams',e.target.value)}/></Field>
       <Field label={translate('copy.patientsCopy.gestationalAgeWeeks',lang)} {...optionalError('gestationalAgeWeeks',gestationInvalid,t('invalidGestationalAge'))}><input type="number" min="20" max="45" value={draft.gestationalAgeWeeks} onChange={e=>set('gestationalAgeWeeks',e.target.value)}/></Field>
       </>:null}
-      <h3 className="patient-form-group">{editing?t('patientFormGroupRecord'):t('patientFormGroupAdmission')}</h3>
+      <h3 className="patient-form-group">{editing||!askAdmission?t('patientFormGroupRecord'):t('patientFormGroupAdmission')}</h3>
       {!editing&&<><SearchableSelect label={t('department')} value={draft.departmentId} options={departmentOptions(departments,language)} placeholder={t('select')} emptyLabel={listTexts(language).emptyLabel} clearLabel={listTexts(language).clearLabel} onChange={setDepartment}/>
-      <ManualDateField label={t('admissionDate')} value={draft.admissionDate} onChange={v=>set('admissionDate',v)} {...validation.field('admissionDate')}/></>}
+      {askAdmission&&<ManualDateField label={t('admissionDate')} value={draft.admissionDate} onChange={v=>set('admissionDate',v)} {...validation.field('admissionDate')}/>}</>}
       <Field label={t('patientId')} {...validation.field('patientCode')} error={duplicate?`${t('patientCodeDuplicate')}${duplicate.name?` (${duplicate.name})`:''}`:validation.errorFor('patientCode')}><input disabled={editing} value={draft.patientCode} onChange={e=>set('patientCode',e.target.value)} aria-invalid={Boolean(duplicate)}/></Field>
       <Field label={t('hospitalRecordNumber')}><input value={draft.hospitalRecordNumber} onChange={e=>set('hospitalRecordNumber',e.target.value)}/></Field>
       <Field label={t('notes')} className="entry-span-2"><textarea rows={2} className="patient-notes-field" value={draft.notes} onChange={e=>set('notes',e.target.value)} onInput={(event: FormEvent<HTMLTextAreaElement>)=>{const target=event.currentTarget;target.style.height='auto';target.style.height=`${target.scrollHeight}px`}}/></Field>

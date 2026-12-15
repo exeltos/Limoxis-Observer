@@ -311,6 +311,11 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
   return <TenantContext.Provider value={value}>{children}</TenantContext.Provider>
 }
 
+// The tenant when there is one (a hospital-wide setting read by a shared form), null outside the provider.
+export function useOptionalTenant() {
+  return useContext(TenantContext)
+}
+
 export function useTenant() {
   const context = useContext(TenantContext)
   if (!context) throw new Error('useTenant must be used inside TenantProvider')

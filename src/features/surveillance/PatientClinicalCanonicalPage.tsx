@@ -9,7 +9,9 @@ import {
   samplesForAdmission,
   samplesForEpisode,
   samplesOutsideAdmissions,
+  samplesOfPatient,
 } from './patientRecordScope'
+import { patientStaysEnabled } from '../../core/tenant/menuFlags'
 import { ClipboardList, FileClock, FolderOpen, ListTree, UserRound } from 'lucide-react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { RouteLoading } from '../../design-system/RouteLoading'
@@ -185,24 +187,28 @@ export function PatientClinicalCanonicalPage({ patientMode = false }: PatientCli
       orderedAdmissions[0] ||
       null
     : null
+  // A hospital without admissions and discharges: the record shows every episode and sample of the patient together.
+  const staysOn = patientStaysEnabled(tenant)
   const admissionEpisodes = useMemo(
     // patientRecordScope hands back the episodes it was given, filtered.
-    () => episodesForAdmission(episodes, selectedAdmission, { admissions }) as ClinicalCase[],
-    [episodes, selectedAdmission, admissions],
+    () => (staysOn ? episodesForAdmission(episodes, selectedAdmission, { admissions }) : selectedAdmission ? episodes : []) as ClinicalCase[],
+    [staysOn, episodes, selectedAdmission, admissions],
   )
   const admissionSamples = useMemo(
-    () => samplesForAdmission((laboratory.rows || []) as LabRow[], patient, selectedAdmission, { admissions, episodes }),
-    [laboratory.rows, selectedAdmission, patient, admissions, episodes],
+    () => staysOn
+      ? samplesForAdmission((laboratory.rows || []) as LabRow[], patient, selectedAdmission, { admissions, episodes })
+      : selectedAdmission ? samplesOfPatient((laboratory.rows || []) as LabRow[], patient, { episodes }) : [],
+    [staysOn, laboratory.rows, selectedAdmission, patient, admissions, episodes],
   )
   // Samples and episodes of the patient that belong to none of their admissions
   // (e.g. dated before an imported admission): shown apart, never hidden.
   const outsideSamples = useMemo(
-    () => (patientMode ? samplesOutsideAdmissions((laboratory.rows || []) as LabRow[], patient, admissions, { episodes }) : []),
-    [patientMode, laboratory.rows, patient, admissions, episodes],
+    () => (patientMode && (staysOn || !admissions.length) ? samplesOutsideAdmissions((laboratory.rows || []) as LabRow[], patient, admissions, { episodes }) : []),
+    [patientMode, staysOn, laboratory.rows, patient, admissions, episodes],
   )
   const outsideEpisodes = useMemo(
-    () => (patientMode ? episodesOutsideAdmissions(episodes, admissions) as ClinicalCase[] : []),
-    [patientMode, episodes, admissions],
+    () => (patientMode && (staysOn || !admissions.length) ? episodesOutsideAdmissions(episodes, admissions) as ClinicalCase[] : []),
+    [patientMode, staysOn, episodes, admissions],
   )
   const outsideTimeline = useMemo(() => {
     const rows: TimelineEntry[] = []
@@ -654,7 +660,7 @@ export function PatientClinicalCanonicalPage({ patientMode = false }: PatientCli
         title={name}
         subtitle={patientMode && patient ? null : shellSubtitle}
         context={
-          patientMode && patient ? (
+          patientMode && patient && staysOn ? (
             <AdmissionPicker
               admissions={orderedAdmissions}
               selected={selectedAdmission}

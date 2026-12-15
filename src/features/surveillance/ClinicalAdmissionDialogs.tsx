@@ -28,6 +28,8 @@ import { FormSubmit } from '../../design-system/FormValidation'
 import { SimpleDialog } from './ClinicalRecordDialogs'
 import { Field } from '../../design-system/Field'
 import { AdmissionDischargeDialog } from './AdmissionDischargeDialog'
+import { useOptionalTenant } from '../../core/tenant/TenantContext'
+import { patientStaysEnabled } from '../../core/tenant/menuFlags'
 import { formatDay } from '../../core/i18n/formatDay'
 import { departmentOptions, listTexts } from './surveillanceOptions'
 import { hospitalToday } from '../../core/dates/hospitalDate'
@@ -119,6 +121,8 @@ export function useAdmissionLifecycle({
   language,
 }: UseAdmissionLifecycleOptions) {
   const { notify } = useFeedback()
+  // A hospital without admissions and discharges (organizations.patient_stays_enabled off) has no discharge.
+  const staysOn = patientStaysEnabled(useOptionalTenant()?.tenant)
   const [kind, setKind] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
     [draft, setDraft] = useState({
@@ -182,12 +186,12 @@ export function useAdmissionLifecycle({
             icon: ArrowRightLeft,
             onClick: () => open('transfer'),
           },
-          {
+          ...(staysOn ? [{
             id: 'discharge',
             label: translate('copy.clinicalRecordCopy.discharge', language === 'el' ? 'el' : 'en'),
             icon: LogOut,
             onClick: () => open('discharge'),
-          },
+          }] : []),
         ]
       : []
   const dialog = kind === 'discharge' ? (
