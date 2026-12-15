@@ -41,7 +41,8 @@ export function DocumentsPage(){
  const navigate=useNavigate(),registry=useRegistryMemory('documents'),{role,actualRole,isRolePreview,membership}=useTenant(),{language}=useLanguage(),{notify}=useFeedback();const en=language==='en',typeLabels=labels[language].types,statusLabels=labels[language].statuses
  const {departments}=useDepartments()
  // The Director only reads: at first only the documents in force; drafts and those in review through «Φίλτρα» (owner, 13/12/2026).
- const defaultStatus=(isRolePreview?role:(actualRole||role))==='hospital_director'?'inForce':'current'
+ // The Division Director too (owner, 15/12/2026).
+ const defaultStatus=['hospital_director','division_director'].includes(String(isRolePreview?role:(actualRole||role)))?'inForce':'current'
  const {data:rows,loading,error,reload}=useDocumentsData();const [query,setQuery]=useState(''),[status,setStatus]=useState(defaultStatus),[type,setType]=useState('all'),[reviewDueOnly,setReviewDueOnly]=useState(false),[sort,setSort]=useState({key:'updatedAt',dir:'desc'}),[page,setPage]=useState(1),[pageSize,setPageSize]=useState(15)
  const addOns=membership?.capabilities??[],custom=membership?.customCapabilities??[],permissionRole=isRolePreview?role:(actualRole||role);const canManage=can(permissionRole,CAPABILITIES.MANAGE_DOCUMENTS,addOns,custom)
  const families=useMemo(()=>groupDocumentFamilies(rows),[rows])

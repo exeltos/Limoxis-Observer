@@ -198,7 +198,7 @@ describe('Β: one definition and the measures the hospital records (ιδιοκτ
 
   it('the Director first sees only the documents in force', () => {
     const page = readSource('src/features/documents/DocumentsPage.tsx')
-    expect(page).toContain("==='hospital_director'?'inForce':'current'")
+    expect(page).toContain("['hospital_director','division_director'].includes(String(isRolePreview?role:(actualRole||role)))?'inForce':'current'")
     expect(page).toContain("status==='inForce'?['published','approved'].includes(x?.status)")
   })
 
