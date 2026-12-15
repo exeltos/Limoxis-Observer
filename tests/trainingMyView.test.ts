@@ -142,7 +142,7 @@ describe('«Όλο το νοσοκομείο»: the hospital’s programmes', ()
   it('the screen: three choices, the filters in the filters window, a row opens the programme’s page, no employee list', () => {
     const view = readSource('src/features/training/TrainingMyView.tsx')
     expect(view).toContain("{value:'mine',label:tr('Οι δικές μου','Mine')}")
-    expect(view).toContain("{value:'department',label:tr('Του τμήματός μου','My department')}")
+    expect(view).toContain("{value:'department',label:divisionView?tr('Της διεύθυνσής μου','My division'):tr('Του τμήματός μου','My department')}")
     expect(view).toContain("{value:'hospital',label:tr('Όλο το νοσοκομείο','Whole hospital')}")
     expect(view).not.toContain("tr('Όλο το προσωπικό','All staff')")
     expect(view).not.toContain("tr('Όλο το τμήμα','Whole department')")
