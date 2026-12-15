@@ -115,3 +115,12 @@ describe('controls: the Division Director’s subtitle (owner, 15/12/2026)', () 
     expect(readSource('src/features/controls/controlsText.ts')).toContain("divisionSubtitle:'Οι προγραμματισμένοι έλεγχοι των τμημάτων της Διεύθυνσής σας.'")
   })
 })
+
+describe('registers: the Division Director’s title (owner, 15/12/2026)', () => {
+  it('names the departments of the division', () => {
+    const page = readSource('src/features/registers/RegistersPage.tsx')
+    expect(page).toContain('const overseer = role === ROLES.DIVISION_DIRECTOR')
+    expect(page).toContain("'Μητρώα τμημάτων'")
+    expect(page).toContain('The registers of the departments in your division')
+  })
+})

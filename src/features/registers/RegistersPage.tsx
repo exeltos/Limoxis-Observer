@@ -14,6 +14,8 @@ import { EquipmentList, useResources } from '../quality/resources/ResourcesPanel
 import { NO_EQUIPMENT_FILTERS } from '../quality/resources/resourceModel'
 import { hospitalToday } from '../../core/dates/hospitalDate'
 import type { Register } from './registerTypes'
+import { useTenant } from '../../core/tenant/TenantContext'
+import { ROLES } from '../../core/permissions/roles'
 
 type EquipmentListProps = Parameters<typeof EquipmentList>[0]
 
@@ -26,6 +28,7 @@ export function RegistersPage() {
   const { goTo } = useContextualNavigation('/registers')
   const list = useRegisterList()
   const access = useRegisterAccess()
+  const { role } = useTenant()
   const [view, setView] = useState('registers')
   const equipment = useResources(view === 'equipment')
   const [equipmentFilters, setEquipmentFilters] = useState(NO_EQUIPMENT_FILTERS)
@@ -42,7 +45,9 @@ export function RegistersPage() {
   // The department's meetings have their own menu entry («Meetings»).
   const action = view === 'equipment' ? null
     : access.canDefine && <ActionButton tone="primary" label={en ? 'New register' : 'Νέο μητρώο'} onClick={() => navigate('/registers/new')}><Plus size={18} /><span>{en ? 'New register' : 'Νέο μητρώο'}</span></ActionButton>
-  return <Page fill title={en ? 'Department registers' : 'Μητρώα τμήματος'} subtitle={en ? 'The cases and monthly sheets your department records, the indicators computed from them, and its equipment.' : 'Τα περιστατικά και τα μηνιαία φύλλα που καταχωρεί το τμήμα σας, οι δείκτες που προκύπτουν από αυτά και ο εξοπλισμός του.'} actions={action}>
+  // The Division Director reads the registers of many departments, without names (owner, 15/12/2026).
+  const overseer = role === ROLES.DIVISION_DIRECTOR
+  return <Page fill title={overseer ? (en ? 'Department registers' : 'Μητρώα τμημάτων') : (en ? 'Department registers' : 'Μητρώα τμήματος')} subtitle={overseer ? (en ? 'The registers of the departments in your division: their indicators, without names, and their equipment.' : 'Τα μητρώα των τμημάτων της Διεύθυνσής σας: οι δείκτες τους, χωρίς ονόματα, και ο εξοπλισμός τους.') : (en ? 'The cases and monthly sheets your department records, the indicators computed from them, and its equipment.' : 'Τα περιστατικά και τα μηνιαία φύλλα που καταχωρεί το τμήμα σας, οι δείκτες που προκύπτουν από αυτά και ο εξοπλισμός του.')} actions={action}>
     {view === 'registers' && <FigureCards className="registers-figures" label={en ? 'Registers at a glance' : 'Σύνοψη μητρώων'}>
       <span><b>{list.loading ? '—' : active.length}</b> {en ? 'registers in use' : 'μητρώα σε χρήση'}</span>
       <span><b>{list.loading ? '—' : entries}</b> {en ? 'entries' : 'καταχωρίσεις'}</span>
