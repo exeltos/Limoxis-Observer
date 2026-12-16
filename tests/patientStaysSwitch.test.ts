@@ -49,3 +49,11 @@ describe('«Βαθμολογίες» in the patients list', () => {
     expect(page).toContain('{scoresShown(patient,staysOn)&&<ClinicalRiskText')
   })
 })
+
+describe('«Τμήμα» in the patients list', () => {
+  it('is left out when every patient one can see is of the same department (owner, 16/12/2026)', () => {
+    const page = readSource('src/features/patients/PatientsPage.tsx')
+    expect(page).toContain("...(oneDepartment?[]:[{key:'department',label:t('department'),sortable:true}])")
+    expect(page).toContain("{!oneDepartment&&<td>{language==='el'?patient.department:patient.departmentEn}</td>}")
+  })
+})
