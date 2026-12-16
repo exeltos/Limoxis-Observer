@@ -79,7 +79,8 @@
 .dephome-focus-list.is-counts>li{grid-template-columns:minmax(0,1fr) auto}
 .dephome-focus-list .status-badge{justify-self:end;white-space:nowrap}
 .dephome-focus-copy{display:flex;flex-direction:column;min-width:0}
-.dephome-focus-copy strong{font-size:13px;font-weight:600;color:var(--lo-color-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The indicator's whole name, on two lines at most (owner, 16/12/2026); the rest on hover (title). */
+.dephome-focus-copy strong{font-size:13px;font-weight:600;line-height:1.3;color:var(--lo-color-text);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .dephome-focus-copy small{font-size:11.5px;color:var(--lo-color-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dephome-focus-value{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--lo-color-text);white-space:nowrap}
 .dephome-focus-value.is-warning{color:var(--lo-color-warning)}
