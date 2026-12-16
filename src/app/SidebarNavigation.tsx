@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { BriefcaseMedical, ChevronDown, Eye, Layers3, Medal, UsersRound, Wrench, type LucideIcon } from 'lucide-react'
 import { sidebarLayout, type NavItem, type SidebarBlock } from './navigation'
@@ -62,15 +62,26 @@ export function SidebarNavigation({role,items,t,userKey}: { role: string | null 
   const [openGroup,setOpenGroup]=useState<string|null|undefined>(activeGroup)
   const [openFor,setOpenFor]=useState(`${userKey}|${activeGroup}`)
   if(openFor!==`${userKey}|${activeGroup}`){setOpenFor(`${userKey}|${activeGroup}`);setOpenGroup(activeGroup)}
-  const toggleGroup=(id: string)=>setOpenGroup(current=>current===id?null:id)
-  return layout.map((block,index)=>{
-    if(block.kind==='group')return <NavGroup key={block.id} block={block} t={t} open={openGroup===block.id} onToggle={toggleGroup} pathname={pathname}/>
+  // When every entry fits the height of the menu, all groups stay open (owner, 16/12/2026): the menu folds
+  // into one-open-group only when it would otherwise scroll. Re-measured when the window or the menu changes.
+  const menuKey=`${userKey}|${role}|${items.map(item=>item.to).join(',')}`
+  const [expandAll,setExpandAll]=useState(true)
+  const [closedGroups,setClosedGroups]=useState<string[]>([])
+  const [expandFor,setExpandFor]=useState(menuKey)
+  if(expandFor!==menuKey){setExpandFor(menuKey);setExpandAll(true);setClosedGroups([])}
+  const probe=useRef<HTMLSpanElement>(null)
+  useLayoutEffect(()=>{const nav=probe.current?.parentElement;if(expandAll&&nav&&nav.scrollHeight>nav.clientHeight+1)setExpandAll(false)},[expandAll,menuKey])
+  useEffect(()=>{const again=()=>setExpandAll(true);window.addEventListener('resize',again);return ()=>window.removeEventListener('resize',again)},[])
+  const toggleGroup=(id: string)=>expandAll?setClosedGroups(current=>current.includes(id)?current.filter(item=>item!==id):[...current,id]):setOpenGroup(current=>current===id?null:id)
+  const isOpen=(id: string)=>expandAll?!closedGroups.includes(id):openGroup===id
+  return [<span key="fit-probe" ref={probe} hidden/>,...layout.map((block,index)=>{
+    if(block.kind==='group')return <NavGroup key={block.id} block={block} t={t} open={isOpen(block.id||'')} onToggle={toggleGroup} pathname={pathname}/>
     // Plain entries after a headed group start under a divider, so they never read as part of the group.
     if(block.kind==='list')return [layout[index-1]?.kind==='group'&&<div key={`divider-${index}`} className="sidebar-nav-divider" aria-hidden="true"/>,...block.items.map(item=><NavEntry key={item.to} item={item} t={t} />)]
     if(block.kind==='management')return <div key="management" className="sidebar-nav-management">{block.items.map(item=><NavEntry key={item.to} item={item} t={t} />)}</div>
     const moreActive=block.items.some(item=>isUnder(pathname,item.to))
-    const moreExpanded=openGroup===MORE
+    const moreExpanded=isOpen(MORE)
     const more=<div key="more" className={`sidebar-nav-group ${moreExpanded?'open':''}`}><button type="button" title={t('sidebarNav.more')} className={`nav-item nav-group-trigger ${moreActive?'active-group':''}`} onClick={()=>toggleGroup(MORE)} aria-expanded={moreExpanded}><Layers3 size={18}/><span>{t('sidebarNav.more')}</span><ChevronDown className="nav-group-chevron" size={14}/></button>{moreExpanded&&<div className="sidebar-nav-children">{block.items.map(item=><NavEntry key={item.to} item={item} t={t} nested/>)}</div>}</div>
     return layout[index-1]?.kind==='group'?[<div key={`divider-${index}`} className="sidebar-nav-divider" aria-hidden="true"/>,more]:more
-  })
+  })]
 }

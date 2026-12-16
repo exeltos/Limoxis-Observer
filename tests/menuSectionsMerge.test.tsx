@@ -67,11 +67,30 @@ describe('merged sections: one menu entry, the tabs the role may open', () => {
 
 describe('grouped sidebar', () => {
   beforeEach(() => { try { window.localStorage.clear() } catch { /* no storage */ } })
-  afterEach(cleanup)
+  // jsdom lays nothing out: «tight» makes the menu taller than its box, so it folds to one open group.
+  let tight = false
+  const height = (name, fallback) => Object.getOwnPropertyDescriptor(HTMLElement.prototype, name) || { configurable: true, get: fallback }
+  const scrollHeight = height('scrollHeight', () => 0), clientHeight = height('clientHeight', () => 0)
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get() { return tight ? 1000 : 0 } })
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get() { return tight ? 100 : 0 } })
+  })
+  afterEach(() => { cleanup(); tight = false; Object.defineProperty(HTMLElement.prototype, 'scrollHeight', scrollHeight); Object.defineProperty(HTMLElement.prototype, 'clientHeight', clientHeight) })
   const t = key => key
   const renderMenu = (role = ROLES.HOSPITAL_ADMIN, path = '/') => render(<MemoryRouter initialEntries={[path]}><nav><SidebarNavigation role={role} items={navigationFor({ role })} t={t} userKey="u1" /></nav></MemoryRouter>)
+  it('keeps every group open when the menu fits, and a heading still folds its own group', () => {
+    renderMenu(ROLES.HOSPITAL_ADMIN, '/laboratory')
+    const clinical = screen.getByRole('button', { name: 'sidebarNav.groupClinical' })
+    const staff = screen.getByRole('button', { name: 'sidebarNav.groupStaff' })
+    expect(clinical.getAttribute('aria-expanded')).toBe('true')
+    expect(staff.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(staff)
+    expect(staff.getAttribute('aria-expanded')).toBe('false')
+    expect(clinical.getAttribute('aria-expanded')).toBe('true')
+  })
 
   it('opens one group at a time and keeps the group of the open screen marked', () => {
+    tight = true
     renderMenu(ROLES.HOSPITAL_ADMIN, '/laboratory')
     const clinical = screen.getByRole('button', { name: 'sidebarNav.groupClinical' })
     const staff = screen.getByRole('button', { name: 'sidebarNav.groupStaff' })
@@ -87,6 +106,7 @@ describe('grouped sidebar', () => {
   })
 
   it('opens the group of a record page of a merged section (a patient is under Surveillance)', () => {
+    tight = true
     renderMenu(ROLES.HOSPITAL_ADMIN, '/patients/FMP-01459')
     expect(screen.getByRole('button', { name: 'sidebarNav.groupClinical' }).getAttribute('aria-expanded')).toBe('true')
   })

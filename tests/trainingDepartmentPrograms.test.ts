@@ -33,7 +33,7 @@ describe('the programme’s page: editor, read-only or the list', () => {
     // No edit for the others: the menu only for a department head of an own department's training.
     expect(view).toContain('const manages=canManageDepartmentProgram(role,program,ownDepartments)&&Boolean(programDepartment)')
     expect(view).toContain('const menu=manages?<OverflowMenu')
-    expect(view).toContain('useTrainingOwnActions({state,language,isDemo,organizationId,setRequests})')
+    expect(view).toContain('useTrainingOwnActions({state,language,isDemo,organizationId,setRequests,canRequest:!NO_REQUEST_ROLES.has(String(role))})')
     expect(view).toContain('isDemo?participationFromAssignments(state):(participation||[])')
     expect(view).toContain("loadAttachments(organizationId,'training_program',program.dbId)")
   })

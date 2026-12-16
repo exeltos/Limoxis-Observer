@@ -34,6 +34,7 @@ import { amendmentKindLabel,amendmentSummary,loadTrainingAmendmentsAsync } from 
 import { isMaterialLink,removeMaterialLinkAsync,saveMaterialLinkAsync } from './trainingMaterialLinks'
 import { AddMaterialLinkButton,MaterialLinkItem,TrainingMaterialLinkDialog } from './TrainingMaterialLinks'
 import type { TrainingState } from './trainingData'
+import { NO_REQUEST_ROLES } from './trainingDepartmentPrograms'
 import type { TrainingAmendment, TrainingEmployee, TrainingMaterial, TrainingProgram } from './trainingTypes'
 
 // The programme's read-only page (owner, 21/11/2026) for everyone who does not manage training: /training/<programKey>
@@ -71,7 +72,7 @@ export function TrainingProgramView({program,state,language,isDemo,organizationI
  const [requests,setRequests]=useState<TrainingParticipationRequest[]>([]),[participation,setParticipation]=useState<TrainingParticipation[]|null>(null)
  useEffect(()=>{let active=true;loadTrainingRequestsAsync(organizationId).then(rows=>{if(active)setRequests(rows)}).catch(()=>{if(active)setRequests([])});return()=>{active=false}},[organizationId,state])
  useEffect(()=>{let active=true;loadTrainingParticipationAsync(isDemo?null:organizationId).then(rows=>{if(active)setParticipation(rows)}).catch(()=>{/* the numbers stay «—» */});return()=>{active=false}},[isDemo,organizationId,state])
- const {actionCell,meCell,requestDialog}=useTrainingOwnActions({state,language,isDemo,organizationId,setRequests})
+ const {actionCell,meCell,requestDialog}=useTrainingOwnActions({state,language,isDemo,organizationId,setRequests,canRequest:!NO_REQUEST_ROLES.has(String(role))})
  // The user's own part, as a line of the list (trainingMeState / trainingRowAction).
  const counted=useMemo(()=>isDemo?participationFromAssignments(state):(participation||[]),[isDemo,participation,state])
  const own=useMemo(()=>ownTrainingRows(state,scope,today).find(row=>row.assignment.programId===program.id)||null,[state,scope,today,program.id])

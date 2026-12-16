@@ -381,6 +381,18 @@ export async function listOrganizationMembersDetailed(organizationId: string | n
   })
 }
 
+// The departments of each membership (organization_member_scopes), for the Owner's «Προβολή ως» user list, which shows
+// only the users of the chosen division or department.
+export async function listMembershipDepartments(membershipIds: string[]): Promise<Map<string, string[]>> {
+  const result = new Map<string, string[]>()
+  const ids = [...new Set(membershipIds.filter(Boolean))]
+  if (!supabase || !ids.length) return result
+  const { data, error } = await supabase.from('organization_member_scopes').select('membership_id,department_id').in('membership_id', ids)
+  if (error) throw error
+  for (const row of data || []) { if (!row.membership_id || !row.department_id) continue; result.set(row.membership_id, [...(result.get(row.membership_id) || []), row.department_id]) }
+  return result
+}
+
 export async function manageOrganizationUser(payload: Record<string, unknown>) {
   if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED')
   return invokeAuthenticatedFunction('manage-organization-user', payload)

@@ -30,6 +30,7 @@ import { programOrganizerMap } from './trainingProgramDepartments'
 import { filterProgramRows,filterTrainingRows,hospitalProgramRows,ownTrainingRows,participationFromAssignments,programStatusCounts,programTiles,trainingStatusCounts,trainingTiles,type TrainingDepartment,type TrainingMyRow,type TrainingMyScope,type TrainingMyStatus,type TrainingParticipation,type TrainingParticipationRequest,type TrainingProgramFilter,type TrainingProgramRow } from './trainingMyView'
 import type { TrainingState } from './trainingData'
 import { TrainingPocketCards } from './TrainingPocketCards'
+import { NO_REQUEST_ROLES } from './trainingDepartmentPrograms'
 import type { TrainingEmployee, TrainingProgram } from './trainingTypes'
 
 // «Εκπαίδευση» for the departments that do not manage training (owner, 20/11/2026): «Οι δικές μου | Του τμήματός μου |
@@ -86,7 +87,9 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  useEffect(()=>{if(view==='department'&&ownStart&&ownStart!==departmentId&&(departmentId==='all'||departmentId===autoStart.current)){autoStart.current=ownStart;setDepartmentId(ownStart)}},[view,ownStart])// eslint-disable-line react-hooks/exhaustive-deps
  // The figures per department (numbers only) and the user's requests; the Demo keeps both in its sample data.
  const [participation,setParticipation]=useState<TrainingParticipation[]|null>(null),[requests,setRequests]=useState<TrainingParticipationRequest[]>([]),[creating,setCreating]=useState(false)
- const {actionCell,meCell,requestDialog}=useTrainingOwnActions({state,language,isDemo,organizationId,setRequests})
+ // The HR Office and the Division Director ask for no programme (owner, 16/12/2026).
+ const requestsAllowed=!NO_REQUEST_ROLES.has(String(role))
+ const {actionCell,meCell,requestDialog}=useTrainingOwnActions({state,language,isDemo,organizationId,setRequests,canRequest:requestsAllowed})
  useEffect(()=>{let active=true;loadTrainingParticipationAsync(isDemo?null:organizationId).then(rows=>{if(active)setParticipation(rows)}).catch(()=>{/* a failed load keeps the last numbers the database gave */});return()=>{active=false}},[isDemo,organizationId,state])
  useEffect(()=>{let active=true;loadTrainingRequestsAsync(organizationId).then(rows=>{if(active)setRequests(rows)}).catch(()=>{if(active)setRequests([])});return()=>{active=false}},[organizationId,state])
  const mine=view==='mine'
@@ -133,12 +136,12 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
   {key:'current',label:tr('Προγράμματα σε εξέλιξη','Programmes in progress'),value:programFigures.current,detail:tr('όσα παρακολουθώ τώρα','the ones I attend now'),tone:'',onClick:()=>setStatus('open')},
   {key:'planned',label:tr('Προγραμματισμένα','Planned'),value:programFigures.planned,detail:programFigures.nextStart?`${tr('επόμενο','next')} ${fmt(programFigures.nextStart)}`:tr('κανένα επόμενο','none upcoming'),tone:'',onClick:()=>setStatus('open')},
   {key:'open',label:tr('Να ολοκληρώσω','To complete'),value:tiles.open,detail:tiles.nextDue?`${tr('επόμενη προθεσμία','next due')} ${fmt(tiles.nextDue)}`:expired?(en?`${expired} certificate(s) expired`:`${expired} ${expired===1?'πιστοποιητικό έληξε':'πιστοποιητικά έληξαν'}`):tr('καμία επόμενη προθεσμία','no upcoming deadline'),tone:tiles.overdue>0?'danger':'',onClick:()=>setStatus('open')},
-  ownOnly?certificatesTile:requestsTile,
+  ownOnly||!requestsAllowed?certificatesTile:requestsTile,
  ]:[
   {key:'current',label:tr('Προγράμματα σε εξέλιξη','Programmes in progress'),value:programFigures.current,detail:en?`running now ${scopeText}`:`τρέχουν τώρα ${scopeText}`,tone:'',onClick:()=>setProgramFilter('current')},
   {key:'planned',label:tr('Προγραμματισμένα','Planned'),value:programFigures.planned,detail:programFigures.nextStart?`${tr('επόμενο','next')} ${fmt(programFigures.nextStart)}`:tr('κανένα επόμενο','none upcoming'),tone:'',onClick:()=>setProgramFilter('planned')},
   {key:'pending',label:wholeDivision?tr('Εκκρεμούν στη διεύθυνση','Pending in the division'):department?tr('Εκκρεμούν στο τμήμα','Pending in the department'):tr('Εκκρεμούν στο νοσοκομείο','Pending in the hospital'),value:programFigures.pending,detail:tr('συμμετοχές σε τρέχοντα προγράμματα','participations in running programmes'),tone:programFigures.pending>0?'warning':'',onClick:()=>setProgramFilter('current')},
-  requestsTile,
+  requestsAllowed?requestsTile:certificatesTile,
  ]
  const dueCell=(row: TrainingMyRow)=>{
   if(!row.dueDate)return <td className="training-my-due">—</td>
