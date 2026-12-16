@@ -7,7 +7,8 @@ import { inDepartmentsText } from '../controls/controlOverdue'
 // not shown. Split out of DepartmentHome (24/11/2026).
 export type TileTone = 'danger' | 'warning' | 'success' | null
 // The change of a tile: its value and whether more is worse (positives, episodes, late controls) or better (hand hygiene).
-export interface TileChangeValue { value: number | null, worseUp: boolean, percentOf?: number | null, points?: boolean }
+// second: a tile of two figures («3 / 3») shows each one's change, «▲ +3 / +3», never their sum (owner, 16/12/2026).
+export interface TileChangeValue { value: number | null, worseUp: boolean, percentOf?: number | null, points?: boolean, second?: number | null }
 export interface PeriodTile { key: string, label: string, value: string, detail: string, tone: TileTone, to: string, change: TileChangeValue | null }
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
@@ -20,7 +21,6 @@ export function periodTiles(o: DepartmentHomeOverview | null, { language, module
   const tr = (el: string, enText: string) => en ? enText : el
   const c = o?.compare
   const n = (value: number | null | undefined) => Number(value) || 0
-  const sum = (a: number | null | undefined, b: number | null | undefined) => a == null && b == null ? null : n(a) + n(b)
   const tiles: PeriodTile[] = []
   // No inpatients tile (owner, 20/11/2026): the figures that need attention only, for the period chosen.
   if (moduleEnabled('laboratory')) tiles.push({
@@ -31,7 +31,7 @@ export function periodTiles(o: DepartmentHomeOverview | null, { language, module
   if (moduleEnabled('surveillance')) tiles.push({
     key: 'surveillance', label: tr('Νέα επεισόδια / απομονώσεις', 'New episodes / isolations'), value: `${numberText(o?.newSurveillance, en)} / ${numberText(o?.newIsolation, en)}`, tone: null, to: o?.from && o?.to ? `/surveillance?tab=episodes&from=${o.from}&to=${o.to}` : '/surveillance?tab=episodes',
     detail: en ? plural(n(o?.reassessmentsDueToday), 'reassessment today', 'reassessments today') : plural(n(o?.reassessmentsDueToday), 'επανεκτίμηση σήμερα', 'επανεκτιμήσεις σήμερα'),
-    change: { value: delta(sum(o?.newSurveillance, o?.newIsolation), sum(c?.newSurveillance, c?.newIsolation)), worseUp: true },
+    change: { value: delta(o?.newSurveillance, c?.newSurveillance), second: delta(o?.newIsolation, c?.newIsolation), worseUp: true },
   })
   const target = o?.handHygieneTarget ?? 80
   if (moduleEnabled('prevention')) tiles.push({
@@ -64,13 +64,16 @@ export function PeriodTiles({ tiles, loading, comparing, language, compareText, 
 
 // «▲ +3 (+38%)», «▼ −1», «▲ +5 μον.»: the change from the comparison period, red when worse and green when better.
 export function TileChange({ change, en, compareText }: { change: TileChangeValue, en: boolean, compareText: string }) {
-  const { value, worseUp, percentOf, points } = change
-  if (value == null) return null
+  const { value, worseUp, percentOf, points, second } = change
+  if (value == null && second == null) return null
   const format = (number: number) => new Intl.NumberFormat(en ? 'en-GB' : 'el-GR', { maximumFractionDigits: 1 }).format(number)
-  const sign = value > 0 ? '+' : value < 0 ? '−' : '±'
-  const share = percentOf && value ? ` (${sign}${format(Math.round(Math.abs(value) / percentOf * 100))}%)` : ''
-  const tone = value === 0 ? '' : (value > 0) === worseUp ? ' is-worse' : ' is-better'
+  const signOf = (number: number) => number > 0 ? '+' : number < 0 ? '−' : '±'
+  const part = (number: number | null | undefined) => number == null ? '—' : `${signOf(number)}${format(Math.abs(number))}`
+  // The arrow and the colour follow the whole (both figures together); the numbers stay apart.
+  const total = (value ?? 0) + (second ?? 0)
+  const share = second === undefined && percentOf && value ? ` (${signOf(total)}${format(Math.round(Math.abs(total) / percentOf * 100))}%)` : ''
+  const tone = total === 0 ? '' : (total > 0) === worseUp ? ' is-worse' : ' is-better'
   return <span className={`dephome-tile-change${tone}`} title={en ? `Compared with ${compareText}` : `Σε σύγκριση με ${compareText}`}>
-    {value > 0 ? '▲ ' : value < 0 ? '▼ ' : ''}{sign}{format(Math.abs(value))}{points ? (en ? ' pts' : ' μον.') : ''}{share}
+    {total > 0 ? '▲ ' : total < 0 ? '▼ ' : ''}{second === undefined ? part(value) : `${part(value)} / ${part(second)}`}{points ? (en ? ' pts' : ' μον.') : ''}{share}
   </span>
 }
