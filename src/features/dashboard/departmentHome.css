@@ -66,6 +66,8 @@
 .dephome-target-label{font-size:11px;font-weight:700;fill:var(--lo-color-success)}
 .dephome-point{fill:var(--lo-color-surface)}
 /* The comparison period: grey and dashed, behind nothing it would hide. */
+.dephome-chart-ahead{fill:var(--lo-color-surface-muted);pointer-events:none}
+.dephome-axis-ahead{opacity:.5}
 .dephome-compare-line{stroke:var(--lo-color-muted);stroke-width:1.5;stroke-dasharray:4 4;stroke-linejoin:round;pointer-events:none}
 .dephome-compare-point{fill:var(--lo-color-muted);pointer-events:none}
 

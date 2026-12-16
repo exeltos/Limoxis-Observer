@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import '../analysis/AnalysisCharts.css'
 import { SERIES_COLORS } from '../analysis/AnalysisCharts'
+import { hospitalToday } from '../../core/dates/hospitalDate'
 import { shortMonth, type Bucket, type BucketPositives, type MonthlyHandHygiene } from './departmentHomeModel'
 
 // The two charts of «Το τμήμα μου», drawn as the Analysis charts are (AnalysisCharts):
@@ -54,11 +55,15 @@ export function PositivesChart({ rows, compareRows, bucket, from, en, label, com
   // A week reads by its first day in the period, a month by its name.
   const name = (start: string, i: number) => bucket === 'month' ? monthName(start, en) : dayMonth(i === 0 && start < from ? from : start)
   const every = labelEvery(slots, w - pl - pr)
+  // A week (or month) that has not begun yet: a light band, a faded label, «Not here yet» on hover (owner, 16/12/2026).
+  const today = hospitalToday()
+  const ahead = (i: number) => Boolean(rows[i] && rows[i].start > today)
   const line = pathOf(compareRows.map((_, i) => [pl + (i + 0.5) * step, y(before(i) as number)]))
   const summary = `${label}: ${rows.map((row, i) => `${name(row.start, i)} ${row.mdr + row.other}`).join(', ')}. ${compareLabel}: ${compareRows.map((row, i) => `${bucket === 'month' ? monthName(row.start, en) : dayMonth(row.start)} ${before(i)}`).join(', ')}`
   return <div className="dephome-chart" ref={ref} onMouseLeave={() => setHover(null)}>
     {total === 0 && <p className="dephome-chart-empty"><span>{en ? 'No positive samples in the period.' : 'Κανένα θετικό δείγμα στην περίοδο.'}</span></p>}
     <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label={summary}>
+      {rows.map((row, i) => ahead(i) ? <rect key={`ahead-${row.start}`} x={pl + i * step} y={pt} width={step} height={h - pt - pb} className="dephome-chart-ahead"/> : null)}
       {ticks.map(t => <g key={t}><line x1={pl} x2={w - pr} y1={y(t)} y2={y(t)} className="viz-grid"/><text x={pl - 6} y={y(t) + 4} textAnchor="end" className="viz-axis">{fmt(t, en)}</text></g>)}
       {rows.map((row, i) => {
         const x = pl + i * step + (step - bar) / 2
@@ -67,7 +72,7 @@ export function PositivesChart({ rows, compareRows, bucket, from, en, label, com
         return <g key={row.start} opacity={hover == null || hover === i ? 1 : 0.55}>
           {row.other > 0 && <path d={roundedTop(x, otherTop, bar, y(0) - otherTop, row.mdr ? 0 : 4)} fill={OTHER}/>}
           {row.mdr > 0 && <path d={roundedTop(x, mdrTop, bar, Math.max(1, otherTop - mdrTop - gap), 4)} fill={MDR}/>}
-          {i % every === 0 ? <text x={x + bar / 2} y={h - 6} textAnchor="middle" className="viz-axis">{name(row.start, i)}</text> : null}
+          {i % every === 0 ? <text x={x + bar / 2} y={h - 6} textAnchor="middle" className={ahead(i) ? 'viz-axis dephome-axis-ahead' : 'viz-axis'}>{name(row.start, i)}</text> : null}
         </g>
       })}
       {compareRows.length > 1 && <path d={line} fill="none" className="dephome-compare-line"/>}
@@ -76,8 +81,8 @@ export function PositivesChart({ rows, compareRows, bucket, from, en, label, com
     </svg>
     {hover != null && <div className="viz-tooltip" style={{ left: `${(pl + (hover + 0.5) * step) / w * 100}%` }}>
       <span>{rows[hover] ? (bucket === 'month' ? monthName(rows[hover].start, en) : `${en ? 'Week of' : 'Εβδομάδα'} ${name(rows[hover].start, hover)}`) : '—'}</span>
-      <strong>{rows[hover] ? fmt(rows[hover].mdr + rows[hover].other, en) : '—'}</strong>
-      {rows[hover] && <small>MDR/XDR {fmt(rows[hover].mdr, en)} · {en ? 'Other' : 'Λοιπά'} {fmt(rows[hover].other, en)}</small>}
+      {ahead(hover) ? <strong>{en ? 'Not here yet' : 'Δεν έχει έρθει ακόμη'}</strong> : <strong>{rows[hover] ? fmt(rows[hover].mdr + rows[hover].other, en) : '—'}</strong>}
+      {rows[hover] && !ahead(hover) && <small>MDR/XDR {fmt(rows[hover].mdr, en)} · {en ? 'Other' : 'Λοιπά'} {fmt(rows[hover].other, en)}</small>}
       {before(hover) != null && <small>{compareLabel}: {fmt(before(hover) as number, en)}</small>}
     </div>}
   </div>
