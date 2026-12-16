@@ -5,7 +5,8 @@ import type { Employee } from '../employees/employeeTypes'
 
 // «Εμπλεκόμενοι» (owner, 12/12/2026): people picked from the hospital's staff (name and role filled in) or written by
 // hand (a patient, a relative, someone from outside). Stored as text as before, one person per line, so earlier reports
-// read the same and the printed form needs nothing new.
+// read the same and the printed form needs nothing new. The whole active staff (and those on leave) is listed, with a
+// scroll, from the first click (owner, 16/12/2026).
 export const involvedPeopleList = (value: string | null | undefined) => String(value || '').split('\n').map(line => line.trim()).filter(Boolean)
 export const involvedPeopleText = (people: string[]) => people.map(person => person.trim()).filter(Boolean).join('\n')
 
@@ -18,13 +19,13 @@ const staffLine = (employee: Employee, en: boolean) => {
 export function InvolvedPeopleField({ value, onChange, employees = [], en, label, hint }: { value: string | null | undefined, onChange: (next: string) => void, employees?: Employee[], en: boolean, label: string, hint?: string }) {
   const people = involvedPeopleList(value)
   const options = useMemo(() => employees
-    .filter(employee => !employee.employmentStatus || employee.employmentStatus === 'active')
+    .filter(employee => !employee.employmentStatus || employee.employmentStatus === 'active' || employee.employmentStatus === 'leave')
     .map(employee => ({ value: staffLine(employee, en), label: staffLine(employee, en), description: en ? employee.departmentEn || employee.department : employee.department, keywords: [employee.department, employee.departmentEn, employee.profession].filter(Boolean).join(' ') }))
     .filter(option => option.value && !people.includes(option.value))
     .sort((a, b) => a.label.localeCompare(b.label, 'el')), [employees, en, people])
   const add = (person: string) => { const text = String(person || '').trim(); if (text && !people.includes(text)) onChange(involvedPeopleText([...people, text])) }
   return <div className="quality-involved">
-    <SearchableSelect label={label} hint={hint} value="" options={options} allowCustom limit={30} onChange={choice => add(String(choice))}
+    <SearchableSelect label={label} hint={hint} value="" options={options} allowCustom onChange={choice => add(String(choice))}
       placeholder={en ? 'Search the staff or type a name and role' : 'Αναζήτηση στο προσωπικό ή γράψτε όνομα και ιδιότητα'}
       emptyLabel={en ? 'Not in the staff list: type it and use it' : 'Δεν είναι στο προσωπικό: γράψτε το και επιλέξτε το'}
       customLabel={(text: string) => en ? `Use «${text}»` : `Χρήση «${text}»`} />
