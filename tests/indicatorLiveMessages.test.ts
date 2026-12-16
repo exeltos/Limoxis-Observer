@@ -64,3 +64,11 @@ describe('Department registers for the Division Director', () => {
     expect(sql).toContain('and not private.current_user_is_division_director(r.organization_id)')
   })
 })
+
+describe('Lab proposals for the Division Director', () => {
+  it('closes the «Πρόταση θετικού» rows (patient name, identifier, birth date) to the Division Director', () => {
+    const sql = readSource('supabase/migrations/20261231702100_lab_proposals_no_division_director.sql')
+    expect(sql).toContain('as restrictive for select to authenticated')
+    expect(sql).toContain('using (not private.current_user_is_division_director(organization_id))')
+  })
+})
