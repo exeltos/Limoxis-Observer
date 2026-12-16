@@ -1,6 +1,6 @@
 import '../dashboard/departmentHome.css'
 import './trainingMyView.css'
-import { useEffect,useMemo,useState,type ReactNode } from 'react'
+import { useEffect,useMemo,useRef,useState,type ReactNode } from 'react'
 import { GraduationCap } from 'lucide-react'
 import { useLocation,useNavigate } from 'react-router-dom'
 import { Page } from '../../design-system/Page'
@@ -78,8 +78,10 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  // The pocket cards' export and test, in the top bar (owner, 06/12/2026).
  const [pocketActions,setPocketActions]=useState<ReactNode>(null)
  const [view,setView]=useState<TrainingMyScope>(ownOnly?'mine':memory?.view||(location.state?.trainingView==='cards'?'cards':initialView)),[status,setStatus]=useState<TrainingMyStatus>(memory?.status||'open'),[programFilter,setProgramFilter]=useState<TrainingProgramFilter>(memory?.programFilter||'all'),[category,setCategory]=useState(memory?.category||'all'),[departmentId,setDepartmentId]=useState(memory?.departmentId||'all'),[query,setQuery]=useState(memory?.query||''),[page,setPage]=useState(1),[pageSize,setPageSize]=useState(15)
- // «Του τμήματός μου» opens on the user's department once the departments are known.
- useEffect(()=>{if(view==='department'&&departmentId==='all'&&ownStart)setDepartmentId(ownStart)},[view,ownStart])// eslint-disable-line react-hooks/exhaustive-deps
+ // «Του τμήματός μου» opens on the user's department once the departments are known. A start the page set itself follows
+ // when more is known: the workplace department loads first, the division's departments after it (owner, 16/12/2026).
+ const autoStart=useRef<string|null>(null)
+ useEffect(()=>{if(view==='department'&&ownStart&&ownStart!==departmentId&&(departmentId==='all'||departmentId===autoStart.current)){autoStart.current=ownStart;setDepartmentId(ownStart)}},[view,ownStart])// eslint-disable-line react-hooks/exhaustive-deps
  // The figures per department (numbers only) and the user's requests; the Demo keeps both in its sample data.
  const [participation,setParticipation]=useState<TrainingParticipation[]|null>(null),[requests,setRequests]=useState<TrainingParticipationRequest[]>([]),[creating,setCreating]=useState(false)
  const {actionCell,meCell,requestDialog}=useTrainingOwnActions({state,language,isDemo,organizationId,setRequests})

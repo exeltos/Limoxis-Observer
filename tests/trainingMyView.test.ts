@@ -296,3 +296,10 @@ describe('training numbers for the Platform Owner (owner, 23/11/2026)', () => {
     expect(sql).not.toMatch(/^\s*(drop|revoke|delete|alter policy)\b/im)
   })
 })
+
+describe('The Division Director’s start in Training (owner, 16/12/2026)', () => {
+  it('moves from the workplace department to the whole division once the division is known', () => {
+    const view = readSource('src/features/training/TrainingMyView.tsx')
+    expect(view).toContain("(departmentId==='all'||departmentId===autoStart.current)){autoStart.current=ownStart;setDepartmentId(ownStart)}")
+  })
+})
