@@ -12,4 +12,9 @@ describe('list tables: one frame, and sort arrows in occupational health', () =>
     expect(page).toContain('<SortableTh sortKey="fitness"')
     expect(page).toContain('<tbody>{sorted.map(')
   })
+  it('sorts the library guidelines from the column titles', () => {
+    const page = readSource('src/features/library/LibraryPage.tsx')
+    expect(page).toContain('<SortableTh sortKey="title"')
+    expect(page).toContain('<tbody>{sorted.map(item => <tr key={item.id} tabIndex={0} className={`registry-row-clickable lib-guide-row')
+  })
 })
