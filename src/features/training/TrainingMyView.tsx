@@ -7,6 +7,7 @@ import { Page } from '../../design-system/Page'
 import { FilterBar,FilterSelect } from '../../design-system/FilterBar'
 import { SegmentedControl } from '../../design-system/SegmentedControl'
 import { RegistryTable } from '../../design-system/RegistryTable'
+import { useTableSort } from '../../design-system/useTableSort'
 import { RegistryPagination } from '../../design-system/RegistryPagination'
 import { RecordActions } from '../../design-system/RecordActions'
 import { Meter } from '../../design-system/MiniCharts'
@@ -109,8 +110,11 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  const categories=useMemo(()=>[...new Set(programRows.map(row=>row.program.category).filter(Boolean))] as string[],[programRows])
  const programsShown=useMemo(()=>filterProgramRows(programRows,programFilter,query,(row: TrainingProgramRow)=>[programDetail(row.program)],category),[programRows,programFilter,query,category])// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>setPage(1),[view,status,programFilter,category,departmentId,query,pageSize])
+ // Header arrows sort the whole list, then the page is cut (owner, 16/12/2026).
+ const ownSort=useTableSort(filtered,{title:(row: TrainingMyRow)=>row.title,due:(row: TrainingMyRow)=>row.dueDate,status:(row: TrainingMyRow)=>row.status,result:(row: TrainingMyRow)=>row.score??row.result})
+ const programSort=useTableSort(programsShown,{title:(row: TrainingProgramRow)=>row.title,period:(row: TrainingProgramRow)=>row.startDate,organizer:(row: TrainingProgramRow)=>row.organizer||'',audience:(row: TrainingProgramRow)=>row.audience,participation:(row: TrainingProgramRow)=>row.participation?.assigned?row.participation.completed/row.participation.assigned:null,status:(row: TrainingProgramRow)=>row.state})
  const shownCount=mine?filtered.length:programsShown.length
- const totalPages=Math.max(1,Math.ceil(shownCount/pageSize)),safePage=Math.min(page,totalPages),pageRows=filtered.slice((safePage-1)*pageSize,safePage*pageSize),programPage=programsShown.slice((safePage-1)*pageSize,safePage*pageSize)
+ const totalPages=Math.max(1,Math.ceil(shownCount/pageSize)),safePage=Math.min(page,totalPages),pageRows=ownSort.sorted.slice((safePage-1)*pageSize,safePage*pageSize),programPage=programSort.sorted.slice((safePage-1)*pageSize,safePage*pageSize)
  function changeView(next: TrainingMyScope){setView(next);if(next==='department')setDepartmentId(ownStart||'all');if(next==='hospital')setDepartmentId('all')}
  // Another department in «Του τμήματός μου» stays there; «Όλα» is the whole hospital.
  function changeDepartment(next: string){setDepartmentId(next);if(next==='all'&&view==='department')setView('hospital')}
@@ -151,8 +155,8 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
   const {assigned,completed}=row.participation,label=en?`${completed} of ${assigned}`:`${completed} από ${assigned}`
   return <td className="training-programme-participation"><span>{label}</span><Meter value={assigned?completed/assigned*100:0} tone={completed===assigned?'success':'neutral'} label={en?`${completed} of ${assigned} completed`:`${completed} από ${assigned} ολοκλήρωσαν`}/></td>
  }
- const columns=[{key:'title',label:tr('Εκπαίδευση','Training')},{key:'due',label:tr('Προθεσμία','Due')},{key:'status',label:tr('Κατάσταση','Status')},{key:'result',label:tr('Αποτέλεσμα','Result')},{key:'certificate',label:tr('Πιστοποιητικό','Certificate')},{key:'action',label:'',ariaLabel:tr('Ενέργεια','Action')}]
- const programColumns=[{key:'title',label:tr('Εκπαίδευση','Training')},{key:'period',label:tr('Περίοδος','Period')},{key:'organizer',label:tr('Διοργάνωση','Organised by')},{key:'audience',label:tr('Απευθύνεται σε','Intended for')},{key:'participation',label:department?tr('Συμμετοχή τμήματος','Department participation'):tr('Συμμετοχή','Participation')},{key:'status',label:tr('Κατάσταση','Status')},{key:'me',label:tr('Εγώ','Me')}]
+ const columns=[{key:'title',label:tr('Εκπαίδευση','Training'),sortable:true},{key:'due',label:tr('Προθεσμία','Due'),sortable:true},{key:'status',label:tr('Κατάσταση','Status'),sortable:true},{key:'result',label:tr('Αποτέλεσμα','Result'),sortable:true},{key:'certificate',label:tr('Πιστοποιητικό','Certificate')},{key:'action',label:'',ariaLabel:tr('Ενέργεια','Action')}]
+ const programColumns=[{key:'title',label:tr('Εκπαίδευση','Training'),sortable:true},{key:'period',label:tr('Περίοδος','Period'),sortable:true},{key:'organizer',label:tr('Διοργάνωση','Organised by'),sortable:true},{key:'audience',label:tr('Απευθύνεται σε','Intended for'),sortable:true},{key:'participation',label:department?tr('Συμμετοχή τμήματος','Department participation'):tr('Συμμετοχή','Participation'),sortable:true},{key:'status',label:tr('Κατάσταση','Status'),sortable:true},{key:'me',label:tr('Εγώ','Me')}]
  const programEmpty=state.programs.length?tr('Κανένα πρόγραμμα σε αυτή την επιλογή.','No programme in this choice.'):tr('Δεν υπάρχουν προγράμματα εκπαίδευσης στο νοσοκομείο.','No training programmes in the hospital.')
  const subtitle=view==='cards'?tr('Οι κλινικές κάρτες τσέπης του νοσοκομείου: σκορ έγκαιρης προειδοποίησης, κλινική ανταπόκριση, αέρια αίματος.','The hospital’s clinical pocket cards: early-warning scores, clinical response, blood gases.'):mine?tr('Οι εκπαιδεύσεις σας, οι προθεσμίες και τα πιστοποιητικά σας.','Your trainings, deadlines and certificates.'):wholeDivision?tr('Τα προγράμματα εκπαίδευσης που διοργάνωσαν τα τμήματα της διεύθυνσής σας.','The training programmes organised by the departments of your division.'):department?(en?`The training programmes organised or attended by ${department.nameEn||department.name}.`:`Τα προγράμματα εκπαίδευσης που διοργάνωσε ή παρακολούθησε το τμήμα ${department.name}.`):tr('Τα προγράμματα εκπαίδευσης του νοσοκομείου.','The hospital’s training programmes.')
  const emptyTitle=rows.length?tr('Καμία εκπαίδευση σε αυτή την επιλογή.','No training in this choice.'):tr('Δεν σας έχει ανατεθεί εκπαίδευση.','No training is assigned to you.')
@@ -181,7 +185,7 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
     <FilterSelect label={tr('Κατάσταση','Status')} value={programFilter} onChange={value=>setProgramFilter(value as TrainingProgramFilter)}>{(['current','planned','completed','all'] as TrainingProgramFilter[]).map(value=><option key={value} value={value}>{`${statusLabel[value]} (${programCounts[value]})`}</option>)}</FilterSelect>
     <FilterSelect label={tr('Κατηγορία','Category')} value={category} onChange={setCategory}><option value="all">{tr('Όλες','All')}</option>{categories.map(value=><option key={value} value={value}>{trainingCategoryLabel(value,language)}</option>)}</FilterSelect>
    </FilterBar>
-   <RegistryTable className="training-my-table training-hospital-table" sortable={false} columns={programColumns} rows={programPage} emptyTitle={programEmpty} emptyIcon={state.programs.length?undefined:GraduationCap} emptyFiltered={Boolean(programRows.length&&(query||activeFilters.length))} onClearFilters={()=>{setQuery('');changeDepartment('all');setProgramFilter('all');setCategory('all')}}
+   <RegistryTable className="training-my-table training-hospital-table" sort={programSort.sort} onSort={programSort.onSort} columns={programColumns} rows={programPage} emptyTitle={programEmpty} emptyIcon={state.programs.length?undefined:GraduationCap} emptyFiltered={Boolean(programRows.length&&(query||activeFilters.length))} onClearFilters={()=>{setQuery('');changeDepartment('all');setProgramFilter('all');setCategory('all')}}
     rowProps={(row: TrainingProgramRow)=>rowOpen(row.id)}
     renderRow={(row: TrainingProgramRow)=>{const detail=[programDetail(row.program),row.trainer].filter(Boolean).join(' · ');return <tr>
      <td className="training-my-title"><strong title={row.title}>{row.title}</strong>{detail&&<small title={detail}>{detail}</small>}</td>
@@ -195,7 +199,7 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
    <RegistryPagination language={language} page={safePage} totalPages={totalPages} totalItems={programsShown.length} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize}/>
   </section>:<section className="surface registry-workspace training-registry training-my-list workspace-column workspace-fill">
    <FilterBar query={query} onQueryChange={setQuery} placeholder={tr('Αναζήτηση εκπαίδευσης…','Search training…')} end={<SegmentedControl ariaLabel={tr('Κατάσταση','Status')} value={status} onChange={value=>setStatus(value as TrainingMyStatus)} options={[{value:'open',label:`${tr('Σε εξέλιξη','In progress')} (${counts.open})`},{value:'completed',label:`${tr('Ολοκληρωμένες','Completed')} (${counts.completed})`},{value:'all',label:`${tr('Όλες','All')} (${counts.all})`}]}/>}/>
-   <RegistryTable className="training-my-table" sortable={false} columns={columns} rows={pageRows} emptyTitle={emptyTitle} emptyIcon={rows.length?undefined:GraduationCap} emptyFiltered={Boolean(rows.length&&query)} onClearFilters={()=>setQuery('')}
+   <RegistryTable className="training-my-table" sort={ownSort.sort} onSort={ownSort.onSort} columns={columns} rows={pageRows} emptyTitle={emptyTitle} emptyIcon={rows.length?undefined:GraduationCap} emptyFiltered={Boolean(rows.length&&query)} onClearFilters={()=>setQuery('')}
     rowProps={(row: TrainingMyRow)=>row.program?rowOpen(row.program.id):null}
     renderRow={(row: TrainingMyRow)=>{const detail=detailOf(row);return <tr>
      <td className="training-my-title"><strong title={row.title}>{row.title}</strong>{detail&&<small>{detail}</small>}{row.times>1&&<small>{en?`${row.times} times · latest ${fmt(row.lastDate)}`:`${row.times} φορές · τελευταία ${fmt(row.lastDate)}`}</small>}</td>
