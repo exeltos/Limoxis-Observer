@@ -71,6 +71,9 @@ export interface RolePreview {
   division?: string
   divisionName?: string
   departmentIds?: string[]
+  // A specific user of the hospital: their membership (organization_members.id) and name.
+  memberId?: string
+  memberName?: string
 }
 
 // Η τιμή του TenantContext (TenantProvider).
@@ -100,6 +103,7 @@ export interface TenantContextValue {
   // Η Διεύθυνση που βλέπει ο Διευθυντής Διεύθυνσης (στην προεπισκόπηση, αυτή της προεπισκόπησης).
   divisionId: string | null
   selectDivision: (divisionId: string | null) => void
+  updateRolePreviewMember: (memberId?: string, memberName?: string, memberRole?: string) => void
   stopRolePreview: () => void
   uxPolicy: RoleUxPolicy
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- εγγραφή οποιασδήποτε ενότητας
