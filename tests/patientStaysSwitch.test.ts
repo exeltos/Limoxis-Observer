@@ -41,3 +41,11 @@ describe('«Εισιτήρια και εξιτήρια ασθενών» per hosp
     expect(samplesOfPatient(rows, patient).map(sample => sample.id)).toEqual(['B', 'A'])
   })
 })
+
+describe('«Βαθμολογίες» in the patients list', () => {
+  it('shows the scores only for a patient in hospital now (owner, 16/12/2026)', () => {
+    const page = readSource('src/features/patients/PatientsPage.tsx')
+    expect(page).toContain("const scoresShown=(p: Patient,staysOn: boolean)=>!staysOn||effectiveStatus(p)==='active'")
+    expect(page).toContain('{scoresShown(patient,staysOn)&&<ClinicalRiskText')
+  })
+})
