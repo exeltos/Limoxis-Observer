@@ -154,6 +154,8 @@ export function RegisterIndicators({ register, entries: allEntries, onDefineTarg
   }
   // The record's header shows «Export ▾» for this tab too: the page gets the handlers.
   useEffect(() => { onExportApi?.({ excel: exportCsv, pdf: exportPdf, busy: exporting, disabled: !report.length }); return () => onExportApi?.(null) }, [report, exporting]) // eslint-disable-line react-hooks/exhaustive-deps
+  // A register with no entry yet shows a line, not its indicators without values (owner, 16/12/2026).
+  const listed = report.length > 0 && allEntries.length > 0
   return <RecordTabPanel className="register-indicators" title={en ? 'Indicators' : 'Δείκτες'} subtitle={register.kind === 'sheet' ? (en ? 'Computed from the totals of the sheet.' : 'Υπολογίζονται από τα σύνολα του φύλλου.') : (en ? 'Computed from the entries; names never leave the department.' : 'Υπολογίζονται από τις καταχωρίσεις· τα ονόματα δεν φεύγουν από το τμήμα.')}
     actions={<div className="register-indicator-actions">
       <SearchableSelect hideLabel className="register-period-select" label={en ? 'Period' : 'Περίοδος'} value={kind} onChange={next=>next&&(setKind)(next)} options={optionsOf(PERIODS, language)}/>
@@ -165,20 +167,21 @@ export function RegisterIndicators({ register, entries: allEntries, onDefineTarg
       {!open && categories.length > 0 && <div className="register-category-filter" role="group" aria-label={en ? 'Kind of patient' : 'Είδος ασθενούς'}>
         {([{ value: 'all', label: en ? 'All' : 'Όλοι' }, ...categories.map((option: FieldOption) => { const marker = caseMarker(register, { category: option.value }, language); return { value: option.value, label: marker?.label || textOf(option, language), Icon: marker?.Icon } })] as CategoryChoice[]).map(({ value, label, Icon }) => <button key={value} type="button" className={`is-${value}${category === value ? ' is-selected' : ''}`} aria-pressed={category === value} onClick={() => setCategory(value)}>{Icon && <Icon size={15} aria-hidden="true" />}{label}</button>)}
       </div>}
-      {!open && report.length > 0 && !showDoctors && <KpiFigures label={en ? 'Indicators by status' : 'Δείκτες ανά κατάσταση'} figures={figures} />}
+      {!open && listed && !showDoctors && <KpiFigures label={en ? 'Indicators by status' : 'Δείκτες ανά κατάσταση'} figures={figures} />}
       {!open && showDoctors && <KpiStrip label={en ? 'Patients by doctor' : 'Ασθενείς ανά ιατρό'} columns={Math.min(4, doctors.length + 1)} className="register-doctor-cards">
         {doctors.map(row => <KpiCard key={row.option.value} icon={Stethoscope} value={row.active} label={textOf(row.option, language)} target={en ? `new ${row.started} · ended ${row.ended}` : `νέοι ${row.started} · λήξεις ${row.ended}`} onOpen={openDoctors} />)}
         <KpiCard icon={Users} value={census?.current.value ?? doctors.reduce((sum, row) => sum + row.active, 0)} label={en ? 'All in treatment' : 'Σύνολο ενεργών'} target={en ? 'on the last day' : 'την τελευταία ημέρα'} onOpen={openDoctors} />
       </KpiStrip>}
       {open && <IndicatorDetail firstSplit={open.indicator.id === census?.indicator.id ? firstSplit : null} basis={mixedBasis ? basisOf(register, open.indicator, language) : ''} register={register} entries={entries} onPickMonth={value => { setKind('month'); setMonth(value) }} row={open} period={period} language={language} order={ordered} onOpen={setOpenId} onClose={() => { setOpenId(null); setFirstSplit(null) }} onDefineTarget={onDefineTarget} />}
-      {!open && report.length > 0 && <table className="data-table register-indicator-table">
+      {!open && listed && <table className="data-table register-indicator-table">
         <thead><tr>{sortHead('name', en ? 'Indicator' : 'Δείκτης')}{sortHead('value', en ? 'Value' : 'Τιμή', 'register-num')}{sortHead('status', en ? 'Target' : 'Στόχος')}<th>{en ? 'Last 12 months' : 'Τάση 12 μηνών'}</th><th>{en ? 'Compared with' : 'Σύγκριση με'}</th></tr></thead>
         {grouped.map(group => <tbody key={group.key}>
           {grouped.length > 1 && <tr className="register-indicator-group"><th colSpan={5}>{group.label}</th></tr>}
           {group.rows.map(row => <IndicatorRow key={row.indicator.id} note={notes[row.indicator.id]} basis={mixedBasis ? basisOf(register, row.indicator, language) : ''} row={row} register={register} entries={entries} period={period} language={language} active={row.indicator.id === openId} onOpen={() => setOpenId(row.indicator.id)} onDefineTarget={onDefineTarget} />)}
         </tbody>)}
       </table>}
-      {!open && report.length > 0 && !shown.length && <div className="inline-empty">{en ? 'No indicator in this group. Press the card again to see all.' : 'Κανένας δείκτης σε αυτή την ομάδα. Πατήστε ξανά την κάρτα για να δείτε όλους.'}</div>}
+      {!open && listed && !shown.length && <div className="inline-empty">{en ? 'No indicator in this group. Press the card again to see all.' : 'Κανένας δείκτης σε αυτή την ομάδα. Πατήστε ξανά την κάρτα για να δείτε όλους.'}</div>}
+      {report.length > 0 && !allEntries.length && <div className="inline-empty">{en ? `This register has no entries yet. Its ${report.length} indicators will be computed once the first patients are entered.` : `Το μητρώο δεν έχει ακόμη καταχωρίσεις. Οι ${report.length} δείκτες του θα υπολογίζονται μόλις καταχωριστούν οι πρώτοι ασθενείς.`}</div>}
       {!report.length && <div className="inline-empty">{en ? 'This register has no indicators yet. Add them in «Definition».' : 'Το μητρώο δεν έχει ακόμη δείκτες. Προσθέστε τους στον «Ορισμό».'}</div>}
     </div>
     {printOpen && <RegisterPrintDialog language={language} onPrint={printIndicators} onClose={() => setPrintOpen(false)} />}

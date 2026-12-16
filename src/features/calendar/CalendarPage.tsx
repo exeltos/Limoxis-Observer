@@ -212,10 +212,10 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
     <aside ref={sideRef} className="calendar-side" aria-live="polite">
      <section className="calendar-card calendar-glance"><h4>{en?'The month at a glance':'Ο μήνας με μια ματιά'}</h4>
       <div className="calendar-glance-grid">
-       <button type="button" className={overdueCount?'is-overdue':''} onClick={openOverdue}><strong>{overdueCount}</strong><span>{en?'overdue':'εκπρόθεσμα'}</span></button>
+       <button type="button" className={overdueCount?'is-overdue':''} onClick={openOverdue}><strong>{overdueCount}</strong><span>{en?'overdue':overdueCount===1?'εκπρόθεσμο':'εκπρόθεσμα'}</span></button>
        <div><strong>{glance.week}</strong><span>{en?'this week':'αυτή την εβδομάδα'}</span></div>
-       <div><strong>{glance.training}</strong><span>{en?'trainings':'εκπαιδεύσεις'}</span></div>
-       <div><strong>{glance.expiries}</strong><span>{en?'expiries':'λήξεις'}</span></div>
+       <div><strong>{glance.training}</strong><span>{glance.training===1?(en?'training':'εκπαίδευση'):(en?'trainings':'εκπαιδεύσεις')}</span></div>
+       <div><strong>{glance.expiries}</strong><span>{glance.expiries===1?(en?'expiry':'λήξη'):(en?'expiries':'λήξεις')}</span></div>
       </div>
      </section>
      <section className="calendar-card calendar-day-card"><div className="calendar-card-head"><h4>{fmtDay(selected)}</h4>{dayEvents.length>dayShown.length&&<button type="button" className="calendar-card-more" onClick={()=>setDayOpen(true)}>+{dayEvents.length-dayShown.length} {en?'more':'ακόμη'}</button>}</div>
