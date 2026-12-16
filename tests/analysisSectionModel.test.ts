@@ -30,9 +30,39 @@ describe('Analysis section model', () => {
     expect(model.charts.find(chart => chart.title === 'Υγιεινή χεριών ανά τμήμα').rows).toEqual([['ΜΕΘ', 80, '10']])
   })
 
+  it('shows the infection rates per 1,000 patient and device days, with few data under 50 days', () => {
+    const rates = { haiRate: 1.25, indicatorMetrics: { clabsi_episodes: 5, cvc_device_days: 35, vap_episodes: 2, ventilator_device_days: 400, cauti_events: 0, urinary_catheter_days: 0 } }
+    const rows = buildSectionModel('surveillance', snapshot, tx, undefined, { rates }).kpis.slice(0, 4)
+    expect(rows.map(row => row[1])).toEqual([1.25, 142.9, 5, '—'])
+    expect(rows[1][2]).toContain('λίγα δεδομένα')
+    expect(rows[1][3]).toBe('')
+    expect(rows[2][2]).not.toContain('λίγα δεδομένα')
+    expect(rows[2][3]).toBe('warning')
+    // The demo's metric names give the same rates.
+    const demo = buildSectionModel('surveillance', snapshot, tx, undefined, { rates: { indicatorMetrics: { clabsi_events: 1, central_line_days: 100, patient_days: 1000 } } }).kpis.slice(0, 2)
+    expect(demo.map(row => row[1])).toEqual([2, 10])
+  })
+
+  it('adds the WHO and European indicators from the period metrics: consumption, all-or-none bundles, hand rub, incidence', () => {
+    const indicatorMetrics = { patient_days: 2000, antibiotic_ddd_total: 1300, aware_access_ddd_total: 650, bundle_executions: 40, bundle_all_or_none_pass: 30, abhr_litres: 50, cdiff_patients: 2, mrsa_bsi_patients: 0, cre_patients: 1, amr_tested_saureus: 0, amr_tested_klebsiella: 12 }
+    const options = { rates: { indicatorMetrics } }
+    const abx = buildSectionModel('antimicrobials', snapshot, tx, undefined, options).kpis
+    expect(abx.slice(0, 2).map(row => row[1])).toEqual([65, '50%'])
+    expect(abx[1][3]).toBe('warning')
+    const prevention = buildSectionModel('prevention', snapshot, tx, undefined, options).kpis
+    expect(prevention.find(row => row[0] === 'Πλήρης τήρηση δεσμών')[1]).toBe('75%')
+    expect(prevention.find(row => row[0] === 'Αλκοολούχο αντισηπτικό')[1]).toBe(25)
+    const lab = buildSectionModel('laboratory', snapshot, tx, undefined, options).kpis
+    expect(lab.find(row => row[0] === 'Λοιμώξεις C. difficile')[1]).toBe(10)
+    // No S. aureus susceptibility test: «0 MRSA» would read as «none», so it is not shown.
+    expect(lab.find(row => row[0] === 'Βακτηριαιμίες MRSA')[1]).toBe('—')
+    expect(lab.find(row => row[0] === 'Εντεροβακτηριακά ανθεκτικά στις καρβαπενέμες')[1]).toBe(5)
+  })
+
   it('shows confirmed HAI, isolations and translated classification labels', () => {
     const model = buildSectionModel('surveillance', snapshot, tx)
-    expect(model.kpis.map(row => row[1])).toEqual([6, 2, 1, 1])
+    // No patient or device days: the four rates read «—» (hidden), the counts follow.
+    expect(model.kpis.map(row => row[1])).toEqual(['—', '—', '—', '—', 6, 2, 1, 1])
     const overview = buildSectionModel('overview', snapshot, tx)
     expect(overview.charts.find(chart => chart.type === 'donut').rows).toEqual([['Επιβεβαιωμένη', 2], ['Υπό διερεύνηση', 1]])
     // The infection-type bars repeated the totals of the department × type table: left out.
@@ -138,8 +168,8 @@ describe('Antimicrobials section', () => {
     const empty = build('antimicrobials', { domains: { antimicrobial: { total: 0 } } }, say)
     expect(empty.charts.map(chart => chart.type)).toEqual(['note'])
     const used = build('antimicrobials', { domains: { antimicrobial: { total: 3, byApproval: [['approved', 2], ['pending', 1]] }, consumption: { ddd: 500, accessDdd: 300, patientDays: 1000 } } }, say)
-    expect(used.kpis.find(row => row[0] === 'DDD / 100 κλινοημέρες')[1]).toBe('50')
-    expect(used.kpis.find(row => row[0] === 'Access (AWaRe)')[1]).toBe('60%')
+    expect(used.kpis.find(row => row[0] === 'Κατανάλωση αντιβιοτικών')[1]).toBe(50)
+    expect(used.kpis.find(row => row[0] === 'Αντιβιοτικά πρώτης επιλογής')[1]).toBe('60%')
     expect(used.charts.some(chart => chart.title === 'Συχνότερες ουσίες')).toBe(false)
   })
 })

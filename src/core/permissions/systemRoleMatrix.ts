@@ -74,6 +74,37 @@ const hospitalAdminExcluded=new Set([
   CAPABILITIES.REASSESS_SURVEILLANCE,
   CAPABILITIES.RECORD_SURVEILLANCE_OUTCOME,
   CAPABILITIES.REVIEW_CLINICAL,
+  // The laboratory work (registering a sample, the result, the antibiogram, validation, critical communication,
+  // reopening, resistance classification) is the laboratory's; Hospital Admin reads the Laboratory, exports and
+  // proposes a positive, as in the restrictive policies of 20261231700100_hospital_admin_lab_read_only.sql (owner, 14/12/2026).
+  CAPABILITIES.MANAGE_LAB_SAMPLES,
+  CAPABILITIES.REQUEST_LAB_SAMPLES,
+  CAPABILITIES.VALIDATE_LAB_RESULTS,
+  CAPABILITIES.COMMUNICATE_CRITICAL_RESULTS,
+  CAPABILITIES.REOPEN_LAB_RECORD,
+  CAPABILITIES.CLASSIFY_RESISTANCE,
+  // Dialysis is read only too: sessions, patients, accesses, events and census are the unit's and Infection Control's
+  // (owner, 14/12/2026; current_user_has_capability in 20261231700200_hospital_admin_dialysis_read_only.sql).
+  CAPABILITIES.RECORD_DIALYSIS,
+  CAPABILITIES.MANAGE_DIALYSIS,
+  // Prevention is read only too: hand hygiene, waste, antiseptic consumption and bundles are recorded by link nurses,
+  // department staff and Infection Control (owner, 14/12/2026; 20261231700300_hospital_admin_prevention_read_only.sql).
+  CAPABILITIES.RECORD_HAND_HYGIENE,
+  CAPABILITIES.RECORD_WASTE,
+  CAPABILITIES.RECORD_ANTISEPTIC,
+  CAPABILITIES.RECORD_PREVENTION_BUNDLE,
+  // Pharmacy is read only too: dispensing periods are the Pharmacy's and Infection Control's (owner, 14/12/2026;
+  // 20261231700400_hospital_admin_pharmacy_read_only.sql).
+  CAPABILITIES.RECORD_PHARMACY_CONSUMPTION,
+  CAPABILITIES.MANAGE_PHARMACY,
+  // Checks: Hospital Admin defines, edits and archives them but does not record or correct an execution, which the
+  // department staff sign (owner, 14/12/2026; 20261231700500_hospital_admin_no_control_execution.sql).
+  CAPABILITIES.EXECUTE_CONTROL,
+  CAPABILITIES.EDIT_CONTROL_EXECUTION,
+  // Kitchen is read only: the kitchen staff and the Quality Manager record and manage it (owner, 14/12/2026;
+  // 20261231700600_hospital_admin_kitchen_read_only.sql).
+  CAPABILITIES.RECORD_KITCHEN,
+  CAPABILITIES.MANAGE_KITCHEN,
 ])
 const hospitalAdminCapabilities=allCapabilities.filter(cap=>!(hospitalAdminExcluded as Set<string>).has(cap))
 const demoCapabilities=allCapabilities.filter(cap=>!([CAPABILITIES.VIEW_PLATFORM,CAPABILITIES.MANAGE_PLATFORM] as string[]).includes(cap))

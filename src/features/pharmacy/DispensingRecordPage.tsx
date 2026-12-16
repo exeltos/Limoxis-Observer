@@ -99,16 +99,17 @@ export function DispensingRecordPage() {
           <div className="entry-grid">
             {draft.periodKind === 'range'
               ? <label><span>{en ? 'Period' : 'Περίοδος'}</span><input disabled value={`${formatPeriod(String(draft.periodStart || '').slice(0, 7), en)} – ${formatPeriod(String(draft.periodEnd || '').slice(0, 7), en)}`} /></label>
-              : <MonthField label={en ? 'Month' : 'Μήνας'} required value={draft.period} onChange={value => setDraft(d => ({ ...d, period: value }))} />}
-            <label><span>{en ? 'Department' : 'Τμήμα'}</span><select value={draft.departmentEl} onChange={e => chooseDepartment(e.target.value)}><option value="">{en ? 'Whole hospital' : 'Όλο το νοσοκομείο'}</option>{support.departments.map(x => <option key={x.id} value={x.el}>{en ? x.en : x.el}</option>)}</select></label>
-            <label><span>{en ? 'Antibiotic' : 'Αντιβιοτικό'} *</span><select required value={draft.antibioticItemId} onChange={e => chooseProduct(e.target.value)}><option value="" disabled>{en ? 'Choose an antibiotic' : 'Επιλέξτε αντιβιοτικό'}</option>{support.products.map(x => <option key={x.id} value={x.id}>{en ? (x.en || x.el) : x.el}</option>)}</select></label>
-            <label><span>{en ? 'Quantity (grams)' : 'Ποσότητα (γραμμάρια)'} *</span><input required type="number" min="0" step="0.01" value={draft.quantityGrams} onChange={set('quantityGrams')} /></label>
-            <label><span>{en ? 'Responsible' : 'Υπεύθυνος'}</span><input value={draft.responsible} onChange={set('responsible')} /></label>
-            <label><span>{en ? 'Reference number' : 'Αριθμός αναφοράς'}</span><input value={draft.referenceNumber} onChange={set('referenceNumber')} /></label>
-            <label className="entry-span-2"><span>{en ? 'Notes' : 'Σημειώσεις'}</span><textarea rows={3} value={draft.notes} onChange={set('notes')} /></label>
+              : <MonthField label={en ? 'Month' : 'Μήνας'} required disabled={!canRecord} value={draft.period} onChange={value => setDraft(d => ({ ...d, period: value }))} />}
+            <label><span>{en ? 'Department' : 'Τμήμα'}</span><select disabled={!canRecord} value={draft.departmentEl} onChange={e => chooseDepartment(e.target.value)}><option value="">{en ? 'Whole hospital' : 'Όλο το νοσοκομείο'}</option>{support.departments.map(x => <option key={x.id} value={x.el}>{en ? x.en : x.el}</option>)}</select></label>
+            <label><span>{en ? 'Antibiotic' : 'Αντιβιοτικό'} *</span><select required disabled={!canRecord} value={draft.antibioticItemId} onChange={e => chooseProduct(e.target.value)}><option value="" disabled>{en ? 'Choose an antibiotic' : 'Επιλέξτε αντιβιοτικό'}</option>{support.products.map(x => <option key={x.id} value={x.id}>{en ? (x.en || x.el) : x.el}</option>)}</select></label>
+            <label><span>{en ? 'Quantity (grams)' : 'Ποσότητα (γραμμάρια)'} *</span><input required disabled={!canRecord} type="number" min="0" step="0.01" value={draft.quantityGrams} onChange={set('quantityGrams')} /></label>
+            <label><span>{en ? 'Responsible' : 'Υπεύθυνος'}</span><input disabled={!canRecord} value={draft.responsible} onChange={set('responsible')} /></label>
+            <label><span>{en ? 'Reference number' : 'Αριθμός αναφοράς'}</span><input disabled={!canRecord} value={draft.referenceNumber} onChange={set('referenceNumber')} /></label>
+            <label className="entry-span-2"><span>{en ? 'Notes' : 'Σημειώσεις'}</span><textarea rows={3} disabled={!canRecord} value={draft.notes} onChange={set('notes')} /></label>
           </div>
           <div className="inline-edit-footer">
-            <Button variant="secondary" onClick={() => navigate(BACK)}>{en ? 'Cancel' : 'Ακύρωση'}</Button>
+            {/* Read only (Hospital Admin, owner 14/12/2026): the fields are disabled and the only way out is Back. */}
+            <Button variant="secondary" onClick={() => navigate(BACK)}>{canRecord ? (en ? 'Cancel' : 'Ακύρωση') : (en ? 'Back' : 'Πίσω')}</Button>
             {canRecord && <Button disabled={disabled} onClick={save}>{en ? 'Save' : 'Αποθήκευση'}</Button>}
           </div>
         </section>

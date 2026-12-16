@@ -276,9 +276,10 @@ export async function loadDivisionDirectors(organizationId: OrgId) {
 }
 
 // What a Division Director reads: the candidates of the own division, professional data and CV only.
-export async function loadDivisionCandidates(organizationId: OrgId): Promise<Candidate[]> {
+// In the sample hospital the previewed division's categories narrow the list, as the database does.
+export async function loadDivisionCandidates(organizationId: OrgId, categories?: string[] | null): Promise<Candidate[]> {
   if (isLocal()) {
-    const state = local(), mapped = new Set((state.divisions || []).flatMap(item => item.categories || []))
+    const state = local(), mapped = new Set(categories?.length ? categories : (state.divisions || []).flatMap(item => item.categories || []))
     return state.candidates.filter(item => mapped.has(item.professionalCategory as string)).map(item => Object.fromEntries(DIVISION_CANDIDATE_FIELDS.map(key => [key, item[key] ?? ''])) as Candidate)
   }
   if (!organizationId) return []

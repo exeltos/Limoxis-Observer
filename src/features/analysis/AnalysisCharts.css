@@ -94,7 +94,7 @@
 /* Beside a bar's value: how many it is out of (12/263, 52 opportunities). */
 .viz-bar-detail{font-size:11px;font-weight:500;color:var(--lo-color-muted);white-space:nowrap}
 /* With «x/y» beside the values, one width for the value column, so every bar ends at the same point. */
-.viz-bars.has-detail .viz-bar-row{grid-template-columns:minmax(90px,min(38%,260px)) minmax(0,1fr) 116px}
+.viz-bars.has-detail .viz-bar-row{grid-template-columns:minmax(90px,min(38%,260px)) minmax(0,1fr) 176px}
 /* The comparison (owner, 7/11/2026): the other period as a grey dashed line, with a small legend. */
 .viz-compare-line{stroke:var(--fill-neutral-659);stroke-width:1.75;stroke-dasharray:5 4;stroke-linejoin:round;stroke-linecap:round}
 .viz-compare-legend{display:flex;gap:14px;margin:4px 0 0;font-size:11px;color:var(--lo-color-muted)}
@@ -137,7 +137,6 @@
 .analysis-report .analysis-signal-grid span{font-size:12px}
 .analysis-report .analysis-signal-grid small{font-size:11.5px}
 /* Organisms with too few isolates: the list under the note, one per line. */
-.analysis-chart-note-list{margin:2px 0 0;padding:0;list-style:none;font-size:12px;line-height:1.5;color:var(--lo-color-muted)}
 /* On the platform reports the donut is a little smaller; its legend (label, count, percent) stays compact beside it. */
 .platform-analysis-page .viz-donut{grid-template-columns:140px minmax(0,1fr)}
 .platform-analysis-page .viz-legend{max-width:420px}

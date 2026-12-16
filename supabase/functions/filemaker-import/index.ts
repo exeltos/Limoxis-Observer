@@ -16,6 +16,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 //           (OData returns only the first one): how $metadata declares them, which
 //           $select form the server accepts, and, with store, every record's
 //           repetitions kept in fm_stage_records.data.repetitions.
+//           A server that names no repetition in $select still answers a field by
+//           its path, record by record (form «property»).
 // The FileMaker account is read-only and its password lives only in the
 // function's secrets (FM_HOST, FM_DATABASE, FM_USER, FM_PASSWORD).
 
@@ -453,7 +455,7 @@ async function repetitions(admin:Admin,started:number,params:RepetitionsParams){
     if(fields.some(field=>Array.isArray(row[field])))form='plain'
     // One field of one record by its path, the way OData reads a collection property.
     if(row.ROWID!=null){
-      try{tries.property=JSON.parse(await odata(`${entity(staged.occurrence)}(${row.ROWID})/${encodeURIComponent(fields[0])}`))}catch(error){tries.property=String((error as Error)?.message||error).slice(0,200)}
+      try{tries.property=JSON.parse(await odata(`${entity(staged.occurrence)}(${row.ROWID})/${encodeURIComponent(fields[0])}`));if(!form&&Array.isArray((tries.property as {value?:unknown}).value))form='property'}catch(error){tries.property=String((error as Error)?.message||error).slice(0,200)}
     }
   }catch(error){tries.plain=String((error as Error)?.message||error).slice(0,200)}
   for(const [name,make] of Object.entries(REPETITION_FORMS)){
@@ -473,6 +475,31 @@ async function repetitions(admin:Admin,started:number,params:RepetitionsParams){
   out.tries=tries;out.form=form
   if(params.template)form='template'
   if(!params.store||!form)return {repetitions:out}
+  // The server that answers only a field by its path: every staged record of the table, one
+  // request per field, all repetitions at once. Records that already hold them are skipped, so
+  // a call that runs out of time goes on where it stopped.
+  if(form==='property'){
+    const {data:records,error:recordsError}=await admin.from('fm_stage_records').select('record_id,data').eq('base_table',table)
+    if(recordsError)throw recordsError
+    let stored=0,failed=0,left=0
+    for(const record of records||[]){
+      const held=(record.data?.repetitions||{}) as Record<string,unknown>
+      if(fields.every(field=>Array.isArray(held[field])))continue
+      if(Date.now()-started>=BUDGET_MS){left++;continue}
+      try{
+        const values=Object.fromEntries(await Promise.all(fields.map(async field=>{
+          const answer=JSON.parse(await odata(`${entity(staged.occurrence)}(${record.record_id})/${encodeURIComponent(field)}`))
+          const all=Array.isArray(answer.value)?answer.value:[answer.value]
+          return [field,Array.from({length:count},(_,i)=>all[i]??null)]
+        })))
+        const {error}=await admin.from('fm_stage_records').update({data:{...record.data,repetitions:{...held,...values}}}).eq('base_table',table).eq('record_id',record.record_id)
+        if(error)throw error
+        stored++
+      }catch{failed++}
+    }
+    out.stored=stored;out.failed=failed;out.left=left
+    return {repetitions:out}
+  }
   // Every record's repetitions 1..count, kept with the staged record.
   const make=form==='plain'||form==='template'?null:REPETITION_FORMS[form]
   const select=form==='template'

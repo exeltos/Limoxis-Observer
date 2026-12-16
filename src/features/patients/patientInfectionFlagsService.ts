@@ -87,3 +87,25 @@ async function loadLatestOrganisms(organizationId: string): Promise<LatestOrgani
   }
   return rows.filter(row => row?.patient_id && row.organism)
 }
+
+// The date of every patient's latest sample (patient_last_samples, 20261231701400), for the list of a hospital without
+// admissions and discharges. Keyed like the flags: the cloud record id, or the patient code in the demo.
+export async function loadPatientLastSamples(organizationId: string | null | undefined, { isDemo = false } = {}): Promise<Record<string, string>> {
+  const out: Record<string, string> = {}
+  if (isDemo) {
+    for (const row of Object.values(clinicalCases) as CaseLike[]) {
+      const key = row.patientRecordId || row.patientId
+      for (const sample of (row.samples || []) as { collectedAt?: string, requestedAt?: string }[]) {
+        const at = String(sample?.collectedAt || sample?.requestedAt || '')
+        if (key && at && at > (out[key] || '')) out[key] = at
+      }
+    }
+    return out
+  }
+  if (!organizationId) return out
+  assertCloud()
+  const { data, error } = await (supabase as Cloud).rpc('patient_last_samples', { p_organization_id: organizationId })
+  if (error) throw error
+  for (const row of data || []) if (row.patient_id && row.last_sample_at) out[row.patient_id] = row.last_sample_at
+  return out
+}

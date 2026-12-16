@@ -25,6 +25,7 @@ interface QualityRowEmbeds {
   sharp?: unknown
   blue_code?: unknown
   obstetric?: unknown
+  death?: unknown
   // A CAPA's steps, root cause analysis and progress notes.
   sub_actions?: CapaSubActionRow[] | null
   progress?: CapaProgressRow[] | null
@@ -71,11 +72,12 @@ export interface IncidentFall { fallType: string, floorCondition: string, bedRai
 export interface IncidentSharp { tool: string, toolState: string, bodySite: string, bodySiteOther: string, firstUser: string, contactDuration: string, exposedBodyPart: string, substance: string }
 export interface IncidentBlueCode { interventions: string[], outcome: string, patientStatus: string, transferTo: string, doctor: string, nurse: string, staffInvolved: string, gloves: boolean | null }
 export interface IncidentObstetric { subcategory: string }
-export interface IncidentDetailBlocks { fall: IncidentFall, sharp: IncidentSharp, blueCode: IncidentBlueCode, obstetric: IncidentObstetric }
+export interface IncidentDeath { deathDate: string, deathTime: string, admissionDate: string, caseNumber: string, registryNumber: string, sex: string, autopsyReferral: boolean | null, isNeonate: boolean | null, newbornSurname: string, motherName: string, burial: string, kya: boolean | null, doctorEmployeeId: string, doctorLabel: string, evaluatorEmployeeId: string, evaluatorLabel: string, deathStatus: string }
+export interface IncidentDetailBlocks { fall: IncidentFall, sharp: IncidentSharp, blueCode: IncidentBlueCode, obstetric: IncidentObstetric, death: IncidentDeath }
 export type IncidentDetailKey = keyof IncidentDetailBlocks
 export type IncidentDetailBlock = IncidentDetailBlocks[IncidentDetailKey]
 // The fields of any block, as a form or a writer reads them by name (no two blocks share one).
-export type IncidentBlockFields = Partial<IncidentFall & IncidentSharp & IncidentBlueCode & IncidentObstetric>
+export type IncidentBlockFields = Partial<IncidentFall & IncidentSharp & IncidentBlueCode & IncidentObstetric & IncidentDeath>
 
 // A step of a CAPA.
 export interface CapaSubAction { id: string, title: string, owner: string, dueDate: string, done: boolean, doneAt: string | null, doneBy: string }
@@ -166,6 +168,7 @@ export interface IncidentFields {
   sharp?: IncidentSharp | null
   blueCode?: IncidentBlueCode | null
   obstetric?: IncidentObstetric | null
+  death?: IncidentDeath | null
   eventTime?: string
   impact?: string
   immediateActions?: string

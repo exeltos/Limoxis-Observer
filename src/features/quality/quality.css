@@ -278,8 +278,8 @@ td.quality-register-actions{width:48px;text-align:right}
 .quality-report-form .lo-form-grid{align-items:start!important}
 .quality-report-form .lo-form-grid>*{display:flex;flex-direction:column;gap:0;margin:0!important}
 .quality-report-form .lo-form-grid>.quality-report-privacy{flex-direction:row;grid-column:1/-1;justify-self:start;width:max-content;max-width:100%}
-.record-section.quality-report-form .lo-form-grid.cols-3>*>label{display:block!important;box-sizing:border-box;height:28px!important;line-height:16px!important;padding:0 0 12px!important}
-.record-section.quality-report-form .lo-form-grid.cols-3.lo-form-grid>*>span.lo-field-label{display:block!important;height:16px!important;line-height:16px!important;padding:0!important;box-sizing:border-box}
+.record-section.quality-report-form .lo-form-grid.cols-3:not(.quality-event-details>*)>*>label{display:block!important;box-sizing:border-box;height:28px!important;line-height:16px!important;padding:0 0 12px!important}
+.record-section.quality-report-form .lo-form-grid.cols-3:not(.quality-event-details>*).lo-form-grid>*>span.lo-field-label{display:block!important;height:16px!important;line-height:16px!important;padding:0!important;box-sizing:border-box}
 .quality-report-form .lo-form-grid :is(input:not([type="checkbox"]),select,button.searchable-select-trigger){height:40px!important;min-height:40px!important;box-sizing:border-box}
 .quality-report-form .lo-form-grid .time-field-control{margin-top:1px}
 .quality-report-pair.lo-form-grid>*>label{display:block;height:24px;padding-bottom:5px;box-sizing:border-box}
@@ -362,6 +362,8 @@ button.quality-column{border:0;background:none;padding:0;font:inherit;cursor:poi
 .quality-event-type{max-width:calc((100% - 32px)/3)}
 .quality-record-details.is-editing .quality-event-section .quality-subsection-heading{padding-bottom:6px}
 .quality-event-details{display:grid;gap:14px}
+.quality-event-details .lo-form-grid :is(.field,.searchable-select,.manual-date-field,.time-field) :is(input:not([type=checkbox]):not([type=radio]),select){height:40px;min-height:40px;box-sizing:border-box}
+.quality-event-details .lo-form-grid>.searchable-select{gap:6px}
 .quality-files-row{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 14px;border:1px solid var(--border-brand-904-2);border-radius:11px;background:var(--surface-subtle);font-size:12.5px;color:var(--lo-color-muted)}
 .quality-files-row>strong{color:var(--lo-color-text);white-space:nowrap}
 .quality-files-row>.quality-files-list{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}

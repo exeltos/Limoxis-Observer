@@ -48,8 +48,9 @@ export function programInDepartment(program: DepartmentProgramView, department: 
 }
 
 // The department heads: the Department Manager and the Laboratory head (shown as «Προϊστάμενος Τμήματος» of the
-// laboratory). The Department User, the Link Nurse and the laboratory worker never edit a training.
-export const DEPARTMENT_HEAD_ROLES: ReadonlySet<string> = new Set(['department_manager', 'laboratory_head'])
+// laboratory), and the Division Director for the departments of their division (owner, 15/12/2026). The Department
+// User, the Link Nurse and the laboratory worker never edit a training.
+export const DEPARTMENT_HEAD_ROLES: ReadonlySet<string> = new Set(['department_manager', 'laboratory_head', 'division_director'])
 export const isDepartmentHead = (role: string | null | undefined) => DEPARTMENT_HEAD_ROLES.has(String(role || ''))
 type OwnDepartments = TrainingDepartment | TrainingDepartment[] | null | undefined
 const departmentList = (own: OwnDepartments): TrainingDepartment[] => (Array.isArray(own) ? own : own ? [own] : []).filter(Boolean)

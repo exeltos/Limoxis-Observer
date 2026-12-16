@@ -89,9 +89,10 @@ export function DivisionInterviewsPage() {
   const { language } = useLanguage()
   const en = language === 'en'
   const navigate = useNavigate()
-  const { tenant } = useTenant()
+  const { tenant, membership } = useTenant()
   const [rows, setRows] = useState<Candidate[] | null>(null)
-  useEffect(() => { loadDivisionCandidates(tenant?.id).then(setRows).catch(error => { console.error(error); setRows([]) }) }, [tenant?.id])
+  const categoryKey = (membership?.previewCategories || []).join(',')
+  useEffect(() => { loadDivisionCandidates(tenant?.id, categoryKey ? categoryKey.split(',') : null).then(setRows).catch(error => { console.error(error); setRows([]) }) }, [tenant?.id, categoryKey])
   return <Page fill className="registry-fill-page interviews-page" title={en ? 'Interviews' : 'Συνεντεύξεις'} subtitle={en ? 'The candidates for the positions of your division: give your opinion on each.' : 'Οι υποψήφιοι για τις θέσεις της διεύθυνσής σας: δώστε τη γνώμη σας για καθέναν.'}>
     <section className="surface registry-workspace workspace-column workspace-fill">
       <div className="scroll-table">
@@ -115,9 +116,10 @@ export function DivisionCandidatePage() {
   const { goBack } = useContextualNavigation('/interviews')
   const { language } = useLanguage()
   const en = language === 'en'
-  const { tenant } = useTenant()
+  const { tenant, membership } = useTenant()
   const [rows, setRows] = useState<Candidate[] | null>(null)
-  useEffect(() => { loadDivisionCandidates(tenant?.id).then(setRows).catch(error => { console.error(error); setRows([]) }) }, [tenant?.id])
+  const categoryKey = (membership?.previewCategories || []).join(',')
+  useEffect(() => { loadDivisionCandidates(tenant?.id, categoryKey ? categoryKey.split(',') : null).then(setRows).catch(error => { console.error(error); setRows([]) }) }, [tenant?.id, categoryKey])
   if (!rows) return <Page fill><TableSkeleton/></Page>
   const candidate = rows.find(item => item.id === candidateId)
   if (!candidate) return <Page fill><div className="registry-empty-state"><strong>{en ? 'Application not found' : 'Η αίτηση δεν βρέθηκε'}</strong></div></Page>

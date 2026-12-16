@@ -1,6 +1,6 @@
 import '../dashboard/departmentHome.css'
 import './trainingMyView.css'
-import { useEffect,useMemo,useState,type ReactNode } from 'react'
+import { useEffect,useMemo,useRef,useState,type ReactNode } from 'react'
 import { GraduationCap } from 'lucide-react'
 import { useLocation,useNavigate } from 'react-router-dom'
 import { Page } from '../../design-system/Page'
@@ -17,7 +17,7 @@ import { hospitalToday } from '../../core/dates/hospitalDate'
 import { useCalendarScope } from '../calendar/useCalendarScope'
 import { dueInText,overdueDurationText } from '../calendar/calendarView'
 import { UI_ACTIONS } from '../../core/actions/actionPolicy'
-import { CAPABILITIES } from '../../core/permissions/roles'
+import { CAPABILITIES,ROLES } from '../../core/permissions/roles'
 import { loadTrainingOrganizersAsync,loadTrainingParticipationAsync,loadTrainingRequestsAsync } from './trainingRequestService'
 import { trainingCategoryLabel,trainingMethodLabel,trainingDeliveryKindLabel } from './TrainingProgramForm'
 import { TrainingStatusBadge as Badge } from './TrainingStatusBadge'
@@ -55,6 +55,8 @@ function periodText(start: string,due: string){
  return `${fmt(start).replace(/\/\d{4}$/,'')} – ${fmt(due)}`
 }
 const PLAIN_ROLES=new Set(['department_user','link_nurse'])
+// «Της διεύθυνσής μου»: the «Τμήμα» choice that stands for every department of the director's division.
+const DIVISION_SCOPE='__division'
 // The Staff User sees only their own trainings and certificates (owner, 13/12/2026): «Η εκπαίδευσή μου», no other choice.
 const OWN_ONLY_ROLES=new Set(['staff_user'])
 
@@ -70,12 +72,16 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  const ownDepartment=useMemo(()=>findOwnDepartment(departmentList,ownKeys),[departmentList,ownKeys])
  const ownDepartments=useMemo(()=>findOwnDepartments(departmentList,ownKeys),[departmentList,ownKeys])
  const ownOnly=OWN_ONLY_ROLES.has(String(role))
+ // «Της διεύθυνσής μου» (owner, 15/12/2026): the Division Director sees the programmes of every department of the division.
+ const divisionView=role===ROLES.DIVISION_DIRECTOR&&ownDepartments.length>1,ownStart=divisionView?DIVISION_SCOPE:ownDepartment?.id
  const initialView: TrainingMyScope=ownOnly?'mine':scope.all?'hospital':PLAIN_ROLES.has(String(role))&&!managerView?'mine':'department'
  // The pocket cards' export and test, in the top bar (owner, 06/12/2026).
  const [pocketActions,setPocketActions]=useState<ReactNode>(null)
  const [view,setView]=useState<TrainingMyScope>(ownOnly?'mine':memory?.view||(location.state?.trainingView==='cards'?'cards':initialView)),[status,setStatus]=useState<TrainingMyStatus>(memory?.status||'open'),[programFilter,setProgramFilter]=useState<TrainingProgramFilter>(memory?.programFilter||'all'),[category,setCategory]=useState(memory?.category||'all'),[departmentId,setDepartmentId]=useState(memory?.departmentId||'all'),[query,setQuery]=useState(memory?.query||''),[page,setPage]=useState(1),[pageSize,setPageSize]=useState(15)
- // «Του τμήματός μου» opens on the user's department once the departments are known.
- useEffect(()=>{if(view==='department'&&departmentId==='all'&&ownDepartment)setDepartmentId(ownDepartment.id)},[view,ownDepartment])// eslint-disable-line react-hooks/exhaustive-deps
+ // «Του τμήματός μου» opens on the user's department once the departments are known. A start the page set itself follows
+ // when more is known: the workplace department loads first, the division's departments after it (owner, 16/12/2026).
+ const autoStart=useRef<string|null>(null)
+ useEffect(()=>{if(view==='department'&&ownStart&&ownStart!==departmentId&&(departmentId==='all'||departmentId===autoStart.current)){autoStart.current=ownStart;setDepartmentId(ownStart)}},[view,ownStart])// eslint-disable-line react-hooks/exhaustive-deps
  // The figures per department (numbers only) and the user's requests; the Demo keeps both in its sample data.
  const [participation,setParticipation]=useState<TrainingParticipation[]|null>(null),[requests,setRequests]=useState<TrainingParticipationRequest[]>([]),[creating,setCreating]=useState(false)
  const {actionCell,meCell,requestDialog}=useTrainingOwnActions({state,language,isDemo,organizationId,setRequests})
@@ -88,7 +94,7 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  const detailOf=(row: TrainingMyRow)=>programDetail(row.program)
  const filtered=useMemo(()=>filterTrainingRows(rows,status).filter(row=>matchesSearch(query,[row.title,row.department,detailOf(row)])),[rows,status,query])// eslint-disable-line react-hooks/exhaustive-deps
  // The programmes: those the chosen department organised or attended (owner, 23/11/2026), or of the whole hospital.
- const department=departmentList.find(item=>item.id===departmentId)||null
+ const department=departmentList.find(item=>item.id===departmentId)||null,wholeDivision=divisionView&&departmentId===DIVISION_SCOPE
  // In a hospital the numbers come only from the database (the assignments the user reads are limited by RLS, so they
  // are never counted as totals); until they arrive, or when they fail, the column shows «—». The Demo counts its own.
  const counted=useMemo(()=>isDemo?participationFromAssignments(state):(participation||[]),[isDemo,participation,state])
@@ -97,7 +103,7 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  const [serverOrganizers,setServerOrganizers]=useState<Map<string, string>|null>(null)
  useEffect(()=>{let active=true;if(isDemo){setServerOrganizers(null);return()=>{active=false}}loadTrainingOrganizersAsync(organizationId).then(map=>{if(active&&map)setServerOrganizers(map)}).catch(()=>{/* the last resolved organisers stay */});return()=>{active=false}},[isDemo,organizationId,state.programs])
  const organizers=useMemo(()=>isDemo?programOrganizerMap(state.programs,employees):(serverOrganizers||new Map<string, string>()),[isDemo,state.programs,employees,serverOrganizers])
- const programRows=useMemo(()=>hospitalProgramRows(state,scope,today,{department,participation:counted,requests,departments:departmentList,organizers,en,ownDepartments}),[state,scope,today,department,counted,requests,departmentList,organizers,en,ownDepartments])
+ const programRows=useMemo(()=>hospitalProgramRows(state,scope,today,{department,participation:counted,requests,departments:departmentList,organizers,en,ownDepartments}).filter(row=>!wholeDivision||row.ownDepartment),[state,scope,today,department,counted,requests,departmentList,organizers,en,ownDepartments,wholeDivision])
  const tileRows=useMemo(()=>mine?hospitalProgramRows(state,scope,today,{participation:counted,requests}).filter(row=>row.own&&row.own.status!=='completed'):programRows,[mine,state,scope,today,counted,requests,programRows])
  const programFigures=programTiles(tileRows,today,requests,scope),programCounts=programStatusCounts(programRows)
  const categories=useMemo(()=>[...new Set(programRows.map(row=>row.program.category).filter(Boolean))] as string[],[programRows])
@@ -105,7 +111,7 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  useEffect(()=>setPage(1),[view,status,programFilter,category,departmentId,query,pageSize])
  const shownCount=mine?filtered.length:programsShown.length
  const totalPages=Math.max(1,Math.ceil(shownCount/pageSize)),safePage=Math.min(page,totalPages),pageRows=filtered.slice((safePage-1)*pageSize,safePage*pageSize),programPage=programsShown.slice((safePage-1)*pageSize,safePage*pageSize)
- function changeView(next: TrainingMyScope){setView(next);if(next==='department')setDepartmentId(ownDepartment?.id||'all');if(next==='hospital')setDepartmentId('all')}
+ function changeView(next: TrainingMyScope){setView(next);if(next==='department')setDepartmentId(ownStart||'all');if(next==='hospital')setDepartmentId('all')}
  // Another department in «Του τμήματός μου» stays there; «Όλα» is the whole hospital.
  function changeDepartment(next: string){setDepartmentId(next);if(next==='all'&&view==='department')setView('hospital')}
  // A programme opens on its own page; the list's choice and filters go with it, for the way back.
@@ -114,7 +120,7 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  // «Νέα εκπαίδευση τμήματος»: only a department head, for an own department.
  const canCreate=canCreateDepartmentTraining(role,canManageTraining,ownDepartments)
  const expired=tiles.certificates.expired
- const scopeText=department?tr('στο τμήμα','in the department'):tr('στο νοσοκομείο','in the hospital')
+ const scopeText=wholeDivision?tr('στη διεύθυνση','in the division'):department?tr('στο τμήμα','in the department'):tr('στο νοσοκομείο','in the hospital')
  const requestsTile={key:'requests',label:tr('Οι αιτήσεις μου','My requests'),value:programFigures.requests,detail:programFigures.rejected?(en?`${programFigures.rejected} rejected`:`${programFigures.rejected} ${programFigures.rejected===1?'απορρίφθηκε':'απορρίφθηκαν'}`):tr('σε αναμονή απάντησης','awaiting an answer'),tone:'',onClick:()=>{changeView(ownDepartment?'department':'hospital');setProgramFilter('all')}}
  // For the Staff User the requests give way to the certificates that need renewal (they ask for no programme).
  const certificatesTile={key:'certificates',label:tr('Πιστοποιητικά προς ανανέωση','Certificates to renew'),value:tiles.certificates.count,detail:expired?(en?`${expired} expired`:`${expired} ${expired===1?'έληξε':'έληξαν'}`):tr('κανένα δεν λήγει σύντομα','none expiring soon'),tone:expired>0?'danger':tiles.certificates.count>0?'warning':'',onClick:()=>setStatus('all')}
@@ -126,7 +132,7 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  ]:[
   {key:'current',label:tr('Προγράμματα σε εξέλιξη','Programmes in progress'),value:programFigures.current,detail:en?`running now ${scopeText}`:`τρέχουν τώρα ${scopeText}`,tone:'',onClick:()=>setProgramFilter('current')},
   {key:'planned',label:tr('Προγραμματισμένα','Planned'),value:programFigures.planned,detail:programFigures.nextStart?`${tr('επόμενο','next')} ${fmt(programFigures.nextStart)}`:tr('κανένα επόμενο','none upcoming'),tone:'',onClick:()=>setProgramFilter('planned')},
-  {key:'pending',label:department?tr('Εκκρεμούν στο τμήμα','Pending in the department'):tr('Εκκρεμούν στο νοσοκομείο','Pending in the hospital'),value:programFigures.pending,detail:tr('συμμετοχές σε τρέχοντα προγράμματα','participations in running programmes'),tone:programFigures.pending>0?'warning':'',onClick:()=>setProgramFilter('current')},
+  {key:'pending',label:wholeDivision?tr('Εκκρεμούν στη διεύθυνση','Pending in the division'):department?tr('Εκκρεμούν στο τμήμα','Pending in the department'):tr('Εκκρεμούν στο νοσοκομείο','Pending in the hospital'),value:programFigures.pending,detail:tr('συμμετοχές σε τρέχοντα προγράμματα','participations in running programmes'),tone:programFigures.pending>0?'warning':'',onClick:()=>setProgramFilter('current')},
   requestsTile,
  ]
  const dueCell=(row: TrainingMyRow)=>{
@@ -148,7 +154,7 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  const columns=[{key:'title',label:tr('Εκπαίδευση','Training')},{key:'due',label:tr('Προθεσμία','Due')},{key:'status',label:tr('Κατάσταση','Status')},{key:'result',label:tr('Αποτέλεσμα','Result')},{key:'certificate',label:tr('Πιστοποιητικό','Certificate')},{key:'action',label:'',ariaLabel:tr('Ενέργεια','Action')}]
  const programColumns=[{key:'title',label:tr('Εκπαίδευση','Training')},{key:'period',label:tr('Περίοδος','Period')},{key:'organizer',label:tr('Διοργάνωση','Organised by')},{key:'audience',label:tr('Απευθύνεται σε','Intended for')},{key:'participation',label:department?tr('Συμμετοχή τμήματος','Department participation'):tr('Συμμετοχή','Participation')},{key:'status',label:tr('Κατάσταση','Status')},{key:'me',label:tr('Εγώ','Me')}]
  const programEmpty=state.programs.length?tr('Κανένα πρόγραμμα σε αυτή την επιλογή.','No programme in this choice.'):tr('Δεν υπάρχουν προγράμματα εκπαίδευσης στο νοσοκομείο.','No training programmes in the hospital.')
- const subtitle=view==='cards'?tr('Οι κλινικές κάρτες τσέπης του νοσοκομείου: σκορ έγκαιρης προειδοποίησης, κλινική ανταπόκριση, αέρια αίματος.','The hospital’s clinical pocket cards: early-warning scores, clinical response, blood gases.'):mine?tr('Οι εκπαιδεύσεις σας, οι προθεσμίες και τα πιστοποιητικά σας.','Your trainings, deadlines and certificates.'):department?(en?`The training programmes organised or attended by ${department.nameEn||department.name}.`:`Τα προγράμματα εκπαίδευσης που διοργάνωσε ή παρακολούθησε το τμήμα ${department.name}.`):tr('Τα προγράμματα εκπαίδευσης του νοσοκομείου.','The hospital’s training programmes.')
+ const subtitle=view==='cards'?tr('Οι κλινικές κάρτες τσέπης του νοσοκομείου: σκορ έγκαιρης προειδοποίησης, κλινική ανταπόκριση, αέρια αίματος.','The hospital’s clinical pocket cards: early-warning scores, clinical response, blood gases.'):mine?tr('Οι εκπαιδεύσεις σας, οι προθεσμίες και τα πιστοποιητικά σας.','Your trainings, deadlines and certificates.'):wholeDivision?tr('Τα προγράμματα εκπαίδευσης που διοργάνωσαν τα τμήματα της διεύθυνσής σας.','The training programmes organised by the departments of your division.'):department?(en?`The training programmes organised or attended by ${department.nameEn||department.name}.`:`Τα προγράμματα εκπαίδευσης που διοργάνωσε ή παρακολούθησε το τμήμα ${department.name}.`):tr('Τα προγράμματα εκπαίδευσης του νοσοκομείου.','The hospital’s training programmes.')
  const emptyTitle=rows.length?tr('Καμία εκπαίδευση σε αυτή την επιλογή.','No training in this choice.'):tr('Δεν σας έχει ανατεθεί εκπαίδευση.','No training is assigned to you.')
  const statusLabel: Record<TrainingProgramFilter, string>={current:tr('Τρέχοντα','Current'),planned:tr('Προγραμματισμένα','Planned'),completed:tr('Ολοκληρωμένα','Completed'),all:tr('Όλα','All')}
  const departmentName=(item: TrainingDepartment)=>en&&item.nameEn?item.nameEn:item.name
@@ -157,7 +163,7 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
   ...(programFilter!=='all'?[{key:'status',label:`${tr('Κατάσταση','Status')}: ${statusLabel[programFilter]}`,onRemove:()=>setProgramFilter('all')}]:[]),
   ...(category!=='all'?[{key:'category',label:`${tr('Κατηγορία','Category')}: ${trainingCategoryLabel(category,language)}`,onRemove:()=>setCategory('all')}]:[]),
  ]
- const viewOptions=[{value:'mine',label:tr('Οι δικές μου','Mine')},...(ownDepartment?[{value:'department',label:tr('Του τμήματός μου','My department')}]:[]),{value:'hospital',label:tr('Όλο το νοσοκομείο','Whole hospital')},{value:'cards',label:tr('Κάρτες τσέπης','Pocket cards')}]
+ const viewOptions=[{value:'mine',label:tr('Οι δικές μου','Mine')},...(ownDepartment?[{value:'department',label:divisionView?tr('Της διεύθυνσής μου','My division'):tr('Του τμήματός μου','My department')}]:[]),{value:'hospital',label:tr('Όλο το νοσοκομείο','Whole hospital')},{value:'cards',label:tr('Κάρτες τσέπης','Pocket cards')}]
  const shownView=view==='department'&&!ownDepartment?'hospital':view
  if(creating&&ownDepartment)return <TrainingDepartmentForm language={language} organizationId={organizationId} department={ownDepartment} departments={ownDepartments} employees={employees} onCancel={()=>setCreating(false)} onSaved={(next,key)=>{onStateChange?.(next);setCreating(false);navigate(`/training/${encodeURIComponent(key)}`,{state:{trainingMyView:{view,departmentId,programFilter,category,status,query},pickParticipants:true}})}}/>
  return <Page fill className="training-my-page" title={ownOnly?tr('Η εκπαίδευσή μου','My training'):tr('Εκπαίδευση','Training')} subtitle={subtitle} actions={<div className="row-actions">{!ownOnly&&<SegmentedControl ariaLabel={tr('Ποιες εκπαιδεύσεις','Which trainings')} value={shownView} onChange={value=>changeView(value as TrainingMyScope)} options={viewOptions}/>}{shownView==='cards'&&pocketActions}{canCreate&&shownView!=='cards'&&<RecordActions actions={[UI_ACTIONS.CREATE]} resourceCapability={CAPABILITIES.VIEW_TRAINING} actionLabels={{[UI_ACTIONS.CREATE]:tr('Νέα εκπαίδευση τμήματος','New department training')}} onAction={()=>setCreating(true)}/>}</div>}>
@@ -171,7 +177,7 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
   </div>
   {!mine?<section className="surface registry-workspace training-registry training-my-list workspace-column workspace-fill">
    <FilterBar query={query} onQueryChange={setQuery} placeholder={tr('Αναζήτηση προγράμματος, εκπαιδευτή ή κατηγορίας…','Search programme, trainer or category…')} activeAdvancedCount={activeFilters.length} activeFilters={activeFilters} onClear={()=>{changeDepartment('all');setProgramFilter('all');setCategory('all')}}>
-    <FilterSelect label={tr('Τμήμα','Department')} value={departmentId} onChange={changeDepartment}><option value="all">{tr('Όλα','All')}</option>{departmentList.map(item=><option key={item.id} value={item.id}>{departmentName(item)}</option>)}</FilterSelect>
+    <FilterSelect label={tr('Τμήμα','Department')} value={departmentId} onChange={changeDepartment}><option value="all">{tr('Όλα','All')}</option>{divisionView&&<option value={DIVISION_SCOPE}>{tr('Όλη η διεύθυνση','Whole division')}</option>}{departmentList.map(item=><option key={item.id} value={item.id}>{departmentName(item)}</option>)}</FilterSelect>
     <FilterSelect label={tr('Κατάσταση','Status')} value={programFilter} onChange={value=>setProgramFilter(value as TrainingProgramFilter)}>{(['current','planned','completed','all'] as TrainingProgramFilter[]).map(value=><option key={value} value={value}>{`${statusLabel[value]} (${programCounts[value]})`}</option>)}</FilterSelect>
     <FilterSelect label={tr('Κατηγορία','Category')} value={category} onChange={setCategory}><option value="all">{tr('Όλες','All')}</option>{categories.map(value=><option key={value} value={value}>{trainingCategoryLabel(value,language)}</option>)}</FilterSelect>
    </FilterBar>

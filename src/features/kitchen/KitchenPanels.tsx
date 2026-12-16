@@ -208,9 +208,10 @@ export function StockPanel({ state, stock, access, filters, setFilters, onDialog
       <td className="nowrap-cell">{(() => {
         const has = inStockOf.get(item.id) || 0
         const limit = item.lowStockQuantity !== '' && item.lowStockQuantity != null ? Number(item.lowStockQuantity) : null
-        const text = has ? `${fmtQty(has, language)} ${unitLabel(item.unit, language)}` : '—'
+        // Zero stock reads «0 <unit>», not a dash; the low-stock limit is worded the same way above and below it.
+        const text = `${fmtQty(has, language)} ${unitLabel(item.unit, language)}`
         if (limit == null) return text
-        return has < limit ? <><strong>{text}</strong><small>{en ? 'Low stock · limit' : 'Χαμηλό απόθεμα · όριο'} {fmtQty(limit, language)}</small></> : <>{text}<small>{en ? 'low below' : 'χαμηλό κάτω από'} {fmtQty(limit, language)}</small></>
+        return has < limit ? <><strong>{text}</strong><small>{en ? 'Low stock · limit' : 'Χαμηλό απόθεμα · όριο'} {fmtQty(limit, language)}</small></> : <>{text}<small>{en ? 'limit' : 'όριο'} {fmtQty(limit, language)}</small></>
       })()}</td>
       <td>{access.canManage && <OverflowMenu label={en ? 'Product actions' : 'Ενέργειες προϊόντος'} items={[
         { id: 'edit', icon: Pencil, label: en ? 'Edit' : 'Επεξεργασία', onClick: () => onDialog({ type: 'product', initial: { ...item } }) },

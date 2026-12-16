@@ -50,6 +50,24 @@ export function subscribeLiveMessages(userId: string, organizationId: string, on
   return () => { void client.removeChannel(channel) }
 }
 
+// Indicator messages (owner, 15/12/2026): the month's check runs in the database in small steps (one hospital or
+// department and one month each), started here in the background for the roles that receive the hospital's
+// indicator messages; once a day per hospital and session is enough (the database keeps what it has done).
+export const INDICATOR_ALERT_ROLES = ['platform_owner', 'infection_control_lead', 'infection_control_member', 'quality_manager', 'hospital_admin', 'hospital_director']
+const INDICATOR_ALERT_STEPS = 60
+
+export async function runIndicatorAlerts(organizationId: string, today: string): Promise<number> {
+  const key = `limoxis.indicatorAlerts.${organizationId}`
+  try { if (window.sessionStorage.getItem(key) === today) return 0; window.sessionStorage.setItem(key, today) } catch { /* no storage: run anyway */ }
+  let steps = 0
+  while (steps < INDICATOR_ALERT_STEPS) {
+    const { data, error } = await cloudClient(organizationId).rpc('indicator_alerts_step', { p_organization_id: organizationId })
+    if (error || !data) break
+    steps += 1
+  }
+  return steps
+}
+
 // The Demo has no database: a few sample messages for the role, so the card can be seen.
 export function demoLiveMessages(role: string | null | undefined, now = Date.now()): LiveMessage[] {
   const at = (minutes: number) => new Date(now - minutes * 60000).toISOString()
@@ -60,6 +78,7 @@ export function demoLiveMessages(role: string | null | undefined, now = Date.now
   ]
   if (['quality_manager', 'hospital_admin', 'hospital_director', 'demo'].includes(String(role || ''))) {
     rows.push({ ...base, id: 'demo-live-incident', kind: 'incident_serious', tone: 'danger', title_el: 'Σοβαρό ανεπιθύμητο συμβάν', title_en: 'Serious adverse event', body_el: 'ΣΥΜ-2026-031 · Χειρουργική', body_en: 'INC-2026-031 · Surgery', link: '/quality', created_at: at(2) })
+    rows.push({ ...base, id: 'demo-live-indicator', kind: 'indicator_breach', tone: 'danger', title_el: 'Εκτός στόχου: Υγιεινή χεριών', title_en: 'Off target: Hand hygiene', body_el: 'ΜΕΘ · Νοέμβριος: 72% (στόχος 80%) · Οκτώβριος: 84%', body_en: 'ICU · November: 72% (target 80%) · October: 84%', link: '/indicators', created_at: at(1) })
   }
   return rows
 }

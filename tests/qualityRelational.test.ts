@@ -18,7 +18,9 @@ const sqlList = pattern => [...migration.match(pattern)[1].matchAll(/'([a-z_]+)'
 
 describe('incident event details', () => {
   it('records the blocks of the event type, and sharps after a sharp-object injury', () => {
-    expect(detailBlocks({ eventType: 'death' })).toEqual([])
+    expect(detailBlocks({ eventType: 'death' })).toEqual(['death'])
+    expect(detailBlocks({ eventType: 'blue_code', blueCode: { outcome: 'unsuccessful' } as never })).toEqual(['blueCode', 'death'])
+    expect(detailBlocks({ eventType: 'blue_code', blueCode: { outcome: 'successful' } as never })).toEqual(['blueCode'])
     expect(detailBlocks({ eventType: 'injury_fall_exposure' })).toEqual(['fall'])
     expect(detailBlocks({ eventType: 'injury_fall_exposure', fall: { injurySubcategory: 'sharp_object' } as never })).toEqual(['fall', 'sharp'])
     expect(detailBlocks({ eventType: 'blue_code' })).toEqual(['blueCode'])
@@ -166,6 +168,38 @@ describe('supplier lists as rows', () => {
     const lists = supplierListsFromRow({ certifications: certs.map(row => ({ ...row, created_at: '2026-01-01' })), nonconformities: ncs, evaluations: [] } as SupplierDbRow)
     expect(lists.certifications[0]).toMatchObject({ type: 'ISO 9001', number: '', issuer: 'Φορέας', expiresOn: '' })
     expect(lists.nonconformities[0]).toMatchObject({ date: '2026-05-01', description: 'Καθυστέρηση', closedOn: '' })
+  })
+})
+
+describe('death details (the FileMaker death form)', () => {
+  const deaths = readSource('supabase/migrations/20261231701500_quality_incident_deaths.sql')
+  const death = { deathDate: '2026-03-02', deathTime: '06:29', admissionDate: '2026-02-27', caseNumber: '2906195', registryNumber: '1001', sex: 'female', autopsyReferral: true, isNeonate: false, newbornSurname: 'x', motherName: 'y', burial: 'parents', kya: true, doctorEmployeeId: EMPLOYEE, doctorLabel: 'Ιατρός', evaluatorEmployeeId: 'old name', evaluatorLabel: 'Αξιολογητής', deathStatus: 'completed' }
+
+  it('stores a death; the newborn, mother and burial only for a neonate, the Κ.Υ.Α. only for anyone else', () => {
+    const adult = incidentDetailRows({ eventType: 'death', death }).quality_incident_deaths
+    expect(adult).toMatchObject({ death_date: '2026-03-02', death_time: '06:29', sex: 'female', autopsy_referral: true, kya: true, newborn_surname: null, mother_name: null, burial: null, doctor_employee_id: EMPLOYEE, evaluator_employee_id: null, evaluator_label: 'Αξιολογητής', status: 'completed' })
+    const baby = incidentDetailRows({ eventType: 'death', death: { ...death, isNeonate: true } }).quality_incident_deaths
+    expect(baby).toMatchObject({ is_neonate: true, newborn_surname: 'x', mother_name: 'y', burial: 'parents', kya: null })
+    expect(incidentDetailRows({ eventType: 'other', death }).quality_incident_deaths).toBeNull()
+  })
+
+  it('reads a stored death back and shows it in the record', () => {
+    const { death: read } = incidentDetailsFromRow({ death: { death_date: '2026-03-02', death_time: '06:29:00', is_neonate: true, burial: 'hospital', kya: null, status: 'completed', doctor_label: 'Ιατρός' } })
+    expect(read).toMatchObject({ deathDate: '2026-03-02', deathTime: '06:29', isNeonate: true, burial: 'hospital', kya: null, deathStatus: 'completed', doctorLabel: 'Ιατρός' })
+    const facts = Object.fromEntries(incidentDetailFacts({ eventType: 'death', death: read }, 'el'))
+    expect(facts['Ημερομηνία και ώρα θανάτου']).toBe('02/03/2026 06:29')
+    expect(facts['Ταφή']).toBe('Νοσοκομείο')
+    expect(facts['Θεράπων ιατρός']).toBe('Ιατρός')
+    expect(facts['Κ.Υ.Α.']).toBeUndefined()
+  })
+
+  it('has the policies of the other detail blocks and brings the FileMaker deaths over without overwriting', () => {
+    expect(deaths).toContain("tablename = 'quality_incident_obstetric'")
+    expect(deaths).toContain('enable row level security')
+    expect(deaths).toContain('execute function public.set_repository_audit_fields()')
+    expect(deaths).toContain('on conflict (incident_id) do nothing')
+    expect(deaths).not.toMatch(/\b(drop|revoke|delete from|alter policy)\b/i)
+    expect(deaths).not.toContain('request.jwt.claims')
   })
 })
 

@@ -59,7 +59,7 @@ describe('samples of an imported admission', () => {
   const episodes = [{ id: 'E2', admissionId: 'A2', startedAt: '2025-03-05T09:00:00+00:00' }]
 
   it('a sample taken on the admission day in Greece belongs to the admission', () => {
-    expect(samplesForAdmission(samples, patient, first, { admissions, episodes }).map(s => s.id)).toEqual(['S1', 'S2'])
+    expect(samplesForAdmission(samples, patient, first, { admissions, episodes }).map(s => s.id)).toEqual(['S2', 'S1'])
   })
 
   it('a sample of an episode linked to an admission belongs to that admission, whatever its date', () => {
@@ -67,11 +67,11 @@ describe('samples of an imported admission', () => {
   })
 
   it('samples of no admission are listed apart, never hidden', () => {
-    expect(samplesOutsideAdmissions(samples, patient, admissions, { episodes }).map(s => s.id)).toEqual(['S3', 'S4'])
+    expect(samplesOutsideAdmissions(samples, patient, admissions, { episodes }).map(s => s.id)).toEqual(['S4', 'S3'])
   })
 
   it('without admissions every sample of the patient is outside', () => {
-    expect(samplesOutsideAdmissions(samples, patient, []).map(s => s.id)).toEqual(['S1', 'S2', 'S3', 'S4', 'S5'])
+    expect(samplesOutsideAdmissions(samples, patient, []).map(s => s.id)).toEqual(['S5', 'S2', 'S4', 'S1', 'S3'])
     expect(samplesOutsideAdmissions(samples, null, admissions)).toEqual([])
   })
 })

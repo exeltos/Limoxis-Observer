@@ -37,9 +37,10 @@ export function SampleTree({
   fmtDate,
 }: SampleTreeProps) {
   const codes = new Set(samples.map(x => String(x.id || '')))
+  // Newest first, also the follow-ups under their sample (owner 15/12/2026).
   const byDate = (a: TreeSample, b: TreeSample) =>
-    String(a.collectedAt || a.requestedAt || '').localeCompare(
-      String(b.collectedAt || b.requestedAt || ''),
+    String(b.collectedAt || b.requestedAt || '').localeCompare(
+      String(a.collectedAt || a.requestedAt || ''),
     )
   const roots = samples
     .filter(x => !sampleParentCode(x) || !codes.has(sampleParentCode(x)))

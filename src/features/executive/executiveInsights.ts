@@ -117,13 +117,14 @@ export function notStartedReason(item: ExecKpi,en=false){
 // finding rate, with the value of the comparison. Only departments with at least one figure; the worst first.
 const sumCells=(cells: unknown)=>{const out=new Map<string, number>();for(const [name,,n] of (cells||[]) as Cells[])out.set(name,(out.get(name)||0)+(Number(n)||0));return out}
 type Figures = Record<string, number|null>
-function departmentFigures(snapshot: ExecSnapshot|null|undefined={}){
+// With the departments' patient days, the HAI read per 1,000 of them (a big ward is not always «worse»); a department
+// without its days then has no HAI figure rather than a count beside rates.
+function departmentFigures(snapshot: ExecSnapshot|null|undefined={},days: ReadonlyMap<string, number>|null=null){
  const d=snapshot?.domains||{},out=new Map<string, Figures>()
  const put=(name: string,key: string,value: number|null)=>{if(!name||name==='—'||value==null)return;if(!out.has(name))out.set(name,{});(out.get(name) as Figures)[key]=value}
  for(const [name,total,part] of (d.handHygiene?.byDepartment||[]) as Cells[])if(num(total))put(name,'handHygiene',round1(pct(part,total)))
  for(const [name,count,score] of (d.bundles?.byDepartment||[]) as Cells[])if(num(count))put(name,'bundles',num(score))
- for(const [name,n] of sumCells(d.surveillance?.haiByDepartment))put(name,'hai',n)
- for(const [name,n] of (d.surveillance?.byDepartment||[]) as Cells[])if(num(n)!=null)put(name,'surveillance',num(n))
+ for(const [name,n] of sumCells(d.surveillance?.haiByDepartment)){if(!days?.size)put(name,'hai',n);else{const own=days.get(name);if(own)put(name,'hai',Math.round(n/own*1000*100)/100)}}
  for(const [name,n] of sumCells(d.quality?.severityByDepartment))put(name,'incidents',n)
  for(const [name,executions,withFinding] of (d.controls?.byDepartment||[]) as Cells[])if(typeof name==='string'&&!/^[0-9a-f-]{36}$/i.test(name)&&num(executions))put(name,'controlFindings',round1(pct(withFinding,executions)))
  return out
@@ -135,17 +136,17 @@ export const GRID_COLUMNS: readonly GridColumn[]=Object.freeze([
  {key:'handHygiene',label:['Υγιεινή χεριών','Hand hygiene'],unit:'%',better:'up',target:'handHygiene'},
  {key:'bundles',label:['Δέσμες μέτρων','Bundles'],unit:'%',better:'up',target:'bundles'},
  {key:'hai',label:['ΛΣΦΥ','HAI'],better:'down'},
- {key:'surveillance',label:['Επεισόδια επιτήρησης','Surveillance episodes'],better:'down'},
  {key:'controlFindings',label:['Έλεγχοι με εύρημα','Checks with a finding'],unit:'%',better:'down'},
  {key:'incidents',label:['Συμβάντα','Incidents'],better:'down'},
 ])
 // tone: against the target where there is one (good / warning / danger), else a count of 0 is good and the most is danger.
 // only: the departments to compare; none given, every department with a clinical figure.
-export function departmentGrid(snapshot: ExecSnapshot|null|undefined,previousSnapshot: ExecSnapshot|null|undefined,targets: Record<string, unknown>={},only: string[]|null=[]): DepartmentGrid{
+export function departmentGrid(snapshot: ExecSnapshot|null|undefined,previousSnapshot: ExecSnapshot|null|undefined,targets: Record<string, unknown>={},only: string[]|null=[],days: {now?: ReadonlyMap<string, number>|null,before?: ReadonlyMap<string, number>|null}={}): DepartmentGrid{
  // A department with only control findings (an office, the kitchen) is not compared: the wards are (owner, 8/11/2026).
  const keep=only?.length?new Set(only):null,clinical=(figures: Figures)=>Object.keys(figures).some(key=>key!=='controlFindings')
- const now=new Map([...departmentFigures(snapshot)].filter(([name,figures])=>keep?keep.has(name):clinical(figures))),before=previousSnapshot?departmentFigures(previousSnapshot):new Map<string, Figures>()
- const columns=GRID_COLUMNS.filter(column=>[...now.values()].some(row=>row[column.key]!=null))
+ const perDays=Boolean(days.now?.size)
+ const now=new Map([...departmentFigures(snapshot,perDays?days.now:null)].filter(([name,figures])=>keep?keep.has(name):clinical(figures))),before=previousSnapshot?departmentFigures(previousSnapshot,perDays?(days.before||new Map()):null):new Map<string, Figures>()
+ const columns=GRID_COLUMNS.filter(column=>[...now.values()].some(row=>row[column.key]!=null)).map(column=>column.key==='hai'&&perDays?{...column,label:['ΛΣΦΥ / 1.000 κλινοημέρες','HAI / 1,000 patient days'] as [string, string]}:column)
  const max=Object.fromEntries(columns.map(column=>[column.key,Math.max(0,...[...now.values()].map(row=>row[column.key]??0))]))
  const tone=(column: GridColumn,value: number|null)=>{
   if(value==null)return 'none'

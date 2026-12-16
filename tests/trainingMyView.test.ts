@@ -142,7 +142,7 @@ describe('«Όλο το νοσοκομείο»: the hospital’s programmes', ()
   it('the screen: three choices, the filters in the filters window, a row opens the programme’s page, no employee list', () => {
     const view = readSource('src/features/training/TrainingMyView.tsx')
     expect(view).toContain("{value:'mine',label:tr('Οι δικές μου','Mine')}")
-    expect(view).toContain("{value:'department',label:tr('Του τμήματός μου','My department')}")
+    expect(view).toContain("{value:'department',label:divisionView?tr('Της διεύθυνσής μου','My division'):tr('Του τμήματός μου','My department')}")
     expect(view).toContain("{value:'hospital',label:tr('Όλο το νοσοκομείο','Whole hospital')}")
     expect(view).not.toContain("tr('Όλο το προσωπικό','All staff')")
     expect(view).not.toContain("tr('Όλο το τμήμα','Whole department')")
@@ -294,5 +294,12 @@ describe('training numbers for the Platform Owner (owner, 23/11/2026)', () => {
     const sql = readSource('supabase/migrations/20261231630000_training_numbers_platform_owner.sql')
     expect(sql.match(/if not public\.current_user_is_platform_owner\(\)\n {5}and not exists \(select 1 from public\.organization_members om/g)).toHaveLength(2)
     expect(sql).not.toMatch(/^\s*(drop|revoke|delete|alter policy)\b/im)
+  })
+})
+
+describe('The Division Director’s start in Training (owner, 16/12/2026)', () => {
+  it('moves from the workplace department to the whole division once the division is known', () => {
+    const view = readSource('src/features/training/TrainingMyView.tsx')
+    expect(view).toContain("(departmentId==='all'||departmentId===autoStart.current)){autoStart.current=ownStart;setDepartmentId(ownStart)}")
   })
 })

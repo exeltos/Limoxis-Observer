@@ -79,7 +79,7 @@ export function DivisionDepartmentsTable({ departments = [], nextMonth, loading 
     ] : []),
     { key: 'trainingPct', label: tr('Εκπαίδευση', 'Training'), className: 'division-number' },
     { key: 'fluPct', label: tr('Γρίπη', 'Flu'), className: 'division-number' },
-    { key: 'handHygienePct', label: tr('Υγιεινή χεριών', 'Hand hygiene'), className: 'division-number' },
+    { key: 'handHygienePct', label: <>{tr('Υγιεινή χεριών', 'Hand hygiene')}<br />{tr('12 μήνες', '12 months')}</>, ariaLabel: tr('Υγιεινή χεριών 12 μήνες', 'Hand hygiene 12 months'), className: 'division-number' },
     { key: 'falls30', label: <>{tr('Πτώσεις / Κατακλίσεις', 'Falls / Pressure ulcers')}<br />{tr('30 ημ.', '30 days')}</>, ariaLabel: tr('Πτώσεις / Κατακλίσεις 30 ημ.', 'Falls / Pressure ulcers 30 days'), className: 'division-number', sortValue: (row: DivisionDepartment) => (Number(row.falls30) || 0) + (Number(row.pressureUlcers30) || 0) },
   ]
   return <RegistryTable className="division-table" columns={columns} rows={departments} rowKey={row => row.id} loading={loading} error={error} onRetry={onRetry}
@@ -202,12 +202,15 @@ export function DivisionDepartmentView({ departmentId }: { departmentId: string 
   </Page>
   const [pill, tone] = rosterPill(row, language)
   const month = monthGenitive(data?.nextMonth, language)
+  // Every screen opens on this department (owner, 15/12/2026): staff, registers and checks by its name, training by its id.
+  const named = `?department=${encodeURIComponent(row?.name || departmentId)}`
+  const trainingState = { trainingMyView: { view: 'department', departmentId, programFilter: 'all', category: 'all', status: 'open', query: '' } }
   const links: Array<[LucideIcon, string, string]> = [
     ...(rosters ? [[CalendarClock, tr('Πρόγραμμα βαρδιών', 'Shift roster'), rosterPath(departmentId)] as [LucideIcon, string, string]] : []),
-    [Users, tr('Προσωπικό', 'Staff'), '/employees'],
+    [Users, tr('Προσωπικό', 'Staff'), `/employees${named}`],
     [GraduationCap, tr('Εκπαίδευση', 'Training'), '/training'],
-    ...(registers ? [[ClipboardList, tr('Μητρώα', 'Registers'), '/registers'] as [LucideIcon, string, string]] : []),
-    [ListChecks, tr('Έλεγχοι', 'Checks'), '/controls'],
+    ...(registers ? [[ClipboardList, tr('Μητρώα', 'Registers'), `/registers${named}`] as [LucideIcon, string, string]] : []),
+    [ListChecks, tr('Έλεγχοι', 'Checks'), `/controls${named}`],
   ]
   return <Page fill className="dashboard-page division-page" title={row?.name || tr('Τμήμα', 'Department')} subtitle={[data?.division?.name, tr('μόνο ανάγνωση', 'read only')].filter(Boolean).join(' · ')} actions={back}>
     <DivisionKpis totals={{ ...(row || {}), rosterPublished: row?.rosterNextMonth === 'published' ? 1 : 0 }} nextMonth={data?.nextMonth} departmentCount={1} loading={loading} />
@@ -225,8 +228,8 @@ export function DivisionDepartmentView({ departmentId }: { departmentId: string 
         </dl>
       </Card>
       <Card className="dashboard-card">
-        <CardHeader icon={ArrowRight} title={tr('Δείτε αναλυτικά', 'See in detail')} subtitle={tr('Οι οθόνες ανοίγουν μόνο για ανάγνωση.', 'The screens open read only.')} />
-        <div className="dashboard-week-list division-links">{links.map(([Icon, label, to]) => <button type="button" key={to} onClick={() => navigate(to)}><span className="dashboard-week-day"><Icon size={16} aria-hidden="true" /></span><span className="dashboard-week-copy"><strong>{label}</strong></span></button>)}</div>
+        <CardHeader icon={ArrowRight} title={tr('Δείτε αναλυτικά', 'See in detail')} subtitle={tr('Ανοίγουν σε αυτό το τμήμα, για ανάγνωση· στην Εκπαίδευση μπορείτε και να δημιουργήσετε εκπαίδευση τμήματος.', 'They open on this department, read only; in Training you can also create a department training.')} />
+        <div className="dashboard-week-list division-links">{links.map(([Icon, label, to]) => <button type="button" key={to} onClick={() => (to === '/training' ? navigate(to, { state: trainingState }) : navigate(to))}><span className="dashboard-week-day"><Icon size={16} aria-hidden="true" /></span><span className="dashboard-week-copy"><strong>{label}</strong></span></button>)}</div>
       </Card>
     </div>}
   </Page>

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { chooseOption } from './selectHelpers'
+import { LanguageProvider } from '../src/core/i18n/LanguageContext'
 import type { AnyRecord } from '../src/types/featureTypes'
 import type { QualityRecord } from '../src/features/quality/qualityTypes'
 
@@ -15,8 +16,20 @@ afterEach(cleanup)
 
 describe('incident event details on screen', () => {
   it('shows no block for an event type without details', () => {
-    const { container } = render(<IncidentEventFields record={{ eventType: 'death' }} onChange={() => {}} language="el" />)
+    const { container } = render(<IncidentEventFields record={{ eventType: 'readmission' }} onChange={() => {}} language="el" />)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('asks a death the newborn, mother and burial in the neonatal unit, and the Κ.Υ.Α. elsewhere', () => {
+    const adult = render(<LanguageProvider><IncidentEventFields record={{ eventType: 'death', department: 'Παθολογική' }} onChange={() => {}} language="el" /></LanguageProvider>)
+    expect(screen.getByText('Κ.Υ.Α.')).toBeInTheDocument()
+    expect(screen.queryByText('Ταφή')).toBeNull()
+    expect(screen.getByText('Θεράπων ιατρός')).toBeInTheDocument()
+    adult.unmount()
+    render(<LanguageProvider><IncidentEventFields record={{ eventType: 'death', department: 'ΜΕΝΝ' }} onChange={() => {}} language="el" /></LanguageProvider>)
+    expect(screen.getByText('Ταφή')).toBeInTheDocument()
+    expect(screen.getByText('Επώνυμο νεογνού')).toBeInTheDocument()
+    expect(screen.queryByText('Κ.Υ.Α.')).toBeNull()
   })
 
   it('edits the fall block and asks for the employee only for an injured employee', () => {

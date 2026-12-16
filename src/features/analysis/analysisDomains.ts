@@ -25,6 +25,7 @@ import { loadResourcesLocal } from '../quality/resources/resourceService'
 import { loadSurveysLocal } from '../quality/surveys/surveyService'
 import { loadRiskAssessmentsLocal } from '../quality/risk/riskService'
 import { hospitalToday } from '../../core/dates/hospitalDate'
+import { isSurveillanceOrganism } from './surveillanceOrganisms'
 import type { Translate } from '../../types/featureTypes'
 import type { DateRange } from './analysisAddonMetrics'
 import type { MetricRow } from './analysisPageModel'
@@ -251,7 +252,7 @@ const LABELS: Record<string, string[]> = {
   CLABSI: ['CLABSI', 'CLABSI'], CAUTI: ['CAUTI', 'CAUTI'], SSI: ['SSI', 'SSI'], VAP: ['VAP', 'VAP'], VAE: ['VAE', 'VAE'],
 }
 // The same codes name the prevention bundles in «Συμμόρφωση ανά δέσμη».
-const BUNDLE_LABELS: Record<string, string[]> = { CLABSI: ['Δέσμη CLABSI', 'CLABSI bundle'], VAE: ['Δέσμη VAE', 'VAE bundle'], VAP: ['Δέσμη VAP', 'VAP bundle'], CAUTI: ['Δέσμη CAUTI', 'CAUTI bundle'], SSI: ['Δέσμη SSI', 'SSI bundle'], PIV: ['Δέσμη PIV (περιφερικός φλεβικός καθετήρας)', 'PIV bundle (peripheral IV)'], HD: ['Δέσμη HD (αιμοκάθαρση)', 'HD bundle (haemodialysis)'] }
+const BUNDLE_LABELS: Record<string, string[]> = { CLABSI: ['Δέσμη κεντρικού φλεβικού καθετήρα', 'Central line bundle'], VAE: ['Δέσμη μηχανικού αερισμού', 'Ventilator bundle'], VAP: ['Δέσμη πρόληψης πνευμονίας αναπνευστήρα', 'Ventilator pneumonia bundle'], CAUTI: ['Δέσμη ουροκαθετήρα', 'Urinary catheter bundle'], SSI: ['Δέσμη χειρουργικού πεδίου', 'Surgical site bundle'], PIV: ['Δέσμη περιφερικού φλεβικού καθετήρα', 'Peripheral IV bundle'], HD: ['Δέσμη αιμοκάθαρσης', 'Haemodialysis bundle'] }
 const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 1000) / 10 : null)
 const fmtPct = (value: number | null) => (value == null ? '—' : `${String(value).replace('.', ',')}%`)
 
@@ -283,6 +284,10 @@ function departmentScoreboard(snapshot: AnalysisSnapshot | null | undefined, en 
 // What each Analysis section shows: KPI tiles and charts built from the metrics.
 // The targets and the indicator values of the hospital overview (ιδιοκτήτης 16/11/2026): one target and one figure for
 // hand hygiene, bundles and training on every tab, as in «Σύνοψη». Without them, the platform's defaults.
+// An investigation is feminine in Greek: «Κλειστή», «Ενεργή», «Πρόχειρη» (not the document words «Κλειστό», «Πρόχειρο»).
+const INVESTIGATION_STATUS: Record<string, [string, string]> = { draft: ['Πρόχειρη', 'Draft'], active: ['Ενεργή', 'Active'], open: ['Ενεργή', 'Active'], closed: ['Κλειστή', 'Closed'], completed: ['Ολοκληρωμένη', 'Completed'], cancelled: ['Ακυρωμένη', 'Cancelled'] }
+// The outcome reads at a glance (owner, 15/12/2026): a death red, a recovery green, a discharge or transfer neutral.
+const OUTCOME_COLORS: Record<string, string> = { deceased: '#e34948', death: '#e34948', died: '#e34948', resolved: '#1baf7a', recovered: '#1baf7a', cured: '#1baf7a', discharged: '#2a78d6', transferred: '#8a96a3' }
 export interface SectionOptions { targets?: Readonly<Record<string, number>>, rates?: Record<string, unknown> }
 const DEFAULT_TARGETS: Readonly<Record<string, number>> = { handHygiene: 80, bundles: 90, training: 90 }
 // Green from the target, amber up to 10 points below, red further down: the same band everywhere.
@@ -334,8 +339,38 @@ export function buildSectionModel(tab: string, snapshot: AnalysisSnapshot | null
     case 'surveillance': {
       // No HAI classified (or no device recorded) in the period: one line instead of empty charts.
       const classified = (s.byCaseStatus || []).reduce((sum: number, [, n]: MetricRow) => sum + (Number(n) || 0), 0)
+      // The four infection rates (owner, 15/12/2026): HAI per 1,000 patient days (the summary's figure) and the device
+      // infections per 1,000 device days of the ICU/NICU registers. Under 50 device days a rate swings with one case: said so.
+      // Every confirmed HAI has a row (owner, 15/12/2026): the surveillance organisms by name, the others together, and those
+      // without an organism, so the table adds up to the same totals as the department table.
+      const organismCells = (cells: MetricRow[], byDepartment: MetricRow[] | undefined) => {
+        const out: MetricRow[] = [], shown: Record<string, number> = {}, total: Record<string, number> = {}
+        const other = tx('Άλλος μικροοργανισμός', 'Other organism'), none = tx('Χωρίς μικροοργανισμό', 'No organism')
+        for (const [organism, type, n] of cells) { const column = label(type); shown[column] = (shown[column] || 0) + (Number(n) || 0); out.push([isSurveillanceOrganism(organism) ? organism : other, column, Number(n) || 0]) }
+        for (const [, type, n] of byDepartment || []) { const column = label(type); total[column] = (total[column] || 0) + (Number(n) || 0) }
+        for (const [column, n] of Object.entries(total)) { const missing = n - (shown[column] || 0); if (missing > 0) out.push([none, column, missing]) }
+        return out
+      }
+      const m = (options.rates?.indicatorMetrics || {}) as Record<string, unknown>
+      const num = (...keys: string[]) => { for (const key of keys) { const value = Number(m[key]); if (m[key] != null && Number.isFinite(value)) return value } return null }
+      const fmt = (value: number) => new Intl.NumberFormat(en ? 'en-GB' : 'el-GR', { maximumFractionDigits: 1 }).format(value)
+      const deviceRate = (label: [string, string], events: number | null, days: number | null, unit: [string, string]): MetricRow => {
+        if (!days) return [tx(...label), '—', tx(`χωρίς ${unit[0]} στην περίοδο`, `no ${unit[1]} in the period`)]
+        const value = Math.round((events || 0) / days * 1000 * 10) / 10, few = days < 50
+        return [tx(...label), value, tx(`${events || 0} λοιμώξεις σε ${fmt(days)} ${unit[0]}${few ? ' · λίγα δεδομένα' : ''}`, `${events || 0} infections in ${fmt(days)} ${unit[1]}${few ? ' · few data' : ''}`), few ? '' : value > 0 ? 'warning' : 'good']
+      }
+      const haiRate = override('haiRate'), patientDays = num('patient_days')
+      // Handed in by «Εικόνα νοσοκομείου» (even empty): the summary's figure, never a second one.
+      const haiValue = options.rates && 'haiRate' in options.rates ? haiRate : haiRate ?? (classified && patientDays ? Math.round((s.haiConfirmed ?? 0) / patientDays * 1000 * 100) / 100 : null)
+      const rateRows: MetricRow[] = [
+        [tx('ΛΣΦΥ ανά 1.000 κλινοημέρες', 'HAI per 1,000 patient days'), classified && haiValue != null ? haiValue : '—', !classified ? tx('δεν γίνεται ταξινόμηση', 'not classified') : haiValue == null ? tx('λείπουν οι κλινοημέρες της περιόδου', 'the patient days of the period are missing') : tx('επιβεβαιωμένες ΛΣΦΥ', 'confirmed HAI'), haiValue ? 'warning' : ''],
+        deviceRate(['Βακτηριαιμίες κεντρικού καθετήρα ανά 1.000 ημέρες', 'Central line bloodstream infections per 1,000 days'], num('clabsi_episodes', 'clabsi_events'), num('cvc_device_days', 'central_line_days'), ['ημέρες κεντρικού καθετήρα', 'central line days']),
+        deviceRate(['Πνευμονίες αναπνευστήρα ανά 1.000 ημέρες', 'Ventilator pneumonias per 1,000 days'], num('vap_episodes', 'vap_events'), num('ventilator_device_days', 'ventilator_days'), ['ημέρες μηχανικού αερισμού', 'ventilator days']),
+        deviceRate(['Ουρολοιμώξεις καθετήρα ανά 1.000 ημέρες', 'Catheter urinary infections per 1,000 days'], num('cauti_events'), num('urinary_catheter_days'), ['ημέρες ουροκαθετήρα', 'urinary catheter days']),
+      ]
       return {
       kpis: [
+        ...rateRows,
         [tx('Επεισόδια επιτήρησης', 'Surveillance episodes'), s.total ?? 0, tx(`${s.active ?? 0} ενεργά · ${s.closed ?? 0} ολοκληρωμένα`, `${s.active ?? 0} active · ${s.closed ?? 0} completed`)],
         [tx('Επιβεβαιωμένες ΛΣΦΥ', 'Confirmed HAI'), classified ? (s.haiConfirmed ?? 0) : '—', classified ? tx(`${s.haiProbable ?? 0} πιθανές / υπό διερεύνηση`, `${s.haiProbable ?? 0} probable / suspected`) : tx('δεν γίνεται ταξινόμηση', 'not classified'), s.haiConfirmed ? 'warning' : ''],
         [tx('Ενεργές απομονώσεις', 'Active isolations'), s.isolationActive ?? 0, s.isolationReviewOverdue ? tx(`${s.isolationReviewOverdue} με εκπρόθεσμη επανεκτίμηση`, `${s.isolationReviewOverdue} with overdue review`) : tx('Χωρίς εκπρόθεσμες επανεκτιμήσεις', 'No overdue reviews'), s.isolationReviewOverdue ? 'danger' : '', 'now'],
@@ -343,37 +378,59 @@ export function buildSectionModel(tab: string, snapshot: AnalysisSnapshot | null
       ],
       charts: [
         { type: 'trend', title: tx('Νέα επεισόδια ανά μήνα', 'New episodes by month'), subtitle: tx('Έναρξη επιτήρησης ανά μήνα.', 'Surveillance starts per month.'), points: s.monthly || [] },
-        { type: 'donut', title: tx('Έκβαση', 'Outcome'), subtitle: tx('Επεισόδια με καταγεγραμμένη έκβαση.', 'Episodes with a recorded outcome.'), rows: named(s.outcomes), center: tx('εκβάσεις', 'outcomes') },
+        { type: 'donut', title: tx('Έκβαση', 'Outcome'), subtitle: tx('Επεισόδια με καταγεγραμμένη έκβαση.', 'Episodes with a recorded outcome.'), rows: named(s.outcomes), colors: Object.fromEntries((s.outcomes || []).map(([key]: MetricRow) => [label(key), OUTCOME_COLORS[key]]).filter(([, color]: MetricRow) => color)), center: tx('εκβάσεις', 'outcomes') },
         ...(classified ? [] : [{ type: 'note', text: tx('Δεν γίνεται ταξινόμηση ΛΣΦΥ: τα γραφήματα των λοιμώξεων εμφανίζονται όταν ταξινομηθούν επεισόδια.', 'No HAI is classified: the infection charts appear once episodes are classified.') }]),
         classified && { type: 'matrix', wide: true, title: tx('ΛΣΦΥ ανά τμήμα και τύπο λοίμωξης', 'HAI by department and infection type'), subtitle: tx('Πού εμφανίζεται κάθε τύπος λοίμωξης.', 'Where each infection type occurs.'), rowLabel: tx('Τμήμα', 'Department'), cells: s.haiByDepartment?.map(([row, column, n]: MetricRow) => [row, label(column), n]) },
-        classified && { type: 'matrix', wide: true, organisms: 'rows', title: tx('Μικροοργανισμοί ανά τύπο ΛΣΦΥ', 'Organisms by HAI type'), subtitle: tx('Ο υπεύθυνος μικροοργανισμός κάθε λοίμωξης.', 'The causative organism of each infection.'), rowLabel: tx('Μικροοργανισμός', 'Organism'), cells: s.organismByHaiType?.map(([row, column, n]: MetricRow) => [row, label(column), n]) },
+        classified && { type: 'matrix', wide: true, title: tx('Μικροοργανισμοί ανά τύπο ΛΣΦΥ', 'Organisms by HAI type'), subtitle: tx('Ο υπεύθυνος μικροοργανισμός κάθε λοίμωξης.', 'The causative organism of each infection.'), rowLabel: tx('Μικροοργανισμός', 'Organism'), cells: s.organismByHaiType ? organismCells(s.organismByHaiType, s.haiByDepartment) : undefined },
       ].filter(Boolean),
     } }
-    case 'laboratory': return {
+    case 'laboratory': {
+      // C. difficile, MRSA bloodstream infections and CRE per 10,000 patient days (owner, 15/12/2026), as distinct patients.
+      // MRSA and CRE need susceptibility tests (or the laboratory's flag): without any, «0» would read as «none», so hidden.
+      const lm = (options.rates?.indicatorMetrics || {}) as Record<string, unknown>, labDays = Number(lm.patient_days) || 0
+      const incidence = (labelPair: [string, string], key: string, tested: boolean): MetricRow => {
+        const n = Number(lm[key]) || 0
+        if (lm[key] == null || !labDays || (!n && !tested)) return [tx(...labelPair), '—', '']
+        const value = Math.round(n / labDays * 10000 * 10) / 10
+        return [tx(...labelPair), value, tx(`${n} ${n === 1 ? 'ασθενής' : 'ασθενείς'} · ανά 10.000 κλινοημέρες`, `${n} ${n === 1 ? 'patient' : 'patients'} · per 10,000 patient days`), n ? 'warning' : 'good']
+      }
+      const incidenceRows: MetricRow[] = [
+        incidence(['Λοιμώξεις C. difficile', 'C. difficile infections'], 'cdiff_patients', true),
+        incidence(['Βακτηριαιμίες MRSA', 'MRSA bloodstream infections'], 'mrsa_bsi_patients', Number(lm.amr_tested_saureus) > 0),
+        incidence(['Εντεροβακτηριακά ανθεκτικά στις καρβαπενέμες', 'Carbapenem-resistant Enterobacterales'], 'cre_patients', Number(lm.amr_tested_klebsiella) > 0),
+      ]
+      return {
       kpis: [
         [tx('Θετικές καλλιέργειες', 'Positive cultures'), micro.totalPositive ?? 0, tx('επικυρωμένα αποτελέσματα', 'validated results')],
         micro.mdrPatients != null
           ? [tx('Ασθενείς με πολυανθεκτικό στέλεχος', 'Patients with a multidrug-resistant isolate'), micro.mdrPatients, tx(`${mdro} αποτελέσματα MDR / XDR / PDR`, `${mdro} MDR / XDR / PDR results`), micro.mdrPatients ? 'danger' : '']
-          : [tx('MDR / XDR / PDR', 'MDR / XDR / PDR'), mdro, tx(`${pct(mdro, micro.totalPositive) ?? 0}% των θετικών`, `${pct(mdro, micro.totalPositive) ?? 0}% of positives`), mdro ? 'danger' : ''],
+          : [tx('MDR / XDR / PDR', 'MDR / XDR / PDR'), mdro, tx(`${fmtPct(pct(mdro, micro.totalPositive) ?? 0)} των θετικών`, `${pct(mdro, micro.totalPositive) ?? 0}% of positives`), mdro ? 'danger' : ''],
         [tx('Κρίσιμα αποτελέσματα', 'Critical results'), micro.totalCritical ?? 0, tx('απαιτούν άμεση επικοινωνία', 'require immediate communication'), micro.totalCritical ? 'warning' : ''],
         [tx('Τμήματα με εύρημα', 'Departments with findings'), (micro.byDepartment || []).length, tx(`από ${micro.departmentCount ?? '—'} τμήματα`, `of ${micro.departmentCount ?? '—'} departments`)],
+        ...incidenceRows,
       ],
       charts: null,
-    }
+    } }
     case 'antimicrobials': {
       // The pharmacy's consumption (dispensing): DDD per 100 patient days and the Access share, when it is recorded.
       const use = d.consumption || {}
-      const ddd = Number(use.ddd) > 0 ? Number(use.ddd) : null
-      const dddRate = ddd != null && Number(use.patientDays) > 0 ? Math.round((ddd / Number(use.patientDays)) * 1000) / 10 : null
-      const access = ddd != null && use.accessDdd != null ? Math.round((Number(use.accessDdd) / ddd) * 1000) / 10 : null
+      // Without that, the indicator metrics of the period (the same figures as «Δείκτες & στόχοι»).
+      const im = (options.rates?.indicatorMetrics || {}) as Record<string, unknown>
+      const fromPharmacy = Number(use.ddd) > 0
+      const ddd = fromPharmacy ? Number(use.ddd) : Number(im.antibiotic_ddd_total) > 0 ? Number(im.antibiotic_ddd_total) : null
+      const useDays = fromPharmacy ? Number(use.patientDays) : Number(im.patient_days)
+      const accessDdd = fromPharmacy ? use.accessDdd : im.aware_access_ddd_total
+      const dddRate = ddd != null && useDays > 0 ? Math.round((ddd / useDays) * 1000) / 10 : null
+      const access = ddd != null && accessDdd != null ? Math.round((Number(accessDdd) / ddd) * 1000) / 10 : null
       const recorded = (a.total ?? 0) > 0 || ddd != null
       return {
       kpis: [
+        // The two WHO stewardship indicators first (owner, 15/12/2026): consumption and the share of the first-choice group.
+        [tx('Κατανάλωση αντιβιοτικών', 'Antibiotic consumption'), dddRate ?? '—', tx('ημερήσιες δόσεις (DDD) ανά 100 κλινοημέρες', 'defined daily doses (DDD) per 100 patient days')],
+        [tx('Αντιβιοτικά πρώτης επιλογής', 'First-choice antibiotics'), access == null ? '—' : en ? `${access}%` : fmtPct(access), tx('ομάδα Access του ΠΟΥ · στόχος ≥ 60% των δόσεων', 'WHO Access group · target ≥ 60% of doses'), access == null ? '' : access >= 60 ? 'good' : 'warning'],
         [tx('Αντιμικροβιακές αγωγές', 'Antimicrobial therapies'), a.total ?? 0, tx(`${a.active ?? 0} ενεργές`, `${a.active ?? 0} active`)],
         [tx('Σε αναμονή έγκρισης', 'Pending approval'), a.pending ?? 0, tx('αντιβιοτικά περιορισμένης χρήσης', 'restricted antibiotics'), a.pending ? 'warning' : ''],
         [tx('Διαφορετικές ουσίες', 'Distinct agents'), (a.byAgent || []).length, tx('στην περίοδο', 'in the period')],
-        ...(dddRate != null ? [[tx('DDD / 100 κλινοημέρες', 'DDD / 100 patient days'), String(dddRate).replace('.', en ? '.' : ','), tx('από τη διάθεση του φαρμακείου', 'from pharmacy dispensing')]] : []),
-        ...(access != null ? [[tx('Access (AWaRe)', 'Access (AWaRe)'), `${String(access).replace('.', en ? '.' : ',')}%`, tx('των DDD της περιόδου', 'of the period’s DDD')]] : []),
       ],
       charts: [
         ...(recorded ? [] : [{ type: 'note', text: tx('Δεν καταγράφονται αντιμικροβιακές αγωγές ούτε διάθεση φαρμακείου: η καρτέλα γεμίζει όταν καταχωριστούν.', 'No antimicrobial therapies or pharmacy dispensing are recorded: the tab fills once they are.') }]),
@@ -386,8 +443,15 @@ export function buildSectionModel(tab: string, snapshot: AnalysisSnapshot | null
       // Nothing recorded (no bundle assessed, no waste weighed): one line, and no «0 kg» / «—» figure.
       const hasBundles = (b.assessments ?? 0) > 0, hasWaste = Number(w.totalKg) > 0
       const hasHandHygiene = (hh.observations ?? 0) > 0, nothingRecorded = !hasHandHygiene && !hasBundles && !hasWaste
+      // All or none (owner, 15/12/2026): the share of bundle checks with every element met, and the alcohol hand rub used
+      // per 1,000 patient days (WHO: at least 20 litres), from the indicator metrics of the period.
+      const pm = (options.rates?.indicatorMetrics || {}) as Record<string, unknown>
+      const bundleRuns = Number(pm.bundle_executions) || 0, allOrNone = bundleRuns ? pct(Number(pm.bundle_all_or_none_pass) || 0, bundleRuns) : null
+      const rubDays = Number(pm.patient_days) || 0, rub = rubDays && Number(pm.abhr_litres) > 0 ? Math.round(Number(pm.abhr_litres) / rubDays * 1000 * 10) / 10 : null
       return {
       kpis: [
+        ...(allOrNone != null ? [[tx('Πλήρης τήρηση δεσμών', 'Full bundle compliance'), en ? `${allOrNone}%` : fmtPct(allOrNone), tx(`όλα ή τίποτα · ${pm.bundle_all_or_none_pass ?? 0} από ${bundleRuns} εφαρμογές`, `all or none · ${pm.bundle_all_or_none_pass ?? 0} of ${bundleRuns} checks`), targetTone(allOrNone, target.bundles)]] : []),
+        ...(rub != null ? [[tx('Αλκοολούχο αντισηπτικό', 'Alcohol hand rub'), rub, tx('λίτρα ανά 1.000 κλινοημέρες · ΠΟΥ ≥ 20', 'litres per 1,000 patient days · WHO ≥ 20'), rub >= 20 ? 'good' : 'warning']] : []),
         ...(hasBundles ? [[tx('Συμμόρφωση δεσμών μέτρων', 'Bundle compliance'), fmtPct(bundleScore), tx(`στόχος ≥ ${target.bundles}% · ${b.assessments ?? 0} αξιολογήσεις`, `target ≥ ${target.bundles}% · ${b.assessments ?? 0} assessments`), targetTone(bundleScore, target.bundles)]] : []),
         ...(hasHandHygiene ? [[tx('Συμμόρφωση υγιεινής χεριών', 'Hand hygiene compliance'), fmtPct(hhRate), tx(`στόχος ≥ ${target.handHygiene}% · ${hh.sessions ?? 0} συνεδρίες`, `target ≥ ${target.handHygiene}% · ${hh.sessions ?? 0} sessions`), targetTone(hhRate, target.handHygiene)]] : []),
         ...(hasHandHygiene ? [[tx('Ευκαιρίες υγιεινής χεριών', 'Hand hygiene opportunities'), hh.observations ?? 0, tx(`${hh.compliant ?? 0} με σωστή υγιεινή`, `${hh.compliant ?? 0} compliant`)]] : []),
@@ -397,7 +461,7 @@ export function buildSectionModel(tab: string, snapshot: AnalysisSnapshot | null
         { type: 'trend', wide: true, sparse: true, emptyText: nothingRecorded ? tx('δεν υπάρχουν καταγραφές υγιεινής χεριών, δεσμών μέτρων και ιατρικών αποβλήτων στην περίοδο.', 'there are no hand-hygiene, care-bundle or healthcare-waste records in the period.') : undefined, title: tx('Υγιεινή χεριών ανά μήνα (%)', 'Hand hygiene by month (%)'), subtitle: tx('Ποσοστό ευκαιριών με σωστή υγιεινή χεριών.', 'Share of opportunities with correct hand hygiene.'), points: (hh.monthly || []).map(([key, total, part]: MetricRow) => [key, pct(part, total) ?? 0]), few: (hh.monthly || []).filter(([, total]: MetricRow) => Number(total) < FEW_HH_OPPORTUNITIES).map(([key]: MetricRow) => key) },
         { type: 'rate', title: tx('Υγιεινή χεριών ανά τμήμα', 'Hand hygiene by department'), subtitle: tx('Ποσοστό συμμόρφωσης · δίπλα οι ευκαιρίες.', 'Compliance rate · beside it the opportunities.'), rows: rateRowsWithTotal(hh.byDepartment) },
         { type: 'rate', title: tx('Υγιεινή χεριών ανά επαγγελματική κατηγορία', 'Hand hygiene by professional category'), subtitle: tx('Ποσοστό συμμόρφωσης · δίπλα οι ευκαιρίες.', 'Compliance rate · beside it the opportunities.'), rows: rateRowsWithTotal(hh.byCategory) },
-        hasBundles && { type: 'rate', title: tx('Συμμόρφωση ανά δέσμη', 'Compliance by bundle'), subtitle: tx('Μέσο ποσοστό κριτηρίων που τηρήθηκαν.', 'Average share of criteria met.'), rows: (b.byBundle || []).filter(([, , score]: MetricRow) => score != null).map(([key, , score]: MetricRow) => [BUNDLE_LABELS[key] ? BUNDLE_LABELS[key][en ? 1 : 0] : label(key), score]) },
+        hasBundles && { type: 'rate', title: tx('Συμμόρφωση ανά δέσμη', 'Compliance by bundle'), subtitle: tx('Μέσο ποσοστό στοιχείων της δέσμης που τηρήθηκαν.', 'Average share of the bundle elements met.'), rows: (b.byBundle || []).filter(([, , score]: MetricRow) => score != null).map(([key, , score]: MetricRow) => [BUNDLE_LABELS[key] ? BUNDLE_LABELS[key][en ? 1 : 0] : label(key), score]) },
         hasBundles && { type: 'rate', title: tx('Συμμόρφωση δεσμών ανά τμήμα', 'Bundle compliance by department'), subtitle: tx('Μέσο ποσοστό ανά τμήμα.', 'Average per department.'), rows: (b.byDepartment || []).filter(([, , score]: MetricRow) => score != null).map(([key, , score]: MetricRow) => [key, score]) },
         ...(hasBundles || nothingRecorded ? [] : [{ type: 'note', text: tx('Δεν καταγράφονται αξιολογήσεις δεσμών μέτρων στην περίοδο.', 'No care-bundle assessments are recorded in the period.') }]),
         ...(hasWaste || nothingRecorded ? [] : [{ type: 'note', text: tx('Δεν καταγράφονται μετρήσεις ιατρικών αποβλήτων στην περίοδο.', 'No healthcare-waste measurements are recorded in the period.') }]),
@@ -406,8 +470,8 @@ export function buildSectionModel(tab: string, snapshot: AnalysisSnapshot | null
     case 'controls': return {
       kpis: [
         ...((c.executions ?? 0) || (c.overdueAssignments ?? 0) ? [
-          [tx('Εκτελέσεις ελέγχων', 'Check executions'), c.executions ?? 0, tx(`${pct(c.completed, c.executions) ?? 0}% ολοκληρωμένες`, `${pct(c.completed, c.executions) ?? 0}% completed`)],
-          [tx('Με εύρημα', 'With findings'), c.withFinding ?? 0, tx(`${pct(c.withFinding, c.executions) ?? 0}% των εκτελέσεων`, `${pct(c.withFinding, c.executions) ?? 0}% of executions`), c.withFinding ? 'warning' : ''],
+          [tx('Εκτελέσεις ελέγχων', 'Check executions'), c.executions ?? 0, tx(`${fmtPct(pct(c.completed, c.executions) ?? 0)} ολοκληρωμένες`, `${pct(c.completed, c.executions) ?? 0}% completed`)],
+          [tx('Με εύρημα', 'With findings'), c.withFinding ?? 0, tx(`${fmtPct(pct(c.withFinding, c.executions) ?? 0)} των εκτελέσεων`, `${pct(c.withFinding, c.executions) ?? 0}% of executions`), c.withFinding ? 'warning' : ''],
           [tx('Εκπρόθεσμοι έλεγχοι', 'Overdue checks'), c.overdueControls ?? c.overdueAssignments ?? 0, tx('έλεγχοι με παρελθούσα προθεσμία', 'checks past due'), (c.overdueControls ?? c.overdueAssignments) ? 'danger' : '', 'now'],
         ] : []),
       ],
@@ -436,11 +500,12 @@ export function buildSectionModel(tab: string, snapshot: AnalysisSnapshot | null
         { type: 'bars', title: tx('Κατάσταση συμβάντων', 'Incident status'), subtitle: tx('Πού βρίσκεται η διερεύνηση.', 'Where investigation stands.'), rows: named(q.byStatus) },
       ],
     }
-    case 'occupational': { const wf = d.workforce || {}; const coverage = pct(wf.vaccinatedEmployees, wf.activeEmployees); return {
+    case 'occupational': { const wf = d.workforce || {}; const coverage = pct(wf.vaccinatedEmployees, wf.activeEmployees); const om = (options.rates?.indicatorMetrics || {}) as Record<string, unknown>; const fluStaff = Number(om.active_staff) || 0, fluVaccinated = Number(om.active_staff_with_vaccination) || 0, fluCoverage = pct(fluVaccinated, fluStaff); return {
       kpis: [
         // 'now': a count of today (not of the period), left out when two periods are compared.
         [tx('Ενεργοί εργαζόμενοι', 'Active employees'), wf.activeEmployees ?? 0, tx(`${(wf.byDepartment || []).length} τμήματα`, `${(wf.byDepartment || []).length} departments`), '', 'now'],
-        [tx('Με ισχύον εμβόλιο', 'With a valid vaccine'), wf.vaccinatedEmployees == null ? '—' : `${wf.vaccinatedEmployees} (${fmtPct(coverage)})`, wf.vaccinatedEmployees == null ? tx('Απαιτείται δικαίωμα Ιατρού Εργασίας', 'Occupational health permission required') : tx('εργαζόμενοι με οποιοδήποτε ισχύον εμβόλιο', 'employees with any valid vaccine'), '', 'now'],
+        // The legal indicator (ΥΑ 388/2014) is the seasonal influenza vaccination of the staff, from the indicator metrics.
+        ...(fluStaff ? [[tx('Εμβολιασμός γρίπης', 'Influenza vaccination'), en ? `${fluCoverage}%` : fmtPct(fluCoverage), tx(`${fluVaccinated} από ${fluStaff} εργαζόμενους · εποχική γρίπη`, `${fluVaccinated} of ${fluStaff} employees · seasonal influenza`), targetTone(fluCoverage, 75)]] : [[tx('Με ισχύον εμβόλιο', 'With a valid vaccine'), wf.vaccinatedEmployees == null ? '—' : `${wf.vaccinatedEmployees} (${fmtPct(coverage)})`, wf.vaccinatedEmployees == null ? tx('Απαιτείται δικαίωμα Ιατρού Εργασίας', 'Occupational health permission required') : tx('εργαζόμενοι με οποιοδήποτε ισχύον εμβόλιο', 'employees with any valid vaccine'), '', 'now']]),
         [tx('Επισκέψεις Ιατρού Εργασίας', 'Occupational health visits'), wf.visits ?? '—', tx('στην περίοδο', 'in the period')],
         [tx('Εκπρόθεσμοι επανέλεγχοι', 'Overdue follow-ups'), wf.followUpsDue ?? '—', tx('εργαζόμενοι με περασμένο επανέλεγχο στην τελευταία τους επίσκεψη', 'employees past the follow-up of their latest visit'), wf.followUpsDue ? 'warning' : '', 'now'],
       ],
@@ -494,7 +559,7 @@ export function buildSectionModel(tab: string, snapshot: AnalysisSnapshot | null
       ],
       charts: [
         { type: 'trend', wide: true, sparse: true, emptyText: tx('δεν έχει καταγραφεί ακόμη μέτρηση επιπολασμού στην περίοδο.', 'no prevalence survey has been recorded in the period yet.'), title: tx('Επιπολασμός ΛΣΦΥ ανά μέτρηση (%)', 'HAI prevalence by survey (%)'), subtitle: tx('Ασθενείς με ΛΣΦΥ προς ασθενείς της μέτρησης.', 'Patients with HAI over patients surveyed.'), points: months.map(([key, total, hai]: MetricRow) => [key, pct(hai, total) ?? 0]) },
-        { type: 'trend', wide: true, sparse: true, title: tx('Χρήση αντιβιοτικών ανά μέτρηση (%)', 'Antibiotic use by survey (%)'), subtitle: tx('Ασθενείς υπό αντιβιοτικά προς ασθενείς της μέτρησης.', 'Patients on antibiotics over patients surveyed.'), points: months.map(([key, total, , abx]: MetricRow) => [key, pct(abx, total) ?? 0]) },
+        // The antibiotic use of each survey reads in the table below and its figure above: one chart, not two (owner, 15/12/2026).
         // One row per survey, in time order: the month, the patients and the two rates (not bars of «2026-07» sorted by size).
         { type: 'scoreboard', wide: true, title: tx('Οι μετρήσεις', 'The surveys'), subtitle: tx('Μία γραμμή ανά μέτρηση επιπολασμού.', 'One row per prevalence survey.'), rowLabel: tx('Μέτρηση', 'Survey'),
           columns: [{ key: 'patients', label: tx('Ασθενείς', 'Patients'), shade: false }, { key: 'hai', label: tx('ΛΣΦΥ', 'HAI'), format: fmtPct }, { key: 'abx', label: tx('Αντιβιοτικά', 'Antibiotics'), format: fmtPct }],
@@ -510,7 +575,7 @@ export function buildSectionModel(tab: string, snapshot: AnalysisSnapshot | null
       charts: [
         { type: 'trend', wide: true, title: tx('Νέες διερευνήσεις ανά μήνα', 'New investigations by month'), subtitle: tx('Έναρξη διερεύνησης ανά μήνα.', 'Investigations opened per month.'), points: l.monthly || [] },
         { type: 'bars', title: tx('Ανά μικροοργανισμό', 'By organism'), subtitle: tx('Μικροοργανισμός κάθε διερεύνησης.', 'Organism of each investigation.'), rows: l.byOrganism || [] },
-        { type: 'donut', title: tx('Κατάσταση', 'Status'), subtitle: tx('Πρόχειρες, ενεργές, κλειστές.', 'Draft, active, closed.'), rows: named(l.byStatus), center: tx('διερευνήσεις', 'investigations') },
+        { type: 'donut', title: tx('Κατάσταση', 'Status'), subtitle: tx('Πρόχειρες, ενεργές, κλειστές.', 'Draft, active, closed.'), rows: (l.byStatus || []).map(([key, n]: MetricRow) => [INVESTIGATION_STATUS[key] ? INVESTIGATION_STATUS[key][en ? 1 : 0] : label(key), n]), center: tx('διερευνήσεις', 'investigations') },
       ],
     } }
     case 'qualityfood': return qualityFoodSection(d.qualityFood || {}, tx)

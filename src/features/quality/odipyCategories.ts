@@ -1,6 +1,6 @@
 // The incident categories of the ΟΔΙΠΥ incident report form («Αναφορά Συμβάντος»): six groups, each with its
-// items and an «Άλλο». Clinical outcome records (deaths, cardiac arrests, …) are not on the form; they keep a
-// group of their own so they do not mix with the reports. A record stores the item's key (e.g. «odipy-fall»).
+// items and an «Άλλο». Clinical outcome records (deaths, blue codes, …) have a group of their own; since 15/12/2026 the
+// employee reports them on the form too, with their details. A record stores the item's key (e.g. «odipy-fall»).
 const item = (key: string, el: string, en: string) => ({ key: `odipy-${key}`, el, en })
 
 export const ODIPY_GROUPS = [
@@ -64,9 +64,9 @@ export const ODIPY_GROUPS = [
     item('admin', 'Διοικητικά θέματα', 'Administrative issues'),
     item('process-other', 'Άλλο (διαδικασίες)', 'Other (procedures)'),
   ] },
-  { key: 'outcome', el: 'Κλινικά συμβάντα έκβασης', en: 'Clinical outcome incidents', outsideForm: true, items: [
+  { key: 'outcome', el: 'Κλινικά συμβάντα έκβασης', en: 'Clinical outcome incidents', items: [
     item('death', 'Θάνατος', 'Death'),
-    item('blue-code', 'Μπλε κωδικός (ανακοπή)', 'Code blue (cardiac arrest)'),
+    item('blue-code', 'Μπλε κωδικός', 'Code blue'),
     item('obstetric', 'Μαιευτικό συμβάν', 'Obstetric incident'),
     item('readmission', 'Επανεισαγωγή', 'Readmission'),
     item('haemorrhage', 'Αιμορραγία', 'Haemorrhage'),
@@ -85,6 +85,10 @@ const LEGACY: Record<string, string> = {
   other: 'odipy-process-other',
 }
 
+// The event type a clinical outcome category is (owner, 15/12/2026: the employee reports a death or a blue code and
+// fills its details in the same report).
+const OUTCOME_EVENT_TYPES: Record<string, string> = { 'odipy-death': 'death', 'odipy-blue-code': 'blue_code', 'odipy-obstetric': 'obstetric', 'odipy-readmission': 'readmission', 'odipy-haemorrhage': 'haemorrhage', 'odipy-outcome-other': 'other' }
+export const odipyEventType = (key: string | undefined) => OUTCOME_EVENT_TYPES[String(key || '')] || ''
 export const isOdipyCategory = (key: string | undefined) => ITEMS.has(String(key || ''))
 // The item of the form a category stands for (its own, or the one an earlier category reads as).
 export const odipyItem = (key: string | undefined) => ITEMS.get(String(key || '')) || ITEMS.get(LEGACY[String(key || '').toLowerCase()]) || null

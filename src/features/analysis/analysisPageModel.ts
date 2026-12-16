@@ -69,7 +69,8 @@ export function fmtDate(value: string|null|undefined){if(!value)return '—';con
 // An AMR row's value can be a "resistant/tested" ratio string (e.g. '3/12');
 // stripping the '/' without splitting first would concatenate both numbers
 // into one (numberValue('1/1') -> 11). Take the resistant count (numerator).
-export function numberValue(value: unknown){const raw=String(value??'');const primary=raw.includes('/')?raw.split('/')[0]:raw;const normalized=primary.replaceAll('.','').replace(',','.').replace(/[^0-9.-]/g,'');const n=Number(normalized);return Number.isFinite(n)?n:0}
+// A number is read as it is: only text carries thousands dots («1.159») and a decimal comma.
+export function numberValue(value: unknown){if(typeof value==='number')return Number.isFinite(value)?value:0;const raw=String(value??'');const primary=raw.includes('/')?raw.split('/')[0]:raw;const normalized=primary.replaceAll('.','').replace(',','.').replace(/[^0-9.-]/g,'');const n=Number(normalized);return Number.isFinite(n)?n:0}
 export function isoDate(year: number|string,month: number|string,day: number|string){return `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`}
 function daysInMonth(year: number|string,month: number|string){return new Date(Number(year),Number(month),0).getDate()}
 export function calendarRange(year: number|string,periodType: string,slot: number|string){const y=Number(year);if(periodType==='month'){const m=Number(slot)||1;return {from:isoDate(y,m,1),to:isoDate(y,m,daysInMonth(y,m))}}if(periodType==='quarter'){const q=Number(slot)||1,start=(q-1)*3+1,end=start+2;return {from:isoDate(y,start,1),to:isoDate(y,end,daysInMonth(y,end))}}if(periodType==='half'){const h=Number(slot)||1,start=h===1?1:7,end=h===1?6:12;return {from:isoDate(y,start,1),to:isoDate(y,end,daysInMonth(y,end))}}return {from:isoDate(y,1,1),to:isoDate(y,12,31)}}

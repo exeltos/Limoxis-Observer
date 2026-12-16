@@ -241,7 +241,7 @@ describe('the period of «Το τμήμα μου» (owner, 20/11/2026)', () => {
     await waitFor(() => expect(container.querySelectorAll('.dephome-tile-change')).toHaveLength(4))
     const changes = [...container.querySelectorAll('.dephome-tile-change')].map(el => [el.textContent?.trim(), el.className])
     expect(changes[0]).toEqual(['▲ +3 (+38%)', 'dephome-tile-change is-worse'])
-    expect(changes[1]).toEqual(['▼ −1', 'dephome-tile-change is-better'])
+    expect(changes[1]).toEqual(['▼ −1 / ±0', 'dephome-tile-change is-better'])
     expect(changes[2]).toEqual(['▲ +5 μον.', 'dephome-tile-change is-better'])
     expect(changes[3]).toEqual(['▲ +2', 'dephome-tile-change is-worse'])
     expect(container.querySelectorAll('.dephome-tile-detail')[3].textContent).toBe('σήμερα: 8 εκπρόθεσμοι')

@@ -177,3 +177,17 @@ describe('a dialysis unit department (owner, 08/12/2026)', () => {
     expect(readSource('src/core/tenant/tenantService.ts')).toContain('dialysisUnit: (membership.scopes ?? []).some')
   })
 })
+
+describe('Hospital Admin in Dialysis', () => {
+  // Dialysis is read only for Hospital Admin (owner, 14/12/2026), in the app and in current_user_has_capability.
+  it('sees Dialysis but does not record or manage it, in the app and in the database', async () => {
+    const { can } = await import('../src/core/permissions/roles')
+    const { readSource } = await import('./helpers/readSource')
+    expect(can(ROLES.HOSPITAL_ADMIN, CAPABILITIES.VIEW_DIALYSIS)).toBe(true)
+    expect(can(ROLES.HOSPITAL_ADMIN, CAPABILITIES.RECORD_DIALYSIS)).toBe(false)
+    expect(can(ROLES.HOSPITAL_ADMIN, CAPABILITIES.MANAGE_DIALYSIS)).toBe(false)
+    const migration = readSource('supabase/migrations/20261231700200_hospital_admin_dialysis_read_only.sql')
+    expect(migration).toContain("and capability_key not in ('view_platform','manage_platform','record_dialysis','manage_dialysis')")
+    expect(migration).toContain("when 'record_dialysis' then om.role in ('infection_control_lead','infection_control_member')")
+  })
+})

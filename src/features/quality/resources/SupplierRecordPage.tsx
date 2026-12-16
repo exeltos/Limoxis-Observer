@@ -355,7 +355,8 @@ function SupplierRecord({ supplierId }: { supplierId?: string }) {
 function criteriaSummary(item: Evaluation, en: boolean) {
   if (!isTemplateEvaluation(item)) { const given = CRITERIA.filter(criterion => Number(item.scores?.[criterion.key]) >= 1).length; return `${given} / ${CRITERIA.length}` }
   const given = (item.criteria || []).length
-  if (item.criteriaScores === 'partial' || item.criteriaScores === 'not_recorded') return en ? 'Total only' : 'Μόνο σύνολο'
+  // From the earlier register: its scores per criterion when they were brought over, else the total only.
+  if ((item.criteriaScores === 'partial' || item.criteriaScores === 'not_recorded') && given < 2) return en ? 'Total only' : 'Μόνο σύνολο'
   return String(given)
 }
 
@@ -495,7 +496,9 @@ function TemplateEvaluationForm({ item, set, templates, category, language }: { 
       <ManualDateField label={en ? 'Date *' : 'Ημερομηνία *'} value={item.evaluatedOn} onChange={value => set({ evaluatedOn: value })} />
       <Field label={en ? 'Evaluated by' : 'Αξιολογητής'}><input value={item.evaluator || ''} onChange={e => set({ evaluator: e.target.value })} /></Field>
     </FormGrid>
-    {!recorded && <p className="resource-import-note">{en ? 'Total score only.' : 'Μόνο συνολική βαθμολογία.'}</p>}
+    {!recorded && <p className="resource-import-note">{(item.criteria || []).length > 1
+      ? (en ? 'Scores from the earlier register; criteria left without a score there counted as zero.' : 'Βαθμοί από το προηγούμενο μητρώο· όσα κριτήρια δεν είχαν βαθμό εκεί μέτρησαν ως μηδέν.')
+      : (en ? 'Total score only.' : 'Μόνο συνολική βαθμολογία.')}</p>}
     {/* Each criterion with its question (the template's guidance) under it; an optional one counts only when scored. */}
     <div className="resource-criteria">{(item.criteria || []).map((criterion, index: number) => <div key={criterion.criterionId || criterion.id || index} className="resource-criterion-item"><ChoiceField className="resource-criterion" disabled={!recorded}
       label={`${index + 1}. ${criterion.label}${criterion.optional ? (en ? ' (optional)' : ' (προαιρετικό)') : ''} · ${en ? 'weight' : 'βάρος'} ${String(criterion.weight).replace('.', en ? '.' : ',')}`} value={criterion.score === '' || criterion.score == null ? '' : Number(criterion.score)} options={scoreOptions(item.scoreScale, en)}

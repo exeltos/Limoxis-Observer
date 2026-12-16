@@ -47,6 +47,13 @@ export function calendarFilterCounts(events: CalendarEvent[]){
  return counts
 }
 
+// The Division Director oversees many departments (owner, 15/12/2026): in «Month» the controls show only when they
+// were not done on time (overdue, missed or done late); the rest of the calendar stays as it is.
+export const OVERSEER_CONTROL_STATES=new Set(['overdue','missed','late'])
+export function overseerMonthEvents(events: CalendarEvent[]){
+ return events.filter(e=>calendarFilterOf(e)!=='controls'||OVERSEER_CONTROL_STATES.has(e.state))
+}
+
 // The month at a glance (its «overdue» is every overdue item, counted on the page): still to do this week (Monday to Sunday), trainings and expiries of the month.
 export function monthGlance(events: CalendarEvent[],{monthKey,today}: { monthKey: string, today: string }){
  const weekday=(new Date(`${today}T12:00:00`).getDay()+6)%7

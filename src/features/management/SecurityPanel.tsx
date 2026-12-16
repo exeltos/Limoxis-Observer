@@ -1,6 +1,6 @@
 import './managementScreens.css'
 import { useState } from 'react'
-import { CalendarClock, GraduationCap } from 'lucide-react'
+import { BedDouble, CalendarClock, GraduationCap } from 'lucide-react'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { cloudClient } from '../../core/supabase/cloudContext'
@@ -9,7 +9,7 @@ import { IDLE_LOCK_OPTIONS,announceIdleLockMinutes,useIdleLockMinutes } from '..
 import { useTenant } from '../../core/tenant/TenantContext'
 import { hospitalScreenGuidesOn,screenGuideChoice,screenGuideValue } from '../demo/screenGuideSettings'
 import { CheckboxField } from '../../design-system/CheckboxField'
-import { rostersEnabled } from '../../core/tenant/menuFlags'
+import { patientStaysEnabled, rostersEnabled, setDemoPatientStays } from '../../core/tenant/menuFlags'
 
 // Organization security settings. Screen lock after inactivity for shared
 // ward computers and tablets: saved on change, and the open app picks the new
@@ -44,6 +44,19 @@ export function SecurityPanel({tenant,isDemo=false}:{tenant: Tenant|null,isDemo?
   }catch(error){notify((error as Error)?.message||(el?'Αποτυχία αποθήκευσης.':'Save failed.'),'error')}
   finally{setSaving(false)}
  }
+ // «Εισιτήρια και εξιτήρια ασθενών» (organizations.patient_stays_enabled): in the sample hospital for the session only.
+ const [stays,setStays]=useState(()=>patientStaysEnabled(tenant))
+ async function changeStays(next: boolean){
+  setSaving(true)
+  try{
+   if(isDemo)setDemoPatientStays(next)
+   else{const {error}=await cloudClient().rpc('set_organization_patient_stays',{p_organization_id:tenant!.id,p_enabled:next});if(error)throw error}
+   setStays(next)
+   if(!isDemo)await reloadMemberships?.()
+   notify(next?(el?'Τα εισιτήρια και εξιτήρια ασθενών ενεργοποιήθηκαν.':'Patient admissions and discharges are on.'):(el?'Τα εισιτήρια και εξιτήρια ασθενών απενεργοποιήθηκαν.':'Patient admissions and discharges are off.'),'success')
+  }catch(error){notify((error as Error)?.message||(el?'Αποτυχία αποθήκευσης.':'Save failed.'),'error')}
+  finally{setSaving(false)}
+ }
  async function change(next: number){
   setSaving(true)
   try{
@@ -70,6 +83,10 @@ export function SecurityPanel({tenant,isDemo=false}:{tenant: Tenant|null,isDemo?
   <div className="security-setting">
    <CheckboxField label={<><CalendarClock size={14} aria-hidden="true"/> {el?'Βάρδιες τμημάτων':'Department shift rosters'}</>} checked={rosters} disabled={saving||isDemo} onChange={value=>void changeRosters(value)}/>
    <small>{el?'Το πρόγραμμα βαρδιών και τα αιτήματα του προσωπικού («Βάρδιες» στο μενού των τμημάτων). Κλειστό, η σελίδα δεν εμφανίζεται σε κανέναν· τα προγράμματα που υπάρχουν μένουν και επανέρχονται όταν ανοίξει ξανά.':'The shift roster and staff requests (“Shifts” in the departments’ menu). When off, nobody sees the page; existing rosters are kept and return when it is turned on again.'}</small>
+  </div>
+  <div className="security-setting">
+   <CheckboxField label={<><BedDouble size={14} aria-hidden="true"/> {el?'Εισιτήρια και εξιτήρια ασθενών':'Patient admissions and discharges'}</>} checked={stays} disabled={saving} onChange={value=>void changeStays(value)}/>
+   <small>{el?'Ενεργό όταν το νοσοκομείο κρατά τον ιατρικό φάκελο στην εφαρμογή: ο νέος ασθενής ζητά ημερομηνία εισαγωγής και η καρτέλα του χωρίζεται ανά νοσηλεία, με εξιτήριο. Κλειστό, ο ασθενής καταχωρίζεται μόνο με τμήμα, η λίστα δείχνει το τελευταίο δείγμα και η καρτέλα δείχνει όλα τα δείγματα και τις επιτηρήσεις μαζί.':'On when the hospital keeps the medical record in the app: a new patient asks for the admission date and the record is split by admission, with discharge. Off, a patient is entered with the department only, the list shows the last sample and the record shows every sample and surveillance together.'}</small>
   </div>
  </section>
 }

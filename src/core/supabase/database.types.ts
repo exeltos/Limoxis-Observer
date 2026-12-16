@@ -10254,6 +10254,7 @@ export type Database = {
           paused_at: string | null
           product_brand: string
           region: string | null
+          patient_stays_enabled: boolean
           rosters_enabled: boolean
           screen_guides_enabled: boolean | null
           status: Database["public"]["Enums"]["organization_status"]
@@ -10288,6 +10289,7 @@ export type Database = {
           paused_at?: string | null
           product_brand?: string
           region?: string | null
+          patient_stays_enabled?: boolean
           rosters_enabled?: boolean
           screen_guides_enabled?: boolean | null
           status?: Database["public"]["Enums"]["organization_status"]
@@ -10322,6 +10324,7 @@ export type Database = {
           paused_at?: string | null
           product_brand?: string
           region?: string | null
+          patient_stays_enabled?: boolean
           rosters_enabled?: boolean
           screen_guides_enabled?: boolean | null
           status?: Database["public"]["Enums"]["organization_status"]
@@ -13611,6 +13614,113 @@ export type Database = {
           },
           {
             foreignKeyName: "quality_incident_blue_codes_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quality_incident_deaths: {
+        Row: {
+          admission_date: string | null
+          autopsy_referral: boolean | null
+          burial: string | null
+          case_number: string | null
+          created_at: string
+          created_by: string | null
+          death_date: string | null
+          death_time: string | null
+          doctor_employee_id: string | null
+          doctor_label: string | null
+          evaluator_employee_id: string | null
+          evaluator_label: string | null
+          incident_id: string
+          is_neonate: boolean | null
+          kya: boolean | null
+          mother_name: string | null
+          newborn_surname: string | null
+          organization_id: string
+          registry_number: string | null
+          sex: string | null
+          status: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          admission_date?: string | null
+          autopsy_referral?: boolean | null
+          burial?: string | null
+          case_number?: string | null
+          created_at?: string
+          created_by?: string | null
+          death_date?: string | null
+          death_time?: string | null
+          doctor_employee_id?: string | null
+          doctor_label?: string | null
+          evaluator_employee_id?: string | null
+          evaluator_label?: string | null
+          incident_id: string
+          is_neonate?: boolean | null
+          kya?: boolean | null
+          mother_name?: string | null
+          newborn_surname?: string | null
+          organization_id: string
+          registry_number?: string | null
+          sex?: string | null
+          status?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          admission_date?: string | null
+          autopsy_referral?: boolean | null
+          burial?: string | null
+          case_number?: string | null
+          created_at?: string
+          created_by?: string | null
+          death_date?: string | null
+          death_time?: string | null
+          doctor_employee_id?: string | null
+          doctor_label?: string | null
+          evaluator_employee_id?: string | null
+          evaluator_label?: string | null
+          incident_id?: string
+          is_neonate?: boolean | null
+          kya?: boolean | null
+          mother_name?: string | null
+          newborn_surname?: string | null
+          organization_id?: string
+          registry_number?: string | null
+          sex?: string | null
+          status?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quality_incident_deaths_doctor_employee_id_fkey"
+            columns: ["doctor_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quality_incident_deaths_evaluator_employee_id_fkey"
+            columns: ["evaluator_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quality_incident_deaths_incident_id_organization_id_fkey"
+            columns: ["incident_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "quality_incidents"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "quality_incident_deaths_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -18788,6 +18898,15 @@ export type Database = {
           tested: number
         }[]
       }
+      analysis_infection_incidence: {
+        Args: {
+          p_department_id?: string
+          p_from: string
+          p_organization_id: string
+          p_to: string
+        }
+        Returns: Json
+      }
       analysis_crosstab_metrics: {
         Args: {
           p_department_id?: string
@@ -19730,6 +19849,10 @@ export type Database = {
       }
       is_org_admin: { Args: { target_org: string }; Returns: boolean }
       is_org_member: { Args: { target_org: string }; Returns: boolean }
+      indicator_alerts_step: {
+        Args: { p_organization_id: string }
+        Returns: boolean
+      }
       kitchen_batch_balances: {
         Args: { p_organization_id: string; p_since?: string }
         Returns: {
@@ -19806,6 +19929,13 @@ export type Database = {
           status: string
           user_id: string
           username: string
+        }[]
+      }
+      patient_last_samples: {
+        Args: { p_organization_id: string }
+        Returns: {
+          last_sample_at: string
+          patient_id: string
         }[]
       }
       patient_infection_flags: {
@@ -20278,6 +20408,10 @@ export type Database = {
         Returns: number
       }
       set_organization_lira_launcher: {
+        Args: { p_enabled: boolean; p_organization_id: string }
+        Returns: boolean
+      }
+      set_organization_patient_stays: {
         Args: { p_enabled: boolean; p_organization_id: string }
         Returns: boolean
       }

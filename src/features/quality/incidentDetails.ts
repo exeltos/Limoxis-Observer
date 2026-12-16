@@ -1,11 +1,12 @@
 import type { Tables } from '../../core/supabase/database.types'
-import type { IncidentBlockFields, IncidentBlueCode, IncidentDetailBlock, IncidentDetailBlocks, IncidentDetailKey, IncidentFall, IncidentFields, IncidentObstetric, IncidentSharp, LabelledOption, PersonName, QualityDraft } from './qualityTypes'
+import type { IncidentBlockFields, IncidentBlueCode, IncidentDetailBlock, IncidentDetailBlocks, IncidentDetailKey, IncidentFall, IncidentDeath, IncidentFields, IncidentObstetric, IncidentSharp, LabelledOption, PersonName, QualityDraft } from './qualityTypes'
 // The event type of an incident and the details each type records
 // (20261116100000_quality_relational.sql): an injury, fall or exposure has its
 // fall / injury block (and a sharps block when a sharp object caused it), a blue
-// code its interventions and outcome, an obstetric event its subcategory. Each
+// code its interventions and outcome, an obstetric event its subcategory, a death
+// the FileMaker death form (20261231701500_quality_incident_deaths.sql). Each
 // block is a 1:1 row of its own table; the record carries it as fall, sharp,
-// blueCode and obstetric.
+// blueCode, obstetric and death.
 
 const option = (value: string, el: string, en: string) => ({ value, label: [el, en] })
 
@@ -13,7 +14,7 @@ export const EVENT_TYPES = [
   option('death', 'Θάνατος', 'Death'),
   option('injury_fall_exposure', 'Τραυματισμός / πτώση / έκθεση', 'Injury / fall / exposure'),
   option('obstetric', 'Μαιευτικό συμβάν', 'Obstetric incident'),
-  option('blue_code', 'Μπλε κωδικός (ανακοπή)', 'Blue code (cardiac arrest)'),
+  option('blue_code', 'Μπλε κωδικός', 'Code blue'),
   option('return_to_theatre', 'Επιστροφή στο χειρουργείο', 'Return to theatre'),
   option('readmission', 'Επανεισαγωγή', 'Readmission'),
   option('haemorrhage', 'Αιμορραγία', 'Haemorrhage'),
@@ -84,6 +85,10 @@ export const OBSTETRIC_SUBCATEGORIES = [
   option('other', 'Άλλο', 'Other'),
 ]
 
+export const SEXES = [option('male', 'Άρρεν', 'Male'), option('female', 'Θήλυ', 'Female')]
+export const BURIALS = [option('hospital', 'Νοσοκομείο', 'Hospital'), option('parents', 'Γονείς', 'Parents')]
+export const DEATH_STATUSES = [option('pending', 'Σε εξέλιξη', 'In progress'), option('completed', 'Ολοκληρωμένη', 'Completed')]
+
 export const detailOptions = (list: LabelledOption[], language = 'el') => list.map((item: LabelledOption) => ({ value: item.value, label: item.label[language === 'en' ? 1 : 0] }))
 export const detailLabel = (list: LabelledOption[], value: string | undefined, language = 'el') => list.find((item: LabelledOption) => item.value === value)?.label[language === 'en' ? 1 : 0] || value || ''
 
@@ -91,13 +96,16 @@ export const emptyFall = (): IncidentFall => ({ fallType: '', floorCondition: ''
 export const emptySharp = (): IncidentSharp => ({ tool: '', toolState: '', bodySite: '', bodySiteOther: '', firstUser: '', contactDuration: '', exposedBodyPart: '', substance: '' })
 export const emptyBlueCode = (): IncidentBlueCode => ({ interventions: [], outcome: '', patientStatus: '', transferTo: '', doctor: '', nurse: '', staffInvolved: '', gloves: null })
 export const emptyObstetric = (): IncidentObstetric => ({ subcategory: '' })
-const EMPTY: { [K in IncidentDetailKey]: () => IncidentDetailBlocks[K] } = { fall: emptyFall, sharp: emptySharp, blueCode: emptyBlueCode, obstetric: emptyObstetric }
+export const emptyDeath = (): IncidentDeath => ({ deathDate: '', deathTime: '', admissionDate: '', caseNumber: '', registryNumber: '', sex: '', autopsyReferral: null, isNeonate: null, newbornSurname: '', motherName: '', burial: '', kya: null, doctorEmployeeId: '', doctorLabel: '', evaluatorEmployeeId: '', evaluatorLabel: '', deathStatus: '' })
+const EMPTY: { [K in IncidentDetailKey]: () => IncidentDetailBlocks[K] } = { fall: emptyFall, sharp: emptySharp, blueCode: emptyBlueCode, obstetric: emptyObstetric, death: emptyDeath }
 
-// The blocks an event type records; the sharps block follows a sharp-object injury.
+// The blocks an event type records; the sharps block follows a sharp-object injury, the death block a failed blue code.
 export function detailBlocks(record: QualityDraft = {}): IncidentDetailKey[] {
   if (record.eventType === 'injury_fall_exposure') return record.fall?.injurySubcategory === 'sharp_object' ? ['fall', 'sharp'] : ['fall']
-  if (record.eventType === 'blue_code') return ['blueCode']
+  // A blue code that failed is a death too, with its death details (FileMaker kept them so).
+  if (record.eventType === 'blue_code') return record.blueCode?.outcome === 'unsuccessful' ? ['blueCode', 'death'] : ['blueCode']
   if (record.eventType === 'obstetric') return ['obstetric']
+  if (record.eventType === 'death') return ['death']
   return []
 }
 
@@ -115,13 +123,13 @@ const isUuid = (value: unknown) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[8
 // An embedded 1:1 row comes back as an object (or, from an older PostgREST, a one-row array).
 const single = (value: unknown): DetailRow | null => (Array.isArray(value) ? value[0] || null : value || null)
 
-export const DETAIL_TABLES = { fall: 'quality_incident_falls', sharp: 'quality_incident_sharps', blueCode: 'quality_incident_blue_codes', obstetric: 'quality_incident_obstetric' }
+export const DETAIL_TABLES = { fall: 'quality_incident_falls', sharp: 'quality_incident_sharps', blueCode: 'quality_incident_blue_codes', obstetric: 'quality_incident_obstetric', death: 'quality_incident_deaths' }
 // What the incident select embeds: each block under its own name.
-export const INCIDENT_DETAIL_SELECT = 'fall:quality_incident_falls(*),sharp:quality_incident_sharps(*),blue_code:quality_incident_blue_codes(*),obstetric:quality_incident_obstetric(*)'
+export const INCIDENT_DETAIL_SELECT = 'fall:quality_incident_falls(*),sharp:quality_incident_sharps(*),blue_code:quality_incident_blue_codes(*),obstetric:quality_incident_obstetric(*),death:quality_incident_deaths(*)'
 
-// A stored detail row, of any of the four tables (each block reads its own columns).
-type DetailRow = Partial<Tables<'quality_incident_falls'>> & Partial<Tables<'quality_incident_sharps'>> & Partial<Tables<'quality_incident_blue_codes'>> & Partial<Tables<'quality_incident_obstetric'>>
-// A block as written: any of the four (each writer reads its own fields).
+// A stored detail row, of any of the five tables (each block reads its own columns).
+type DetailRow = Partial<Tables<'quality_incident_falls'>> & Partial<Tables<'quality_incident_sharps'>> & Partial<Tables<'quality_incident_blue_codes'>> & Partial<Tables<'quality_incident_obstetric'>> & Partial<Tables<'quality_incident_deaths'>>
+// A block as written: any of the five (each writer reads its own fields).
 type AnyBlock = IncidentBlockFields
 
 const FROM_ROW: Record<IncidentDetailKey, (row: DetailRow) => IncidentDetailBlock> = {
@@ -129,17 +137,20 @@ const FROM_ROW: Record<IncidentDetailKey, (row: DetailRow) => IncidentDetailBloc
   sharp: (row: DetailRow) => ({ tool: row.tool || '', toolState: row.tool_state || '', bodySite: row.body_site || '', bodySiteOther: row.body_site_other || '', firstUser: row.first_user || '', contactDuration: row.contact_duration || '', exposedBodyPart: row.exposed_body_part || '', substance: row.substance || '' }),
   blueCode: (row: DetailRow) => ({ interventions: Array.isArray(row.interventions) ? row.interventions : [], outcome: row.outcome || '', patientStatus: row.patient_status || '', transferTo: row.transfer_to || '', doctor: row.doctor_label || '', nurse: row.nurse_label || '', staffInvolved: row.staff_involved || '', gloves: bool(row.gloves) }),
   obstetric: (row: DetailRow) => ({ subcategory: row.subcategory || '' }),
+  death: (row: DetailRow) => ({ deathDate: row.death_date || '', deathTime: (row.death_time || '').slice(0, 5), admissionDate: row.admission_date || '', caseNumber: row.case_number || '', registryNumber: row.registry_number || '', sex: row.sex || '', autopsyReferral: bool(row.autopsy_referral), isNeonate: bool(row.is_neonate), newbornSurname: row.newborn_surname || '', motherName: row.mother_name || '', burial: row.burial || '', kya: bool(row.kya), doctorEmployeeId: row.doctor_employee_id || '', doctorLabel: row.doctor_label || '', evaluatorEmployeeId: row.evaluator_employee_id || '', evaluatorLabel: row.evaluator_label || '', deathStatus: row.status || '' }),
 }
 const TO_ROW: Record<IncidentDetailKey, (block: AnyBlock) => Record<string, unknown>> = {
   fall: (block: AnyBlock) => ({ fall_type: text(block.fallType), floor_condition: text(block.floorCondition), bed_rails: text(block.bedRails), location: text(block.location), examined_by_doctor: bool(block.examinedByDoctor), doctor_instructions: text(block.doctorInstructions), injury_category: text(block.injuryCategory), injury_subcategory: text(block.injurySubcategory), injured_person_type: text(block.injuredPersonType), injured_employee_id: block.injuredPersonType === 'employee' && isUuid(block.injuredEmployeeId) ? block.injuredEmployeeId : null, injury_description: text(block.injuryDescription) }),
   sharp: (block: AnyBlock) => ({ tool: text(block.tool), tool_state: text(block.toolState), body_site: text(block.bodySite), body_site_other: block.bodySite === 'other' ? text(block.bodySiteOther) : null, first_user: text(block.firstUser), contact_duration: text(block.contactDuration), exposed_body_part: text(block.exposedBodyPart), substance: text(block.substance) }),
   blueCode: (block: AnyBlock) => ({ interventions: (block.interventions || []).filter((value: string) => BLUE_CODE_INTERVENTIONS.some(item => item.value === value)), outcome: text(block.outcome), patient_status: text(block.patientStatus), transfer_to: text(block.transferTo), doctor_label: text(block.doctor), nurse_label: text(block.nurse), staff_involved: text(block.staffInvolved), gloves: bool(block.gloves) }),
   obstetric: (block: AnyBlock) => ({ subcategory: text(block.subcategory) }),
+  // A neonate has the newborn, the mother and the burial; anyone else the Κ.Υ.Α.
+  death: (block: AnyBlock) => ({ death_date: text(block.deathDate), death_time: text(block.deathTime), admission_date: text(block.admissionDate), case_number: text(block.caseNumber), registry_number: text(block.registryNumber), sex: text(block.sex), autopsy_referral: bool(block.autopsyReferral), is_neonate: bool(block.isNeonate), newborn_surname: block.isNeonate ? text(block.newbornSurname) : null, mother_name: block.isNeonate ? text(block.motherName) : null, burial: block.isNeonate ? text(block.burial) : null, kya: block.isNeonate ? null : bool(block.kya), doctor_employee_id: isUuid(block.doctorEmployeeId) ? block.doctorEmployeeId : null, doctor_label: text(block.doctorLabel), evaluator_employee_id: isUuid(block.evaluatorEmployeeId) ? block.evaluatorEmployeeId : null, evaluator_label: text(block.evaluatorLabel), status: text(block.deathStatus) }),
 }
-const ROW_KEY: Record<IncidentDetailKey, 'fall' | 'sharp' | 'blue_code' | 'obstetric'> = { fall: 'fall', sharp: 'sharp', blueCode: 'blue_code', obstetric: 'obstetric' }
+const ROW_KEY: Record<IncidentDetailKey, 'fall' | 'sharp' | 'blue_code' | 'obstetric' | 'death'> = { fall: 'fall', sharp: 'sharp', blueCode: 'blue_code', obstetric: 'obstetric', death: 'death' }
 
 // The record's blocks from an incident row with its embedded detail rows.
-export function incidentDetailsFromRow(row: { fall?: unknown, sharp?: unknown, blue_code?: unknown, obstetric?: unknown } = {}) {
+export function incidentDetailsFromRow(row: { fall?: unknown, sharp?: unknown, blue_code?: unknown, obstetric?: unknown, death?: unknown } = {}) {
   return Object.fromEntries((Object.keys(DETAIL_TABLES) as IncidentDetailKey[]).map(key => { const detail = single(row[ROW_KEY[key]]); return [key, detail ? FROM_ROW[key](detail) : null] })) as Pick<IncidentFields, IncidentDetailKey>
 }
 
@@ -169,6 +180,8 @@ export function keptDetails(record: QualityDraft = {}) {
 
 // --- What the record shows ------------------------------------------------------------
 
+// A stored day (YYYY-MM-DD) as dd/mm/yyyy.
+const formatDay = (value: string) => (/^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value.split('-').reverse().join('/') : value || '')
 const yesNo = (value: unknown, en: boolean) => (value === true ? (en ? 'Yes' : 'Ναι') : value === false ? (en ? 'No' : 'Όχι') : '')
 export const employeeName = (employee: PersonName | undefined, language = 'el') => (employee ? (language === 'en' ? [employee.firstNameEn || employee.firstName, employee.lastNameEn || employee.lastName] : [employee.lastName, employee.firstName]).filter(Boolean).join(' ') : '')
 
@@ -219,5 +232,28 @@ export function incidentDetailFacts(record: QualityDraft = {}, language = 'el', 
     )
   }
   if (blocks.includes('obstetric')) facts.push([L('Υποκατηγορία μαιευτικού', 'Obstetric subcategory'), detailLabel(OBSTETRIC_SUBCATEGORIES, record.obstetric?.subcategory, language)])
+  if (blocks.includes('death')) {
+    const death = detailBlock(record, 'death')
+    const person = (id: string, label: string) => employeeName(employees.find(item => item.id === id), language) || label
+    facts.push(
+      [L('Ημερομηνία και ώρα θανάτου', 'Date and time of death'), [formatDay(death.deathDate), death.deathTime].filter(Boolean).join(' ')],
+      [L('Ημερομηνία εισαγωγής', 'Admission date'), formatDay(death.admissionDate)],
+      [L('Αριθμός περιστατικού', 'Case number'), death.caseNumber],
+      [L('Αριθμός μητρώου', 'Registry number'), death.registryNumber],
+      [L('Φύλο', 'Sex'), detailLabel(SEXES, death.sex, language)],
+      [L('Παραπομπή νεκροψίας', 'Referred for autopsy'), yesNo(death.autopsyReferral, en)],
+    )
+    if (death.isNeonate) facts.push(
+      [L('Επώνυμο νεογνού', 'Newborn surname'), death.newbornSurname],
+      [L('Ονοματεπώνυμο μητέρας', 'Mother'), death.motherName],
+      [L('Ταφή', 'Burial'), detailLabel(BURIALS, death.burial, language)],
+    )
+    else facts.push([L('Κ.Υ.Α.', 'Joint ministerial decision'), yesNo(death.kya, en)])
+    facts.push(
+      [L('Θεράπων ιατρός', 'Treating doctor'), person(death.doctorEmployeeId, death.doctorLabel)],
+      [L('Αξιολογητής', 'Evaluator'), person(death.evaluatorEmployeeId, death.evaluatorLabel)],
+      [L('Κατάσταση', 'Status'), detailLabel(DEATH_STATUSES, death.deathStatus, language)],
+    )
+  }
   return facts.filter(([, value]) => value)
 }

@@ -16,7 +16,7 @@ import { ObserverDialog } from '../../design-system/ObserverDialog'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { useTenant } from '../../core/tenant/TenantContext'
-import { can } from '../../core/permissions/roles'
+import { can, ROLES } from '../../core/permissions/roles'
 import { registryMenu } from '../../core/export/registryExports'
 import { programmeCalendar } from '../controls/controlCalendar'
 import { useAuditActor } from '../../core/audit/useAuditActor'
@@ -24,7 +24,7 @@ import { hospitalToday } from '../../core/dates/hospitalDate'
 import { loadControlCalendarMonths } from '../controls/controlCloudService'
 import { calendarKindsFor,useCalendarSources } from './useCalendarSources'
 import { type CalendarEvent,CALENDAR_KINDS,buildCalendarEvents,calendarFilterLabel,calendarFilterOf,calendarFiltersFor,calendarKindLabel,controlExecutionEvents,monthGrid,parseCalendarFilter } from './calendarEvents'
-import { type CalendarGroup,addDay,calendarDayParam,calendarFilterCounts,calendarItemLine,calendarTypeLabel,dayCellGroups,dueInText,eventInDepartment,eventWithinScope,groupCalendarEvents,hasSingleDepartment,monthGlance,nextDaysGroups,overdueDurationText,pendingEvents,personInitials,searchCalendarGroups } from './calendarView'
+import { type CalendarGroup,addDay,calendarDayParam,calendarFilterCounts,calendarItemLine,calendarTypeLabel,dayCellGroups,dueInText,eventInDepartment,eventWithinScope,groupCalendarEvents,hasSingleDepartment,monthGlance,nextDaysGroups,overdueDurationText,overseerMonthEvents,pendingEvents,personInitials,searchCalendarGroups } from './calendarView'
 import { useCalendarScope } from './useCalendarScope'
 import type { CalendarMonthCount } from '../controls/controlCloudService'
 import './calendar.css'
@@ -123,10 +123,13 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
  // scoped: what the user may see (eventWithinScope) in the chosen department; the chips' counts are taken from it, so a chip turned off keeps its number.
  const scoped=useMemo(()=>allEvents.filter(e=>allowedKinds.includes(e.kind)&&(department==='all'||eventInDepartment(e,department))&&eventWithinScope(e,calendarScope)),[allEvents,allowedKinds,department,calendarScope])
  const events=useMemo(()=>scoped.filter(e=>isOn(calendarFilterOf(e))),[scoped,isOn])
- const byDay=useMemo(()=>{const map=new Map<string, CalendarEvent[]>();for(const e of events){const list=map.get(e.date)||[];list.push(e);map.set(e.date,list)}return map},[events])
+ // The month's own list: the Division Director's has only the controls not done on time (overseerMonthEvents).
+ const overseer=role===ROLES.DIVISION_DIRECTOR
+ const monthList=useMemo(()=>overseer?overseerMonthEvents(events):events,[overseer,events])
+ const byDay=useMemo(()=>{const map=new Map<string, CalendarEvent[]>();for(const e of monthList){const list=map.get(e.date)||[];list.push(e);map.set(e.date,list)}return map},[monthList])
  const overdue=events.filter(e=>e.state==='overdue')
  const monthKey=`${cursor.year}-${String(cursor.month+1).padStart(2,'0')}`
- const monthEvents=events.filter(e=>e.date.startsWith(monthKey))
+ const monthEvents=monthList.filter(e=>e.date.startsWith(monthKey))
  // Modules switched off or a department chosen, and nothing left this month: say it is the filters.
  const filtered=Boolean(picked)||department!=='all'
  const upcomingList=pendingEvents(events,{today,scope:'upcoming'})
@@ -170,13 +173,14 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
  // The lines a day cell has room for (up to 3; the rest as «+N» beside the day's number), from the height of the weeks.
  const rowHeight=gridHeight?(gridHeight-24-5*weeks.length)/weeks.length:0
  const dayLines=rowHeight?Math.max(1,Math.min(3,Math.floor((rowHeight-30)/20))):3
- const glance=monthGlance(events,{monthKey,today})
- const nextGroups=nextDaysGroups(events,today)
+ const glance=monthGlance(monthList,{monthKey,today})
+ const nextGroups=nextDaysGroups(monthList,today)
  const nextFit=nextHeight?Math.max(1,Math.floor(nextHeight/40)):6
  const nextShown=nextGroups.slice(0,nextFit)
  // The chosen day keeps up to 3 items; a short screen (a tablet) leaves the rest of the column to the next 7 days.
  const dayShown=dayEvents.slice(0,sideHeight&&sideHeight<420?1:sideHeight&&sideHeight<560?2:3)
- const chipCounts=calendarFilterCounts(view==='month'?scoped.filter(e=>e.date.startsWith(monthKey)):pendingEvents(scoped,{today,scope:activeScope}))
+ // In «Pending» a chip counts the list's rows (a certificate of many people is one row), so the chips add up to the tab's number.
+ const chipCounts=calendarFilterCounts(view==='month'?(overseer?overseerMonthEvents(scoped):scoped).filter(e=>e.date.startsWith(monthKey)):groupCalendarEvents(pendingEvents(scoped,{today,scope:activeScope})).map(group=>group.first))
  const chips=<div className="calendar-kinds" role="group" aria-label={en?'Show':'Εμφάνιση'}>{filterKinds.filter(filter=>view==='month'||chipCounts[filter]||!isOn(filter)).map(filter=><button key={filter} type="button" className={`calendar-kind-toggle filter-${filter} ${isOn(filter)?'':'off'}`} aria-pressed={isOn(filter)} onClick={()=>toggleFilter(filter)}><span className="calendar-dot"/>{calendarFilterLabel(filter,language,departmentView)}<b className="calendar-kind-count">{chipCounts[filter]||0}</b></button>)}</div>
  const departmentSelect=singleDepartment?null:<div className="calendar-department"><FilterSelect label={en?'Department':'Τμήμα'} value={department} onChange={value=>{setDepartment(value);setPage(1)}}><option value="all">{en?'All':'Όλα'}</option>{departments.map(d=><option key={d} value={d}>{d}</option>)}</FilterSelect></div>
  const title=departmentView?`${en?'Department calendar':'Ημερολόγιο τμήματος'}${departmentName?` · ${departmentName}`:''}`:(en?'Calendar':'Ημερολόγιο')
@@ -208,10 +212,10 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
     <aside ref={sideRef} className="calendar-side" aria-live="polite">
      <section className="calendar-card calendar-glance"><h4>{en?'The month at a glance':'Ο μήνας με μια ματιά'}</h4>
       <div className="calendar-glance-grid">
-       <button type="button" className={overdueCount?'is-overdue':''} onClick={openOverdue}><strong>{overdueCount}</strong><span>{en?'overdue':'εκπρόθεσμα'}</span></button>
+       <button type="button" className={overdueCount?'is-overdue':''} onClick={openOverdue}><strong>{overdueCount}</strong><span>{en?'overdue':overdueCount===1?'εκπρόθεσμο':'εκπρόθεσμα'}</span></button>
        <div><strong>{glance.week}</strong><span>{en?'this week':'αυτή την εβδομάδα'}</span></div>
-       <div><strong>{glance.training}</strong><span>{en?'trainings':'εκπαιδεύσεις'}</span></div>
-       <div><strong>{glance.expiries}</strong><span>{en?'expiries':'λήξεις'}</span></div>
+       <div><strong>{glance.training}</strong><span>{glance.training===1?(en?'training':'εκπαίδευση'):(en?'trainings':'εκπαιδεύσεις')}</span></div>
+       <div><strong>{glance.expiries}</strong><span>{glance.expiries===1?(en?'expiry':'λήξη'):(en?'expiries':'λήξεις')}</span></div>
       </div>
      </section>
      <section className="calendar-card calendar-day-card"><div className="calendar-card-head"><h4>{fmtDay(selected)}</h4>{dayEvents.length>dayShown.length&&<button type="button" className="calendar-card-more" onClick={()=>setDayOpen(true)}>+{dayEvents.length-dayShown.length} {en?'more':'ακόμη'}</button>}</div>

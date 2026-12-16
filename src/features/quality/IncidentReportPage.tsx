@@ -31,7 +31,8 @@ import { PrefilledList } from '../surveillance/forms/PrefilledList'
 import { InvolvedPeopleField } from './InvolvedPeopleField'
 import { SearchableSelect } from '../../design-system/SearchableSelect'
 import { loadPatients } from '../patients/patientsService'
-import { AFFECTS, isOdipyCategory, odipyGroupOf, odipyGroupOptions, odipyItemOptions } from './odipyCategories'
+import { AFFECTS, isOdipyCategory, odipyEventType, odipyGroupOf, odipyGroupOptions, odipyItemOptions } from './odipyCategories'
+import { IncidentEventFields } from './IncidentEventDetails'
 import './quality.css'
 import { hospitalToday } from '../../core/dates/hospitalDate'
 import type { IncidentReportDraft, QualityRecord, ReportPrefillState } from './qualityTypes'
@@ -53,7 +54,7 @@ export function emptyIncidentReport() {
     immediateActions: '', immediateActionsEn: '', owners: [], owner: '', ownerId: null,
     anonymous: false, privacy: 'named', visibility: 'admin', visibleTo: '', reportKind: 'report', sentinel: false, rcaDueDate: '', eventType: '',
     affects: '', involvedPeople: '', patientReference: '',
-    fall: null, sharp: null, blueCode: null, obstetric: null,
+    fall: null, sharp: null, blueCode: null, obstetric: null, death: null,
   }
 }
 
@@ -179,7 +180,8 @@ export function IncidentReportPage() {
         affects: isIncident ? draft.affects || '' : '',
         involvedPeople: subject === 'suggestion' ? '' : draft.involvedPeople || '',
         patientReference: isIncident && draft.affects === 'patient' ? draft.patientReference || '' : '',
-        eventType: '',
+        // A clinical outcome (death, blue code…) is its event type, with the details filled in the report.
+        eventType: isIncident ? odipyEventType(draft.category) : '',
         sentinel: false,
         rcaDueDate: '',
         // «Συμβάν ή παρ’ ολίγον συμβάν» (owner 02/12/2026), as the reporter saw it; Quality may correct it.
@@ -268,9 +270,10 @@ export function IncidentReportPage() {
         <FormGrid columns={2}>
           <ChoiceField label={en ? 'Kind *' : 'Είδος *'} value={draft.incidentClass || ''} options={[{ value: '', label: en ? 'Choose…' : 'Επιλέξτε…' }, ...INCIDENT_CLASSES.map(item => ({ value: item.value, label: item.value === 'nearMiss' ? (en ? 'Near miss (did not happen or did not reach anyone)' : 'Παρ’ ολίγον συμβάν (δεν συνέβη ή δεν έφτασε σε κανέναν)') : item.value === 'noHarm' ? (en ? 'Incident without harm' : 'Συμβάν χωρίς βλάβη') : (en ? 'Incident with harm' : 'Συμβάν με βλάβη') }))]} onChange={value => set('incidentClass', String(value))} />
           <ChoiceField label={en ? 'Concerns *' : 'Αφορά σε *'} value={draft.affects || ''} options={[{ value: '', label: en ? 'Choose…' : 'Επιλέξτε…' }, ...AFFECTS.map(item => ({ value: item.value, label: en ? item.label[1] : item.label[0] }))]} onChange={value => set('affects', String(value))} />
-          <ChoiceField label={en ? 'Category group *' : 'Ομάδα κατηγορίας *'} value={categoryGroup} options={[{ value: '', label: en ? 'Choose…' : 'Επιλέξτε…' }, ...odipyGroupOptions(language).filter(group => group.value !== 'outcome')]} onChange={value => { setCategoryGroup(String(value)); set('category', '') }} />
-          <ChoiceField label={en ? 'Incident category *' : 'Κατηγορία συμβάντος *'} value={isOdipyCategory(draft.category) ? draft.category : ''} disabled={!categoryGroup} options={[{ value: '', label: en ? 'Choose…' : 'Επιλέξτε…' }, ...odipyItemOptions(categoryGroup, language)]} onChange={value => set('category', String(value))} />
+          <ChoiceField label={en ? 'Category group *' : 'Ομάδα κατηγορίας *'} value={categoryGroup} options={[{ value: '', label: en ? 'Choose…' : 'Επιλέξτε…' }, ...odipyGroupOptions(language)]} onChange={value => { setCategoryGroup(String(value)); patch({ category: '', eventType: '' }) }} />
+          <ChoiceField label={en ? 'Incident category *' : 'Κατηγορία συμβάντος *'} value={isOdipyCategory(draft.category) ? draft.category : ''} disabled={!categoryGroup} options={[{ value: '', label: en ? 'Choose…' : 'Επιλέξτε…' }, ...odipyItemOptions(categoryGroup, language)]} onChange={value => patch({ category: String(value), eventType: odipyEventType(String(value)) })} />
         </FormGrid>
+        {draft.eventType && <IncidentEventFields record={draft} onChange={next => setDraft(current => ({ ...current, ...next }))} language={language} />}
         {draft.affects === 'patient' && <SearchableSelect label={en ? 'Patient (record no.)' : 'Ασθενής (αριθμός μητρώου)'} value={draft.patientReference || ''} options={patientOptions} allowCustom onChange={value => set('patientReference', String(value))} placeholder={en ? 'Search the department’s patients or type the record no.' : 'Αναζήτηση στους ασθενείς του τμήματος ή αριθμός μητρώου'} emptyLabel={en ? 'No match' : 'Καμία αντιστοιχία'} customLabel={(text: string) => en ? `Use «${text}»` : `Χρήση «${text}»`} />}
       </FormCard>}
       <FormCard title={subject === 'complaint' ? (en ? 'The complaint' : 'Το παράπονο') : subject === 'suggestion' ? (en ? 'The idea' : 'Η πρόταση') : (en ? 'What happened' : 'Τι συνέβη')} icon={FileText} wide>

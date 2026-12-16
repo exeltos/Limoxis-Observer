@@ -40,7 +40,7 @@ describe('the programme’s page: editor, read-only or the list', () => {
 })
 
 describe('who manages a department training', () => {
-  it('only a department head creates one (the Department Manager, the Laboratory head), for a department of their own', () => {
+  it('only a department head creates one (the Department Manager, the Laboratory head, the Division Director), for a department of their own', () => {
     expect(canCreateDepartmentTraining('department_manager', false, icu)).toBe(true)
     expect(canCreateDepartmentTraining('laboratory_head', false, [icu, medicine])).toBe(true)
     expect(canCreateDepartmentTraining('laboratory_head', false, [])).toBe(false)
@@ -51,7 +51,8 @@ describe('who manages a department training', () => {
     expect(canCreateDepartmentTraining('department_manager', false, null)).toBe(false)
     expect(canCreateDepartmentTraining('department_manager', true, icu)).toBe(false)
     expect(canCreateDepartmentTraining('department_user', false, icu)).toBe(false)
-    expect(canCreateDepartmentTraining('division_director', false, icu)).toBe(false)
+    expect(canCreateDepartmentTraining('division_director', false, [icu, medicine])).toBe(true)
+    expect(canCreateDepartmentTraining('division_director', false, [])).toBe(false)
   })
 
   it('manages only a department training of an own department; a locked one through the amendment with a reason', () => {
@@ -225,6 +226,9 @@ describe('the screens', () => {
   it('«Νέα εκπαίδευση τμήματος» in the top bar, for the department heads only, with the choice of department', () => {
     const view = readSource('src/features/training/TrainingMyView.tsx')
     expect(view).toContain('const canCreate=canCreateDepartmentTraining(role,canManageTraining,ownDepartments)')
+    // «Της διεύθυνσής μου»: the Division Director sees the programmes of every department of the division.
+    expect(view).toContain("label:divisionView?tr('Της διεύθυνσής μου','My division')")
+    expect(view).toContain('.filter(row=>!wholeDivision||row.ownDepartment)')
     expect(view).toContain('ownDepartmentKeys(scope,membership,workplaceDepartmentNames(workplace))')
     expect(view).toContain('department={ownDepartment} departments={ownDepartments}')
     expect(view).toContain("{canCreate&&shownView!=='cards'&&<RecordActions actions={[UI_ACTIONS.CREATE]} resourceCapability={CAPABILITIES.VIEW_TRAINING} actionLabels={{[UI_ACTIONS.CREATE]:tr('Νέα εκπαίδευση τμήματος','New department training')}}")

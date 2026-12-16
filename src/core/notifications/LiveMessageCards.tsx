@@ -1,7 +1,7 @@
 import './liveMessages.css'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlertOctagon, AlertTriangle, Bell, X } from 'lucide-react'
+import { AlertOctagon, AlertTriangle, Bell, CheckCircle2, X } from 'lucide-react'
 import { Button } from '../../design-system/Button'
 import { useLanguage } from '../i18n/LanguageContext'
 import { useNotifications } from './NotificationContext'
@@ -13,7 +13,9 @@ import type { NotificationItem } from './notificationTypes'
 const SHOWN = 3
 const CHECK_MS = 3000
 const typing = () => { const el = document.activeElement as HTMLElement | null; return Boolean(el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) }
-const ICONS = { danger: AlertOctagon, warning: AlertTriangle, info: Bell }
+const ICONS = { danger: AlertOctagon, warning: AlertTriangle, info: Bell, success: CheckCircle2 }
+// Good news (an indicator back on target, a corrective action completed) is green; the database keeps it as «info».
+const GOOD_NEWS = new Set(['indicator_recovered', 'capa_closed'])
 
 function timeOf(value: string, en: boolean) {
   const date = new Date(value)
@@ -38,7 +40,7 @@ export function LiveMessageCards({ hold }: { hold: boolean }) {
   const open = (item: NotificationItem) => { n.markLive([String(item.liveId)], 'read'); if (item.to) navigate(item.to) }
   return <section className="live-messages" aria-label={en ? 'New messages' : 'Νέα μηνύματα'} aria-live="polite">
     {shown.map(item => {
-      const tone = item.tone === 'danger' || item.tone === 'warning' ? item.tone : 'info'
+      const tone = GOOD_NEWS.has(String(item.kind || '')) ? 'success' : item.tone === 'danger' || item.tone === 'warning' ? item.tone : 'info'
       const Icon = ICONS[tone as keyof typeof ICONS]
       return <article key={item.id} className={`live-message is-${tone}`}>
         <span className="live-message-icon"><Icon size={18} aria-hidden="true"/></span>

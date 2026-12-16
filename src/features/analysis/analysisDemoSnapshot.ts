@@ -136,7 +136,7 @@ function collectMicrobiology(range: DateRange | null) {
   const departments = preventionDepartments.map(d => ({ id: d.id, name: d.el }))
   return {
     microorganisms: sortedEntries(countBy(positive, x => x.organism?.trim()), 12),
-    resistance: sortedEntries(countBy(positive, x => x.resistance), 5),
+    resistance: sortedEntries(countBy(positive, x => x.resistance)),
     monthly: rangeMonths(countBy(positive, x => monthKey(x.resultedAt)), range),
     byDepartment: sortedEntries(countBy(positive, x => x.department), 12),
     bySource: sortedEntries(countBy(positive, x => x.source), 12),

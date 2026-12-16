@@ -160,8 +160,11 @@ describe('Kitchen stock, FIFO and traceability', () => {
 })
 
 describe('Kitchen access', () => {
-  it('gives the kitchen to Hospital Admin and Quality Manager, reading to the IPC Lead, none to departments', () => {
-    expect(can(ROLES.HOSPITAL_ADMIN, CAPABILITIES.MANAGE_KITCHEN)).toBe(true)
+  it('gives the kitchen to the Quality Manager, reading to Hospital Admin and the IPC Lead, none to departments', () => {
+    // Hospital Admin reads but does not record or manage the kitchen (owner, 14/12/2026).
+    expect(can(ROLES.HOSPITAL_ADMIN, CAPABILITIES.VIEW_KITCHEN)).toBe(true)
+    expect(can(ROLES.HOSPITAL_ADMIN, CAPABILITIES.RECORD_KITCHEN)).toBe(false)
+    expect(can(ROLES.HOSPITAL_ADMIN, CAPABILITIES.MANAGE_KITCHEN)).toBe(false)
     expect(can(ROLES.QUALITY_MANAGER, CAPABILITIES.MANAGE_KITCHEN)).toBe(true)
     expect(can(ROLES.INFECTION_CONTROL_LEAD, CAPABILITIES.VIEW_KITCHEN)).toBe(true)
     expect(can(ROLES.INFECTION_CONTROL_LEAD, CAPABILITIES.RECORD_KITCHEN)).toBe(false)

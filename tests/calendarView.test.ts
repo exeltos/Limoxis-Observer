@@ -1,7 +1,7 @@
 import { readSource } from './helpers/readSource'
 import { describe, expect, it } from 'vitest'
 import { buildCalendarEvents, type CalendarEvent } from '../src/features/calendar/calendarEvents'
-import { calendarFilterCounts, calendarItemLine, dayCellGroups, dueInText, groupCalendarEvents, hasSingleDepartment, monthGlance, nextDaysGroups, overdueDurationText, pendingEvents, personInitials, searchCalendarGroups } from '../src/features/calendar/calendarView'
+import { calendarFilterCounts, calendarItemLine, dayCellGroups, dueInText, groupCalendarEvents, hasSingleDepartment, monthGlance, nextDaysGroups, overdueDurationText, overseerMonthEvents, pendingEvents, personInitials, searchCalendarGroups } from '../src/features/calendar/calendarView'
 
 const today = '2026-11-20'
 const ev = (fields: Partial<CalendarEvent>): CalendarEvent => ({ id: Math.random().toString(36), date: today, kind: 'controls', title: 'T', state: 'due', ...fields }) as CalendarEvent
@@ -31,6 +31,9 @@ describe('calendar screen: to-do rows', () => {
     expect(groups[1].people).toEqual(['Νικόλαος Πετρόπουλος'])
     expect(searchCalendarGroups(groups, 'λαμπρου').map(g => g.first.title)).toEqual(['Πρόληψη CLABSI'])
     expect(personInitials('Νικόλαος Πετρόπουλος')).toBe('ΝΠ')
+    // The «Pending» chips count rows, as the tab does (owner, 15/12/2026): 2 rows, not 4 people.
+    expect(calendarFilterCounts(groups.map(group => group.first))).toEqual({ expiries: 2 })
+    expect(readSource('src/features/calendar/CalendarPage.tsx')).toContain('groupCalendarEvents(pendingEvents(scoped,{today,scope:activeScope})).map(group=>group.first)')
   })
 
   it('says how long an item is overdue and how soon it is due', () => {
@@ -95,5 +98,29 @@ describe('calendar screen: department select', () => {
     expect(hasSingleDepartment('division_director', { previewDepartments: ['ΜΕΘ', 'ΤΕΠ'] })).toBe(false)
     expect(hasSingleDepartment('infection_control_lead', { departmentIds: [] })).toBe(false)
     expect(hasSingleDepartment('quality_manager', null)).toBe(false)
+  })
+})
+
+describe('calendar: the Division Director’s month (owner, 15/12/2026)', () => {
+  it('keeps only the controls not done on time, and everything else', () => {
+    const list = [ev({ state: 'done' }), ev({ state: 'planned' }), ev({ state: 'overdue' }), ev({ state: 'missed' }), ev({ state: 'late' }), ev({ kind: 'committees', state: 'planned' })]
+    expect(overseerMonthEvents(list).map(e => `${e.kind}:${e.state}`)).toEqual(['controls:overdue', 'controls:missed', 'controls:late', 'committees:planned'])
+    expect(readSource('src/features/calendar/CalendarPage.tsx')).toContain('const overseer=role===ROLES.DIVISION_DIRECTOR')
+  })
+})
+
+describe('controls: the Division Director’s subtitle (owner, 15/12/2026)', () => {
+  it('names the departments of the division, not «your department»', () => {
+    expect(readSource('src/features/controls/ControlsPage.tsx')).toContain('role===ROLES.DIVISION_DIRECTOR?tx.divisionSubtitle:tx.departmentSubtitle')
+    expect(readSource('src/features/controls/controlsText.ts')).toContain("divisionSubtitle:'Οι προγραμματισμένοι έλεγχοι των τμημάτων της Διεύθυνσής σας.'")
+  })
+})
+
+describe('registers: the Division Director’s title (owner, 15/12/2026)', () => {
+  it('names the departments of the division', () => {
+    const page = readSource('src/features/registers/RegistersPage.tsx')
+    expect(page).toContain('const overseer = role === ROLES.DIVISION_DIRECTOR')
+    expect(page).toContain("'Μητρώα τμημάτων'")
+    expect(page).toContain('The registers of the departments in your division')
   })
 })
