@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react'
 import { useLocation, type NavigateFunction, type NavigateOptions } from 'react-router-dom'
+import { lastRecordParts, rememberRecordPath } from './lastRecord'
 import { readSessionJson, readSessionValue, removeSessionValue, writeSessionJson, writeSessionValue } from '../storage/browserStorage'
 
 export const registryStorageKey=(registry: string,part: string): string=>`limoxis.registry.${registry}.${part}`
@@ -11,6 +12,8 @@ export function useRegistryMemory(registry: string){
   const location=useLocation()
   const scrollRef=useRef<HTMLElement | null>(null)
   const [highlightId,setHighlightId]=useState(()=>readSessionValue(registryStorageKey(registry,'selected'),'')||'')
+  // The record opened last by its address (also one just created): its row is marked too.
+  const [recentIds]=useState(lastRecordParts)
 
   useEffect(()=>{
     const top=Number(readSessionValue(registryStorageKey(registry,'scroll'),0))
@@ -18,10 +21,9 @@ export function useRegistryMemory(registry: string){
       if(scrollRef.current) scrollRef.current.scrollTop=top
       const id=readSessionValue(registryStorageKey(registry,'selected'),'')||''
       setHighlightId(id)
-      if(id){
-        const row=scrollRef.current?.querySelector(`[data-record-id="${CSS.escape(id)}"]`)
-        row?.scrollIntoView({block:'nearest'})
-      }
+      const recent=id?null:[...lastRecordParts()].map(part=>scrollRef.current?.querySelector(`[data-record-id="${CSS.escape(part)}"]`)).find(Boolean)
+      const row=id?scrollRef.current?.querySelector(`[data-record-id="${CSS.escape(id)}"]`):recent
+      row?.scrollIntoView?.({block:'nearest'})
     })
     return ()=>cancelAnimationFrame(frame)
   },[registry])
@@ -29,6 +31,7 @@ export function useRegistryMemory(registry: string){
   const openRecord=useCallback((navigate: NavigateFunction,path: string,id: string,orderedIds: string[]=[],options: NavigateOptions & { returnState?: object | null }={})=>{
     const {returnState,...navigateOptions}=options
     writeSessionValue(registryStorageKey(registry,'selected'),id)
+    rememberRecordPath(path)
     writeSessionValue(registryStorageKey(registry,'scroll'),scrollRef.current?.scrollTop||0)
     if(Array.isArray(orderedIds)&&orderedIds.length)writeSessionJson(registryStorageKey(registry,'sequence'),orderedIds)
     setHighlightId(id)
@@ -49,13 +52,13 @@ export function useRegistryMemory(registry: string){
 
   const rowProps=useCallback((id: string,onOpen?: (event: SyntheticEvent) => void)=>({
     'data-record-id':id,
-    className:`registry-row-clickable ${highlightId===id?'registry-row-returned':''}`.trim(),
+    className:`registry-row-clickable ${highlightId===id||recentIds.has(String(id))?'registry-row-returned':''}`.trim(),
     tabIndex:0,
     ...(onOpen?{
       onClick:onOpen,
       onKeyDown:(e: KeyboardEvent)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onOpen(e)}},
     }:null),
-  }),[highlightId])
+  }),[highlightId,recentIds])
 
   const saveViewState=useCallback((state: ViewState | null | undefined)=>{
     writeSessionJson(registryStorageKey(registry,'view'),state||{})

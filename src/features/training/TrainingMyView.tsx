@@ -8,6 +8,7 @@ import { FilterBar,FilterSelect } from '../../design-system/FilterBar'
 import { SegmentedControl } from '../../design-system/SegmentedControl'
 import { RegistryTable } from '../../design-system/RegistryTable'
 import { useTableSort } from '../../design-system/useTableSort'
+import { lastRecordClass } from '../../core/navigation/lastRecord'
 import { RegistryPagination } from '../../design-system/RegistryPagination'
 import { RecordActions } from '../../design-system/RecordActions'
 import { Meter } from '../../design-system/MiniCharts'
@@ -120,7 +121,7 @@ export function TrainingMyView({state,language,managerView,isDemo,organizationId
  function changeDepartment(next: string){setDepartmentId(next);if(next==='all'&&view==='department')setView('hospital')}
  // A programme opens on its own page; the list's choice and filters go with it, for the way back.
  function openProgram(programId: string|null|undefined){if(!programId)return;const keep: TrainingMyViewMemory={view,departmentId,programFilter,category,status,query};navigate(`/training/${encodeURIComponent(programId)}`,{state:{trainingMyView:keep}})}
- const rowOpen=(programId: string|null|undefined)=>({className:'clickable-row',tabIndex:0,title:tr('Άνοιγμα προγράμματος','Open programme'),onClick:()=>openProgram(programId),onKeyDown:(event: {key: string})=>{if(event.key==='Enter')openProgram(programId)}})
+ const rowOpen=(programId: string|null|undefined)=>({className:`clickable-row ${programId?lastRecordClass(`/training/${programId}`):''}`.trim(),tabIndex:0,title:tr('Άνοιγμα προγράμματος','Open programme'),onClick:()=>openProgram(programId),onKeyDown:(event: {key: string})=>{if(event.key==='Enter')openProgram(programId)}})
  // «Νέα εκπαίδευση τμήματος»: only a department head, for an own department.
  const canCreate=canCreateDepartmentTraining(role,canManageTraining,ownDepartments)
  const expired=tiles.certificates.expired

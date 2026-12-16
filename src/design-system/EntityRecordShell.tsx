@@ -10,6 +10,7 @@ import { useTabStrip } from './useTabStrip'
 import { registryStorageKey } from '../core/navigation/useRegistryMemory'
 import { readSessionJson,writeSessionValue } from '../core/storage/browserStorage'
 import { BackButton } from './BackButton'
+import { forgetSelectedRows, rememberRecordPath } from '../core/navigation/lastRecord'
 import { IconButton } from './IconButton'
 import { OverflowMenu } from './OverflowMenu'
 import { ExportMenu } from './ExportMenu'
@@ -186,6 +187,8 @@ export function EntityRecordShell({
   }
   const { goBack }=useContextualNavigation('/')
   const navigate=useNavigate();const location=useLocation()
+  // The list this record came from (or will go back to) marks it as the one opened last.
+  useEffect(()=>{forgetSelectedRows();rememberRecordPath(location.pathname)},[location.pathname])
   const handleBack=onBack||goBack
   const hasTabs=Array.isArray(tabs)&&tabs.length>0
   const tabStripRef=useTabStrip(activeTab)
