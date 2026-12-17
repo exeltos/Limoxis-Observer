@@ -273,7 +273,8 @@ export const helpManualEn: HelpBook={
  '/occupational-health':{title:'Occupational health',summary:'Employee visits, vaccinations and follow-up with strict confidentiality.',audience:'Occupational Physician and explicitly authorized roles',chapters:[
   ['Visits','Occupational-health visits remain within a protected clinical scope. The list shows the most recent visit first, in pages; each status has its own colour (Scheduled, Completed).'],
   ['Vaccinations','Record vaccine, dose, lot, dates and follow-up when required.'],
-  ['Follow-up','Expiry dates and required follow-up are surfaced as operational pending work.']
+  ['Follow-up','Expiry dates and required follow-up are surfaced as operational pending work.'],
+  ['Exposure incidents','The “Exposure incidents” tab shows the most recent incident first, in pages like the visits (with “Rows” for how many per page), and sorts from the column titles. “Open” shows in orange, so the incidents that still need follow-up stand out; “Closed” in grey.']
  ],steps:['Search for the employee.','Open the protected clinical record.','Record the visit, vaccination or follow-up.'],preview:'occupational'},
  '/lira':{title:'LIRA AI',summary:'Operational intelligence over data the current user is already allowed to access.',audience:'Roles/capabilities with LIRA access',chapters:[
   ['Ask LIRA','Use focused questions for operational search and synthesis.'],
