@@ -72,10 +72,24 @@ const SAMPLE_ROWS: Record<string, SampleRow[]> = {
     ['Αποστείρωση', 9, 0, 0, 'draft', 0, 1, 0, 92, 0, 61, 87, 0, 0, 0],
     ['Τεχνική Υπηρεσία', 14, 1, 0, 'missing', 0, 0, 0, 74, 3, 38, null, 0, 0, 1],
   ],
+  // The Medical Service: the doctors of the same clinical departments.
+  'demo-div-3': [
+    ['ΜΕΘ', 9, 1, 0, 'published', 0, 1, 0, 89, 1, 66, 82, 0, 2, 1],
+    ['Παθολογική', 12, 1, 1, 'published', 1, 2, 1, 81, 2, 54, 72, 3, 1, 2],
+    ['Χειρουργική', 11, 1, 0, 'draft', 0, 1, 0, 85, 1, 58, 77, 1, 0, 0],
+    ['ΤΕΠ', 10, 0, 1, 'draft', 2, 2, 1, 80, 2, 49, 70, 0, 0, 2],
+    ['Καρδιολογική', 8, 1, 0, 'published', 0, 1, 0, 87, 1, 61, 79, 1, 1, 1],
+    ['Νεογνολογική / ΜΕΝΝ', 6, 0, 0, 'published', 0, 0, 0, 95, 0, 78, 90, 0, 0, 0],
+    ['Ορθοπαιδική', 7, 1, 0, 'missing', 0, 1, 0, 76, 2, 45, 71, 2, 0, 1],
+    ['Παιδιατρική', 7, 0, 0, 'published', 0, 0, 0, 92, 0, 72, 88, 0, 0, 0],
+    ['Μαιευτική', 6, 0, 1, 'published', 0, 1, 0, 90, 1, 69, 84, 0, 0, 0],
+    [SAMPLE_DIALYSIS_UNIT, 4, 0, 0, 'missing', 0, 0, 0, 82, 1, 52, 83, 0, 0, 0],
+  ],
 }
 const SAMPLE_DIVISIONS: Array<{ id: string, name: string, categories: string[] }> = [
   { id: 'demo-div-1', name: 'Νοσηλευτική Υπηρεσία', categories: ['nursing'] },
   { id: 'demo-div-2', name: 'Διεύθυνση Λειτουργιών', categories: ['technical', 'support', 'administrative'] },
+  { id: 'demo-div-3', name: 'Ιατρική Υπηρεσία', categories: ['medical'] },
 ]
 // Hand hygiene, falls and flu vaccination come from the Demo's own records, as the other screens show them:
 // the observations of the last 12 months (Prevention), the falls reported in the last 30 days (Quality) and the

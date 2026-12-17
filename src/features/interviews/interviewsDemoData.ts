@@ -19,15 +19,16 @@ const interview = (id: string, fields: Partial<Interview>): Interview => ({ id, 
 export function interviewsDemoState() {
   const state = demoCandidatesAndDivisions()
   state.candidates.push(...historyCandidates())
-  const category = (text: string) => (/Νοσηλ|Μαία/.test(text) ? 'nursing' : /Μάγειρ|Κουζίν|Τραυματιοφ/.test(text) ? 'support' : '')
+  const category = (text: string) => (/Νοσηλ|Μαία/.test(text) ? 'nursing' : /Ιατρ/.test(text) ? 'medical' : /Μάγειρ|Κουζίν|Τραυματιοφ/.test(text) ? 'support' : '')
   return { ...state, candidates: state.candidates.map(item => ({ ...item, professionalCategory: item.professionalCategory || category(item.requestedPosition || '') })) }
 }
 
 function demoCandidatesAndDivisions() {
   return {
     divisions: [
-      { id: 'demo-div-1', name: 'Νοσηλευτική Υπηρεσία', categories: ['nursing', 'medical', 'paramedical'], members: [] },
+      { id: 'demo-div-1', name: 'Νοσηλευτική Υπηρεσία', categories: ['nursing', 'paramedical'], members: [] },
       { id: 'demo-div-2', name: 'Διεύθυνση Λειτουργιών', categories: ['technical', 'support', 'administrative'], members: [] },
+      { id: 'demo-div-3', name: 'Ιατρική Υπηρεσία', categories: ['medical'], members: [] },
     ],
     opinions: {},
     candidates: [
@@ -52,6 +53,9 @@ function demoCandidatesAndDivisions() {
       candidate('demo-cand-6', 'ΥΠ-0006', -40, { fullName: 'Υποψήφια Α-06', gender: 'female', birthDate: '1999-02-14', area: 'Λάρισα', phoneMobile: '6900000106', email: 'candidate-a06@example.org', requestedPosition: 'Διοικητική υπάλληλος', status: 'rejected', decision: 'reject', decisionOn: day(-30), decisionByName: HR, decisionNotes: 'Δεν καλύπτει την απαιτούμενη εμπειρία στη λογιστική.',
         interviews: [interview('demo-int-4', { scheduledAt: at(-33, '09:30'), status: 'completed', interviewers: panel([HR, 'hr']), scores: { presentation: 3, knowledge: 2, experience: 2, motivation: 3, teamwork: 3, availability: 4 }, overallRating: 2.8, outcome: 'not_recommend', evaluatedAt: at(-33, '10:30'), evaluatedByName: HR })] }),
       candidate('demo-cand-7', 'ΥΠ-0007', -25, { fullName: 'Υποψήφια Α-07', gender: 'female', area: 'Βόλος', phoneMobile: '6900000107', requestedPosition: 'Μαία', status: 'withdrawn', decisionNotes: 'Αποδέχθηκε θέση σε άλλο νοσοκομείο.' }),
+      // The Medical Service's candidate (demo-div-3): a physician with an interview in a few days.
+      candidate('demo-cand-8', 'ΥΠ-0008', -4, { fullName: 'Υποψήφιος Α-08', gender: 'male', area: 'Λάρισα', phoneMobile: '6900000108', email: 'candidate-a08@example.org', requestedPosition: 'Ιατρός Παθολόγος', practiceLicence: true, status: 'interview_scheduled',
+        interviews: [interview('demo-int-8', { scheduledAt: at(3, '12:00'), interviewers: panel([HR, 'hr']) })] }),
     ],
   }
 }
