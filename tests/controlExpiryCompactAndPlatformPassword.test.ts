@@ -18,3 +18,14 @@ describe('compact medicines/supplies entry and the password state on the platfor
     expect(source).toContain("tx('Κωδικός', 'Password')")
   })
 })
+
+describe('the expiry tab export has three choices', () => {
+  it('list, return form and Excel only', () => {
+    const panel = readSource('src/features/controls/ControlExpiryPanel.tsx')
+    expect(panel).toContain("`Λίστα λήξεων (${listCount})`")
+    expect(panel).toContain("`Έντυπο επιστροφής (${returnCount})`")
+    expect(panel).not.toContain("id:'list-pdf'")
+    expect(panel).not.toContain("id:'return-pdf'")
+    expect(readSource('src/features/controls/ControlRecordPage.tsx')).toContain("{currentTab==='expiry'&&expiryExport?<ExportMenu menuWidth={260} items={expiryExport}/>")
+  })
+})

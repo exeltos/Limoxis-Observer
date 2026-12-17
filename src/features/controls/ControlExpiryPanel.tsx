@@ -162,19 +162,17 @@ export function ControlExpiryPanel({sources,canRemove,onRemove,query='',stateFil
  function exportList(list:Item[]){
   exportRegistry({name:en?'expiry-list':'lixeis',headers:[en?'Item / Medicine':'Υλικό / Φάρμακο',en?'Department':'Τμήμα',en?'Check':'Έλεγχος',en?'Quantity':'Ποσότητα',en?'Lot':'Παρτίδα',en?'Expiry date':'Ημερομηνία λήξης',en?'Status':'Κατάσταση'],rows:list.map(item=>[item.row.item,item.department,controlTitle(item.record,language),item.row.quantity||'',item.row.lot||'',day(item.row.expiry),statusText(item,language)])})
  }
- const returnCount=returnItems.length,listCount=listItems.length,pickedCount=pickedItems?expiryGroups(searched).filter(group=>picked.has(group.key)).length:0
+ const returnCount=returnItems.length,listCount=listItems.length
  useEffect(()=>{
   if(!onExportChange)return undefined
-  const sel=pickedCount?(en?` · ${pickedCount} ${pickedCount===1?'group':'groups'}`:` · ${pickedCount} ${pickedCount===1?'ομάδα':'ομάδες'}`):''
+  // Three choices (owner, 17/12/2026): the print window also saves as PDF.
   onExportChange([
-   {id:'list',kind:'print',label:en?`Print: expiry list (${listCount}${sel})`:`Εκτύπωση: λίστα λήξεων (${listCount}${sel})`,disabled:!listCount,onClick:()=>printRef.current.list()},
-   {id:'list-pdf',kind:'pdf',label:en?`PDF: expiry list (${listCount}${sel})`:`PDF: λίστα λήξεων (${listCount}${sel})`,disabled:!listCount,onClick:()=>printRef.current.list(true)},
-   {id:'return',kind:'print',label:en?`Print: return & replacement form (${returnCount}${sel})`:`Εκτύπωση: έντυπο επιστροφής (${returnCount}${sel})`,disabled:!returnCount,onClick:()=>printRef.current.returnForm()},
-   {id:'return-pdf',kind:'pdf',label:en?`PDF: return & replacement form (${returnCount}${sel})`:`PDF: έντυπο επιστροφής (${returnCount}${sel})`,disabled:!returnCount,onClick:()=>printRef.current.returnForm(true)},
-   {id:'list-excel',kind:'excel',label:en?`Excel: expiry list (${listCount}${sel})`:`Excel: λίστα λήξεων (${listCount}${sel})`,disabled:!listCount,onClick:()=>printRef.current.excel()},
+   {id:'list',kind:'print',label:en?`Expiry list (${listCount})`:`Λίστα λήξεων (${listCount})`,disabled:!listCount,onClick:()=>printRef.current.list()},
+   {id:'return',kind:'print',label:en?`Return form (${returnCount})`:`Έντυπο επιστροφής (${returnCount})`,disabled:!returnCount,onClick:()=>printRef.current.returnForm()},
+   {id:'list-excel',kind:'excel',label:`Excel (${listCount})`,disabled:!listCount,onClick:()=>printRef.current.excel()},
   ])
   return()=>onExportChange(null)
- },[onExportChange,returnCount,listCount,pickedCount,en])
+ },[onExportChange,returnCount,listCount,en])
  const placeName=(place:string)=>place==='all'?(en?'All departments':'Όλα τα τμήματα'):place
  const groupName=(head:GroupHead,place:string)=>head.kind==='expired'?(en?'Expired':'Έχουν λήξει'):head.kind==='expiring'?(en?'Expire soon':'Λήγουν σύντομα'):head.kind==='ok'?(en?'In date':'Εντός ημερομηνίας'):`${en?'Findings of the check of':'Ευρήματα ελέγχου'} ${day(String(head.execution?.at||'').slice(0,10))}${head.execution?.by?` · ${head.execution.by}`:''}${place==='all'?` · ${head.department}`:''}`
  // The list of a department (all its groups, or one) on the shared document layout, to sign.

@@ -323,7 +323,8 @@ export function ControlRecordPage(){
   {canExecute&&visibleDepartments.length===1&&recordTab&&!heldBack(department)&&<ActionButton label={en?'Record check':'Καταχώριση ελέγχου'} tone="primary" onClick={()=>navigate(`/controls/${controlId}?department=${encodeURIComponent(department)}&execute=1`)}><PlayCircle size={15}/><span>{en?'Record':'Καταχώριση'}</span></ActionButton>}
   {canModifyDefinition&&<ActionButton label={en?'Edit check':'Επεξεργασία ελέγχου'} tone="edit" onClick={()=>navigate(`${recordUrl}?edit=1`)}><Pencil size={15}/><span>{en?'Edit':'Επεξεργασία'}</span></ActionButton>}
   {canRemoveDefinition&&<ActionButton label={canDeleteDraft?(en?'Delete check':'Διαγραφή ελέγχου'):(en?'Archive check':'Αρχειοθέτηση ελέγχου')} tone="danger" onClick={removeDefinition}><Trash2 size={15}/><span>{canDeleteDraft?(en?'Delete':'Διαγραφή'):(en?'Archive':'Αρχειοθέτηση')}</span></ActionButton>}
-  <ExportMenu menuWidth={expiryExport?440:220} ownPrint onPrint={()=>printControl(false)} onPdf={()=>printControl(true)} items={[{id:'json',kind:'data',label:en?'Data file (JSON)':'Αρχείο δεδομένων',onClick:()=>downloadRecordJson(record as unknown as Record<string,unknown>,{filename:record?.id})},...(currentTab==='expiry'&&expiryExport?expiryExport:[])]} />
+  {/* «Υλικά & λήξεις»: only its three choices (owner, 17/12/2026); elsewhere the record's print, PDF and data file. */}
+  {currentTab==='expiry'&&expiryExport?<ExportMenu menuWidth={260} items={expiryExport}/>:<ExportMenu menuWidth={220} ownPrint onPrint={()=>printControl(false)} onPdf={()=>printControl(true)} items={[{id:'json',kind:'data',label:en?'Data file (JSON)':'Αρχείο δεδομένων',onClick:()=>downloadRecordJson(record as unknown as Record<string,unknown>,{filename:record?.id})}]} />}
  </>
  const subtitle=visibleDepartments.length===1?depName(visibleDepartments[0]):`${visibleDepartments.length} ${en?'departments':'τμήματα'}`
 
