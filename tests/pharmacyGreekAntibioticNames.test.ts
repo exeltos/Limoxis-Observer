@@ -15,4 +15,7 @@ describe('pharmacy approvals show the antibiotic in the reader language', () => 
     expect(page).toContain("antibiotic: row => antimicrobialName(row.antimicrobial, en ? 'en' : 'el'),")
     expect(page).toContain("antimicrobialName(row.antimicrobial, 'el'), row.p")
   })
+  it('sorts the pharmacy indicators by numerator too', () => {
+    expect(readSource('src/features/pharmacy/PharmacyIndicators.tsx')).toContain("label: en ? 'Numerator / denominator' : 'Αριθμητής / παρονομαστής', sortable: true }")
+  })
 })
