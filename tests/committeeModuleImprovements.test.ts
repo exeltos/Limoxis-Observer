@@ -36,7 +36,7 @@ describe('committees list: overdue-action filter and sortable columns', () => {
 
   it('sorts every column', () => {
     expect(listPage).toContain('toggleSort')
-    expect(listPage).toContain('sortIndicator')
+    expect(listPage).toContain('<SortableTh')
     expect(listPage).toContain('sortAccessors')
   })
 
