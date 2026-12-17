@@ -101,7 +101,7 @@ const TASKS: Record<string, Task[]> = {
       'pendingApprovals',
       'Ιατρικές εγκρίσεις σε αναμονή',
       'Clinical approvals pending',
-      '/surveillance',
+      '/pharmacy?tab=approvals',
     ],
   ],
   hr_office: [
