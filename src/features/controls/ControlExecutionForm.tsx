@@ -28,7 +28,7 @@ import { checklistRows,emptyStructuredRow,listHasFinding,printControlForm } from
 import { saveControlDraft } from './controlCloudService'
 import { deviationActions,requiresEvidence } from './controlCriticality'
 import { assignmentResponse } from './controlResponse'
-import { expiryState,expiryWindow,impliedFinding,isExpiryControl,prefilledExpiryRows,quantityShort } from './controlExpiry'
+import { expiryItemWords,expiryListKind,expiryState,expiryWindow,impliedFinding,isExpiryControl,prefilledExpiryRows,quantityShort } from './controlExpiry'
 import { answerLabel,canonicalAnswer,checklistSummary,choiceOptions,isFindingAnswer } from './controlVocabulary'
 import { ControlExpiryEntry } from './ControlExpiryEntry'
 import { ControlDeviationActions,ControlEvidenceLinks,ControlEvidencePicker } from './ControlEvidence'
@@ -170,6 +170,7 @@ function ExecutionFields({state,record,department}:{state:ExecutionState,record:
  const [notesOpen,setNotesOpen]=useState(false),[evidenceOpen,setEvidenceOpen]=useState(false)
  const notesShown=notesOpen||Boolean(String(notes||'').trim()),evidenceShown=evidenceOpen||evidenceRequired||evidence.length>0
  const guidance=controlGuidance(record,en)
+ const words=expiryItemWords(expiryListKind(rows),language)
  // Notes and evidence: two small buttons; a medicines/supplies check has them in its result row (owner, 17/12/2026).
  const extraButtons=<>
   <Button variant="quiet" aria-expanded={notesShown} onClick={()=>setNotesOpen(open=>!open)}><MessageSquareText size={15}/>{expiryControl?(en?' Notes on the check':' Σημειώσεις ελέγχου'):(en?' Notes':' Σημειώσεις')}{notes.trim()?' ✓':''}</Button>
@@ -180,9 +181,9 @@ function ExecutionFields({state,record,department}:{state:ExecutionState,record:
   {/* A medicines/supplies check has its guidance in the line above (owner, 17/12/2026: the list gets the room). */}
   {!expiryControl&&guidance.length>0&&<div className="control-exec-instructions control-exec-guidance">{guidance.map(([label,text])=><p key={label}><strong>{label}:</strong> {text}</p>)}</div>}
   <LastEntry state={state} record={record}/>
-  {expiryControl&&<div className="control-expiry-outcome"><ModeSwitch ariaLabel={en?'Result':'Αποτέλεσμα'} value={allOk?'ok':'items'} onChange={value=>setAllOk(value==='ok')} options={[{value:'ok',label:en?'All in order':'Όλα εντάξει',icon:CheckCircle2},{value:'items',label:en?'Record items':'Καταγραφή υλικών',icon:ListChecks}]}/><small title={en?'«All in order»: nothing expired, expiring or missing. Record items only when something must be noted.':'«Όλα εντάξει»: δεν βρέθηκε ληγμένο, κοντόληκτο ή ελλιπές υλικό. Καταγραφή υλικών μόνο όταν κάτι πρέπει να σημειωθεί.'}>{en?'Record items only when something must be noted.':'Καταγραφή υλικών μόνο όταν κάτι πρέπει να σημειωθεί.'} {en?`Alerts from ${expiryWindow(record).before} days before expiry to ${expiryWindow(record).after} days after.`:`Ειδοποίηση από ${expiryWindow(record).before} ημέρες πριν τη λήξη ως ${expiryWindow(record).after} μετά.`}</small><span className="control-expiry-outcome-tools">{extraButtons}{!allOk&&<Button variant="secondary" onClick={addRow}><Plus size={15}/>{rows.some(row=>row.fromCatalogue)?(en?' Item not on the list':' Έκτακτο υλικό'):(en?' Add item':' Προσθήκη υλικού')}</Button>}</span></div>}
+  {expiryControl&&<div className="control-expiry-outcome"><ModeSwitch ariaLabel={en?'Result':'Αποτέλεσμα'} value={allOk?'ok':'items'} onChange={value=>setAllOk(value==='ok')} options={[{value:'ok',label:en?'All in order':'Όλα εντάξει',icon:CheckCircle2},{value:'items',label:words.record,icon:ListChecks}]}/><small title={en?`«All in order»: no ${words.one} expired, expiring or missing. «${words.record}» only when something must be noted.`:`«Όλα εντάξει»: δεν βρέθηκε ληγμένο, κοντόληκτο ή ελλιπές ${words.one}. «${words.record}» μόνο όταν κάτι πρέπει να σημειωθεί.`}>{en?`«${words.record}» only when something must be noted.`:`«${words.record}» μόνο όταν κάτι πρέπει να σημειωθεί.`} {en?`Alerts from ${expiryWindow(record).before} days before expiry to ${expiryWindow(record).after} days after.`:`Ειδοποίηση από ${expiryWindow(record).before} ημέρες πριν τη λήξη ως ${expiryWindow(record).after} μετά.`}</small><span className="control-expiry-outcome-tools">{extraButtons}{!allOk&&<Button variant="secondary" onClick={addRow}><Plus size={15}/>{' '}{rows.some(row=>row.fromCatalogue)?words.extra:words.add}</Button>}</span></div>}
   {expiryControl&&allOk
-   ?<div className="governance-banner control-expiry-all-ok" role="status"><CheckCircle2 size={17}/><span><strong>{en?'Full compliance':'Πλήρης συμμόρφωση'}</strong> · {en?'No expired, expiring or missing item. Save the entry; print the list from «Export» to sign it.':'Κανένα ληγμένο, κοντόληκτο ή ελλιπές υλικό. Πατήστε «Αποθήκευση»· τη λίστα για υπογραφές την τυπώνετε από την «Εξαγωγή».'}</span></div>
+   ?<div className="governance-banner control-expiry-all-ok" role="status"><CheckCircle2 size={17}/><span><strong>{en?'Full compliance':'Πλήρης συμμόρφωση'}</strong> · {en?`No expired, expiring or missing ${words.one}. Save the entry; print the list from «Export» to sign it.`:`Κανένα ληγμένο, κοντόληκτο ή ελλιπές ${words.one}. Πατήστε «Αποθήκευση»· τη λίστα για υπογραφές την τυπώνετε από την «Εξαγωγή».`}</span></div>
    :expiryControl
    ?<ControlExpiryEntry record={record} rows={rows} setRow={setRow} addRow={addRow} removeRow={removeRow} libraries={libraries} history={history} department={department} language={language}/>
    :mode==='checklist'?<ChecklistEntry state={state}/>

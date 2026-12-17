@@ -8,7 +8,7 @@ import { SearchableSelect } from '../../design-system/SearchableSelect'
 import { SignalBadge } from '../../design-system/StatusBadge'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { libraryOptions } from '../management/useLibraries'
-import { ITEM_CATEGORIES,ITEM_FORMS,expiryState,expiryWindow,formKey,formLabel,impliedFinding,noteText,quantityShort } from './controlExpiry'
+import { ITEM_CATEGORIES,ITEM_FORMS,expiryItemWords,expiryListKind,expiryState,expiryWindow,formKey,formLabel,impliedFinding,noteText,quantityShort } from './controlExpiry'
 import { EXPIRY_FINDINGS,expiryFindingCode,expiryFindingLabel } from './controlVocabulary'
 import type { ControlExecution, ControlRecord, StructuredRow } from './controlTypes'
 import type { LibraryItem } from '../management/useLibraries'
@@ -42,6 +42,7 @@ interface ControlExpiryEntryProps { record:ControlRecord, rows:StructuredRow[], 
 export function ControlExpiryEntry({record,rows,setRow,removeRow,libraries,history,language}:ControlExpiryEntryProps){
  const en=language==='en'
  const window=expiryWindow(record)
+ const words=expiryItemWords(expiryListKind(rows),language)
  const items=useItemOptions(libraries,history,language)
  const forms=formOptions(libraries,language)
  const findingOptions=EXPIRY_FINDINGS.map(code=>({value:code,label:expiryFindingLabel(code,language)}))
@@ -50,20 +51,21 @@ export function ControlExpiryEntry({record,rows,setRow,removeRow,libraries,histo
  // «Αφαίρεση από τη λίστα» asks first (owner 01/12/2026); «Επαναφορά στη λίστα» does not. Either way it counts only on «Αποθήκευση».
  async function toggleRemoved(row:StructuredRow,index:number){
   if(row.removedAt){setRow(index,'removedAt','');return}
-  const name=String(row.item||'').trim()||(en?'this item':'αυτό το υλικό')
+  const name=String(row.item||'').trim()||words.this
   if(!await confirm({title:en?'Remove from the list':'Αφαίρεση από τη λίστα',message:en?`Remove «${name}» from the list (used, withdrawn)? It takes effect when you save.`:`Να αφαιρεθεί το «${name}» από τη λίστα (χρησιμοποιήθηκε, αποσύρθηκε); Ισχύει με την «Αποθήκευση».`,confirmLabel:en?'Remove':'Αφαίρεση',danger:true}))return
   setRow(index,'removedAt',new Date().toISOString())
  }
  // The finding shown: the one chosen, else the one the row implies (saved the same way, ControlExecutionForm payload).
  const findingOf=(row:StructuredRow)=>expiryFindingCode(row.finding)||(row.removedAt?'':impliedFinding(row,window))
- const itemField=(row:StructuredRow,index:number,hideLabel?:boolean)=><SearchableSelect hideLabel={hideLabel} label={en?'Item / Medicine *':'Υλικό / Φάρμακο *'} value={row.item||''} options={items.options} recentValues={items.recent} recentLabel={en?'Recorded before':'Έχουν καταγραφεί'} onChange={v=>setRow(index,'item',v)} allowCustom placeholder={en?'Search the list or type':'Αναζήτηση στη λίστα ή πληκτρολόγηση'} {...select}/>
+ const itemField=(row:StructuredRow,index:number,hideLabel?:boolean)=><SearchableSelect hideLabel={hideLabel} label={`${row.category==='medicine'||row.category==='supply'?expiryItemWords(row.category,language).column:words.column} *`} value={row.item||''} options={items.options} recentValues={items.recent} recentLabel={en?'Recorded before':'Έχουν καταγραφεί'} onChange={v=>setRow(index,'item',v)} allowCustom placeholder={en?'Search the list or type':'Αναζήτηση στη λίστα ή πληκτρολόγηση'} {...select}/>
  const formField=(row:StructuredRow,index:number,hideLabel?:boolean)=><SearchableSelect hideLabel={hideLabel} label={en?'Form':'Είδος'} value={formKey(row.form)} options={forms} onChange={v=>setRow(index,'form',v)} placeholder="—" {...select} clearLabel={en?'Clear':'Καθαρισμός'}/>
  const findingField=(row:StructuredRow,index:number,hideLabel?:boolean)=><div className="control-finding-cell"><SearchableSelect hideLabel={hideLabel} label={en?'Finding':'Εύρημα'} value={findingOf(row)} options={findingOptions} onChange={v=>setRow(index,'finding',v)} placeholder={en?'No finding':'Χωρίς εύρημα'} {...select} clearLabel={en?'Clear':'Καθαρισμός'}/>{findingOf(row)==='other'&&<input className="control-finding-other" aria-label={en?'Describe the finding':'Περιγραφή ευρήματος'} value={row.findingOther||''} onChange={e=>setRow(index,'findingOther',e.target.value)} placeholder={en?'Describe the finding':'Συμπληρώστε το εύρημα'}/>}</div>
  // The status of a date is the colour of its frame (expired red, expiring orange) and its tooltip.
  const dateTone=(row:StructuredRow)=>{const {state}=expiryState(row?.expiry,window);return state==='expired'?'control-expiry-date-expired':state==='expiring'?'control-expiry-date-expiring':''}
  const statusTitle=(row:StructuredRow)=>{const {state,days}=expiryState(row?.expiry,window);return state==='expired'?(en?`Expired ${-days!} days ago`:`Έληξε πριν ${-days!} ημ.`):state==='expiring'?(en?`Expires in ${days} days`:`Λήγει σε ${days} ημ.`):state==='ok'?(en?'In date':'Εντός'):undefined}
- const columns=[
-     {key:'item',label:en?'Item / Medicine':'Υλικό / Φάρμακο'},{key:'expected',label:en?'Expected':'Προβλεπ.'},{key:'quantity',label:en?'Found':'Βρέθηκε'},{key:'expiry',label:en?'Expiry date':'Λήξη'},{key:'finding',label:en?'Finding':'Εύρημα'},{key:'note',label:en?'Item note':'Παρατήρηση υλικού'},{key:'actions',label:'',ariaLabel:en?'Actions':'Ενέργειες',className:'control-exec-action-col'},
+ // Each table names its own items: «Φάρμακο» over the medicines, «Υλικό» over the supplies.
+ const columnsFor=(key:string)=>[
+     {key:'item',label:key==='medicine'||key==='supply'?expiryItemWords(key,language).column:words.column},{key:'expected',label:en?'Expected':'Προβλεπ.'},{key:'quantity',label:en?'Found':'Βρέθηκε'},{key:'expiry',label:en?'Expiry date':'Λήξη'},{key:'finding',label:en?'Finding':'Εύρημα'},{key:'note',label:en?'Note':'Παρατήρηση'},{key:'actions',label:'',ariaLabel:en?'Actions':'Ενέργειες',className:'control-exec-action-col'},
     ]
  const renderEntry=(row:StructuredRow,index:number)=><>
      <td>{row.fromCatalogue?<strong className="control-catalogue-item">{row.item}</strong>:itemField(row,index,true)}</td>
@@ -72,7 +74,7 @@ export function ControlExpiryEntry({record,rows,setRow,removeRow,libraries,histo
      <td><input type="number" min="0" inputMode="numeric" aria-label={en?'Quantity found':'Ποσότητα που βρέθηκε'} className={quantityShort(row)?'is-out-of-range':undefined} value={row.quantity||''} onChange={e=>setRow(index,'quantity',e.target.value)}/></td>
      <td title={statusTitle(row)}><ManualDateField className={`table-date-field ${dateTone(row)}`} value={row.expiry||''} onChange={v=>setRow(index,'expiry',v)}/></td>
      <td>{findingField(row,index,true)}</td>
-     <td><input aria-label={en?'Item note':'Παρατήρηση υλικού'} value={noteText(row,language)} onChange={e=>{setRow(index,'note',e.target.value);setRow(index,'noteEn','')}}/></td>
+     <td><input aria-label={en?'Note':'Παρατήρηση'} value={noteText(row,language)} onChange={e=>{setRow(index,'note',e.target.value);setRow(index,'noteEn','')}}/></td>
      <td className="control-exec-action-col">{row.fromCatalogue
       ?<IconButton size="sm" tone={row.removedAt?'primary':'neutral'} label={row.removedAt?(en?'Keep on the list':'Επαναφορά στη λίστα'):(en?'Removed from the list (used, withdrawn)':'Αφαίρεση από τη λίστα (χρησιμοποιήθηκε, αποσύρθηκε)')} onClick={()=>toggleRemoved(row,index)}>{row.removedAt?<Undo2 size={14}/>:<PackageX size={14}/>}</IconButton>
       :<IconButton size="sm" tone="danger" label={en?'Remove row':'Αφαίρεση γραμμής'} onClick={()=>removeRow(index)}><Trash2 size={14}/></IconButton>}</td>
@@ -89,9 +91,9 @@ export function ControlExpiryEntry({record,rows,setRow,removeRow,libraries,histo
   {/* No section header (owner, 17/12/2026: the list gets the room): «Add item» and the alert window sit in the row above. */}
   <div className="control-expiry-groups">{groups.map(([key,entries])=><div key={key||'all'} className="control-expiry-group">
      {key&&<h4 className="control-expiry-group-title">{categoryLabel(key,language)} <small>{entries.length}</small></h4>}
-     <RegistryTable className="control-exec-table control-expiry-table" wrapperClassName="control-exec-table-wrap" columns={columns} rows={entries} rowKey={entry=>entry.index} rowProps={entry=>({className:entry.row.removedAt?'is-removed':findingOf(entry.row)?'has-finding':undefined})} renderRow={entry=>renderEntry(entry.row,entry.index)}/>
+     <RegistryTable className="control-exec-table control-expiry-table" wrapperClassName="control-exec-table-wrap" columns={columnsFor(key)} rows={entries} rowKey={entry=>entry.index} rowProps={entry=>({className:entry.row.removedAt?'is-removed':findingOf(entry.row)?'has-finding':undefined})} renderRow={entry=>renderEntry(entry.row,entry.index)}/>
     </div>)}</div>
-  {counted.length>0&&<p className="control-expiry-summary" role="status">{withFinding?(en?`${withFinding} ${withFinding===1?'finding':'findings'} in ${counted.length} items`:`${withFinding} ${withFinding===1?'εύρημα':'ευρήματα'} σε ${counted.length} υλικά`):(en?`No finding in ${counted.length} items`:`Κανένα εύρημα σε ${counted.length} υλικά`)}</p>}
+  {counted.length>0&&<p className="control-expiry-summary" role="status">{withFinding?(en?`${withFinding} ${withFinding===1?'finding':'findings'} in ${counted.length} ${words.many}`:`${withFinding} ${withFinding===1?'εύρημα':'ευρήματα'} σε ${counted.length} ${words.many}`):(en?`No finding in ${counted.length} ${words.many}`:`Κανένα εύρημα σε ${counted.length} ${words.many}`)}</p>}
  </section>
 }
 

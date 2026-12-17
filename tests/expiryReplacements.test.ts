@@ -80,3 +80,16 @@ describe('expiry replacement requests (owner, 17/12/2026)', () => {
     expect(replacementErrorText(new Error('ALREADY_REQUESTED'), 'el')).toBe('Κάποιο υλικό περιμένει ήδη σε άλλο αίτημα.')
   })
 })
+
+describe('expiry check words follow the list', () => {
+  it('names medicines, supplies or both', async () => {
+    const { expiryListKind, expiryItemWords } = await import('../src/features/controls/controlExpiry')
+    expect(expiryListKind([{ category: 'medicine' }, { category: 'medicine' }])).toBe('medicine')
+    expect(expiryListKind([{ category: 'supply' }])).toBe('supply')
+    expect(expiryListKind([{ category: 'medicine' }, { category: 'supply' }])).toBe('mixed')
+    expect(expiryListKind([{}])).toBe('mixed')
+    expect(expiryItemWords('medicine').record).toBe('Καταγραφή φαρμάκων')
+    expect(expiryItemWords('supply', 'en').column).toBe('Supply')
+    expect(expiryItemWords('mixed').record).toBe('Καταγραφή ευρημάτων')
+  })
+})
