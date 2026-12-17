@@ -1,12 +1,10 @@
 import './controlsScreens.css'
 import { useMemo } from 'react'
-import { PackageX,Plus,Trash2,Undo2 } from 'lucide-react'
-import { Button } from '../../design-system/Button'
+import { PackageX,Trash2,Undo2 } from 'lucide-react'
 import { IconButton } from '../../design-system/IconButton'
 import { ManualDateField } from '../../design-system/ManualDateField'
 import { RegistryTable } from '../../design-system/RegistryTable'
 import { SearchableSelect } from '../../design-system/SearchableSelect'
-import { SectionHeader } from '../../design-system/SectionHeader'
 import { SignalBadge } from '../../design-system/StatusBadge'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { libraryOptions } from '../management/useLibraries'
@@ -41,10 +39,9 @@ export function formOptions(libraries:Libraries,language='el'){
 // or one empty row and «+ Προσθήκη υλικού». Each row shows how far it is from its expiry date as soon as the date is
 // set, and its finding fills itself in (expired, short, expiring: impliedFinding) unless one is chosen.
 interface ControlExpiryEntryProps { record:ControlRecord, rows:StructuredRow[], setRow:(index:number,key:string,value:unknown)=>void, addRow:()=>void, removeRow:(index:number)=>void, libraries:Libraries, history:ControlExecution[], department?:string, language:string }
-export function ControlExpiryEntry({record,rows,setRow,addRow,removeRow,libraries,history,language}:ControlExpiryEntryProps){
+export function ControlExpiryEntry({record,rows,setRow,removeRow,libraries,history,language}:ControlExpiryEntryProps){
  const en=language==='en'
  const window=expiryWindow(record)
- const listed=rows.some(row=>row.fromCatalogue)
  const items=useItemOptions(libraries,history,language)
  const forms=formOptions(libraries,language)
  const findingOptions=EXPIRY_FINDINGS.map(code=>({value:code,label:expiryFindingLabel(code,language)}))
@@ -89,11 +86,7 @@ export function ControlExpiryEntry({record,rows,setRow,addRow,removeRow,librarie
  const counted=rows.filter(row=>!row.removedAt&&String(row.item||'').trim())
  const withFinding=counted.filter(row=>findingOf(row)).length
  return <section className="control-expiry-entry">
-  <SectionHeader
-   title={en?'Medicines and supplies':'Φάρμακα και υλικά'}
-   subtitle={en?`Alerts start ${window.before} days before expiry and continue for ${window.after} days after it.`:`Η ειδοποίηση ξεκινά ${window.before} ημέρες πριν τη λήξη και συνεχίζει ${window.after} ημέρες μετά.`}
-   actions={<Button variant="secondary" onClick={addRow}><Plus size={15}/>{listed?(en?' Item not on the list':' Έκτακτο υλικό'):(en?' Add item':' Προσθήκη υλικού')}</Button>}
-  />
+  {/* No section header (owner, 17/12/2026: the list gets the room): «Add item» and the alert window sit in the row above. */}
   <div className="control-expiry-groups">{groups.map(([key,entries])=><div key={key||'all'} className="control-expiry-group">
      {key&&<h4 className="control-expiry-group-title">{categoryLabel(key,language)} <small>{entries.length}</small></h4>}
      <RegistryTable className="control-exec-table control-expiry-table" wrapperClassName="control-exec-table-wrap" columns={columns} rows={entries} rowKey={entry=>entry.index} rowProps={entry=>({className:entry.row.removedAt?'is-removed':findingOf(entry.row)?'has-finding':undefined})} renderRow={entry=>renderEntry(entry.row,entry.index)}/>
