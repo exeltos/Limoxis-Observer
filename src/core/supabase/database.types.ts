@@ -5110,6 +5110,167 @@ export type Database = {
           },
         ]
       }
+      expiry_replacement_items: {
+        Row: {
+          category: string
+          control_id: string | null
+          created_at: string
+          delivered_at: string | null
+          delivered_by: string | null
+          delivered_by_name: string | null
+          department_id: string
+          execution_id: string | null
+          expiry: string | null
+          finding: string | null
+          form: string | null
+          id: string
+          item: string
+          lot: string | null
+          organization_id: string
+          quantity_approved: string | null
+          quantity_requested: string | null
+          request_id: string
+          row_index: number
+          status: string
+        }
+        Insert: {
+          category?: string
+          control_id?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          delivered_by?: string | null
+          delivered_by_name?: string | null
+          department_id: string
+          execution_id?: string | null
+          expiry?: string | null
+          finding?: string | null
+          form?: string | null
+          id?: string
+          item: string
+          lot?: string | null
+          organization_id: string
+          quantity_approved?: string | null
+          quantity_requested?: string | null
+          request_id: string
+          row_index: number
+          status?: string
+        }
+        Update: {
+          category?: string
+          control_id?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          delivered_by?: string | null
+          delivered_by_name?: string | null
+          department_id?: string
+          execution_id?: string | null
+          expiry?: string | null
+          finding?: string | null
+          form?: string | null
+          id?: string
+          item?: string
+          lot?: string | null
+          organization_id?: string
+          quantity_approved?: string | null
+          quantity_requested?: string | null
+          request_id?: string
+          row_index?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expiry_replacement_items_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expiry_replacement_items_execution_id_fkey"
+            columns: ["execution_id"]
+            isOneToOne: false
+            referencedRelation: "control_executions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expiry_replacement_items_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expiry_replacement_items_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "expiry_replacement_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expiry_replacement_requests: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decided_by_name: string | null
+          decision_note: string | null
+          department_id: string
+          id: string
+          note: string | null
+          organization_id: string
+          status: string
+          submitted_at: string
+          submitted_by: string | null
+          submitted_by_name: string | null
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decided_by_name?: string | null
+          decision_note?: string | null
+          department_id: string
+          id?: string
+          note?: string | null
+          organization_id: string
+          status?: string
+          submitted_at?: string
+          submitted_by?: string | null
+          submitted_by_name?: string | null
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decided_by_name?: string | null
+          decision_note?: string | null
+          department_id?: string
+          id?: string
+          note?: string | null
+          organization_id?: string
+          status?: string
+          submitted_at?: string
+          submitted_by?: string | null
+          submitted_by_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expiry_replacement_requests_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expiry_replacement_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       external_reference_versions: {
         Row: {
           authority: string
@@ -20417,6 +20578,18 @@ export type Database = {
       set_organization_patient_stays: {
         Args: { p_enabled: boolean; p_organization_id: string }
         Returns: boolean
+      }
+      submit_expiry_replacement: {
+        Args: { p_department_id: string; p_items: Json; p_note?: string; p_organization_id: string }
+        Returns: string
+      }
+      decide_expiry_replacement: {
+        Args: { p_approve: boolean; p_items?: Json; p_note?: string; p_request_id: string }
+        Returns: string
+      }
+      deliver_expiry_replacement: {
+        Args: { p_item_ids: string[] }
+        Returns: number
       }
       set_organization_roster_departments: {
         Args: { p_department_ids: string[]; p_organization_id: string }

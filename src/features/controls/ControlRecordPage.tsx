@@ -1,6 +1,6 @@
 import './controlsScreens.css'
 import { useCallback,useEffect,useMemo,useState } from 'react'
-import { ArrowLeft, Building2, CalendarX2, ClipboardCheck, Clock, FileClock, ListChecks, LockKeyhole, PlayCircle, Pencil, FileText, RotateCcw, Trash2 } from 'lucide-react'
+import { ArrowLeft, Building2, CalendarX2, ClipboardCheck, Clock, FileClock, ListChecks, LockKeyhole, PlayCircle, Pencil, FileText, RotateCcw, Send, Trash2 } from 'lucide-react'
 import { Button } from '../../design-system/Button'
 import { useLocation,useNavigate,useParams,useSearchParams } from 'react-router-dom'
 import { Page } from '../../design-system/Page'
@@ -32,6 +32,7 @@ import { ControlExpiryPanel } from './ControlExpiryPanel'
 import { ControlDepartmentListDialog } from './ControlDepartmentListDialog'
 import { expiryCounts,expiryItems,isExpiryControl,prefilledExpiryRows,recordsFindingsOnly } from './controlExpiry'
 import { removeExpiryItem } from './controlExpiryRemoval'
+import { ReplacementStatus, ReplacementSubmitDialog, replacementCandidates, rowKeyOf, useReplacementRows } from '../replacements/ReplacementSubmit'
 import { controlActorFromAuth } from './controlActor'
 import { printControlForm,structuredSummary } from './controlStructured'
 import { assignmentFrequency,assignmentNextDue,assignmentProgress,assignmentStatus,controlFrequencyLabel,frequencyLabel,canRecordAnytime,getAssignment,nextRecordWindow,recordWindow,scheduleVariants,timesWithWindows } from './controlScheduling'
@@ -146,6 +147,9 @@ export function ControlRecordPage(){
  const adherenceRows=useMemo(()=>record?[{item:record,departments:record.departments.filter(dep=>canAccessRecord({department:dep,departmentId:record.departmentIdByName?.[dep]||null}))}]:[],[record,canAccessRecord])
  // The same end as the Controls list (owner, 11/12/2026): while the entries are still kept elsewhere, every rate but
  // today's ends on the last day with entries, so the list and the control show the same rate.
+ // Expiry replacement requests (owner, 17/12/2026): «Προς έγκριση» on the expiry tab, and each item's status.
+ const replacements=useReplacementRows(searchParams.get('tab')==='expiry'||tab==='expiry')
+ const [requesting,setRequesting]=useState(false)
  const [lastEntryAt,setLastEntryAt]=useState<string|null>(null)
  useEffect(()=>{if(!tenant?.id)return undefined;let active=true;loadControlLastEntryAt(tenant.id).then(at=>{if(active)setLastEntryAt(at)}).catch(()=>{});return()=>{active=false}},[tenant?.id,record])
  const until=useMemo(()=>{if(!lastEntryAt)return null;const end=reportEnd(lastEntryAt);return Date.now()-end.getTime()>60000?end:null},[lastEntryAt])
@@ -318,9 +322,11 @@ export function ControlRecordPage(){
 
  // «Record» on the control's details and its executions only, not on every tab (owner, 7/11/2026).
  const recordTab=currentTab==='details'||currentTab==='history'
+ const requestable=expiryControl?replacementCandidates(expiryItems(record,visibleDepartments),replacements.byRow,canExecuteDepartment):[]
  const headerActions=<>
   {canExecute&&visibleDepartments.length===1&&recordTab&&heldBack(department)&&<ActionButton label={heldHint(department)} title={heldHint(department)} tone="primary" disabled onClick={()=>{}}><PlayCircle size={15}/><span>{heldText(department)}</span></ActionButton>}
   {canExecute&&visibleDepartments.length===1&&recordTab&&!heldBack(department)&&<ActionButton label={en?'Record check':'Καταχώριση ελέγχου'} tone="primary" onClick={()=>navigate(`/controls/${controlId}?department=${encodeURIComponent(department)}&execute=1`)}><PlayCircle size={15}/><span>{en?'Record':'Καταχώριση'}</span></ActionButton>}
+  {currentTab==='expiry'&&requestable.length>0&&<ActionButton label={en?`Send ${requestable.length} items for approval`:`Αποστολή ${requestable.length} υλικών προς έγκριση`} tone="primary" onClick={()=>setRequesting(true)}><Send size={15}/><span>{en?'For approval':'Προς έγκριση'} ({requestable.length})</span></ActionButton>}
   {canModifyDefinition&&<ActionButton label={en?'Edit check':'Επεξεργασία ελέγχου'} tone="edit" onClick={()=>navigate(`${recordUrl}?edit=1`)}><Pencil size={15}/><span>{en?'Edit':'Επεξεργασία'}</span></ActionButton>}
   {canRemoveDefinition&&<ActionButton label={canDeleteDraft?(en?'Delete check':'Διαγραφή ελέγχου'):(en?'Archive check':'Αρχειοθέτηση ελέγχου')} tone="danger" onClick={removeDefinition}><Trash2 size={15}/><span>{canDeleteDraft?(en?'Delete':'Διαγραφή'):(en?'Archive':'Αρχειοθέτηση')}</span></ActionButton>}
   {/* «Υλικά & λήξεις»: only its three choices (owner, 17/12/2026); elsewhere the record's print, PDF and data file. */}
@@ -390,7 +396,8 @@ export function ControlRecordPage(){
    </section>
    {listDepartment&&<ControlDepartmentListDialog record={record} department={listDepartment} language={language} onClose={()=>setListDepartment(null)}/>}
   </div>}
-  {currentTab==='expiry'&&expiryControl&&<ControlExpiryPanel actorName={actor.name} onExportChange={setExpiryExport} sources={[{record,departments:visibleDepartments}]} canRemove={(_,dep)=>canExecuteDepartment(dep)} onRemove={item=>removeExpiryItem({item,organizationId:tenant!.id,actor,language,confirm,notify,notifyError,reload})} language={language} locale={locale}/>}
+  {currentTab==='expiry'&&expiryControl&&<ControlExpiryPanel actorName={actor.name} onExportChange={setExpiryExport} sources={[{record,departments:visibleDepartments}]} canRemove={(_,dep)=>canExecuteDepartment(dep)} onRemove={item=>removeExpiryItem({item,organizationId:tenant!.id,actor,language,confirm,notify,notifyError,reload})} statusExtra={item=><ReplacementStatus item={replacements.byRow.get(rowKeyOf(item))} language={language}/>} language={language} locale={locale}/>}
+  {requesting&&<ReplacementSubmitDialog items={requestable} departmentIdOf={dep=>record.departmentIdByName?.[dep]||null} onClose={()=>setRequesting(false)} onDone={async()=>{setRequesting(false);await replacements.reload()}}/>}
   {currentTab==='history'&&<section className="record-tab-panel control-history-panel workspace-fill"><div className="control-history-toolbar"><FilterBar end={periodSelect} activeAdvancedCount={(historyDepartment!=='all'?1:0)+(withMissed?1:0)} onClear={()=>{setHistoryDepartment('all');setHistoryPage(1);setWithMissed(false)}}>{assignments.length>1&&<FilterSelect label={en?'Department':'Τμήμα'} value={historyDepartment} onChange={value=>{setHistoryDepartment(value);setHistoryPage(1)}}><option value="all">{en?'All departments':'Όλα τα τμήματα'}</option>{assignments.map(({department:dep})=><option key={dep} value={dep}>{dep}</option>)}</FilterSelect>}<FilterSelect label={en?'Executions':'Εκτελέσεις'} value={withMissed?'missed':'done'} onChange={value=>setWithMissed(value==='missed')}><option value="done">{en?'Recorded only':'Μόνο καταχωρισμένες'}</option><option value="missed">{en?'With the missed':'Με τα χαμένα'}</option></FilterSelect></FilterBar></div>{adherence.lines.length>0&&<div className="control-history-adherence" aria-label={en?'Adherence per department':'Τήρηση ανά τμήμα'}>{adherence.lines.map(line=><button type="button" key={line.department} className={`control-history-adherence-item${historyDepartment===line.department?' is-active':''}`} aria-pressed={historyDepartment===line.department} onClick={()=>{setHistoryDepartment(historyDepartment===line.department?'all':line.department);setHistoryPage(1)}}><span>{line.department}</span><RateMeter rate={line.onTimeRate}/><small>{en?'done':'έγιναν'} {doneOf(line)} {en?'of':'από'} {line.expected}</small></button>)}</div>}<div className="record-tab-panel-body"><RegistryTable sort={{key:'at',dir:historyOrder}} onSort={()=>{setHistoryOrder(order=>order==='desc'?'asc':'desc');setHistoryPage(1)}}
     wrapperClassName="scroll-table"
     className="control-history-table"

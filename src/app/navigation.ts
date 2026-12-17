@@ -1,4 +1,4 @@
-import { Activity, UsersRound, Award, CalendarClock, Target, Truck, BarChart3, Beaker, BookOpenCheck, Building2, CalendarCheck, CalendarDays, CalendarRange, ChefHat, Droplets, ClipboardCheck, ClipboardList, FileText, ListChecks, Gauge, GraduationCap, Home, LayoutDashboard, LibraryBig, LineChart, MessagesSquare, Pill, ShieldCheck, Stethoscope, UserSearch, Users } from 'lucide-react'
+import { Activity, UsersRound, Award, CalendarClock, Target, Truck, BarChart3, Beaker, BookOpenCheck, Building2, CalendarCheck, CalendarDays, CalendarRange, ChefHat, Droplets, ClipboardCheck, ClipboardList, FileText, ListChecks, Gauge, GraduationCap, Home, LayoutDashboard, LibraryBig, LineChart, MessagesSquare, PackageCheck, Pill, ShieldCheck, Stethoscope, UserSearch, Users } from 'lucide-react'
 import { CAPABILITIES, MANAGEMENT_CAPABILITIES, ROLES, can, canAny, isProfileDisabled } from '../core/permissions/roles'
 import { sectionTabsFor } from '../core/navigation/sectionTabs'
 import type { LucideIcon } from 'lucide-react'
@@ -107,6 +107,8 @@ export const navigation: NavItem[]=[
   {to:'/kitchen',key:'kitchen',icon:ChefHat,capability:CAPABILITIES.VIEW_KITCHEN,anyCapabilities:kitchenCapabilities},
   {to:'/dialysis',key:'dialysis',icon:Droplets,capability:CAPABILITIES.VIEW_DIALYSIS,anyCapabilities:dialysisCapabilities},
   {to:'/pharmacy',key:'pharmacy',icon:Pill,capability:CAPABILITIES.VIEW_PHARMACY},
+  // Expiry replacement requests (owner, 17/12/2026): the Nursing Directorate decides, the warehouse add-on delivers supplies.
+  {to:'/replacements',key:'replacements',label:'sidebarNav.replacements',icon:PackageCheck,anyCapabilities:[CAPABILITIES.DECIDE_REPLACEMENTS,CAPABILITIES.SUPPLY_REPLACEMENTS]},
   {to:'/occupational-health',key:'occupationalHealth',icon:Stethoscope,capability:CAPABILITIES.VIEW_OCCUPATIONAL_HEALTH},
   // The Staff User's trainings are on «Η εκπαίδευσή μου»: no calendar (owner, 13/12/2026).
   {to:'/calendar',key:'calendar',icon:CalendarDays,capability:CAPABILITIES.VIEW_DOCUMENTS,anyCapabilities:calendarCapabilities,excludeRoles:[ROLES.STAFF_USER]},
@@ -143,7 +145,7 @@ export const NAV_GROUP_LABELS: Readonly<Record<string, string>>=Object.freeze({
 const hospitalLeadershipGroups: [string, string[]][]=[
   ['overview',['dashboard','executiveDashboard','indicators','platformAnalyticsNav','calendar']],
   ['clinical',['surveillance','laboratory','dialysis','prevention','pharmacy']],
-  ['operations',['controls','cultureProgramme','kitchen']],
+  ['operations',['controls','replacements','cultureProgramme','kitchen']],
   ['quality',['quality','qualityMeasures','meetings','documents','library']],
   ['staff',['employees','rosters','training','interviews','occupationalHealth']],
   ['management',['management']],
@@ -228,7 +230,7 @@ const roleMenuPolicy: Readonly<Record<string, ListPolicy | GroupedPolicy>>=Objec
   ),
   // The Division Director: the division's departments, their rosters and staff, read only.
   [ROLES.DIVISION_DIRECTOR]:policy(
-    ['dashboard','rosters','employees','training','interviews','calendar'],
+    ['dashboard','replacements','rosters','employees','training','interviews','calendar'],
     ['controls','departmentRegisters','quality','documents','library'],
     ['management','pharmacy','occupationalHealth','qualityMeasures'],
   ),

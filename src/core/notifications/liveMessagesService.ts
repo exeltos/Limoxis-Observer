@@ -80,5 +80,12 @@ export function demoLiveMessages(role: string | null | undefined, now = Date.now
     rows.push({ ...base, id: 'demo-live-incident', kind: 'incident_serious', tone: 'danger', title_el: 'Σοβαρό ανεπιθύμητο συμβάν', title_en: 'Serious adverse event', body_el: 'ΣΥΜ-2026-031 · Χειρουργική', body_en: 'INC-2026-031 · Surgery', link: '/quality', created_at: at(2) })
     rows.push({ ...base, id: 'demo-live-indicator', kind: 'indicator_breach', tone: 'danger', title_el: 'Εκτός στόχου: Υγιεινή χεριών', title_en: 'Off target: Hand hygiene', body_el: 'ΜΕΘ · Νοέμβριος: 72% (στόχος 80%) · Οκτώβριος: 84%', body_en: 'ICU · November: 72% (target 80%) · October: 84%', link: '/indicators', created_at: at(1) })
   }
+  // Expiry replacement requests (owner, 17/12/2026): the Directorate's request to approve, the pharmacy's medicines to deliver.
+  if (['division_director', 'hospital_admin', 'demo'].includes(String(role || ''))) {
+    rows.push({ ...base, id: 'demo-live-replacement', kind: 'expiry_replacement_submitted', tone: 'warning', title_el: 'Αίτημα αντικατάστασης ληγμένων', title_en: 'Expired items replacement request', body_el: 'ΜΕΘ · 3 υλικά προς έγκριση', body_en: 'ICU · 3 items to approve', link: '/replacements?request=repl-demo-1', entity_id: null, created_at: at(12) })
+  }
+  if (role === 'pharmacy') {
+    rows.push({ ...base, id: 'demo-live-replacement-medicines', kind: 'expiry_replacement_medicines', tone: 'info', title_el: 'Εγκεκριμένα φάρμακα για αντικατάσταση', title_en: 'Approved medicines to replace', body_el: 'Χειρουργική · 1', body_en: 'Surgery · 1', link: '/pharmacy?tab=replacements', entity_id: null, created_at: at(20) })
+  }
   return rows
 }

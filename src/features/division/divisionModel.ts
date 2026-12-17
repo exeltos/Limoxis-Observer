@@ -64,3 +64,10 @@ export function attentionItems(departments: DivisionDepartment[] = [], nextMonth
   }
   return items
 }
+
+// The departments' expiry replacement requests waiting for the Directorate (owner, 17/12/2026), first in the list.
+export function replacementAttention(pending: { departmentId: string, departmentName: string }[] = [], language = 'el'): AttentionItem[] {
+  const byDepartment = new Map<string, { name: string, count: number }>()
+  for (const row of pending) { const current = byDepartment.get(row.departmentId) || { name: row.departmentName, count: 0 }; current.count += 1; byDepartment.set(row.departmentId, current) }
+  return [...byDepartment].map(([departmentId, { name, count }]) => ({ key: `replacement-${departmentId}`, departmentId, tone: 'danger' as const, to: 'replacements', count, title: `${name}: ${pick(language, count === 1 ? 'αίτημα αντικατάστασης ληγμένων προς έγκριση' : 'αιτήματα αντικατάστασης ληγμένων προς έγκριση', count === 1 ? 'expired items replacement request to approve' : 'expired items replacement requests to approve')}` }))
+}
