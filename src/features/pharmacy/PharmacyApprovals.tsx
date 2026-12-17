@@ -14,6 +14,7 @@ import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { useAuditActor } from '../../core/audit/useAuditActor'
 import { decideTherapyApproval, loadTherapyApprovals } from './pharmacyCloudService'
 import type { TherapyApproval } from './pharmacyTypes'
+import { antimicrobialName } from '../surveillance/therapyEntries'
 
 const STATUS: Record<string, [string, string, string]> = { pending: ['Σε αναμονή', 'Pending', 'warning'], approved: ['Εγκρίθηκε', 'Approved', 'success'], rejected: ['Απορρίφθηκε', 'Rejected', 'danger'] }
 const fmtDay = (value: unknown) => { const [y, m, d] = String(value || '').slice(0, 10).split('-'); return y && m && d ? `${Number(d)}/${Number(m)}/${y}` : '—' }
@@ -53,11 +54,11 @@ export function PharmacyApprovals({ organizationId, en, canDecide, canOpenRecord
     } finally { setBusyId('') }
   }
 
-  const filtered = useMemo(() => rows.filter(row => (status === 'all' || row.approvalStatus === status) && matchesSearch(query, [row.antimicrobial, row.patientCode, row.department, row.indication])), [rows, status, query])
+  const filtered = useMemo(() => rows.filter(row => (status === 'all' || row.approvalStatus === status) && matchesSearch(query, [row.antimicrobial, antimicrobialName(row.antimicrobial, 'el'), row.patientCode, row.department, row.indication])), [rows, status, query])
   // The arrows in the headers sort the whole filtered list (newest start first); then the page is cut.
   const { sorted: sortedRows, sort, onSort } = useTableSort(filtered, {
     started: row => row.startedAt,
-    antibiotic: row => row.antimicrobial,
+    antibiotic: row => antimicrobialName(row.antimicrobial, en ? 'en' : 'el'),
     dose: row => [row.dose, row.route].filter(Boolean).join(' · '),
     indication: row => row.indication,
     patient: row => row.patientCode,
@@ -97,7 +98,7 @@ export function PharmacyApprovals({ organizationId, en, canDecide, canOpenRecord
         rowKey={row => row.id}
         rowProps={row => (canOpenRecord && row.caseId ? { className: 'clickable-row', onClick: () => navigate(`/surveillance/${row.caseId}`) } : {})}
         renderRow={row => { const badge = STATUS[row.approvalStatus] || STATUS.pending; return <>
-          <td>{fmtDay(row.startedAt)}</td><td><strong>{row.antimicrobial}</strong></td><td>{[row.dose, row.route].filter(Boolean).join(' · ') || '—'}</td><td>{row.indication || '—'}</td><td style={{ whiteSpace: 'nowrap' }}>{row.patientCode || '—'}</td><td>{(en ? row.departmentEn : row.department) || '—'}</td>
+          <td>{fmtDay(row.startedAt)}</td><td><strong>{antimicrobialName(row.antimicrobial, en ? 'en' : 'el')}</strong></td><td>{[row.dose, row.route].filter(Boolean).join(' · ') || '—'}</td><td>{row.indication || '—'}</td><td style={{ whiteSpace: 'nowrap' }}>{row.patientCode || '—'}</td><td>{(en ? row.departmentEn : row.department) || '—'}</td>
           <td><StatusBadge tone={badge[2]}>{badge[en ? 1 : 0]}</StatusBadge></td>
           {canDecide && <td onClick={event => event.stopPropagation()}>{row.approvalStatus === 'pending' && <div className="row-actions">
             <Button variant="secondary" disabled={busyId === row.id} onClick={() => decide(row, 'approved')}><Check size={15} />{en ? 'Approve' : 'Έγκριση'}</Button>

@@ -208,10 +208,11 @@ const roleMenuPolicy: Readonly<Record<string, ListPolicy | GroupedPolicy>>=Objec
     ['meetings'],
     ['pharmacy','occupationalHealth'],
   ),
+  // The pharmacy's own indicators are the «Indicators» tab of Pharmacy: no second, hospital-wide list (owner, 17/12/2026).
   [ROLES.PHARMACY]:policy(
-    ['dashboard','pharmacy','indicators','calendar'],
+    ['dashboard','pharmacy','calendar'],
     ['documents','library'],
-    ['management','occupationalHealth'],
+    ['management','occupationalHealth','indicators'],
   ),
   [ROLES.DOCTOR_REVIEWER]:policy(
     ['dashboard','surveillance','laboratory','indicators','calendar'],
