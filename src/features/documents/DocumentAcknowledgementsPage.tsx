@@ -23,6 +23,7 @@ import {
 } from './acknowledgementLog'
 import { type AcknowledgementLog, type AckMember, type DemoEmployee, type Distribution, type DistributionEntry } from './acknowledgementLog'
 import './documentAcknowledgements.css'
+import { lastRecordClass } from '../../core/navigation/lastRecord'
 import { DepartmentReadsView } from './DepartmentReadsView'
 
 // A document announcement as the notification context keeps it.
@@ -144,7 +145,7 @@ export function DocumentAcknowledgementsPage() {
     const mine = (n.visibleAnnouncements as NotifAnnouncement[]).filter((a) => a.requiresAck && String(a.linkPath || '').startsWith(DOCUMENT_LINK_PREFIX))
     return <Page title={en ? 'My protocols to read' : 'Πρωτόκολλα προς ανάγνωση'} subtitle={en ? 'Documents sent to you for read acknowledgement.' : 'Έγγραφα που σας στάλθηκαν για επιβεβαίωση ανάγνωσης.'}>
       <section className="surface record-section"><table className="record-table"><thead><tr><th>{en ? 'Document' : 'Έγγραφο'}</th><th>{en ? 'Sent' : 'Απεστάλη'}</th><th>{en ? 'Status' : 'Κατάσταση'}</th></tr></thead>
-        <tbody>{mine.map((a) => <tr key={a.id} className="clickable-row" onClick={() => navigate(a.linkPath)}><td>{a.title}</td><td>{fmtDay(a.createdAt, en)}</td><td><span className={`document-ack-status ${a.acknowledged ? 'acknowledged' : 'pending'}`}>{a.acknowledged ? (en ? 'Read' : 'Διαβάστηκε') : (en ? 'Pending' : 'Εκκρεμεί')}</span></td></tr>)}</tbody></table>
+        <tbody>{mine.map((a) => <tr key={a.id} className={`clickable-row ${lastRecordClass(a.linkPath)}`.trim()} onClick={() => navigate(a.linkPath)}><td>{a.title}</td><td>{fmtDay(a.createdAt, en)}</td><td><span className={`document-ack-status ${a.acknowledged ? 'acknowledged' : 'pending'}`}>{a.acknowledged ? (en ? 'Read' : 'Διαβάστηκε') : (en ? 'Pending' : 'Εκκρεμεί')}</span></td></tr>)}</tbody></table>
         {!mine.length && <div className="inline-empty">{en ? 'Nothing has been sent to you.' : 'Δεν σας έχει σταλεί κάποιο έγγραφο.'}</div>}</section>
     </Page>
   }

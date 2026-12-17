@@ -3,6 +3,7 @@
 // tiles: in the Demo from the sample hospital's records, in a hospital from
 // the database. Nothing pending shows no task; a department manager's tiles
 // and tasks count only their department.
+import { readSource } from './helpers/readSource'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { configureDataEnvironment } from '../src/core/data/dataEnvironment'
@@ -131,6 +132,16 @@ describe('work the user cannot open', () => {
       '/controls',
       '/surveillance',
     ])
+  })
+})
+
+describe('the Doctor Reviewer approvals', () => {
+  it('opens the antibiotic approvals list from the home task, not the whole surveillance', () => {
+    const tasks = dashboardTasks('doctor_reviewer', { pendingApprovals: 2 })
+    expect(tasks.map(task => task.to)).toEqual(['/pharmacy?tab=approvals'])
+    expect(readSource('src/app/App.tsx')).toContain('<Route path="pharmacy" element={gateAny([CAPABILITIES.VIEW_PHARMACY,CAPABILITIES.MANAGE_ANTIMICROBIAL_THERAPY],<PharmacyPage/>)}/>')
+    expect(readSource('src/features/dashboard/DashboardPage.tsx')).toContain("const HOME_ONLY_SCREENS: Record<string, string[]>={[ROLES.DOCTOR_REVIEWER]:['/pharmacy']}")
+    expect(readSource('src/features/pharmacy/PharmacyPage.tsx')).toContain('const approvalsOnly = canApprovals && !can(role, CAPABILITIES.VIEW_PHARMACY, addOns, custom)')
   })
 })
 

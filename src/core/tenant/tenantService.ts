@@ -15,6 +15,18 @@ import { isOwnerPreview,previewDeletionImpact,previewDemoSeedResult,previewDemos
 
 export async function listMemberships(userId: string | null | undefined): Promise<Membership[]> {
   if (!supabase || !userId) return []
+  return loadMemberships('user_id', userId)
+}
+
+// The Owner's «Προβολή ως» a specific user: that user's membership as the user's own session builds it (role, departments,
+// add-ons, custom role), read under the Owner's access. Null when it is not active.
+export async function getPreviewMembership(membershipId: string | null | undefined): Promise<Membership | null> {
+  if (!supabase || !membershipId) return null
+  return (await loadMemberships('id', membershipId))[0] || null
+}
+
+async function loadMemberships(column: 'user_id' | 'id', value: string): Promise<Membership[]> {
+  if (!supabase) return []
   const { data, error } = await supabase
     .from('organization_members')
     .select(`
@@ -25,7 +37,7 @@ export async function listMemberships(userId: string | null | undefined): Promis
       add_ons:organization_member_capabilities(capability),
       assignments:work_assignments(id, assignment_type, source_type, source_id, status, due_at, department_id)
     `)
-    .eq('user_id', userId)
+    .eq(column, value)
     .eq('status', 'active')
   if (error) throw error
   const active = (data ?? []).filter((membership) => membership.organization?.status === 'active')
@@ -367,6 +379,18 @@ export async function listOrganizationMembersDetailed(organizationId: string | n
     const invitationStatus = invitationState(invite)
     return { id: row.id, userId: row.user_id, role: row.role, status: row.status, username: profile.username || '—', name: profile.full_name || '—', email: profile.contact_email || invite?.delivery_email || '', phone: profile.phone || '', jobTitle: profile.job_title || '', invitationStatus, invitationCreatedAt: invite?.created_at || null, invitationExpiresAt: invite?.expires_at || null, createdAt: row.created_at || null }
   })
+}
+
+// The departments of each membership (organization_member_scopes), for the Owner's «Προβολή ως» user list, which shows
+// only the users of the chosen division or department.
+export async function listMembershipDepartments(membershipIds: string[]): Promise<Map<string, string[]>> {
+  const result = new Map<string, string[]>()
+  const ids = [...new Set(membershipIds.filter(Boolean))]
+  if (!supabase || !ids.length) return result
+  const { data, error } = await supabase.from('organization_member_scopes').select('membership_id,department_id').in('membership_id', ids)
+  if (error) throw error
+  for (const row of data || []) { if (!row.membership_id || !row.department_id) continue; result.set(row.membership_id, [...(result.get(row.membership_id) || []), row.department_id]) }
+  return result
 }
 
 export async function manageOrganizationUser(payload: Record<string, unknown>) {

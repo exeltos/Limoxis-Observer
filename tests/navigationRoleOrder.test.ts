@@ -39,7 +39,9 @@ describe('sidebar order per role', () => {
     const labels = role => navigationFor({ role }).map(item => item.label || item.key)
     expect(labels(ROLES.HOSPITAL_ADMIN).slice(0, 2)).toEqual(['sidebarNav.home', 'sidebarNav.indicators'])
     for (const role of [ROLES.HOSPITAL_ADMIN, ROLES.PLATFORM_OWNER, ROLES.HOSPITAL_DIRECTOR]) expect(order(role).join(' '), role).not.toMatch(/(^|[: ])indicators( |$)/)
-    for (const role of [ROLES.INFECTION_CONTROL_MEMBER, ROLES.PHARMACY]) expect(navigationFor({ role }).map(item => item.key), role).toContain('indicators')
+    expect(navigationFor({ role: ROLES.INFECTION_CONTROL_MEMBER }).map(item => item.key)).toContain('indicators')
+    // The pharmacy sees its indicators in the «Indicators» tab of Pharmacy.
+    expect(navigationFor({ role: ROLES.PHARMACY }).map(item => item.key)).not.toContain('indicators')
     // «Indicators & objectives» holds the indicators: one entry, never both.
     for (const role of [ROLES.INFECTION_CONTROL_LEAD, ROLES.QUALITY_MANAGER]) {
       const keys = navigationFor({ role }).map(item => item.key)

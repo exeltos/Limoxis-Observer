@@ -55,7 +55,7 @@ describe('Interviews model', () => {
     const scheduled = candidates.find(item => item.status === 'interview_scheduled')
     expect(nextInterview(scheduled)?.status).toBe('scheduled')
     expect(latestEvaluation(candidates.find(item => item.status === 'offer'))?.overallRating).toBe(4.5)
-    expect(upcomingInterviews(candidates).map(item => item.candidate.id)).toEqual([scheduled.id])
+    expect(upcomingInterviews(candidates).map(item => item.candidate.id)).toEqual([scheduled.id, 'demo-cand-8'])
   })
 
   it('prepares the employee of a hired candidate and finds one already in the registry', () => {

@@ -7,7 +7,7 @@ import { uxPolicyFor, recordWithinRoleScope, employeeWithinRoleScope, canSeeSens
 import { SCOPES } from '../permissions/accessModel'
 import { kitchenDepartmentCapabilities } from '../permissions/kitchenDepartment'
 import { dialysisDepartmentCapabilities } from '../permissions/dialysisDepartment'
-import { getPlatformOwnerDemoMembership, listMemberships, listPlatformOwnerOrganizations, openPlatformOwnerDemo } from './tenantService'
+import { getPlatformOwnerDemoMembership, getPreviewMembership, listMemberships, listPlatformOwnerOrganizations, openPlatformOwnerDemo } from './tenantService'
 import { isOwnerPreview } from '../preview/ownerPreview'
 import { configureDataEnvironment } from '../data/dataEnvironment'
 import { readSessionJson, removeSessionValue, writeSessionJson } from '../storage/browserStorage'
@@ -42,7 +42,7 @@ function savedSelection(userId: string | null | undefined): SavedSelection | nul
 }
 
 // A saved role preview: the department (department roles) or the division and its departments (Division Director).
-const restoredPreview=(saved: Partial<RolePreview>): RolePreview=>({role:saved.role as string,department:saved.department||'',departmentName:saved.departmentName||'',departmentKind:saved.departmentKind||'',division:saved.division||'',divisionName:saved.divisionName||'',departmentIds:Array.isArray(saved.departmentIds)?saved.departmentIds:[]})
+const restoredPreview=(saved: Partial<RolePreview>): RolePreview=>({role:saved.role as string,department:saved.department||'',departmentName:saved.departmentName||'',departmentKind:saved.departmentKind||'',division:saved.division||'',divisionName:saved.divisionName||'',departmentIds:Array.isArray(saved.departmentIds)?saved.departmentIds:[],memberId:saved.memberId||'',memberName:saved.memberName||''})
 
 function withTimeout<T>(promise: Promise<T>,ms=HYDRATION_TIMEOUT_MS): Promise<T>{
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -192,9 +192,23 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
   const withDemoAdminHealth = (item: Membership | null): Membership | null => realDemoTenant && item?.role === ROLES.HOSPITAL_ADMIN
     ? {...item, customCapabilities: [...new Set([...(item.customCapabilities || []), 'view_occupational_health', 'manage_occupational_health'])]}
     : item
-  const membership = useMemo(() => withDemoAdminHealth(previewMembership()), [baseMembership, rolePreview, canRolePreview, tenant?.mode, platformDemoMode, realDemoTenant]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Preview as a specific user of a hospital (owner, 16/12/2026): that user's own membership (departments, add-ons).
+  const previewMemberId = canRolePreview && tenant?.mode !== 'demo' && !platformDemoMode ? rolePreview?.memberId || '' : ''
+  const [previewMember, setPreviewMember] = useState<Membership | null>(null)
+  useEffect(() => {
+    let active = true
+    if (!previewMemberId) { setPreviewMember(null); return undefined }
+    getPreviewMembership(previewMemberId).then(row => { if (active) setPreviewMember(row) }).catch(() => { if (active) setPreviewMember(null) })
+    return () => { active = false }
+  }, [previewMemberId])
+  const membership = useMemo(() => withDemoAdminHealth(previewMembership()), [baseMembership, rolePreview, canRolePreview, tenant?.mode, platformDemoMode, realDemoTenant, previewMember]) // eslint-disable-line react-hooks/exhaustive-deps
   function previewMembership(): Membership | null {
     if (!(rolePreview?.role && canRolePreview)) return baseMembership
+    if (previewMemberId) {
+      // Until the user's membership arrives the preview shows no department rather than the Owner's whole hospital.
+      if (previewMember?.id !== previewMemberId) return {...baseMembership as Membership, role: rolePreview.role, departmentIds: [], departmentNames: [], capabilities: [], customCapabilities: [], assignments: [], registerDepartmentIds: [], supplierDepartmentIds: [], previewDepartment: null}
+      return {...previewMember, role: previewMember.role, organization: baseMembership?.organization ?? previewMember.organization, previewDepartment: null}
+    }
     // «Προβολή ως» in a hospital has no chosen department: «Μητρώα» and «Προμηθευτές» stay hidden (owner, 11/12/2026);
     // the sample data keeps them.
     const previewMenuIds = tenant?.mode === 'demo' || platformDemoMode ? undefined : []
@@ -298,15 +312,17 @@ export function TenantProvider({ children }: { children?: ReactNode }) {
     // The Division Director's preview: the division and the departments it covers.
     updateRolePreviewDivision: (division='', divisionName='', departmentIds: string[]=[]) => { if (canRolePreview) setRolePreview(current=>current?{...current,division,divisionName,departmentIds:[...departmentIds]}:current) },
     // The division a Division Director looks at (home «Διεύθυνση ▾»); in a preview, the previewed one.
-    divisionId: canRolePreview && rolePreview?.role === ROLES.DIVISION_DIRECTOR ? (membership?.divisionId || null) : selectedDivision,
+    divisionId: canRolePreview && rolePreview?.role === ROLES.DIVISION_DIRECTOR && !previewMemberId ? (membership?.divisionId || null) : selectedDivision,
     selectDivision: setSelectedDivision,
     updateRolePreviewDepartment: (department='', departmentName='', departmentKind='') => { if (canRolePreview) setRolePreview(current=>current?{...current,department,departmentName,departmentKind}:current) },
+    // A specific user of the hospital: their role and their own departments ('' goes back to the role alone).
+    updateRolePreviewMember: (memberId='', memberName='', memberRole='') => { if (canRolePreview) setRolePreview(current=>current?{...current,role:memberId&&memberRole?memberRole:current.role,memberId,memberName}:current) },
     stopRolePreview: () => setRolePreview(null),
     uxPolicy: uxPolicyFor(workplaceScope.role),
     canAccessRecord: (record) => recordWithinRoleScope({role: workplaceScope.role, membership: workplaceScope.membership, userId:user?.id, record}),
     canAccessEmployee: (record) => employeeWithinRoleScope({role: workplaceScope.role, membership: workplaceScope.membership, userId:user?.id, record}),
     canSeeSensitiveEmployeeHealth: canSeeSensitiveEmployeeHealth(workplaceScope.role,workplaceScope.membership?.capabilities,workplaceScope.membership?.customCapabilities),
-  }), [tenant, membership, workplaceScope, workplace, memberships, activeMembershipId, actualRole, rolePreview, selectedDivision, tenantLoading, canRolePreview, setTenantByMembership, enterPlatformDemo, enterSampleDemo, enterDemoOrganization, returnToPlatform, reloadMemberships, user?.id, isDemoSession, platformDemoMode])
+  }), [tenant, membership, workplaceScope, workplace, memberships, activeMembershipId, actualRole, rolePreview, previewMemberId, selectedDivision, tenantLoading, canRolePreview, setTenantByMembership, enterPlatformDemo, enterSampleDemo, enterDemoOrganization, returnToPlatform, reloadMemberships, user?.id, isDemoSession, platformDemoMode])
 
   return <TenantContext.Provider value={value}>{children}</TenantContext.Provider>
 }

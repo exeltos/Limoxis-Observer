@@ -5,6 +5,7 @@ import { Page } from '../../design-system/Page'
 import { OverflowMenu } from '../../design-system/OverflowMenu'
 import { FilterBar, FilterSelect } from '../../design-system/FilterBar'
 import { RegistryTable } from '../../design-system/RegistryTable'
+import { useTableSort } from '../../design-system/useTableSort'
 import { RegistryPagination } from '../../design-system/RegistryPagination'
 import { StatusBadge } from '../../design-system/StatusBadge'
 import { ExportMenu } from '../../design-system/ExportMenu'
@@ -48,6 +49,8 @@ function InterviewsListPage() {
   const positions = useMemo(() => positionsOf(candidates), [candidates])
   const rows = useMemo(() => filterCandidates(candidates, { query, status, position, language }).sort((a, b) => String(b.appliedOn || '').localeCompare(String(a.appliedOn || '')) || String(b.code).localeCompare(String(a.code))), [candidates, query, status, position, language])
   useEffect(() => setPage(1), [query, status, position, pageSize])
+  // Header arrows sort the whole list, then the page is cut (owner, 16/12/2026).
+  const { sorted, sort, onSort } = useTableSort(rows, { name: item => item.fullName, code: item => item.code, position: item => item.requestedPosition, applied: item => item.appliedOn, status: item => item.status })
 
   if (!state) return <Page fill title={en ? 'Interviews' : 'Συνεντεύξεις'}><div className="inline-empty">{loading ? (en ? 'Loading…' : 'Φόρτωση…') : (en ? 'The applications could not be loaded.' : 'Δεν ήταν δυνατή η φόρτωση των αιτήσεων.')}</div></Page>
 
@@ -72,8 +75,8 @@ function InterviewsListPage() {
         <FilterSelect label={en ? 'Position' : 'Θέση'} value={position} onChange={setPosition}><option value="all">{en ? 'All positions' : 'Όλες οι θέσεις'}</option>{positions.map(item => <option key={item} value={item}>{item}</option>)}</FilterSelect>
       </FilterBar>
       <div className="scroll-table" ref={registry.scrollRef as RefObject<HTMLDivElement>}>
-        <RegistryTable sortable={false} bare rows={rows.slice((safePage - 1) * pageSize, safePage * pageSize)} rowKey={item => item.id}
-          columns={[{ key: 'name', label: en ? 'Candidate' : 'Υποψήφιος' }, { key: 'code', label: en ? 'Code' : 'Κωδικός' }, { key: 'position', label: en ? 'Position' : 'Θέση' }, { key: 'applied', label: en ? 'Applied' : 'Αίτηση' }, { key: 'status', label: en ? 'Status' : 'Κατάσταση' }]}
+        <RegistryTable sort={sort} onSort={onSort} bare rows={sorted.slice((safePage - 1) * pageSize, safePage * pageSize)} rowKey={item => item.id}
+          columns={[{ key: 'name', label: en ? 'Candidate' : 'Υποψήφιος', sortable: true }, { key: 'code', label: en ? 'Code' : 'Κωδικός', sortable: true }, { key: 'position', label: en ? 'Position' : 'Θέση', sortable: true }, { key: 'applied', label: en ? 'Applied' : 'Αίτηση', sortable: true }, { key: 'status', label: en ? 'Status' : 'Κατάσταση', sortable: true }]}
           rowProps={item => ({ ...registry.rowProps(item.id), onClick: () => open(item), onKeyDown: event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(item) } } })}
           empty={!rows.length} emptyFiltered={candidates.length > 0} onClearFilters={clear} emptyIcon={Inbox}
           emptyTitle={candidates.length ? (en ? 'No application matches' : 'Καμία αίτηση δεν ταιριάζει') : (en ? 'No applications yet' : 'Δεν υπάρχουν αιτήσεις')}

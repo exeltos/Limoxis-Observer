@@ -19,6 +19,7 @@ import { CULTURE_GROUPS, cultureItems, cultureYear, offProgramme, samplingRounds
 import { loadCultureControls, loadCultureSamples } from './cultureProgrammeService'
 import './cultureProgramme.css'
 import type { CultureItem, CultureLine, CultureMonth, CultureResultRow, CultureProgrammeData, EnvironmentalResult, EnvironmentalStandard, OpenRound, SamplingRound } from './environmentTypes'
+import { lastRecordClass } from '../../core/navigation/lastRecord'
 import type { Handler } from './surveillanceTypes'
 
 // Surveillance › Culture programme (infection control lead, hospital administrator): the environmental cultures of the
@@ -238,7 +239,7 @@ function ResultsDialog({ open, en, t, dep, onClose }: ResultsDialogProps) {
           const outside = result ? isOutsideLimit(result, limit == null ? null : { limitCfu: limit }) : false
           const pending = !result || result.resultStatus === 'draft'
           const growth = isGrowth(result)
-          return <tr key={key} className="registry-row-clickable" tabIndex={0} onClick={() => navigate(`/laboratory/${encodeURIComponent(sample.id as string)}`)}>
+          return <tr key={key} className={`registry-row-clickable ${lastRecordClass(`/laboratory/${sample.id}`)}`.trim()} tabIndex={0} onClick={() => navigate(`/laboratory/${encodeURIComponent(sample.id as string)}`)}>
             <td><strong>{sample.point || sample.location || sample.source || '—'}</strong>{sample.environmentalPosition && <small>{en ? 'spot' : 'θέση'} {sample.environmentalPosition}</small>}</td>
             <td>{sample.environmentalPlate || '—'}</td>
             <td>{environmentalMethodLabel(sample.environmentalMethod, t) || '—'}</td>

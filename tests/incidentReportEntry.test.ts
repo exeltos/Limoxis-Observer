@@ -113,6 +113,8 @@ describe('people involved: from the staff or by hand (owner 12/12/2026)', () => 
     expect(involvedPeopleList('Α · Νοσηλεύτρια\n\n Συνοδός ')).toEqual(['Α · Νοσηλεύτρια', 'Συνοδός'])
     expect(involvedPeopleText(['Α', ' Β '])).toBe('Α\nΒ')
     expect(readSource('src/features/quality/InvolvedPeopleField.tsx')).toContain('allowCustom')
+    expect(readSource('src/features/quality/InvolvedPeopleField.tsx')).toContain("employee.employmentStatus === 'leave'")
+    expect(readSource('src/features/quality/InvolvedPeopleField.tsx')).not.toContain('limit={30}')
     expect(readSource('src/features/quality/QualityRecordPage.tsx')).toContain('<InvolvedPeopleField')
   })
 })

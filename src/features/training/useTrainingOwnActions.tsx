@@ -26,8 +26,9 @@ function periodText(start: string,due: string){
  if(start.slice(0,4)!==due.slice(0,4))return `${fmt(start)} – ${fmt(due)}`
  return `${fmt(start).replace(/\/\d{4}$/,'')} – ${fmt(due)}`
 }
-interface OwnActionsOptions { state: TrainingState, language: string, isDemo: boolean, organizationId: string|null, setRequests: (rows: TrainingParticipationRequest[])=>void }
-export function useTrainingOwnActions({state,language,isDemo,organizationId,setRequests}: OwnActionsOptions){
+// canRequest false: the role asks for no programme (HR Office, Division Director; owner, 16/12/2026), so «Αίτηση» gives way to «—».
+interface OwnActionsOptions { state: TrainingState, language: string, isDemo: boolean, organizationId: string|null, setRequests: (rows: TrainingParticipationRequest[])=>void, canRequest?: boolean }
+export function useTrainingOwnActions({state,language,isDemo,organizationId,setRequests,canRequest=true}: OwnActionsOptions){
  const en=language==='en',tr=(el: string,enText: string)=>en?enText:el
  const {notify,notifyError,confirm}=useFeedback(),navigate=useNavigate()
  const [certBusyId,setCertBusyId]=useState<string|null>(null),[openBusyId,setOpenBusyId]=useState<string|null>(null)
@@ -80,6 +81,7 @@ export function useTrainingOwnActions({state,language,isDemo,organizationId,setR
   if(me==='pending')return <><span className="status-badge info">{tr('Αίτηση σε αναμονή','Request pending')}</span><IconButton size="sm" className="training-request-cancel" label={tr('Ακύρωση αίτησης','Cancel request')} disabled={Boolean(cancelBusyId)} onClick={event=>{event.stopPropagation();void cancelRequest(row)}}><X size={14}/></IconButton></>
   // A rejected request: the reason on the badge, and «Νέα αίτηση» while the programme is still open.
   if(me==='rejected')return <><span className="status-badge danger" title={row.request?.decisionReason||undefined}>{tr('Απορρίφθηκε','Rejected')}</span>{row.state!=='completed'&&<Button variant="secondary" className="training-my-open" onClick={event=>{event.stopPropagation();setRequesting(row);setRequestNote('')}}><Send size={14}/>{tr('Νέα αίτηση','New request')}</Button>}</>
+  if(me==='request'&&!canRequest)return '—'
   if(me==='request')return <Button variant="secondary" className="training-my-open" onClick={event=>{event.stopPropagation();setRequesting(row);setRequestNote('')}}><Send size={14}/>{tr('Αίτηση','Request')}<span className="training-request-more">{tr(' συμμετοχής',' to attend')}</span></Button>
   return '—'
  }

@@ -50,14 +50,17 @@ export function PharmacyPage() {
   const canApprovals = therapies.read && (canDecide || can(role, CAPABILITIES.MANAGE_ANTIMICROBIAL_THERAPY, addOns, custom) || can(role, CAPABILITIES.REVIEW_CLINICAL, addOns, custom))
   const canIndicators = can(role, CAPABILITIES.VIEW_INDICATORS, addOns, custom)
   const canOpenCase = can(role, CAPABILITIES.VIEW_SURVEILLANCE, addOns, custom)
-  const tabs = [
+  // A role that approves antibiotics without the pharmacy (the Doctor Reviewer) gets the approvals list only,
+  // opened from its home (owner, 17/12/2026).
+  const approvalsOnly = canApprovals && !can(role, CAPABILITIES.VIEW_PHARMACY, addOns, custom)
+  const tabs = approvalsOnly ? [{ value: 'approvals', label: en ? 'Antibiotic approvals' : 'Εγκρίσεις αντιβιοτικών', icon: ShieldCheck }] : [
     { value: 'consumption', label: en ? 'Consumption' : 'Κατανάλωση', icon: Pill },
     canApprovals && { value: 'approvals', label: en ? 'Antibiotic approvals' : 'Εγκρίσεις αντιβιοτικών', icon: ShieldCheck },
     canIndicators && { value: 'indicators', label: en ? 'Indicators' : 'Δείκτες', icon: Activity },
   ].filter(Boolean)
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const tab = tabs.some(item => item.value === params.get('tab')) ? params.get('tab') || 'consumption' : 'consumption'
+  const tab = approvalsOnly ? 'approvals' : tabs.some(item => item.value === params.get('tab')) ? params.get('tab') || 'consumption' : 'consumption'
   const setTab = (next: string) => setParams(current => { const copy = new URLSearchParams(current); copy.set('tab', next); return copy }, { replace: true })
   const [rows, setRows] = useState<DispensingRecord[]>([])
   const [ddd, setDdd] = useState<Record<string, number>>({})
@@ -132,7 +135,7 @@ export function PharmacyPage() {
     kpis.current && { key: 'departments', always: true, value: 0, display: `${kpis.current.departments}/${kpis.allDepartments}`, label: en ? 'departments' : 'τμήματα', tone: kpis.current.departments >= kpis.allDepartments ? 'good' : 'warning', title: [kpiPeriod, en ? 'every department, every month' : 'όλα τα τμήματα, κάθε μήνα'].join(' · ') },
   ].filter(Boolean)} />
   return (
-    <Page fill title={en ? 'Pharmacy' : 'Φαρμακείο'}
+    <Page fill title={approvalsOnly ? (en ? 'Antibiotic approvals' : 'Εγκρίσεις αντιβιοτικών') : en ? 'Pharmacy' : 'Φαρμακείο'}
       actions={canRecord && consumption && <Button onClick={() => navigate('/pharmacy/dispensing/new')}><Plus size={16} />{en ? 'Dispensing period' : 'Περίοδος χορήγησης'}</Button>}>
       {tabs.length > 1 && <CanonicalTabs items={tabs} value={tab} onChange={setTab} ariaLabel={en ? 'Pharmacy' : 'Φαρμακείο'} />}
       <section className={`surface registry-workspace workspace-column workspace-fill pharmacy-workspace pharmacy-tab-${tab}`}>

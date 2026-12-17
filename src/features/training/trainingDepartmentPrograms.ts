@@ -51,6 +51,8 @@ export function programInDepartment(program: DepartmentProgramView, department: 
 // laboratory), and the Division Director for the departments of their division (owner, 15/12/2026). The Department
 // User, the Link Nurse and the laboratory worker never edit a training.
 export const DEPARTMENT_HEAD_ROLES: ReadonlySet<string> = new Set(['department_manager', 'laboratory_head', 'division_director'])
+// The roles that ask for no training programme: «Αίτηση συμμετοχής» and «Οι αιτήσεις μου» are hidden (owner, 16/12/2026).
+export const NO_REQUEST_ROLES: ReadonlySet<string> = new Set(['hr_office', 'division_director'])
 export const isDepartmentHead = (role: string | null | undefined) => DEPARTMENT_HEAD_ROLES.has(String(role || ''))
 type OwnDepartments = TrainingDepartment | TrainingDepartment[] | null | undefined
 const departmentList = (own: OwnDepartments): TrainingDepartment[] => (Array.isArray(own) ? own : own ? [own] : []).filter(Boolean)

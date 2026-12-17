@@ -63,7 +63,7 @@ export function MeetingGroupsList({ data, onOpen, language }: { data: ReturnType
   const rows = useMemo(() => data.groups.map(group => ({ group, status: groupStatus(group, data.meetings.meetings, today) })), [data.groups, data.meetings.meetings, today])
   return <>
     <RegistryTable className="quality-table" rows={rows} rowKey={row => row.group.id} error={data.error} onRetry={data.reload}
-      columns={[{ key: 'group', label: en ? 'Department' : 'Τμήμα' }, { key: 'frequency', label: en ? 'Meets' : 'Συχνότητα' }, { key: 'last', label: en ? 'Last meeting' : 'Τελευταία' }, { key: 'next', label: en ? 'Next due' : 'Επόμενη' }, { key: 'meetings', label: en ? 'Meetings' : 'Συναντήσεις' }]}
+      columns={[{ key: 'group', label: en ? 'Department' : 'Τμήμα', sortValue: ({ group }) => (en ? group.departmentEn || group.department : group.department) || group.name || '' }, { key: 'frequency', label: en ? 'Meets' : 'Συχνότητα', sortValue: ({ group }) => Number(group.frequencyDays) || 0 }, { key: 'last', label: en ? 'Last meeting' : 'Τελευταία', sortValue: ({ status }) => status.last?.meetingDate || '' }, { key: 'next', label: en ? 'Next due' : 'Επόμενη', sortValue: ({ status }) => status.nextDue || '' }, { key: 'meetings', label: en ? 'Meetings' : 'Συναντήσεις', sortValue: ({ status }) => status.meetings.length }]}
       emptyTitle={en ? 'No meeting groups' : 'Δεν υπάρχουν ομάδες συναντήσεων'} emptyText={en ? 'Quality defines one group per department, with how often it meets.' : 'Η Ποιότητα ορίζει μία ομάδα ανά τμήμα, με τη συχνότητα των συναντήσεών του.'}
       rowProps={row => ({ className: 'registry-row-clickable', tabIndex: 0, onClick: () => onOpen(row.group), onKeyDown: event => { if (event.key === 'Enter') onOpen(row.group) } })}
       renderRow={({ group, status }) => <>
@@ -148,7 +148,7 @@ export function MeetingGroupPage({ groupId: ownGroupId = null, home = '/meetings
           <td><strong>{localCode(meeting.code, language) || '—'}</strong><small>{kindLabel(meeting.kind, en)}</small></td>
           <td className="nowrap-cell">{formatDay(meeting.meetingDate, language)}</td>
           <td>{(meeting.topics || []).length || String(meeting.agenda || '').split(/\n+/).filter(Boolean).length}</td>
-          <td>{presentOf(meeting)}{(meeting.participants || []).length ? ` / ${meeting.participants.length}` : ''}</td>
+          <td>{(meeting.participants || []).length ? `${presentOf(meeting)} / ${meeting.participants.length}` : <span title={en ? 'Attendance not recorded' : 'Δεν καταγράφηκαν οι παρόντες'}>—</span>}</td>
           <td>{(parts => parts.length || meeting.trainingProgramKey || meeting.trainingHeld ? <>{parts.join(' · ')}{(meeting.trainingProgramKey || meeting.trainingHeld) && <>{parts.length ? ' · ' : ''}{meeting.trainingProgramKey ? <button type="button" className="meeting-link" onClick={event => { event.stopPropagation(); goTo(`/training/${meeting.trainingProgramKey}`, { tab }) }}>{en ? 'Training' : 'Εκπαίδευση'}</button> : (en ? 'Training' : 'Εκπαίδευση')}</>}</> : '—')([meeting.decisions.length > 0 && (en ? 'Decision' : 'Απόφαση'), meetingCapas(capas, meeting).length > 0 && (en ? 'Action' : 'Ενέργεια')].filter(Boolean) as string[])}</td>
         </>} />
     </RecordTabPanel>}

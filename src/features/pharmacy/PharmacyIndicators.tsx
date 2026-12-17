@@ -53,6 +53,8 @@ export function PharmacyIndicators({ organizationId, en, onRows, totals = null }
   const { sorted: sortedRows, sort, onSort } = useTableSort(state.rows, {
     indicator: row => (en ? row.titleEn || row.titleEl : row.titleEl),
     result: row => (row.value == null ? null : Number(row.value)),
+    // The ratio sorts by its numerator (the amount counted), the denominator breaks ties only through the stable sort.
+    ratio: row => (row.evidence === 'manual' || row.numerator == null ? null : Number(row.numerator)),
     target: row => (row.target == null ? null : Number(row.target)),
     status: row => row.status,
   })
@@ -69,7 +71,7 @@ export function PharmacyIndicators({ organizationId, en, onRows, totals = null }
         columns={[
           { key: 'indicator', label: en ? 'Indicator' : 'Δείκτης', sortable: true },
           { key: 'result', label: en ? 'Result' : 'Αποτέλεσμα', sortable: true },
-          { key: 'ratio', label: en ? 'Numerator / denominator' : 'Αριθμητής / παρονομαστής' },
+          { key: 'ratio', label: en ? 'Numerator / denominator' : 'Αριθμητής / παρονομαστής', sortable: true },
           { key: 'target', label: en ? 'Target' : 'Στόχος', sortable: true },
           { key: 'status', label: en ? 'Status' : 'Κατάσταση', sortable: true },
         ]}

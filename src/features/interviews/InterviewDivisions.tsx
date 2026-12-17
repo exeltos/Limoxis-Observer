@@ -18,7 +18,7 @@ import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { useTenant } from '../../core/tenant/TenantContext'
 import { useContextualNavigation } from '../../core/navigation/useContextualNavigation'
 import { CandidateStatusBadge } from './InterviewsShared'
-import { PROFESSIONAL_CATEGORIES, categoryLabel, employmentLabel, fmtDay, languageLabel, levelLabel } from './interviewsModel'
+import { PROFESSIONAL_CATEGORIES, categoryLabel, employmentLabel, fmtDay, languageLabel, levelLabel, statusLabel } from './interviewsModel'
 import { interviewsErrorMessage, loadDivisionCandidates, loadDivisionDirectors, loadDivisions, removeDivision, saveDivision } from './interviewsService'
 import { TableSkeleton } from '../../design-system/LoadingSkeleton'
 import type { Candidate, Division, DivisionDraft } from './interviewsTypes'
@@ -96,7 +96,7 @@ export function DivisionInterviewsPage() {
   return <Page fill className="registry-fill-page interviews-page" title={en ? 'Interviews' : 'Συνεντεύξεις'} subtitle={en ? 'The candidates for the positions of your division: give your opinion on each.' : 'Οι υποψήφιοι για τις θέσεις της διεύθυνσής σας: δώστε τη γνώμη σας για καθέναν.'}>
     <section className="surface registry-workspace workspace-column workspace-fill">
       <div className="scroll-table">
-        <RegistryTable sortable={false} bare rows={rows || []} rowKey={item => item.id} columns={[{ key: 'name', label: en ? 'Candidate' : 'Υποψήφιος' }, { key: 'position', label: en ? 'Position' : 'Θέση' }, { key: 'applied', label: en ? 'Applied' : 'Αίτηση' }, { key: 'status', label: en ? 'Status' : 'Κατάσταση' }]}
+        <RegistryTable bare rows={rows || []} rowKey={item => item.id} columns={[{ key: 'name', label: en ? 'Candidate' : 'Υποψήφιος', sortValue: item => item.fullName || '' }, { key: 'position', label: en ? 'Position' : 'Θέση', sortValue: item => item.requestedPosition || '' }, { key: 'applied', label: en ? 'Applied' : 'Αίτηση', sortValue: item => item.appliedOn || '' }, { key: 'status', label: en ? 'Status' : 'Κατάσταση', sortValue: item => statusLabel(item.status, language) }]}
           rowProps={item => ({ onClick: () => navigate(`/interviews/${encodeURIComponent(item.id)}`), onKeyDown: event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/interviews/${encodeURIComponent(item.id)}`) } } })}
           empty={rows != null && !rows.length} emptyIcon={Inbox} emptyTitle={en ? 'No candidates for your division' : 'Δεν υπάρχουν υποψήφιοι για τη διεύθυνσή σας'}
           emptyText={en ? 'When the HR Office receives an application for one of your positions, it appears here.' : 'Όταν το Γραφείο Προσωπικού λάβει αίτηση για θέση της διεύθυνσής σας, εμφανίζεται εδώ.'}

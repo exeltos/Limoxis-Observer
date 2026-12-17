@@ -28,10 +28,13 @@ export const SAMPLE_DIALYSIS_UNIT = 'Μονάδα αιμοκάθαρσης'
 export const SAMPLE_DIVISION_DEPARTMENTS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   'demo-div-1': Object.freeze(SAMPLE_DEPARTMENTS.map(item => item.el)),
   'demo-div-2': Object.freeze(['Κουζίνα', 'Αποστείρωση', 'Τεχνική Υπηρεσία']),
+  // The Medical Service: the same clinical departments, for their doctors.
+  'demo-div-3': Object.freeze(SAMPLE_DEPARTMENTS.map(item => item.el)),
 })
 export const SAMPLE_DEFAULT_DIVISION = 'demo-div-1'
 // The professional categories each sample division covers (hr_division_categories in a hospital).
 export const SAMPLE_DIVISION_CATEGORIES: Readonly<Record<string, readonly string[]>> = Object.freeze({
   'demo-div-1': Object.freeze(['nursing']),
   'demo-div-2': Object.freeze(['technical', 'support', 'administrative']),
+  'demo-div-3': Object.freeze(['medical']),
 })

@@ -91,7 +91,7 @@ describe('the preview matches the real Demo', () => {
   it('kitchen receipts 129 / 7, interview candidates 23 / 14', () => {
     expect((kitchenDemoState() as { receipts: unknown[] }).receipts.length).toBe(129)
     expect(counts.kitchen_receipts).toBe(7)
-    expect((interviewsDemoState() as { candidates: unknown[] }).candidates.length).toBe(23)
+    expect((interviewsDemoState() as { candidates: unknown[] }).candidates.length).toBe(24)
     expect(counts.hr_candidates).toBe(14)
   })
 })

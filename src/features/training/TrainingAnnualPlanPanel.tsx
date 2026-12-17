@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
 type AnnualPlan = ReturnType<typeof annualTrainingPlan>
 type PlanNeed = AnnualPlan['needs'][number]
 import './trainingAnnualPlan.css'
+import { lastRecordClass } from '../../core/navigation/lastRecord'
 import { hospitalToday } from '../../core/dates/hospitalDate'
 
 export const planStateText=(state: string,en: boolean)=>({done:en?'Completed':'Ολοκληρώθηκε',running:en?'In progress':'Σε εξέλιξη',planned:en?'Planned':'Προγραμματισμένο',overdue:en?'Overdue':'Εκπρόθεσμο'} as Record<string, string>)[state]||state
@@ -64,7 +65,7 @@ export function TrainingAnnualPlanPanel({plan,year,onYearChange,language,canMana
    <table className="data-table sticky-table training-plan-table">
     <thead><tr><th>{retraining?(en?'Competence requirement':'Απαίτηση επάρκειας'):(en?'Programme':'Πρόγραμμα')}</th>{months.map((label,m)=><th key={label} className={`training-plan-month${m===currentMonth?' current':''}`}>{label}</th>)}<th>{en?'Status':'Κατάσταση'}</th></tr></thead>
     <tbody>
-     {!retraining&&rows.map(row=><tr key={row.program.id} className="training-plan-row" onClick={()=>navigate(`/training/${row.program.id}`)}>
+     {!retraining&&rows.map(row=><tr key={row.program.id} className={`training-plan-row ${lastRecordClass(`/training/${row.program.id}`)}`.trim()} onClick={()=>navigate(`/training/${row.program.id}`)}>
       <td><strong>{row.program.title}</strong><small>{[row.program.audience,row.participants?`${row.completed}/${row.participants} ${en?'completed':'ολοκλήρωσαν'}`:''].filter(Boolean).join(' · ')}</small></td>
       {monthCells(row,m=>row.months[row.months.length-1]===m&&<span className={`training-plan-bar ${row.state} first last`}/>)}
       <td><span className={`training-plan-state ${row.state}`}>{planStateText(row.state,en)}</span></td>

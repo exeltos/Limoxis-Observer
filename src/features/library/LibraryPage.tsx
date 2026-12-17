@@ -14,6 +14,8 @@ import { StatusBadge } from '../../design-system/StatusBadge'
 import { AutoTranslatedMark } from '../../design-system/AutoTranslatedMark'
 import { useAutoTranslated } from '../../core/i18n/autoTranslated'
 import { RegistryEmptyState } from '../../design-system/RegistryEmptyState'
+import { useTableSort } from '../../design-system/useTableSort'
+import { SortableTh } from '../../design-system/SortableTh'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { useTenant } from '../../core/tenant/TenantContext'
@@ -161,6 +163,7 @@ function GuidelinesTab({ items, loading, language, canManage, onAdd, onEdit }: T
   const options = useMemo(() => guidelineOptions(items), [items])
   const rows = useMemo(() => filterGuidelines(items, filters, language), [items, filters, language])
   const topicCounts = useMemo(() => guidelineTopicCounts(items, filters, language), [items, filters, language])
+  const { sorted, sort, onSort } = useTableSort(rows, { title: (item: LibraryItem) => guidelineTitle(item, language).main, organisation: (item: LibraryItem) => item.organisation, topic: (item: LibraryItem) => (item.tags || [])[0] ? topicLabel(String((item.tags || [])[0]), language) : '', year: (item: LibraryItem) => item.year })
   // A chip for every topic with three or more guidelines (one line, never a second: owner 22/11/2026); every topic is in «Φίλτρα».
   const chips = [{ value: 'all', label: L('Όλα', 'All'), count: topicCounts.total }, ...topicCounts.topics.filter(topic => topic.count > 2 || topic.value === filters.topic).map(topic => ({ value: topic.value, label: topicLabel(topic.value, language), count: topic.count }))]
   const selected = rows.find(item => item.id === selectedId) || null
@@ -177,8 +180,8 @@ function GuidelinesTab({ items, loading, language, canManage, onAdd, onEdit }: T
       {topicCounts.total > 0 && <Chips options={chips} value={filters.topic} onChange={value => set('topic', value)} label={L('Θέμα', 'Topic')} />}
       {!loading && !rows.length ? <div className="lib-scroll"><RegistryEmptyState filtered={filtered} onClearFilters={() => setFilters(NO_GUIDELINE_FILTERS)} icon={BookOpenCheck} title={filtered ? undefined : L('Δεν υπάρχουν ακόμη κατευθυντήριες οδηγίες', 'No guidelines yet')} text={filtered ? undefined : L('Οι οδηγίες που προσθέτει η πλατφόρμα ή το νοσοκομείο εμφανίζονται εδώ, με σύνδεσμο στη σελίδα του φορέα.', 'Guidelines added by the platform or the hospital appear here, linked to the publisher\'s page.')} action={canManage ? { label: L('Προσθήκη οδηγίας', 'Add a guideline'), icon: Plus, onClick: onAdd } : null} /></div>
         : <div className="scroll-table"><table className="data-table sticky-table">
-          <thead><tr><th>{L('Τίτλος', 'Title')}</th><th>{L('Φορέας', 'Organization')}</th><th>{L('Θέμα', 'Topic')}</th><th>{L('Έτος', 'Year')}</th></tr></thead>
-          <tbody>{rows.map(item => <tr key={item.id} tabIndex={0} className={`registry-row-clickable lib-guide-row${item.id === selectedId ? ' is-selected' : ''}`} aria-selected={item.id === selectedId} onClick={() => setSelectedId(item.id)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedId(item.id) } }}>
+          <thead><tr><SortableTh sortKey="title" label={L('Τίτλος', 'Title')} sort={sort} onSort={onSort} /><SortableTh sortKey="organisation" label={L('Φορέας', 'Organization')} sort={sort} onSort={onSort} /><SortableTh sortKey="topic" label={L('Θέμα', 'Topic')} sort={sort} onSort={onSort} /><SortableTh sortKey="year" label={L('Έτος', 'Year')} sort={sort} onSort={onSort} /></tr></thead>
+          <tbody>{sorted.map(item => <tr key={item.id} tabIndex={0} className={`registry-row-clickable lib-guide-row${item.id === selectedId ? ' is-selected' : ''}`} aria-selected={item.id === selectedId} onClick={() => setSelectedId(item.id)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedId(item.id) } }}>
             <td><GuidelineTitleCell item={item} language={language} /></td>
             <td>{item.organisation || '—'}</td>
             <td>{(item.tags || []).slice(0, 1).map((tag: string) => <span key={tag} className="lib-tag">{topicLabel(tag, language)}</span>)}</td>

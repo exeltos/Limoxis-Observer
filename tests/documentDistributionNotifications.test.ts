@@ -75,7 +75,7 @@ describe('documents list: review-due filter and sortable columns', () => {
 
   it('sorts every column, including version by semantic comparison', () => {
     expect(listPage).toContain('toggleSort')
-    expect(listPage).toContain('sortIndicator')
+    expect(listPage).toContain('<SortableTh')
     expect(listPage).toContain("sort.key==='version'")
     expect(listPage).toContain('compareDocumentVersions(a.current,b.current)')
   })
