@@ -1108,7 +1108,7 @@ td>.lo-meter{margin-top:5px}
 /* Execution times wrap inside their column instead of running past the block. */
 /* Expiry entry page: the items table takes the free height and scrolls inside;
    details, notes, evidence and the actions stay on screen. */
-.control-execution-page-editor:has(.control-expiry-entry)>*:not(.control-execution-main-section){flex:none}
+.control-execution-page-editor:has(.control-expiry-entry)>*:not(.control-exec-main){flex:none}
 /* Laptop screens (up to ~900px tall): the controls forms and entry pages tighten
    so the items table and the actions stay on screen without page scroll. */
 @media (max-height:900px){
