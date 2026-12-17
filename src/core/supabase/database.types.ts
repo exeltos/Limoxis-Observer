@@ -10255,6 +10255,7 @@ export type Database = {
           product_brand: string
           region: string | null
           patient_stays_enabled: boolean
+          roster_department_ids: string[]
           rosters_enabled: boolean
           screen_guides_enabled: boolean | null
           status: Database["public"]["Enums"]["organization_status"]
@@ -10290,6 +10291,7 @@ export type Database = {
           product_brand?: string
           region?: string | null
           patient_stays_enabled?: boolean
+          roster_department_ids?: string[]
           rosters_enabled?: boolean
           screen_guides_enabled?: boolean | null
           status?: Database["public"]["Enums"]["organization_status"]
@@ -10325,6 +10327,7 @@ export type Database = {
           product_brand?: string
           region?: string | null
           patient_stays_enabled?: boolean
+          roster_department_ids?: string[]
           rosters_enabled?: boolean
           screen_guides_enabled?: boolean | null
           status?: Database["public"]["Enums"]["organization_status"]
@@ -20414,6 +20417,10 @@ export type Database = {
       set_organization_patient_stays: {
         Args: { p_enabled: boolean; p_organization_id: string }
         Returns: boolean
+      }
+      set_organization_roster_departments: {
+        Args: { p_department_ids: string[]; p_organization_id: string }
+        Returns: string[]
       }
       set_organization_rosters: {
         Args: { p_enabled: boolean; p_organization_id: string }

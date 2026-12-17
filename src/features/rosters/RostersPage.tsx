@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CalendarPlus, Check, ChevronLeft, ChevronRight, Eraser, History, Inbox, Megaphone, RotateCcw, SlidersHorizontal, Trash2, Wand2, X } from 'lucide-react'
 import { useAuth } from '../../core/auth/AuthContext'
 import { useTenant } from '../../core/tenant/TenantContext'
+import { rosterDepartmentOn } from '../../core/tenant/menuFlags'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { ROLES } from '../../core/permissions/roles'
@@ -168,6 +169,8 @@ export function RostersPage() {
           const own = membership?.departmentIds || []
           visible = list.filter(d => own.includes(d.id) || own.includes(d.name))
         }
+        // Only the departments chosen under «Βάρδιες τμημάτων» (none chosen = all).
+        visible = visible.filter(d => rosterDepartmentOn(tenant, d.id))
         setDepartments(visible)
         // ?department=<id>: the department opened from the Division Director's home.
         const asked = new URLSearchParams(window.location.search).get('department')
@@ -177,7 +180,7 @@ export function RostersPage() {
         if (!first) setLoading(false)
       })
       .catch(error => notifyError(error, 'load', { operation: 'roster_departments_load' }))
-  }, [tenant?.id, role, isDemo, membership?.previewDepartment, membership?.departmentIds, notifyError])
+  }, [tenant?.id, role, isDemo, membership?.previewDepartment, membership?.departmentIds, notifyError, tenant])
 
   const load = useCallback(async () => {
     if (!tenant?.id || !department) return

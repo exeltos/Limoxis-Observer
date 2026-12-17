@@ -1,5 +1,5 @@
 import './managementScreens.css'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BedDouble, CalendarClock, GraduationCap } from 'lucide-react'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
@@ -10,6 +10,8 @@ import { useTenant } from '../../core/tenant/TenantContext'
 import { hospitalScreenGuidesOn,screenGuideChoice,screenGuideValue } from '../demo/screenGuideSettings'
 import { CheckboxField } from '../../design-system/CheckboxField'
 import { patientStaysEnabled, rostersEnabled, setDemoPatientStays } from '../../core/tenant/menuFlags'
+import { MultiSelect } from '../../design-system/MultiSelect'
+import { loadDepartments } from './departmentsService'
 
 // Organization security settings. Screen lock after inactivity for shared
 // ward computers and tablets: saved on change, and the open app picks the new
@@ -41,6 +43,20 @@ export function SecurityPanel({tenant,isDemo=false}:{tenant: Tenant|null,isDemo?
    setRosters(next)
    if(!isDemo)await reloadMemberships?.()
    notify(next?(el?'Οι βάρδιες τμημάτων ενεργοποιήθηκαν.':'Department shift rosters are on.'):(el?'Οι βάρδιες τμημάτων απενεργοποιήθηκαν.':'Department shift rosters are off.'),'success')
+  }catch(error){notify((error as Error)?.message||(el?'Αποτυχία αποθήκευσης.':'Save failed.'),'error')}
+  finally{setSaving(false)}
+ }
+ // Under the switch, the departments that have rosters (organizations.roster_department_ids; none chosen = all).
+ const [rosterDepartments,setRosterDepartments]=useState<string[]>(()=>tenant?.roster_department_ids||[])
+ const [departments,setDepartments]=useState<{id: string,name: string}[]>([])
+ useEffect(()=>{if(isDemo||!tenant?.id)return;let active=true;loadDepartments(tenant.id).then(rows=>{if(active)setDepartments(rows.filter(row=>row.is_active!==false).map(row=>({id:row.id,name:row.name})))}).catch(()=>{if(active)setDepartments([])});return ()=>{active=false}},[tenant?.id,isDemo])
+ async function changeRosterDepartments(next: string[]){
+  setSaving(true)
+  try{
+   const {error}=await cloudClient().rpc('set_organization_roster_departments',{p_organization_id:tenant!.id,p_department_ids:next});if(error)throw error
+   setRosterDepartments(next)
+   await reloadMemberships?.()
+   notify(el?'Τα τμήματα με βάρδιες αποθηκεύτηκαν.':'Departments with rosters saved.','success')
   }catch(error){notify((error as Error)?.message||(el?'Αποτυχία αποθήκευσης.':'Save failed.'),'error')}
   finally{setSaving(false)}
  }
@@ -82,7 +98,8 @@ export function SecurityPanel({tenant,isDemo=false}:{tenant: Tenant|null,isDemo?
   </div>
   <div className="security-setting">
    <CheckboxField label={<><CalendarClock size={14} aria-hidden="true"/> {el?'Βάρδιες τμημάτων':'Department shift rosters'}</>} checked={rosters} disabled={saving||isDemo} onChange={value=>void changeRosters(value)}/>
-   <small>{el?'Το πρόγραμμα βαρδιών και τα αιτήματα του προσωπικού («Βάρδιες» στο μενού των τμημάτων). Κλειστό, η σελίδα δεν εμφανίζεται σε κανέναν· τα προγράμματα που υπάρχουν μένουν και επανέρχονται όταν ανοίξει ξανά.':'The shift roster and staff requests (“Shifts” in the departments’ menu). When off, nobody sees the page; existing rosters are kept and return when it is turned on again.'}</small>
+   <small>{el?'Το πρόγραμμα βαρδιών και τα αιτήματα του προσωπικού («Βάρδιες» στο μενού των τμημάτων). Ανοιχτό, διαλέξτε σε ποια τμήματα εμφανίζεται· χωρίς επιλογή, σε όλα. Ο Νοσηλευτής Σύνδεσμος δεν τις βλέπει. Κλειστό, η σελίδα δεν εμφανίζεται σε κανέναν· τα προγράμματα που υπάρχουν μένουν και επανέρχονται όταν ανοίξει ξανά.':'The shift roster and staff requests (“Shifts” in the departments’ menu). When on, choose the departments that have it; with none chosen, all. The Link Nurse does not see it. When off, nobody sees the page; existing rosters are kept and return when it is turned on again.'}</small>
+   {rosters&&!isDemo&&departments.length>0&&<MultiSelect label={el?'Τμήματα με βάρδιες':'Departments with rosters'} search options={departments.map(item=>({value:item.id,label:item.name}))} selected={rosterDepartments} disabled={saving} placeholder={el?'Όλα τα τμήματα':'All departments'} searchPlaceholder={el?'Αναζήτηση τμήματος…':'Search departments…'} countLabel={count=>el?`${count} τμήματα`:`${count} departments`} onChange={values=>void changeRosterDepartments(values.map(String))}/>}
   </div>
   <div className="security-setting">
    <CheckboxField label={<><BedDouble size={14} aria-hidden="true"/> {el?'Εισιτήρια και εξιτήρια ασθενών':'Patient admissions and discharges'}</>} checked={stays} disabled={saving} onChange={value=>void changeStays(value)}/>

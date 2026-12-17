@@ -11,7 +11,7 @@ import { Button } from '../../design-system/Button'
 import { TableSkeleton } from '../../design-system/LoadingSkeleton'
 import { RegistryEmptyState } from '../../design-system/RegistryEmptyState'
 import { useTenant } from '../../core/tenant/TenantContext'
-import { rostersEnabled } from '../../core/tenant/menuFlags'
+import { rosterDepartmentOn, rostersEnabled } from '../../core/tenant/menuFlags'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { loadDivisionInterviews, loadDivisionOverview, type DivisionDepartment, type DivisionInterview, type DivisionFigures, type DivisionOverview } from './divisionService'
 import { type AttentionItem, attentionItems, categoryName, monthGenitive, monthTitle, percentStatus, percentText, rosterPill } from './divisionModel'
@@ -130,7 +130,7 @@ export function DivisionHome({ weekCard = null }: { weekCard?: ReactNode }) {
   const loading = status === 'loading' && !data
   const departments = data?.departments || []
   const heading = divisionHeading(data, language)
-  const attention = attentionItems(departments, data?.nextMonth, language, rostersEnabled(tenant))
+  const attention = attentionItems(departments, data?.nextMonth, language, (id: string) => rosterDepartmentOn(tenant, id))
   const [allAttention, setAllAttention] = useState(false)
   const categoryKey = (data?.division?.categories || []).join(',')
   const [interviews, setInterviews] = useState<DivisionInterview[] | null>(null)
@@ -191,7 +191,7 @@ export function DivisionDepartmentView({ departmentId }: { departmentId: string 
   const navigate = useNavigate()
   const { status, data, retry } = useDivisionOverview()
   const { tenant, membership } = useTenant()
-  const rosters = rostersEnabled(tenant)
+  const rosters = rosterDepartmentOn(tenant, departmentId)
   // «Μητρώα» only for a department with registers (unknown: shown).
   const registers = !membership?.registerDepartmentIds || membership.registerDepartmentIds.includes(departmentId)
   const row = (data?.departments || []).find(item => String(item.id) === String(departmentId)) || null

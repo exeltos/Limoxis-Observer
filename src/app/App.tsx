@@ -5,7 +5,7 @@ import { AppShell } from './AppShell'
 import { ProtectedRoute } from '../core/auth/ProtectedRoute'
 import { useAuth } from '../core/auth/AuthContext'
 import { useTenant } from '../core/tenant/TenantContext'
-import { rostersEnabled } from '../core/tenant/menuFlags'
+import { rostersForMember } from '../core/tenant/menuFlags'
 import { RequireCapability, RequireAnyCapability } from '../core/permissions/RequireCapability'
 import { CAPABILITIES, MANAGEMENT_CAPABILITIES, ROLES } from '../core/permissions/roles'
 import { RouteLoading } from '../design-system/RouteLoading'
@@ -168,8 +168,9 @@ const gate = (capability: string, element: ReactNode) => <RequireCapability capa
 const gateAny = (capabilities: readonly string[], element: ReactNode) => <RequireAnyCapability capabilities={capabilities}>{element}</RequireAnyCapability>
 // «Προμηθευτές» and «Αυτοαξιολόγηση» of the department: the head only (owner, 11/12/2026), not the department's staff.
 const gateHead = (element: ReactNode) => <RequireAnyCapability capabilities={[CAPABILITIES.VIEW_MY_DEPARTMENT,CAPABILITIES.VIEW_LAB]} excludeRoles={[ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE,ROLES.LABORATORY]}>{element}</RequireAnyCapability>
-// «Βάρδιες»: only when the hospital has «Βάρδιες τμημάτων» on (organizations.rosters_enabled); off, the page is closed like a locked module.
-function RostersRoute(){const {tenant}=useTenant();return <RequireAnyCapability capabilities={[CAPABILITIES.VIEW_MY_DEPARTMENT,CAPABILITIES.VIEW_STAFF]} excludeRoles={[ROLES.HR_OFFICE]} enabled={rostersEnabled(tenant)}><RostersPage/></RequireAnyCapability>}
+// «Βάρδιες»: only when the hospital has «Βάρδιες τμημάτων» on (organizations.rosters_enabled) and, for a department, when it is one
+// of the chosen departments; off, the page is closed like a locked module. Never for the Link Nurse (owner, 17/12/2026).
+function RostersRoute(){const {tenant,membership}=useTenant();return <RequireAnyCapability capabilities={[CAPABILITIES.VIEW_MY_DEPARTMENT,CAPABILITIES.VIEW_STAFF]} excludeRoles={[ROLES.HR_OFFICE,ROLES.LINK_NURSE]} enabled={rostersForMember(tenant,membership)}><RostersPage/></RequireAnyCapability>}
 // The Director's home is the Executive dashboard (overview + analysis), not the generic overview.
 function HomeRoute(){const {profile}=useAuth();const {activeMembershipId,isDemo,loading,role}=useTenant();if(loading)return <RouteLoading/>;if(profile?.isPlatformOwner&&!activeMembershipId&&!isDemo)return <Navigate to="/platform" replace/>;if(role===ROLES.HOSPITAL_DIRECTOR)return <Navigate to="/executive" replace/>;return gate(CAPABILITIES.VIEW_DASHBOARD,<DashboardPage/>)}
 export function App(){return <><GlobalTextareaExpander/><PlatformMaintenanceBanner/><Routes>

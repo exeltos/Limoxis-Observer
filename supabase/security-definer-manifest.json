@@ -535,6 +535,11 @@
       "authenticated": true,
       "reason": "Turns the patient admissions and discharges on or off for one organization; checks that the caller is the platform owner or that organization's admin and writes the audit log."
     },
+    "set_organization_roster_departments": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Chooses which departments of one organization have shift rosters; checks that the caller is the platform owner or that organization's admin, accepts only that organization's departments and writes the audit log."
+    },
     "set_organization_rosters": {
       "category": "rpc",
       "authenticated": true,

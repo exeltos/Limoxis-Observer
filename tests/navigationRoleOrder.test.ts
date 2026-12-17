@@ -117,14 +117,15 @@ describe('shift roster in the menu (owner, 8/11/2026)', () => {
     expect(keyOf(ROLES.DEPARTMENT_MANAGER)).toMatchObject({ group: undefined })
     expect(keyOf(ROLES.HOSPITAL_ADMIN)).toMatchObject({ group: 'staff' })
     // The department's people see the published roster and send requests (owner, 8/11/2026).
-    for (const role of [ROLES.DEPARTMENT_USER, ROLES.LINK_NURSE]) expect(keyOf(role)).toMatchObject({ group: undefined })
-    for (const role of [ROLES.HR_OFFICE, ROLES.QUALITY_MANAGER]) expect(keyOf(role)).toBeUndefined()
+    expect(keyOf(ROLES.DEPARTMENT_USER)).toMatchObject({ group: undefined })
+    // Not the Link Nurse (owner, 17/12/2026).
+    for (const role of [ROLES.HR_OFFICE, ROLES.QUALITY_MANAGER, ROLES.LINK_NURSE]) expect(keyOf(role)).toBeUndefined()
   })
 })
 
 describe('shift roster closed to the HR office (owner, 8/11/2026)', () => {
   it('keeps the HR office out of the route and the editors', async () => {
-    expect(readSource('src/app/App.jsx')).toContain('excludeRoles={[ROLES.HR_OFFICE]} enabled={rostersEnabled(tenant)}><RostersPage/>')
+    expect(readSource('src/app/App.jsx')).toContain('excludeRoles={[ROLES.HR_OFFICE,ROLES.LINK_NURSE]} enabled={rostersForMember(tenant,membership)}><RostersPage/>')
     expect(readSource('src/features/rosters/RostersPage.jsx')).not.toMatch(/WRITERS(?::[^=]*)? = new Set\(\[[^\]]*HR_OFFICE/)
     const sql = readSource('supabase/manual/20261108_department_rosters_without_hr.sql')
     expect(sql.split('commit;')[0]).not.toContain('hr_office')

@@ -90,7 +90,8 @@ export const navigation: NavItem[]=[
   // The shift roster (owner, 8/11/2026): its own entry for the department manager (who makes it) and the department's
   // people (the published roster and their requests), inside «Staff» for the administrator.
   // The Division Director reads the rosters and requests of the division's departments («Προγράμματα βαρδιών»).
-  {to:'/rosters',key:'rosters',label:'sidebarNav.rosters',roleLabels:{[ROLES.DIVISION_DIRECTOR]:'sidebarNav.divisionRosters'},icon:CalendarClock,anyCapabilities:[CAPABILITIES.VIEW_MY_DEPARTMENT,CAPABILITIES.VIEW_STAFF],roles:[ROLES.PLATFORM_OWNER,ROLES.HOSPITAL_ADMIN,ROLES.DEMO,ROLES.DEPARTMENT_MANAGER,ROLES.DEPARTMENT_USER,ROLES.LINK_NURSE,ROLES.DIVISION_DIRECTOR]},
+  // Not the Link Nurse (owner, 17/12/2026); a department sees it only when it has rosters (menuFlags.rostersForMember).
+  {to:'/rosters',key:'rosters',label:'sidebarNav.rosters',roleLabels:{[ROLES.DIVISION_DIRECTOR]:'sidebarNav.divisionRosters'},icon:CalendarClock,anyCapabilities:[CAPABILITIES.VIEW_MY_DEPARTMENT,CAPABILITIES.VIEW_STAFF],roles:[ROLES.PLATFORM_OWNER,ROLES.HOSPITAL_ADMIN,ROLES.DEMO,ROLES.DEPARTMENT_MANAGER,ROLES.DEPARTMENT_USER,ROLES.DIVISION_DIRECTOR]},
   {to:'/interviews',key:'interviews',icon:UserSearch,capability:CAPABILITIES.VIEW_INTERVIEWS,anyCapabilities:[CAPABILITIES.VIEW_INTERVIEWS,CAPABILITIES.VIEW_DIVISION_INTERVIEWS]},
   // The analysis is a set of tabs of «Δείκτες» for whoever has it; the others keep «Ανάλυση».
   {to:'/analysis',key:'platformAnalyticsNav',icon:BarChart3,capability:CAPABILITIES.VIEW_ANALYSIS,unlessCapability:CAPABILITIES.VIEW_EXECUTIVE_DASHBOARD},
@@ -184,7 +185,7 @@ const roleMenuPolicy: Readonly<Record<string, ListPolicy | GroupedPolicy>>=Objec
     ['indicators','management','pharmacy','occupationalHealth'],
   ),
   [ROLES.LINK_NURSE]:policy(
-    ['myDepartment','departmentPatients','departmentCalendar','departmentMeetings','rosters','prevention','controls','calendar'],
+    ['myDepartment','departmentPatients','departmentCalendar','departmentMeetings','prevention','controls','calendar'],
     ['employees','indicators','training','documents','library','quality','meetings'],
     ['management','pharmacy','occupationalHealth'],
   ),
