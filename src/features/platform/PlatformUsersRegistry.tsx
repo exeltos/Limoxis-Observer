@@ -17,6 +17,7 @@ import { roleLabel } from '../../core/permissions/roleLabels'
 import { listLoginSessions } from './platformAuditService'
 import { latestSessionByUser, userRecordTarget } from './platformOverviewShared'
 import { USER_STATE_BADGE, UserNameCell, lastSignInContent, userStateLabel } from './PlatformUserCells'
+import { AccessCell, loadMemberAccess, passwordState, passwordStateLabel, type MemberAccess } from './memberAccess'
 import './platformDeletion.css'
 import './platformDashboard.css'
 import './loginSessions.css'
@@ -58,6 +59,18 @@ export function PlatformUsersRegistry({ tabs = null, language = 'el', users = []
   const [sessions, setSessions] = useState<LoginSession[]>([])
   const [newMode, setNewMode] = useState(''), [newOrganizationId, setNewOrganizationId] = useState('')
   useEffect(() => { let active = true; listLoginSessions({ days: 90 }).then(rows => { if (active) setSessions(rows || []) }).catch(() => { if (active) setSessions([]) }); return () => { active = false } }, [])
+  // Where each member's password stands (owner, 17/12/2026: as on the hospital's accounts), by organization and user.
+  const [access, setAccess] = useState<Map<string, MemberAccess>>(new Map())
+  const organizationKey = useMemo(() => [...new Set(users.map(user => user.organization?.id).filter(Boolean))].sort().join(','), [users])
+  useEffect(() => {
+    let active = true
+    const ids = organizationKey ? organizationKey.split(',') : []
+    Promise.all(ids.map(id => loadMemberAccess(id).then(map => [...map].map(([userId, row]) => [`${id}|${userId}`, row] as const)).catch(() => [])))
+      .then(lists => { if (active) setAccess(new Map(lists.flat())) })
+    return () => { active = false }
+  }, [organizationKey])
+  const accessOf = (user: PlatformUserRow) => (user.organization?.id ? access.get(`${user.organization.id}|${user.userId}`) : undefined)
+  const passwordText = (user: PlatformUserRow) => { const state = passwordState(accessOf(user), user.status === 'invited'); return state ? passwordStateLabel(tx, state, accessOf(user)) : '' }
   // The latest sign-in of each user, and who is signed in right now.
   const latest = useMemo(() => latestSessionByUser(sessions), [sessions])
   const onlineIds = useMemo(() => new Set(sessions.filter(row => row.online).map(row => row.userId)), [sessions])
@@ -91,8 +104,8 @@ export function PlatformUsersRegistry({ tabs = null, language = 'el', users = []
   const totals = ([['hospital', tx('χρήστες νοσοκομείων', 'hospital users'), counts.hospital || 0, undefined, true], ['online', tx('συνδεδεμένοι τώρα', 'online now'), counts.online, 'good'], ['demo', 'Demo', counts.demo || 0], ['invited', tx('εκκρεμείς προσκλήσεις', 'pending invitations'), counts.invited, 'warning'], ['inactive', tx('ανενεργοί', 'inactive'), counts.inactive, 'danger'], ['none', tx('χωρίς οργανισμό', 'no organization'), counts.none || 0]] satisfies TotalRow[]).map(([key, label, value, tone, always]) => ({ key, label, value, always, tone: value ? tone : undefined, active: filter === key, onClick: () => toggle(key) }))
   function exportUsers() {
     exportRegistry({ name: tx('xristes', 'users'),
-      headers: [tx('Ονοματεπώνυμο', 'Name'), 'Email', tx('Όνομα χρήστη', 'Username'), tx('Ρόλος', 'Role'), tx('Οργανισμός', 'Organization'), tx('Τύπος', 'Type'), tx('Κατάσταση', 'Status'), tx('Τελευταία σύνδεση', 'Last sign-in')],
-      rows: visible.map(user => [user.name, user.email, user.username, roleText(user), user.organization?.name || '', kindLabel(user.kind), stateLabel(platformUserState(user)), onlineIds.has(user.userId) ? tx('Συνδεδεμένος τώρα', 'Online now') : fmtDay(latest.get(user.userId)?.startedAt, language)]) })
+      headers: [tx('Ονοματεπώνυμο', 'Name'), 'Email', tx('Όνομα χρήστη', 'Username'), tx('Ρόλος', 'Role'), tx('Οργανισμός', 'Organization'), tx('Τύπος', 'Type'), tx('Κατάσταση', 'Status'), tx('Κωδικός', 'Password'), tx('Τελευταία σύνδεση', 'Last sign-in')],
+      rows: visible.map(user => [user.name, user.email, user.username, roleText(user), user.organization?.name || '', kindLabel(user.kind), stateLabel(platformUserState(user)), passwordText(user), onlineIds.has(user.userId) ? tx('Συνδεδεμένος τώρα', 'Online now') : fmtDay(latest.get(user.userId)?.startedAt, language)]) })
   }
   // A row is clickable only where a record exists: not the Platform Owner, nor an account without an organization.
   const knownOrganizationIds = useMemo(() => new Set(organizations.map(org => org.id)), [organizations])
@@ -129,7 +142,7 @@ export function PlatformUsersRegistry({ tabs = null, language = 'el', users = []
                   {/* A chip only where it says something: Demo, or the platform itself; a hospital is the usual case (owner, 09/12/2026). */}
                   <td>{user.organization ? <><strong>{user.organization.name}</strong><small>{user.kind === 'demo' && <><span className="status-badge temporary">{kindLabel(user.kind)}</span> </>}{user.organization.code}</small></> : <span className="status-badge">{kindLabel(user.kind)}</span>}</td>
                   <td className="platform-users-last">{lastSignIn(user)}</td>
-                  <td><span className={`status-badge ${USER_STATE_BADGE[state]}`}>{stateLabel(state)}</span></td>
+                  <td><AccessCell stateLabel={stateLabel(state)} stateTone={USER_STATE_BADGE[state]} access={accessOf(user)} invited={user.status === 'invited'} tx={tx}/></td>
               </>
             }}
           />

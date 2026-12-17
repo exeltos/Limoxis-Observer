@@ -330,3 +330,8 @@
 .control-expiry-summary{margin:8px 0 0;font-size:12.5px;font-weight:600;color:var(--lo-color-muted)}
 /* The period's entries are done: the latest entry under the message. */
 .control-period-last{display:block;margin-top:2px;font-size:12.5px;color:var(--lo-color-muted)}
+/* A medicines/supplies check: its guidance in the line above, one line each, whole in the tooltip;
+   «Add item» at the end of the result row (owner, 17/12/2026: the list gets the room). */
+.control-exec-meta-line .control-exec-meta-guide{flex:1 1 320px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--lo-color-text)}
+.control-expiry-outcome .control-expiry-outcome-tools{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.control-exec-extras:empty{display:none}

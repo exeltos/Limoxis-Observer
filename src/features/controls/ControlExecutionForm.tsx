@@ -160,16 +160,27 @@ function FindingsList({state}:{state:ExecutionState}){
  </section>
 }
 
+// Goal, criteria, instructions and notes of the check: the lines of its guidance.
+function controlGuidance(record:ControlRecord,en:boolean){
+ return [[en?'Goal':'Στόχος',record.goal],[en?'Acceptance criteria':'Κριτήρια αποδοχής',record.acceptanceCriteria],[en?'Instructions':'Οδηγίες',record.description],[en?'Guidance notes':'Σημειώσεις καθοδήγησης',record.guideNotes]].filter(([,text])=>text) as [string,string][]
+}
+
 function ExecutionFields({state,record,department}:{state:ExecutionState,record:ControlRecord,department:string}){
  const {en,language,mode,expiryControl,allOk,setAllOk,rows,setRow,addRow,removeRow,libraries,history,notes,setNotes,resultText,setResultText,checkedPoints,setCheckedPoints,hasFinding,isEditing,evidence,setEvidence,evidenceRequired}=state
  const [notesOpen,setNotesOpen]=useState(false),[evidenceOpen,setEvidenceOpen]=useState(false)
  const notesShown=notesOpen||Boolean(String(notes||'').trim()),evidenceShown=evidenceOpen||evidenceRequired||evidence.length>0
- const guidance=[[en?'Goal':'Στόχος',record.goal],[en?'Acceptance criteria':'Κριτήρια αποδοχής',record.acceptanceCriteria],[en?'Instructions':'Οδηγίες',record.description],[en?'Guidance notes':'Σημειώσεις καθοδήγησης',record.guideNotes]].filter(([,text])=>text)
+ const guidance=controlGuidance(record,en)
+ // Notes and evidence: two small buttons; a medicines/supplies check has them in its result row (owner, 17/12/2026).
+ const extraButtons=<>
+  <Button variant="quiet" aria-expanded={notesShown} onClick={()=>setNotesOpen(open=>!open)}><MessageSquareText size={15}/>{expiryControl?(en?' Notes on the check':' Σημειώσεις ελέγχου'):(en?' Notes':' Σημειώσεις')}{notes.trim()?' ✓':''}</Button>
+  {!isEditing&&<Button variant="quiet" aria-expanded={evidenceShown} onClick={()=>setEvidenceOpen(open=>!open)}><Paperclip size={15}/>{en?' Evidence':' Τεκμήρια'}{evidence.length?` · ${evidence.length}`:''}{evidenceRequired?' *':''}</Button>}
+ </>
  return <>
   {/* Goal, criteria and instructions in one small box, a line each (owner 01/12/2026): the list below gets the room. */}
-  {guidance.length>0&&<div className="control-exec-instructions control-exec-guidance">{guidance.map(([label,text])=><p key={label}><strong>{label}:</strong> {text}</p>)}</div>}
+  {/* A medicines/supplies check has its guidance in the line above (owner, 17/12/2026: the list gets the room). */}
+  {!expiryControl&&guidance.length>0&&<div className="control-exec-instructions control-exec-guidance">{guidance.map(([label,text])=><p key={label}><strong>{label}:</strong> {text}</p>)}</div>}
   <LastEntry state={state} record={record}/>
-  {expiryControl&&<div className="control-expiry-outcome"><ModeSwitch ariaLabel={en?'Result':'Αποτέλεσμα'} value={allOk?'ok':'items'} onChange={value=>setAllOk(value==='ok')} options={[{value:'ok',label:en?'All in order':'Όλα εντάξει',icon:CheckCircle2},{value:'items',label:en?'Record items':'Καταγραφή υλικών',icon:ListChecks}]}/><small title={en?'«All in order»: nothing expired, expiring or missing. Record items only when something must be noted.':'«Όλα εντάξει»: δεν βρέθηκε ληγμένο, κοντόληκτο ή ελλιπές υλικό. Καταγραφή υλικών μόνο όταν κάτι πρέπει να σημειωθεί.'}>{en?'Record items only when something must be noted.':'Καταγραφή υλικών μόνο όταν κάτι πρέπει να σημειωθεί.'}</small></div>}
+  {expiryControl&&<div className="control-expiry-outcome"><ModeSwitch ariaLabel={en?'Result':'Αποτέλεσμα'} value={allOk?'ok':'items'} onChange={value=>setAllOk(value==='ok')} options={[{value:'ok',label:en?'All in order':'Όλα εντάξει',icon:CheckCircle2},{value:'items',label:en?'Record items':'Καταγραφή υλικών',icon:ListChecks}]}/><small title={en?'«All in order»: nothing expired, expiring or missing. Record items only when something must be noted.':'«Όλα εντάξει»: δεν βρέθηκε ληγμένο, κοντόληκτο ή ελλιπές υλικό. Καταγραφή υλικών μόνο όταν κάτι πρέπει να σημειωθεί.'}>{en?'Record items only when something must be noted.':'Καταγραφή υλικών μόνο όταν κάτι πρέπει να σημειωθεί.'} {en?`Alerts from ${expiryWindow(record).before} days before expiry to ${expiryWindow(record).after} days after.`:`Ειδοποίηση από ${expiryWindow(record).before} ημέρες πριν τη λήξη ως ${expiryWindow(record).after} μετά.`}</small><span className="control-expiry-outcome-tools">{extraButtons}{!allOk&&<Button variant="secondary" onClick={addRow}><Plus size={15}/>{rows.some(row=>row.fromCatalogue)?(en?' Item not on the list':' Έκτακτο υλικό'):(en?' Add item':' Προσθήκη υλικού')}</Button>}</span></div>}
   {expiryControl&&allOk
    ?<div className="governance-banner control-expiry-all-ok" role="status"><CheckCircle2 size={17}/><span><strong>{en?'Full compliance':'Πλήρης συμμόρφωση'}</strong> · {en?'No expired, expiring or missing item. Save the entry; print the list from «Export» to sign it.':'Κανένα ληγμένο, κοντόληκτο ή ελλιπές υλικό. Πατήστε «Αποθήκευση»· τη λίστα για υπογραφές την τυπώνετε από την «Εξαγωγή».'}</span></div>
    :expiryControl
@@ -185,10 +196,7 @@ function ExecutionFields({state,record,department}:{state:ExecutionState,record:
   {/* Notes and evidence (owner, 11/12/2026): two small buttons that open their box; open from the start when they
       already hold something or the evidence is required. */}
   <div className="control-exec-extras">
-   <div className="control-exec-extras-buttons">
-    <Button variant="quiet" aria-expanded={notesShown} onClick={()=>setNotesOpen(open=>!open)}><MessageSquareText size={15}/>{expiryControl?(en?' Notes on the check':' Σημειώσεις ελέγχου'):(en?' Notes':' Σημειώσεις')}{notes.trim()?' ✓':''}</Button>
-    {!isEditing&&<Button variant="quiet" aria-expanded={evidenceShown} onClick={()=>setEvidenceOpen(open=>!open)}><Paperclip size={15}/>{en?' Evidence':' Τεκμήρια'}{evidence.length?` · ${evidence.length}`:''}{evidenceRequired?' *':''}</Button>}
-   </div>
+   {!expiryControl&&<div className="control-exec-extras-buttons">{extraButtons}</div>}
    {notesShown&&<Field label={expiryControl?(en?'Notes on the check':'Σημειώσεις ελέγχου'):(en?'Notes':'Σημειώσεις')}><textarea autoFocus={notesOpen&&!notes} value={notes} onChange={e=>setNotes(e.target.value)} rows={2} placeholder={en?'Optional notes…':'Προαιρετικές παρατηρήσεις…'}/></Field>}
    {!isEditing&&evidenceShown&&<ControlEvidencePicker files={evidence} onChange={setEvidence} required={evidenceRequired} language={language}/>}
   </div>
@@ -246,7 +254,7 @@ export function ControlExecutionEditor({organizationId,record,department,onSave,
  },[onExportChange,structured,exportLabel])
  return <div className="control-execution-page-editor">
   {/* One line: the department and the frequency are already under the title. */}
-  {!blocked&&<p className="control-exec-meta-line">{[[en?'Deadline':'Προθεσμία',deadlineText(assignment?.nextDueAt?assignmentNextDue(record,department):null,language)],progress&&[en?'Done':'Πρόοδος',progressText(progress,language)],responsible&&[en?'Responsible':'Υπεύθυνος',responsible]].filter(Boolean).map(([label,value])=><span key={label}>{label}: <strong>{value||'—'}</strong></span>)}</p>}
+  {!blocked&&<p className="control-exec-meta-line">{[[en?'Deadline':'Προθεσμία',deadlineText(assignment?.nextDueAt?assignmentNextDue(record,department):null,language)],progress&&[en?'Done':'Πρόοδος',progressText(progress,language)],responsible&&[en?'Responsible':'Υπεύθυνος',responsible]].filter(Boolean).map(([label,value])=><span key={label}>{label}: <strong>{value||'—'}</strong></span>)}{expiryControl&&controlGuidance(record,en).map(([label,text])=><span key={label} className="control-exec-meta-guide" title={text}><strong>{label}:</strong> {text}</span>)}</p>}
   {blocked&&<CompletedEntry state={state} progress={progress} onExtra={()=>setAskExtra(true)}/>}
   {extraReason&&<div className="governance-banner warning control-period-extra" role="status"><FileWarning size={17}/><span><strong>{en?'Extra entry':'Έκτακτη καταχώριση'}</strong> · {extraReason}</span><Button variant="quiet" onClick={()=>setExtraReason('')}>{en?'Cancel':'Ακύρωση'}</Button></div>}
   {askExtra&&<ControlExtraEntryDialog language={language} progress={progress} onClose={()=>setAskExtra(false)} onConfirm={reason=>{setExtraReason(reason);setAskExtra(false)}}/>}
