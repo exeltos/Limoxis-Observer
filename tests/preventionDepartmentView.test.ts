@@ -30,3 +30,14 @@ describe('the department home is not lit on the department patients', () => {
     expect(readSource('src/app/SidebarNavigation.tsx')).toContain("if(to==='/my-department'&&['/my-department/patients','/my-department/calendar',")
   })
 })
+
+describe('department registers: tabs and no department column for one department', () => {
+  it('«Μητρώα | Εξοπλισμός» are tabs and the column follows manyDepartments (owner, 18/12/2026)', () => {
+    const page = readSource('src/features/registers/RegistersPage.tsx')
+    expect(page).toContain('const viewTabs = <CanonicalTabs items={[{ value: \'registers\'')
+    expect(page).not.toContain('registers-view-select')
+    const panel = readSource('src/features/registers/RegistersPanel.tsx')
+    expect(panel).toContain('const manyDepartments = departments.length > 1')
+    expect(panel).toContain("...(manyDepartments ? [{ key: 'department'")
+  })
+})

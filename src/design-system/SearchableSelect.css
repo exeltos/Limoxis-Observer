@@ -113,7 +113,7 @@
   background: var(--lo-color-surface-muted);
   color: var(--lo-color-muted);
 }
-.leg-status-filter,.registers-view-select,.reg-mode-select,.register-period-select{min-width:220px}
+.leg-status-filter,.reg-mode-select,.register-period-select{min-width:220px}
 /* Native selects and date fields are pressed to open: the hand, like the type-to-filter select. */
 select:not(:disabled),
 input[type="date"]:not(:disabled):not(:read-only),
