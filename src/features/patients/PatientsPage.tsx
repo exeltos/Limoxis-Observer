@@ -56,6 +56,12 @@ const PATIENT_STATUS_TONES: Record<string, string>={active:'success',transferred
 const effectiveStatus=(p: Patient): string=>p.hasAdmission===false?'noAdmission':p.status||''
 // «Scores» are of the stay in progress: none for a patient discharged or transferred (owner, 16/12/2026).
 const scoresShown=(p: Patient,staysOn: boolean)=>!staysOn||effectiveStatus(p)==='active'
+// Sorting the «Organism / Isolation» and «Scores» columns (owner, 18/12/2026): the first click puts the most serious first,
+// so the rank is negative. Isolation first, then the resistance (PDR, XDR, MDR, any other), then an organism alone.
+const RESISTANCE_RANK: Record<string, number>={PDR:4,XDR:3,MDR:2}
+const infectionRank=(flags?: InfectionFlags|null)=>{if(!flags)return null;const resistance=flags.resistance?(RESISTANCE_RANK[String(flags.resistance.classification).toUpperCase()]||1):0;const rank=(flags.isolation?10:0)+resistance+(flags.organism?.name?0.5:0);return rank?-rank:null}
+// The latest deterioration score (NEWS2, or PEWS/MEWS for the scales of children and mothers), highest first.
+const deteriorationRank=(rows: RiskFlagRow[])=>{const row=rows.find(r=>['news2','pews','mews'].includes(r.scale_key));const score=Number(row?.score);return row&&row.score!=null&&Number.isFinite(score)?-score:null}
 
 // The department's roles' patients (owner 01/12/2026): the same registry, of their department only (canAccessRecord and
 // the database), every patient by default, the newest admission first (owner 15/12/2026: no active filter).
@@ -121,7 +127,7 @@ export function PatientsPage({departmentMode=false}: {departmentMode?: boolean}=
     .filter(p=>department==='all'||(language==='el'?p.department:p.departmentEn)===department)
     .filter(p=>inPeriod(staysOn?p.admissionDate:listDate(p),period))
     .filter(p=>status==='all'||(status==='isolation'?isolated(p):effectiveStatus(p)===status)),[query,patients,department,status,period,language,canAccessRecord,isolated,infectionFlags,t,staysOn,listDate])
-  const {sorted:sortedRows,sort,onSort}=useTableSort(rows,{name:p=>language==='el'?p.name:(p.nameEn||p.name),department:p=>language==='el'?p.department:p.departmentEn,admission:p=>listDate(p),status:p=>effectiveStatus(p)},{key:'admission',dir:'desc'})
+  const {sorted:sortedRows,sort,onSort}=useTableSort(rows,{name:p=>language==='el'?p.name:(p.nameEn||p.name),department:p=>language==='el'?p.department:p.departmentEn,admission:p=>listDate(p),status:p=>effectiveStatus(p),infection:p=>infectionRank(infectionFlags[p.recordId||'']||infectionFlags[p.id]),scores:p=>scoresShown(p,staysOn)?deteriorationRank(riskFlags[p.recordId||'']||riskFlags[p.id]||[]):null},{key:'admission',dir:'desc'})
   useEffect(()=>{setPage(1)},[sort])
   const totalPages=Math.max(1,Math.ceil(rows.length/pageSize))
   const safePage=Math.min(page,totalPages)
@@ -166,7 +172,7 @@ export function PatientsPage({departmentMode=false}: {departmentMode?: boolean}=
         wrapperRef={registry.scrollRef as Ref<HTMLDivElement>}
         sort={sort}
         onSort={onSort}
-        columns={[...(selectable?[{key:'select',className:'sample-review-select',label:<CheckboxField checked={allPicked} disabled={!pendingRows.length||busy} ariaLabel={selectionTexts(language).selectAll} onChange={()=>setSelected(allPicked?new Set():new Set(pendingRows.map(p=>p.id)))}/>}]:[]),{key:'name',label:t('patient'),sortable:true},...(oneDepartment?[]:[{key:'department',label:t('department'),sortable:true}]),{key:'admission',label:t(staysOn?'admissionDate':'patientsColumnLastSample'),sortable:true},...(staysOn?[{key:'status',label:t('status'),sortable:true}]:[]),{key:'infection',label:t('patientsColumnInfection')},{key:'scores',label:t('patientsColumnScores')}]}
+        columns={[...(selectable?[{key:'select',className:'sample-review-select',label:<CheckboxField checked={allPicked} disabled={!pendingRows.length||busy} ariaLabel={selectionTexts(language).selectAll} onChange={()=>setSelected(allPicked?new Set():new Set(pendingRows.map(p=>p.id)))}/>}]:[]),{key:'name',label:t('patient'),sortable:true},...(oneDepartment?[]:[{key:'department',label:t('department'),sortable:true}]),{key:'admission',label:t(staysOn?'admissionDate':'patientsColumnLastSample'),sortable:true},...(staysOn?[{key:'status',label:t('status'),sortable:true}]:[]),{key:'infection',label:t('patientsColumnInfection'),sortable:true},{key:'scores',label:t('patientsColumnScores'),sortable:true}]}
         rows={pagedRows}
         loading={loading}
         rowKey={patient=>patient.id}
