@@ -188,7 +188,7 @@ const roleMenuPolicy: Readonly<Record<string, ListPolicy | GroupedPolicy>>=Objec
   ),
   [ROLES.LINK_NURSE]:policy(
     ['myDepartment','departmentPatients','departmentCalendar','departmentMeetings','prevention','controls','calendar'],
-    ['employees','indicators','training','documents','library','quality','meetings'],
+    ['indicators','training','documents','library','quality','meetings'],
     ['management','pharmacy','occupationalHealth'],
   ),
   [ROLES.DEPARTMENT_USER]:policy(

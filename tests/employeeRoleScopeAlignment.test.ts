@@ -11,7 +11,8 @@ describe('employee role/scope alignment',()=>{
   it('registers Link Nurse as a department-scoped system role',()=>{
     expect(ROLES.LINK_NURSE).toBe('link_nurse')
     expect(uxPolicyFor(ROLES.LINK_NURSE).scope).toBe(SCOPES.DEPARTMENT)
-    expect(can(ROLES.LINK_NURSE,CAPABILITIES.VIEW_STAFF)).toBe(true)
+    // No «Εργαζόμενοι» for the Link Nurse (owner, 18/12/2026).
+    expect(can(ROLES.LINK_NURSE,CAPABILITIES.VIEW_STAFF)).toBe(false)
   })
 
   it('treats Laboratory as an organization-wide role (the database lets it read every sample of the hospital)',()=>{

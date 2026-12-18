@@ -227,7 +227,7 @@ export const helpManualEn: HelpBook={
   ['Registry','Search and manage administrative employee information.'],
   ['Department & position','Central libraries are used so values remain consistent across the application.'],
   ['Clinical separation','HR access to administrative staff data does not automatically grant access to occupational-health visits or clinical notes.'],
-  ['The department’s staff','The Department Manager and the Laboratory head see only the employees of their own department; the database applies the same limit. Laboratory staff do not have this section.'],
+  ['The department’s staff','The Department Manager and the Laboratory head see only the employees of their own department; the database applies the same limit. Laboratory staff, the Department User and the Link Nurse do not have this section.'],
   ['On leave','Above the list, beside “active” and “inactive”, the count “on leave” counts the employees whose status is “On leave”; pressing it filters the list. The same filter is in “Status”. The count is hidden when it is zero.']
  ],steps:['Search for the employee.','Open the record or create a new one if permitted.','Update only the fields that belong to your role.'],preview:'employees'},
  '/kitchen':{title:'Kitchen (HACCP)',summary:'HACCP food safety: receipts and stock per batch, the production day, critical limits, verification and traceability.',audience:'Kitchen manager, cooks (custom role), Quality Manager; the Hospital Admin and the Infection Control Lead only read, without recording or changing the HACCP plan',chapters:[
