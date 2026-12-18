@@ -6,7 +6,8 @@ import { Card, CardHeader } from '../../design-system/Card'
 import { TableSkeleton } from '../../design-system/LoadingSkeleton'
 import { calendarItemLine } from '../calendar/calendarView'
 import type { CalendarGroup } from '../calendar/calendarView'
-import type { OwnTraining, OwnTrainingStatus } from './userHomeModel'
+import type { MonthHandHygiene, OwnTraining, OwnTrainingStatus } from './userHomeModel'
+import { HAND_HYGIENE_TARGET } from '../prevention/preventionKpis'
 
 // The home of the Department User and the Link Nurse (owner, 20/11/2026; the Department Manager keeps «Το τμήμα μου»):
 // four figures above three columns — «Για μένα σήμερα» with «Οι εκπαιδεύσεις μου» under it, the department's next 7 days
@@ -17,6 +18,8 @@ export interface UserHomeFigures {
   today: number | null
   certificates: { count: number, expired: number } | null
   isolation: number | null | undefined
+  // The Link Nurse only (owner, 18/12/2026): the department's hand hygiene of the month; absent for the other roles.
+  handHygiene?: MonthHandHygiene | null | undefined
 }
 export interface UserHomeProps {
   language: string
@@ -52,6 +55,14 @@ export function UserHome({ language, figures, trainingOn, isolationOn, trainings
       detail: expired ? (en ? `${expired} expired · others within 90 days` : `${expired} ${expired === 1 ? 'έληξε' : 'έληξαν'} · τα άλλα σε 90 ημέρες`) : tr('λήγουν σε 90 ημέρες', 'expire within 90 days') })
   }
   if (isolationOn) tiles.push({ key: 'isolation', label: tr('Σε απομόνωση τώρα', 'In isolation now'), value: figures.isolation, detail: tr('ασθενείς του τμήματος', 'patients of the department'), tone: null, to: '/surveillance' })
+  if ('handHygiene' in figures) {
+    const hh = figures.handHygiene
+    const detail = hh === undefined ? '' : !hh ? tr('δεν διαβάστηκαν οι παρατηρήσεις', 'observations could not be read')
+      : hh.rate == null ? tr('καμία παρατήρηση αυτόν τον μήνα', 'no observation this month')
+      : (en ? `${hh.compliant} of ${hh.observations} opportunities · target ${HAND_HYGIENE_TARGET}%` : `${hh.compliant} από ${hh.observations} ευκαιρίες · στόχος ${HAND_HYGIENE_TARGET}%`)
+    tiles.push({ key: 'handHygiene', label: tr('Υγιεινή χεριών του μήνα', 'Hand hygiene this month'), value: hh === undefined ? undefined : hh?.rate == null ? null : hh.rate, detail,
+      tone: hh && (hh.rate == null || hh.rate < HAND_HYGIENE_TARGET) ? 'warning' : null, to: '/prevention' })
+  }
   const dayLabel = (date: string) => new Intl.DateTimeFormat(en ? 'en-GB' : 'el-GR', { weekday: 'short', day: 'numeric', month: 'numeric' }).format(new Date(`${date}T12:00:00`))
   const statusText = (row: OwnTraining) => ({
     overdue: tr('Εκπρόθεσμη', 'Overdue'), expired: tr('Έληξε', 'Expired'), due: tr('Σε εξέλιξη', 'In progress'),
@@ -63,7 +74,7 @@ export function UserHome({ language, figures, trainingOn, isolationOn, trainings
     <div className="dephome-tiles" style={{ '--dephome-tiles': tiles.length }}>
       {tiles.map(tile => <button type="button" key={tile.key} className={`dephome-tile${tile.tone ? ` is-${tile.tone}` : ''}`} disabled={!canOpen(tile.to)} onClick={() => onOpen(tile.to)} aria-busy={tile.value === undefined || undefined}>
         <span className="dephome-tile-label">{tile.label}</span>
-        <span className="dephome-tile-figure"><strong className="dephome-tile-value">{tile.value === undefined ? '…' : tile.value === null ? '—' : tile.value}</strong></span>
+        <span className="dephome-tile-figure"><strong className="dephome-tile-value">{tile.value === undefined ? '…' : tile.value === null ? '—' : tile.key === 'handHygiene' ? `${tile.value}%` : tile.value}</strong></span>
         <small className="dephome-tile-detail">{tile.detail}</small>
       </button>)}
     </div>

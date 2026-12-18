@@ -119,3 +119,17 @@ export function homeWeekDepartments({ role, scopeDepartments, membership, workpl
   if (workplace?.applies) names.push(workplace.mainName || '', workplace.secondName || '')
   return [...new Set(names.map(name => foldSearch(name).trim()).filter(Boolean))]
 }
+
+// «Υγιεινή χεριών του μήνα» on the Link Nurse's home (owner, 18/12/2026): the WHO compliance of the department's
+// hand hygiene sessions of the current month (Athens date). Voided sessions do not count. With no department names
+// (a hospital account whose departments are not known yet) the sessions the database returns count, already scoped.
+export interface MonthHandHygiene { rate: number | null, compliant: number, observations: number, month: string }
+interface HandHygieneLike { date?: string | null, departmentEl?: string | null, observations?: number | null, compliant?: number | null, lifecycleStatus?: string | null }
+export function monthHandHygiene(sessions: HandHygieneLike[], departments: readonly (string | null | undefined)[], today: string): MonthHandHygiene {
+  const month = String(today).slice(0, 7)
+  const names = new Set(departments.filter(Boolean).map(name => foldSearch(String(name))))
+  const rows = sessions.filter(row => row.lifecycleStatus !== 'voided' && String(row.date || '').slice(0, 7) === month && (!names.size || names.has(foldSearch(String(row.departmentEl || '')))))
+  const observations = rows.reduce((sum, row) => sum + (Number(row.observations) || 0), 0)
+  const compliant = rows.reduce((sum, row) => sum + (Number(row.compliant) || 0), 0)
+  return { rate: observations ? Math.round((compliant / observations) * 100) : null, compliant, observations, month }
+}

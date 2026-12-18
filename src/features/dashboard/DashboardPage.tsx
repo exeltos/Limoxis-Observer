@@ -35,7 +35,8 @@ import { buildCalendarEvents, calendarKindLabel, dayKey, type CalendarEvent } fr
 import { addDay, eventWithinScope } from '../calendar/calendarView'
 import { useCalendarScope } from '../calendar/useCalendarScope'
 import { hospitalToday } from '../../core/dates/hospitalDate'
-import { concernsUser, departmentOverdueCount, departmentWeek, homeWeekDepartments, ownCertificatesDue, ownTrainings, ownWeekItemIds, personalWeekRole, todayTaskCount } from './userHomeModel'
+import { concernsUser, departmentOverdueCount, departmentWeek, homeWeekDepartments, monthHandHygiene, ownCertificatesDue, ownTrainings, ownWeekItemIds, personalWeekRole, todayTaskCount, type MonthHandHygiene } from './userHomeModel'
+import { loadHandHygieneSessions } from '../prevention/handHygieneCloudService'
 import { loadDepartmentIsolationCount } from './userHomeService'
 import { useSamplesAwaitingReview } from '../laboratory/hooks/useSamplesAwaitingReview'
 import { canReviewSamples } from '../laboratory/sampleReviewModel'
@@ -305,6 +306,17 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
     loadDepartmentIsolationCount(tenant?.id).then(count=>{if(active)setIsolationCount(count)}).catch(()=>{if(active)setIsolationCount(null)})
     return()=>{active=false}
   },[isolationOn,isDemo,tenant?.id])
+  // «Υγιεινή χεριών του μήνα»: the Link Nurse's fifth figure (owner, 18/12/2026), the department's sessions of the month.
+  const handHygieneOn=userHome&&actualRole===ROLES.LINK_NURSE&&moduleEnabled('prevention')
+  const handHygieneDepartments=useMemo(()=>isDemo?[membership?.previewDepartment]:[membership?.departmentName,...(Array.isArray(membership?.departmentNames)?membership.departmentNames:[])],[isDemo,membership?.previewDepartment,membership?.departmentName,membership?.departmentNames])
+  const [handHygiene,setHandHygiene]=useState<MonthHandHygiene | null | undefined>(undefined)
+  useEffect(()=>{
+    let active=true
+    if(!handHygieneOn)return()=>{active=false}
+    setHandHygiene(undefined)
+    loadHandHygieneSessions(tenant?.id).then(rows=>{if(active)setHandHygiene(monthHandHygiene(rows,handHygieneDepartments,hospitalToday()))}).catch(()=>{if(active)setHandHygiene(null)})
+    return()=>{active=false}
+  },[handHygieneOn,tenant?.id,handHygieneDepartments])
   // The administrator's home: the calendar's coming week and its overdue items (controls, corrective actions, staff
   // certificates, each with its department), the training requests waiting and the hospital's patients in isolation.
   const adminEvents=useMemo(()=>{if(!adminHome||!calendarSources)return null;return buildCalendarEvents(calendarSources,{from:homeToday,to:addDay(homeToday,6),today:homeToday,language}).filter(event=>allowedKinds.includes(event.kind))},[adminHome,calendarSources,homeToday,language,allowedKinds])
@@ -392,7 +404,7 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
     const training=calendarSources?.training||null
     // The department's overdue controls and cultures: the same count as «Για μένα σήμερα» (dashboard metrics); the calendar's when there is none.
     const overdueMetric=values.overdueControls
-    const figures={overdue:metricsState==='loading'?undefined:overdueMetric!=null?Number(overdueMetric):homeEvents?departmentOverdueCount(homeEvents):undefined,today:metricsState==='loading'?undefined:todayTaskCount(todo),certificates:calendarSources?ownCertificatesDue(training,calendarScope,homeToday):null,isolation:isDemo?(demo?.metrics.activeIsolation??null):isolationCount}
+    const figures={overdue:metricsState==='loading'?undefined:overdueMetric!=null?Number(overdueMetric):homeEvents?departmentOverdueCount(homeEvents):undefined,today:metricsState==='loading'?undefined:todayTaskCount(todo),certificates:calendarSources?ownCertificatesDue(training,calendarScope,homeToday):null,isolation:isDemo?(demo?.metrics.activeIsolation??null):isolationCount,...(handHygieneOn?{handHygiene:handHygiene===undefined?undefined:handHygiene}:{})}
     return <Page fill className="dashboard-page" title={title||tr('Το τμήμα μου','My department')} subtitle={subtitle}>
       <Suspense fallback={<RouteLoading/>}><UserHome language={language} figures={figures} trainingOn={trainingOn} isolationOn={isolationOn} trainings={calendarSources?ownTrainings(training,calendarScope,homeToday):null} week={homeEvents?departmentWeek(homeEvents.filter(weekEvent),calendarScope,homeToday):null} canOpen={canOpen} onOpen={navigate} todoCard={todoCard} announcementsCard={announcementsCard(null)}/></Suspense>
     </Page>
