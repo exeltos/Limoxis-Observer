@@ -2,6 +2,7 @@ import { describe,expect,it } from 'vitest'
 import { CAPABILITIES,ROLES,can } from '../src/core/permissions/roles'
 import { employeeWithinRoleScope,recordWithinRoleScope,uxPolicyFor } from '../src/core/permissions/roleUxPolicy'
 import { SCOPES } from '../src/core/permissions/accessModel'
+import { readSource } from './helpers/readSource'
 
 const membership={organization:{id:'org-1'},departmentIds:['dept-lab']}
 const labEmployee={organizationId:'org-1',departmentId:'dept-lab'}
@@ -52,5 +53,14 @@ describe('employee role/scope alignment',()=>{
 
   it('keeps Platform Owner global',()=>{
     expect(recordWithinRoleScope({role:ROLES.PLATFORM_OWNER,membership:null,record:{organizationId:'another-org',departmentId:'other'}})).toBe(true)
+  })
+})
+
+// One department in view (owner, 18/12/2026): no «Τμήμα» column repeating it on every row.
+describe('employees of one department', () => {
+  it('hide the department column', () => {
+    const page = readSource('src/features/employees/EmployeesPage.tsx')
+    expect(page).toContain('const departmentColumn=new Set(scopedEmployees.map(unit)).size>1')
+    expect(page).toContain("{departmentColumn&&<td>{language==='el'?x.department:x.departmentEn}</td>}")
   })
 })
