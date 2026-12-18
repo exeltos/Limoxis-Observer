@@ -1,6 +1,6 @@
 import './managementScreens.css'
 import { useEffect,useMemo,useState } from 'react'
-import { LockKeyhole,Pencil,Plus,ShieldCheck,Trash2 } from 'lucide-react'
+import { Eye,KeyRound,LockKeyhole,Pencil,Plus,ShieldCheck,Trash2 } from 'lucide-react'
 import { Button } from '../../design-system/Button'
 import { EntityRecordShell } from '../../design-system/EntityRecordShell'
 import { SaveButton } from '../../design-system/SaveButton'
@@ -18,6 +18,7 @@ import { managementRoleNames } from './managementRoles'
 import { createCustomRole,deactivateCustomRole,loadCustomRoles,updateCustomRole } from './managementCloudService'
 import { signalDemoStep } from '../demo/demoScenarioSignals'
 import { TableSkeleton } from '../../design-system/LoadingSkeleton'
+import { ROLE_MENU_REACH_LABELS,roleMenuRows } from './roleMenuView'
 import type { Dispatch,SetStateAction } from 'react'
 import type { CapabilityDefinition } from '../../core/permissions/types'
 
@@ -42,7 +43,7 @@ const demoCustomRoles=(en: boolean): RoleRow[]=>[
 
 export function ManagementRolesPanel({onRecordOpen}: {onRecordOpen?: (open: boolean)=>void}={}){
  const {language,t}=useLanguage();const en=language==='en';const {tenant,isDemo}=useTenant();const {notify,confirm}=useFeedback()
- const [customRoles,setCustomRoles]=useState<RoleRow[]>([]);const [roleQuery,setRoleQuery]=useState('');const [loading,setLoading]=useState(false);const [selected,setSelected]=useState<{id: string,system: boolean}|null>(null);const [editor,setEditor]=useState<RoleDraft|null>(null)
+ const [customRoles,setCustomRoles]=useState<RoleRow[]>([]);const [roleQuery,setRoleQuery]=useState('');const [loading,setLoading]=useState(false);const [selected,setSelected]=useState<{id: string,system: boolean}|null>(null);const [editor,setEditor]=useState<RoleDraft|null>(null);const [roleTab,setRoleTab]=useState('sees')
  const customPermissions=useMemo(()=>Object.values(capabilityCatalogue).filter(item=>item.customRoleClass!=='system_only'),[])
  const systemRoles=useMemo(()=>Object.entries(managementRoleNames).filter(([key])=>key!=='demo'&&key!=='platform_owner').map(([key,labelKey])=>({id:key,name:t(labelKey),system:true,capabilities:roleCapabilities[key]||[]})),[t])
  useEffect(()=>{if(isDemo){setCustomRoles(demoCustomRoles(en).filter(role=>role.capabilities.every(isCustomRoleEligible)));return}if(!tenant?.id)return;let active=true;setLoading(true);loadCustomRoles(tenant.id).then(rows=>active&&setCustomRoles(rows)).catch(error=>active&&notify(error?.message||(en?'Failed to load roles.':'Αποτυχία φόρτωσης ρόλων.'),'error')).finally(()=>active&&setLoading(false));return()=>{active=false}},[isDemo,tenant?.id,notify,en])
@@ -58,10 +59,14 @@ export function ManagementRolesPanel({onRecordOpen}: {onRecordOpen?: (open: bool
  if(editor)return <RoleEditor en={en} value={editor} permissions={customPermissions} onChange={setEditor} onClose={closeEditor} onSave={save}/>
 
  if(selectedRole)return <EntityRecordShell className="management-user-shell" avatar={<ShieldCheck size={19}/>} eyebrow={selectedRole.system?(en?'System role':'Ρόλος συστήματος'):(en?'Custom role':'Προσαρμοσμένος ρόλος')} title={selectedRole.name} subtitle={`${(selectedRole.capabilities||[]).length} ${en?'permissions':'δικαιώματα'}`}
-  headerActions={!selectedRole.system&&<div className="row-actions"><Button recordMenu variant="secondary" onClick={()=>openEdit(selectedRole)}><Pencil size={15}/>{en?'Edit role':'Επεξεργασία ρόλου'}</Button><Button recordMenu variant="secondary" onClick={()=>remove(selectedRole)}><Trash2 size={15}/>{en?'Delete role':'Διαγραφή ρόλου'}</Button></div>} onBack={()=>setSelected(null)}>
-  <RecordTabPanel title={en?'What the role can do':'Τι μπορεί να κάνει ο ρόλος'} subtitle={selectedRole.system?(en?'Defined centrally · view only':'Ορίζεται κεντρικά · μόνο προβολή'):(en?'One line per area, with the actions allowed.':'Μία γραμμή ανά ενότητα, με τις ενέργειες που επιτρέπονται.')}>
+  headerActions={!selectedRole.system&&<div className="row-actions"><Button recordMenu variant="secondary" onClick={()=>openEdit(selectedRole)}><Pencil size={15}/>{en?'Edit role':'Επεξεργασία ρόλου'}</Button><Button recordMenu variant="secondary" onClick={()=>remove(selectedRole)}><Trash2 size={15}/>{en?'Delete role':'Διαγραφή ρόλου'}</Button></div>} onBack={()=>{setSelected(null);setRoleTab('sees')}}
+  tabs={[{id:'sees',label:en?'What it sees':'Τι βλέπει',icon:Eye,list:true},{id:'can',label:en?'What it can do':'Τι μπορεί να κάνει',icon:KeyRound}]} activeTab={roleTab} onTabChange={setRoleTab}>
+  {roleTab==='sees'&&<RecordTabPanel title={en?'What the role sees':'Τι βλέπει ο ρόλος'} subtitle={en?'The menu entries the role gets in this hospital, and how far each reaches.':'Οι ενότητες του μενού που έχει ο ρόλος σε αυτό το νοσοκομείο, και πόσο βλέπει σε καθεμία.'}>
+   <RoleMenuView role={selectedRole} en={en} t={t}/>
+  </RecordTabPanel>}
+  {roleTab==='can'&&<RecordTabPanel title={en?'What the role can do':'Τι μπορεί να κάνει ο ρόλος'} subtitle={selectedRole.system?(en?'Defined centrally · view only':'Ορίζεται κεντρικά · μόνο προβολή'):(en?'One line per area, with the actions allowed.':'Μία γραμμή ανά ενότητα, με τις ενέργειες που επιτρέπονται.')}>
    <RolePermissionSummary role={selectedRole} en={en}/>
-  </RecordTabPanel>
+  </RecordTabPanel>}
  </EntityRecordShell>
  return <section className="management-section management-scroll-section"><div className="management-roles-panel workspace-fill"><FilterBar query={roleQuery} onQueryChange={setRoleQuery} placeholder={en?'Search…':'Αναζήτηση…'} end={<Button onClick={openNew}><Plus size={15}/>{en?'New role':'Νέος ρόλος'}</Button>}/>{loading&&<TableSkeleton/>}<div className="scroll-table management-roles-list"><RegistryTable bare sortable={false} rows={[...systemRoles.map(role=>({...role,system:true,count:role.capabilities.length})),...customRoles.map(role=>({...role,system:false,count:(role.capabilities||[]).length}))].filter(role=>matchesSearch(roleQuery,[role.name,roleAreas(role.capabilities,en),role.count,role.system?(en?'System':'Συστήματος'):(en?'Custom':'Προσαρμοσμένος')]))} rowKey={role=>`${role.system?'s':'c'}-${role.id}`}
   columns={[{key:'name',label:en?'Role':'Ρόλος'},{key:'does',label:en?'What it does':'Τι κάνει'},{key:'count',label:en?'Permissions':'Δικαιώματα'},...(customRoles.length?[{key:'kind',label:en?'Kind':'Είδος'}]:[])]}
@@ -75,6 +80,15 @@ function roleAreas(capabilities: string[]=[],en: boolean){
  for(const id of capabilities||[]){const domain=capabilityCatalogue[id]?.domain||'general';if(domain!=='general')counts.set(domain,(counts.get(domain)||0)+1)}
  const areas=[...counts].sort((a,b)=>b[1]-a[1]).map(([domain])=>groupLabel(domain,en))
  return areas.length?`${areas.slice(0,3).join(' · ')}${areas.length>3?` ${en?`+${areas.length-3} more`:`+${areas.length-3} ακόμα`}`:''}`:'—'
+}
+
+// «Τι βλέπει» (owner, 18/12/2026): the menu as the role gets it in this hospital, in the menu's order, with its reach.
+function RoleMenuView({role,en,t}: {role: RoleRow,en: boolean,t: (key: string)=>string}){
+ const rows=useMemo(()=>roleMenuRows(role.system?role.id:null,role.system?[]:role.capabilities).map((row,index)=>({...row,order:index,label:t(row.item.label||row.item.key)})),[role,t])
+ return <div className="management-user-body"><RegistryTable bare rows={rows} rowKey={row=>row.key}
+  columns={[{key:'label',label:en?'Menu entry':'Ενότητα',sortValue:row=>row.order},{key:'reach',label:en?'Sees':'Βλέπει',sortValue:row=>ROLE_MENU_REACH_LABELS[row.reach][en?1:0]}]}
+  empty={!rows.length} emptyTitle={en?'No menu entries.':'Δεν έχει ενότητες στο μενού.'}
+  renderRow={row=>{const Icon=row.item.icon;return <><td><span className="management-role-menu-entry">{Icon&&<Icon size={16} aria-hidden="true"/>}<strong>{row.label}</strong></span></td><td>{ROLE_MENU_REACH_LABELS[row.reach][en?1:0]}</td></>}}/></div>
 }
 
 const ACTION_ORDER=['view','record','create','edit','execute','approve','publish','delete','archive','manage']
