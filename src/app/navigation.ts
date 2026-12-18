@@ -181,7 +181,7 @@ const roleMenuPolicy: Readonly<Record<string, ListPolicy | GroupedPolicy>>=Objec
     ['management','pharmacy','occupationalHealth'],
   ),
   [ROLES.DEPARTMENT_MANAGER]:policy(
-    ['myDepartment','departmentPatients','dialysis','departmentCalendar','departmentMeetings','rosters','controls','departmentRegisters','departmentSuppliers','departmentSelfAssessment','employees','calendar'],
+    ['myDepartment','departmentPatients','dialysis','departmentCalendar','departmentMeetings','rosters','prevention','controls','departmentRegisters','departmentSuppliers','departmentSelfAssessment','employees','calendar'],
     ['training','documents','library'],
     // The hospital's indicators are not the department's: its numbers are on «Το τμήμα μου».
     ['indicators','management','pharmacy','occupationalHealth'],

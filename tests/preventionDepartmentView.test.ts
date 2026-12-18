@@ -49,3 +49,16 @@ describe('equipment of one department has no department column', () => {
     expect(panel).toContain('{!departmentColumn && row.location && <small>{row.location}</small>}')
   })
 })
+
+// The Department Manager reads their department's Prevention (owner, 18/12/2026): UI capability, menu, and
+// dedicated read-only department policies in the database.
+describe('department manager prevention', () => {
+  it('reads only', async () => {
+    const { can, CAPABILITIES, ROLES } = await import('../src/core/permissions/roles')
+    expect(can(ROLES.DEPARTMENT_MANAGER, CAPABILITIES.VIEW_PREVENTION)).toBe(true)
+    expect(can(ROLES.DEPARTMENT_MANAGER, CAPABILITIES.RECORD_HAND_HYGIENE)).toBe(false)
+    const sql = readSource('supabase/migrations/20261231703500_department_manager_prevention_read.sql')
+    for (const table of ['hand_hygiene_sessions', 'hand_hygiene_observations', 'waste_measurements', 'antiseptic_consumption_periods', 'prevention_bundle_assessments'])
+      expect(sql).toContain(`create policy ${table}_department_manager_read on public.${table} for select to authenticated`)
+  })
+})
