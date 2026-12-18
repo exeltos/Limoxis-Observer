@@ -24,7 +24,7 @@ import { hospitalToday } from '../../core/dates/hospitalDate'
 import { loadControlCalendarMonths } from '../controls/controlCloudService'
 import { calendarKindsFor,useCalendarSources } from './useCalendarSources'
 import { type CalendarEvent,CALENDAR_KINDS,buildCalendarEvents,calendarFilterLabel,calendarFilterOf,calendarFiltersFor,calendarKindLabel,controlExecutionEvents,monthGrid,parseCalendarFilter } from './calendarEvents'
-import { type CalendarGroup,addDay,calendarDayParam,calendarFilterCounts,calendarItemLine,calendarTypeLabel,dayCellGroups,dueInText,eventInDepartment,eventWithinScope,groupCalendarEvents,hasSingleDepartment,monthGlance,nextDaysGroups,overdueDurationText,overseerMonthEvents,pendingEvents,personInitials,searchCalendarGroups } from './calendarView'
+import { type CalendarGroup,type PendingScope,addDay,calendarDayParam,calendarFilterCounts,calendarItemLine,calendarTypeLabel,dayCellGroups,dueInText,eventInDepartment,eventWithinScope,groupCalendarEvents,hasSingleDepartment,monthGlance,nextDaysGroups,overdueDurationText,overseerMonthEvents,pendingEvents,personInitials,searchCalendarGroups } from './calendarView'
 import { useCalendarScope } from './useCalendarScope'
 import type { CalendarMonthCount } from '../controls/controlCloudService'
 import './calendar.css'
@@ -32,6 +32,7 @@ import { departmentNameLabel,useDepartments } from '../management/useLibraries'
 
 const WEEKDAYS={el:['Δευ','Τρί','Τετ','Πέμ','Παρ','Σάβ','Κυρ'],en:['Mon','Tue','Wed','Thu','Fri','Sat','Sun']}
 const overdueLabel=(n: number,en: boolean)=>en?`${n} overdue`:`${n} εκπρόθεσμ${n===1?'ο':'α'}`
+const expiredLabel=(n: number,en: boolean)=>en?`${n} expired`:`${n} ${n===1?'έληξε':'έληξαν'}`
 const numericDate=(key: string)=>key.split('-').reverse().join('/')
 // The height of an element (the month grid, a card's list), so the lines shown fit it without a scroll bar.
 function useHeight<T extends HTMLElement>(){
@@ -73,7 +74,7 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
  const [selected,setSelected]=useState(startDay)
  const [dayOpen,setDayOpen]=useState(false)
  // To do: the overdue items or the next 30 days, a search, the page of the table and the rows opened to their people.
- const [scope,setScope]=useState<'overdue'|'upcoming'|null>(()=>searchParams.get('scope')==='overdue'?'overdue':null)
+ const [scope,setScope]=useState<PendingScope|null>(()=>{const value=searchParams.get('scope');return value==='overdue'||value==='expired'?value:null})
  const [query,setQuery]=useState('')
  const [page,setPage]=useState(1)
  const [pageSize,setPageSize]=useState(15)
@@ -127,16 +128,16 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
  const overseer=role===ROLES.DIVISION_DIRECTOR
  const monthList=useMemo(()=>overseer?overseerMonthEvents(events):events,[overseer,events])
  const byDay=useMemo(()=>{const map=new Map<string, CalendarEvent[]>();for(const e of monthList){const list=map.get(e.date)||[];list.push(e);map.set(e.date,list)}return map},[monthList])
- const overdue=events.filter(e=>e.state==='overdue')
+ const overdue=pendingEvents(events,{today,scope:'overdue'}),expired=pendingEvents(events,{today,scope:'expired'})
  const monthKey=`${cursor.year}-${String(cursor.month+1).padStart(2,'0')}`
  const monthEvents=monthList.filter(e=>e.date.startsWith(monthKey))
  // Modules switched off or a department chosen, and nothing left this month: say it is the filters.
  const filtered=Boolean(picked)||department!=='all'
  const upcomingList=pendingEvents(events,{today,scope:'upcoming'})
- const activeScope=scope||(overdue.length||!upcomingList.length?'overdue':'upcoming')
- const scopeEvents=activeScope==='overdue'?overdue:upcomingList
+ const activeScope=scope||(overdue.length?'overdue':expired.length?'expired':upcomingList.length?'upcoming':'overdue')
+ const scopeEvents=activeScope==='overdue'?overdue:activeScope==='expired'?expired:upcomingList
  // The counts are the rows the list shows: a certificate of many people or a control in many departments is one item.
- const overdueCount=groupCalendarEvents(overdue).length,upcomingCount=groupCalendarEvents(upcomingList).length
+ const overdueCount=groupCalendarEvents(overdue).length,expiredCount=groupCalendarEvents(expired).length,upcomingCount=groupCalendarEvents(upcomingList).length
  const groups=useMemo(()=>searchCalendarGroups(groupCalendarEvents(scopeEvents),query,language),[scopeEvents,query,language])
  const totalPages=Math.max(1,Math.ceil(groups.length/pageSize)),safePage=Math.min(page,totalPages)
  const pageGroups=groups.slice((safePage-1)*pageSize,safePage*pageSize)
@@ -185,9 +186,9 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
  const departmentSelect=singleDepartment?null:<div className="calendar-department"><FilterSelect label={en?'Department':'Τμήμα'} value={department} onChange={value=>{setDepartment(value);setPage(1)}}><option value="all">{en?'All':'Όλα'}</option>{departments.map(d=><option key={d} value={d}>{d}</option>)}</FilterSelect></div>
  const title=departmentView?`${en?'Department calendar':'Ημερολόγιο τμήματος'}${departmentName?` · ${departmentName}`:''}`:(en?'Calendar':'Ημερολόγιο')
  const subtitle=departmentView?(en?'Checks, cultures, trainings, department meetings and expiries, by date.':'Έλεγχοι, καλλιέργειες, εκπαιδεύσεις, συναντήσεις και λήξεις του τμήματος, ανά ημερομηνία.'):(en?'Everything that has to be done, from every module, by date.':'Όλα όσα πρέπει να γίνουν, από όλες τις ενότητες, ανά ημερομηνία.')
- const lateColumn=activeScope==='overdue'?(en?'Overdue by':'Καθυστέρηση'):(en?'Due':'Προθεσμία')
+ const lateColumn=activeScope==='overdue'?(en?'Overdue by':'Καθυστέρηση'):activeScope==='expired'?(en?'Expired for':'Έληξε πριν από'):(en?'Due':'Προθεσμία')
  return <Page fill className="calendar-page" title={title} subtitle={subtitle} actions={<ExportMenu disabled={!monthEvents.length&&!overdue.length} {...registryMenu(monthExport,{language,kind:en?'Calendar':'Ημερολόγιο',title:`${en?'Calendar':'Ημερολόγιο'} ${monthKey}`,onBlocked:()=>notify(en?'Allow pop-ups to print.':'Επιτρέψτε τα αναδυόμενα παράθυρα για την εκτύπωση.','error')})}/>}>
-  <CanonicalTabs value={view} onChange={setView} ariaLabel={en?'Calendar view':'Προβολή ημερολογίου'} items={[{value:'month',label:en?'Month':'Μήνας',icon:CalendarDays},{value:'list',label:`${en?'To do':'Εκκρεμότητες'}${overdueCount?` · ${overdueLabel(overdueCount,en)}`:''}`,icon:ListChecks}]}/>
+  <CanonicalTabs value={view} onChange={setView} ariaLabel={en?'Calendar view':'Προβολή ημερολογίου'} items={[{value:'month',label:en?'Month':'Μήνας',icon:CalendarDays},{value:'list',label:`${en?'To do':'Εκκρεμότητες'}${overdueCount?` · ${overdueLabel(overdueCount,en)}`:''}${expiredCount?` · ${expiredLabel(expiredCount,en)}`:''}`,icon:ListChecks}]}/>
   {view==='month'?<div className="calendar-month-view">
    <div className="calendar-toolbar">
     <div className="calendar-month-head"><IconButton label={en?'Previous month':'Προηγούμενος μήνας'} onClick={()=>moveMonth(-1)}><ChevronLeft size={18}/></IconButton><h3>{monthTitle}</h3><IconButton label={en?'Next month':'Επόμενος μήνας'} onClick={()=>moveMonth(1)}><ChevronRight size={18}/></IconButton></div>
@@ -235,7 +236,7 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
    </div>
   </div>:<section className="surface registry-workspace workspace-column workspace-fill calendar-pending">
    <FilterBar query={query} onQueryChange={value=>{setQuery(value);setPage(1)}} placeholder={en?'Search…':'Αναζήτηση…'} end={<>
-    <SegmentedControl className="calendar-scope" ariaLabel={en?'Which items':'Ποιες εκκρεμότητες'} value={activeScope} onChange={value=>{setScope(value as 'overdue'|'upcoming');setPage(1)}} options={[{value:'overdue',label:`${en?'Overdue':'Εκπρόθεσμα'} (${overdueCount})`},{value:'upcoming',label:`${en?'Next 30 days':'Επόμενες 30 ημέρες'} (${upcomingCount})`}]}/>
+    <SegmentedControl className="calendar-scope" ariaLabel={en?'Which items':'Ποιες εκκρεμότητες'} value={activeScope} onChange={value=>{setScope(value as PendingScope);setPage(1)}} options={[{value:'overdue',label:`${en?'Overdue':'Εκπρόθεσμα'} (${overdueCount})`},...(expiredCount||activeScope==='expired'?[{value:'expired',label:`${en?'Expired':'Έληξαν'} (${expiredCount})`}]:[]),{value:'upcoming',label:`${en?'Next 30 days':'Επόμενες 30 ημέρες'} (${upcomingCount})`}]}/>
     {chips}
     {departmentSelect}
    </>}/>
@@ -244,7 +245,7 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
     rowKey={row=>`${row.group.key}${row.people?'|people':''}`}
     rowProps={row=>row.people?{className:'calendar-pending-people-row'}:{className:`clickable-row${expanded.has(row.group.key)?' is-expanded':''}`,tabIndex:0,'aria-expanded':row.group.items.length>1?expanded.has(row.group.key):undefined,onClick:()=>openGroup(row.group),onKeyDown:event=>{if(event.target===event.currentTarget&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openGroup(row.group)}}}}
     renderRow={row=>row.people?<td colSpan={5}><ul className="calendar-pending-people">{row.group.items.map(item=><li key={item.id}><button type="button" onClick={()=>navigate(item.path as string)}>{item.person&&<span className="calendar-avatar" aria-hidden="true">{personInitials(item.person)}</span>}<strong>{item.person||item.owner||item.department||item.title}</strong><small>{numericDate(item.date)}</small><small className={item.state==='overdue'?'danger':''}>{item.state==='overdue'?overdueDurationText(item.date,today,language):dueInText(item.date,today,language)}</small></button></li>)}</ul></td>:<PendingCells group={row.group} language={language} today={today} showDepartment={!singleDepartment&&department==='all'}/>}
-    emptyTitle={activeScope==='overdue'?(en?'Nothing overdue':'Δεν υπάρχουν εκπρόθεσμα'):(en?'Nothing in the next 30 days':'Τίποτα τις επόμενες 30 ημέρες')} emptyFiltered={Boolean(query)||filtered} onClearFilters={clearFilters}/>
+    emptyTitle={activeScope==='overdue'?(en?'Nothing overdue':'Δεν υπάρχουν εκπρόθεσμα'):activeScope==='expired'?(en?'Nothing expired':'Δεν έληξε τίποτα'):(en?'Nothing in the next 30 days':'Τίποτα τις επόμενες 30 ημέρες')} emptyFiltered={Boolean(query)||filtered} onClearFilters={clearFilters}/>
    <RegistryPagination language={language} page={safePage} totalPages={totalPages} totalItems={groups.length} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={size=>{setPageSize(size);setPage(1)}}/>
   </section>}
   {/* The whole chosen day, when the column has room for only some of its items. */}
@@ -282,7 +283,7 @@ function EventRow({event,language,onOpen}: { event: CalendarEvent, language: str
   <span className="calendar-event-main"><strong title={event.title}>{calendarItemLine(event,language)}</strong><small>{[event.detail,departmentNameLabel(departments,event.department,language)||event.audience].filter(Boolean).join(' · ')||calendarKindLabel(event.kind,language)}</small></span>
   {/* The controls' executions keep the colours of their own calendar: done, late, missed. */}
   {['controls','cultures'].includes(event.kind)&&['done','late','missed'].includes(event.state)&&<span className={`status-badge calendar-execution ${event.state}`}>{stateLabel(event.state,en)}</span>}
-  {event.state==='overdue'&&<span className="status-badge danger">{en?'Overdue':'Εκπρόθεσμο'}</span>}
+  {event.state==='overdue'&&<span className="status-badge danger">{calendarFilterOf(event)==='expiries'?(en?'Expired':'Έληξε'):en?'Overdue':'Εκπρόθεσμο'}</span>}
  </button></li>
 }
 

@@ -84,9 +84,11 @@ export function groupCalendarEvents(events: CalendarEvent[]): CalendarGroup[]{
 }
 
 // The to-do list: the overdue items, or those of the next 30 days (from today), as groups.
-export function pendingEvents(events: CalendarEvent[],{today,scope}: { today: string, scope: 'overdue' | 'upcoming' }){
+// «Εκπρόθεσμα» is work done late; a certificate or material past its date is «Έληξαν», counted apart (owner, 18/12/2026).
+export type PendingScope = 'overdue' | 'expired' | 'upcoming'
+export function pendingEvents(events: CalendarEvent[],{today,scope}: { today: string, scope: PendingScope }){
  const until=addDay(today,30)
- return events.filter(e=>scope==='overdue'?e.state==='overdue':(isOpen(e)&&e.state!=='overdue'&&e.date>=today&&e.date<=until))
+ return events.filter(e=>scope==='upcoming'?(isOpen(e)&&e.state!=='overdue'&&e.date>=today&&e.date<=until):e.state==='overdue'&&(calendarFilterOf(e)==='expiries')===(scope==='expired'))
 }
 export function searchCalendarGroups(groups: CalendarGroup[],query: string,language='el'){
  return groups.filter(group=>matchesSearch(query,[group.first.title,group.first.action??group.first.detail,calendarTypeLabel(group.first,language),...group.people,...group.departments,...group.items.map(e=>e.owner),group.date.split('-').reverse().join('/')]))

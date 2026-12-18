@@ -21,7 +21,9 @@ describe('calendar screen: to-do rows', () => {
         ],
       },
     }, { today })
-    const overdue = pendingEvents(events, { today, scope: 'overdue' })
+    // Expired certificates are «Έληξαν», not «Εκπρόθεσμα» (owner, 18/12/2026).
+    expect(pendingEvents(events, { today, scope: 'overdue' })).toHaveLength(0)
+    const overdue = pendingEvents(events, { today, scope: 'expired' })
     expect(overdue).toHaveLength(4)
     const groups = groupCalendarEvents(overdue)
     expect(groups).toHaveLength(2)
@@ -52,6 +54,13 @@ describe('calendar screen: to-do rows', () => {
     const events = [ev({ date: '2026-11-01', state: 'overdue' }), ev({ date: '2026-11-25' }), ev({ date: '2026-12-25' }), ev({ date: '2026-11-22', state: 'done' })]
     expect(pendingEvents(events, { today, scope: 'overdue' })).toHaveLength(1)
     expect(pendingEvents(events, { today, scope: 'upcoming' }).map(e => e.date)).toEqual(['2026-11-25'])
+  })
+
+  it('counts the expired certificates apart from the overdue work (owner, 18/12/2026)', () => {
+    const page = readSource('src/features/calendar/CalendarPage.tsx')
+    expect(page).toContain("const overdue=pendingEvents(events,{today,scope:'overdue'}),expired=pendingEvents(events,{today,scope:'expired'})")
+    expect(page).toContain("${expiredCount?` · ${expiredLabel(expiredCount,en)}`:''}")
+    expect(page).toContain("label:`${en?'Expired':'Έληξαν'} (${expiredCount})`")
   })
 })
 

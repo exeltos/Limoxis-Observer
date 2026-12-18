@@ -53,7 +53,7 @@ export interface MapRow { department: string, cells: Partial<Record<MapColumn, M
 // The screen each column opens.
 export const MAP_SCREENS: Record<MapColumn, string> = {
   positives: '/laboratory', episodes: '/surveillance?tab=episodes', handHygiene: '/prevention?tab=handHygiene',
-  overdueControls: '/controls', lateControls: '/controls', capa: '/quality?tab=actions&quick=overdue', certificates: '/calendar?view=list&scope=overdue&filter=expiries',
+  overdueControls: '/controls', lateControls: '/controls', capa: '/quality?tab=actions&quick=overdue', certificates: '/calendar?view=list&scope=expired&filter=expiries',
 }
 
 const trendOf = (now: number | null, before: number | null, comparing: boolean) => !comparing || now == null || before == null || now === before ? null : now > before ? 'up' as const : 'down' as const
