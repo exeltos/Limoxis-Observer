@@ -84,17 +84,21 @@ export function ControlExpiryEntry({record,rows,setRow,removeRow,libraries,histo
  const groups:[string,{row:StructuredRow,index:number}[]][]=entries.some(entry=>entry.row.category)
   ?([...ITEM_CATEGORIES.map(([key])=>[key,entries.filter(entry=>entry.row.category===key)]),['other',entries.filter(entry=>!ITEM_CATEGORIES.some(([key])=>key===entry.row.category))]] as [string,{row:StructuredRow,index:number}[]][]).filter(([,list])=>list.length)
   :[['',entries]]
- // «3 ευρήματα σε 14 υλικά» under the tables: the items still on the list with a name.
- const counted=rows.filter(row=>!row.removedAt&&String(row.item||'').trim())
- const withFinding=counted.filter(row=>findingOf(row)).length
  return <section className="control-expiry-entry">
   {/* No section header (owner, 17/12/2026: the list gets the room): «Add item» and the alert window sit in the row above. */}
   <div className="control-expiry-groups">{groups.map(([key,entries])=><div key={key||'all'} className="control-expiry-group">
-     {key&&<h4 className="control-expiry-group-title">{categoryLabel(key,language)} <small>{entries.length}</small></h4>}
      <RegistryTable className="control-exec-table control-expiry-table" wrapperClassName="control-exec-table-wrap" columns={columnsFor(key)} rows={entries} rowKey={entry=>entry.index} rowProps={entry=>({className:entry.row.removedAt?'is-removed':findingOf(entry.row)?'has-finding':undefined})} renderRow={entry=>renderEntry(entry.row,entry.index)}/>
     </div>)}</div>
-  {counted.length>0&&<p className="control-expiry-summary" role="status">{withFinding?(en?`${withFinding} ${withFinding===1?'finding':'findings'} in ${counted.length} ${words.many}`:`${withFinding} ${withFinding===1?'εύρημα':'ευρήματα'} σε ${counted.length} ${words.many}`):(en?`No finding in ${counted.length} ${words.many}`:`Κανένα εύρημα σε ${counted.length} ${words.many}`)}</p>}
+  {/* The counts («4 ευρήματα σε 10 · Φάρμακα 9 · Υλικά 1») are in the result row above (ExpirySummary). */}
  </section>
+}
+
+// The items still on the list with a name, how many have a finding, and how many per category (medicines, supplies).
+export function expiryEntryCounts(rows:StructuredRow[],window:{before:number,after:number}){
+ const counted=rows.filter(row=>!row.removedAt&&String(row.item||'').trim())
+ const withFinding=counted.filter(row=>expiryFindingCode(row.finding)||impliedFinding(row,window)).length
+ const groups=([...ITEM_CATEGORIES.map(([key])=>key),'other'] as string[]).map(key=>[key,counted.filter(row=>key==='other'?!ITEM_CATEGORIES.some(([k])=>k===row.category):row.category===key).length] as [string,number]).filter(([,count])=>count>0)
+ return {counted:counted.length,withFinding,groups}
 }
 
 export const categoryLabel=(key:string,language='el')=>{const match=ITEM_CATEGORIES.find(([k])=>k===key);return match?(language==='en'?match[2]:match[1]):(language==='en'?'Other items':'Λοιπά')}

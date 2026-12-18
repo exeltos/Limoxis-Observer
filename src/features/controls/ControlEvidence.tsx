@@ -1,6 +1,6 @@
 import { previewFile } from '../../design-system/printPreview'
 import './controlsScreens.css'
-import { useRef } from 'react'
+import { useRef,useState } from 'react'
 import { FilePlus2,ListChecks,Paperclip,Trash2 } from 'lucide-react'
 import { getAttachmentUrl } from '../../core/attachments/attachmentService'
 import { prepareUploadFiles } from '../../core/attachments/uploadLimits'
@@ -44,6 +44,15 @@ export function ControlDeviationActions({text,language='el'}:{text:string,langua
  if(!text)return null
  const en=language==='en'
  return <div className="governance-banner danger control-deviation-actions" role="note"><ListChecks size={17} aria-hidden="true"/><div><strong>{en?'Actions on deviation':'Ενέργειες σε απόκλιση'}</strong><p>{text}</p></div></div>
+}
+
+// The same actions as one short line beside the save buttons (owner, 17/12/2026: the box took room from the list);
+// a click shows the whole text, the tooltip shows it too.
+export function ControlDeviationLine({text,language='el'}:{text:string,language?:string}){
+ const [open,setOpen]=useState(false)
+ if(!text)return null
+ const en=language==='en'
+ return <button type="button" className={`control-deviation-line${open?' is-open':''}`} aria-expanded={open} title={open?undefined:text} onClick={()=>setOpen(value=>!value)}><ListChecks size={15} aria-hidden="true"/><strong>{en?'On deviation:':'Σε απόκλιση:'}</strong><span>{text}</span></button>
 }
 
 // Evidence saved with an execution: opens a fresh signed link on click.

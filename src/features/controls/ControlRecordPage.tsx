@@ -20,7 +20,8 @@ import { useTenant } from '../../core/tenant/TenantContext'
 import { useAuth } from '../../core/auth/AuthContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
 import { ControlEditor } from './ControlEditor'
-import { ControlExecutionEditor,ControlExecutionModal } from './ControlExecutionForm'
+import { ControlEntryMeta,ControlExecutionEditor,ControlExecutionModal } from './ControlExecutionForm'
+import type { ControlHeaderMeta } from './ControlExecutionForm'
 import { SignalBadge } from '../../design-system/StatusBadge'
 import { formatDateTime } from '../../core/i18n/formatDay'
 import { ownerText,personLabel } from '../employees/peopleOptions'
@@ -93,6 +94,7 @@ export function ControlRecordPage(){
 
  const [expiryExport,setExpiryExport]=useState<ExportItem[]|null>(null)
  const [entryExport,setEntryExport]=useState<ExportItem[]|null>(null)
+ const [entryMeta,setEntryMeta]=useState<ControlHeaderMeta|null>(null)
  const [listDepartment,setListDepartment]=useState<string|null>(null)
  const [cancelExecution,setCancelExecution]=useState<HistoryRow|null>(null)
  const [deleteExecution,setDeleteExecution]=useState<HistoryRow|null>(null)
@@ -315,8 +317,8 @@ export function ControlRecordPage(){
    const why=win.state==='before'?(en?'The entry opens 1 hour before its time.':'Η καταχώριση ανοίγει 1 ώρα πριν την ώρα του ελέγχου.'):held||next?(en?'The time of this check has passed.':'Η ώρα του ελέγχου πέρασε.'):(en?'This check is not available for execution right now.':'Ο έλεγχος δεν είναι διαθέσιμος για καταχώριση αυτή τη στιγμή.')
    return <Page title={en?'Checks':'Έλεγχοι'}><div className="inline-empty control-held-screen"><Clock size={22} aria-hidden="true"/><strong>{language==='el'?record.title:record.titleEn||record.title}</strong><span>{[department&&depName(department),held||next?heldTextOf(win,language):''].filter(Boolean).join(' · ')}</span>{next&&<span className="control-held-next">{nextWindowText(next,new Date(),language)}</span>}<span>{why} {contactText(language)}</span><Button variant="secondary" onClick={()=>navigate(returnTo||recordUrl,{replace:true})}><ArrowLeft size={15}/> {en?'Back':'Επιστροφή'}</Button></div></Page>
   }
-  return <Page fill><EntityRecordShell className="control-record-shell control-execution-record-shell workspace-fill" avatar={<ClipboardCheck size={19}/>} eyebrow={en?'Check':'Έλεγχος'} recordId={record.id} title={`${en?'Record check':'Καταχώριση ελέγχου'} · ${language==='el'?record.title:record.titleEn}`} subtitle={`${department} · ${frequencyLabel(assignmentFrequency(record,department),language)}`} tabs={[]} headerActions={entryExport?<ExportMenu items={entryExport}/>:null} onBack={()=>navigate(returnTo||recordUrl,{replace:true})}>
-   <div className="record-section control-execution-page-card"><ControlExecutionEditor organizationId={tenant!.id} record={record} department={department} onExportChange={setEntryExport} onDraftSaved={async()=>{await reload()}} onSave={saveExecution}/></div>
+  return <Page fill><EntityRecordShell className="control-record-shell control-execution-record-shell workspace-fill" avatar={<ClipboardCheck size={19}/>} eyebrow={en?'Check':'Έλεγχος'} recordId={record.id} title={`${en?'Record check':'Καταχώριση ελέγχου'} · ${language==='el'?record.title:record.titleEn}`} subtitle={<>{`${department} · ${frequencyLabel(assignmentFrequency(record,department),language)}`}{entryMeta&&<> · <ControlEntryMeta meta={entryMeta} language={language}/></>}</>} tabs={[]} headerActions={entryExport?<ExportMenu items={entryExport}/>:null} onBack={()=>navigate(returnTo||recordUrl,{replace:true})}>
+   <div className="record-section control-execution-page-card"><ControlExecutionEditor organizationId={tenant!.id} record={record} department={department} onExportChange={setEntryExport} onHeaderMeta={setEntryMeta} onDraftSaved={async()=>{await reload()}} onSave={saveExecution}/></div>
   </EntityRecordShell></Page>
  }
 
