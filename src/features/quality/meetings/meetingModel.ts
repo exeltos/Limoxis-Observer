@@ -120,11 +120,12 @@ export const latestMeetings = (meetings: Meeting[] = []) => departmentMeetingSta
 
 // Who may see and write a meeting: Quality sees every department; a member of
 // the department sees and writes its own. `access` is useRegisterAccess().
-export function meetingAccess(access: MeetingRegisterAccess, canManageQuality: boolean) {
+// readOnly: the Department User reads the department's meetings and writes none (owner, 18/12/2026).
+export function meetingAccess(access: MeetingRegisterAccess, canManageQuality: boolean, readOnly = false) {
   const member = (meeting: MeetingPlace | null | undefined) => access.isMember({ departmentId: meeting?.departmentId, department: meeting?.department })
   return {
     canSee: (meeting: MeetingPlace | null | undefined) => access.seesAll || member(meeting),
-    canWrite: (meeting: MeetingPlace | null | undefined) => Boolean(meeting) && (canManageQuality || member(meeting)),
+    canWrite: (meeting: MeetingPlace | null | undefined) => Boolean(meeting) && (canManageQuality || (!readOnly && member(meeting))),
     canCreateCapa: () => canManageQuality,
   }
 }

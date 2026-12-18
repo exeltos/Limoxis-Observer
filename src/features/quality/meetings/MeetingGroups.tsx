@@ -99,7 +99,7 @@ export function MeetingGroupPage({ groupId: ownGroupId = null, home = '/meetings
   if (data.loading && !group) return <Page fill><TableSkeleton/></Page>
   if (!group) return <Page fill><div className="registry-empty-state"><strong>{en ? 'Meeting group not found' : 'Η ομάδα συναντήσεων δεν βρέθηκε'}</strong></div></Page>
   const status = groupStatus(group, data.meetings.meetings, today)
-  const canWrite = data.canManage || data.meetings.access.canSee({ departmentId: group.departmentId, department: group.department })
+  const canWrite = data.canManage || data.meetings.access.canWrite({ departmentId: group.departmentId, department: group.department })
   const openMeeting = (meeting: Meeting) => goTo(`/meetings/${meeting.id}`, { tab })
   // What was said in the group's meetings, newest first: each topic with what was discussed and concluded.
   const topicRows = status.meetings.flatMap(meeting => (meeting.topics || []).map((topic: MeetingTopic) => ({ ...topic, meeting })))

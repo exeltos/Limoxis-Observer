@@ -104,7 +104,7 @@ export function MeetingRecordPage() {
   const [tab, setTab] = useState('details')
   const [saving, setSaving] = useState(false)
   // Departments the user may hold a meeting for: all of them for Quality, their own otherwise.
-  const ownDepartments = useMemo(() => departments.filter(department => list.seesAll || list.canManage || list.access.canSee({ departmentId: department.id || department.name, department: department.name })), [departments, list.seesAll, list.canManage, list.access])
+  const ownDepartments = useMemo(() => departments.filter(department => list.seesAll || list.canManage || list.access.canWrite({ departmentId: department.id || department.name, department: department.name })), [departments, list.seesAll, list.canManage, list.access])
 
   useEffect(() => {
     if (list.loading || meeting) return
