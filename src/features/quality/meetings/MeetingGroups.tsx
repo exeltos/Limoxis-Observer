@@ -141,7 +141,7 @@ export function MeetingGroupPage({ groupId: ownGroupId = null, home = '/meetings
     </RecordTabPanel>}
     {tab === 'meetings' && <RecordTabPanel title={en ? 'Meetings' : 'Συναντήσεις'} subtitle={en ? 'Regular meetings as often as set, and extraordinary ones when needed.' : 'Τακτικές με τη συχνότητα που ορίστηκε, και έκτακτες όταν χρειαστεί.'}>
       <RegistryTable className="quality-table" rows={status.meetings} rowKey={meeting => meeting.id}
-        columns={[{ key: 'code', label: en ? 'Meeting' : 'Συνάντηση' }, { key: 'date', label: en ? 'Date' : 'Ημερομηνία' }, { key: 'topics', label: en ? 'Topics' : 'Θέματα' }, { key: 'present', label: en ? 'Present' : 'Παρόντες' }, { key: 'outcome', label: en ? 'Outcome' : 'Τι προέκυψε' }]}
+        columns={[{ key: 'code', label: en ? 'Meeting' : 'Συνάντηση', sortValue: meeting => meeting.meetingDate }, { key: 'date', label: en ? 'Date' : 'Ημερομηνία', sortValue: meeting => meeting.meetingDate }, { key: 'topics', label: en ? 'Topics' : 'Θέματα', sortValue: meeting => (meeting.topics || []).length || String(meeting.agenda || '').split(/\n+/).filter(Boolean).length }, { key: 'present', label: en ? 'Present' : 'Παρόντες', sortValue: meeting => (meeting.participants || []).length ? presentOf(meeting) / meeting.participants.length : null }, { key: 'outcome', label: en ? 'Outcome' : 'Τι προέκυψε', sortValue: meeting => (meeting.decisions.length > 0 ? 4 : 0) + (meetingCapas(capas, meeting).length > 0 ? 2 : 0) + (meeting.trainingProgramKey || meeting.trainingHeld ? 1 : 0) }]}
         emptyTitle={en ? 'No meetings yet' : 'Δεν υπάρχουν συναντήσεις ακόμη'} emptyText={en ? 'Start with «New meeting».' : 'Ξεκινήστε με τη «Νέα συνάντηση».'}
         rowProps={meeting => ({ className: 'registry-row-clickable', tabIndex: 0, onClick: () => openMeeting(meeting), onKeyDown: event => { if (event.key === 'Enter') openMeeting(meeting) } })}
         renderRow={meeting => <>
@@ -153,8 +153,8 @@ export function MeetingGroupPage({ groupId: ownGroupId = null, home = '/meetings
         </>} />
     </RecordTabPanel>}
     {tab === 'topics' && <RecordTabPanel title={en ? 'Topics' : 'Θέματα'} subtitle={en ? 'The topics of the meetings, with the decision taken and the corrective action, if any.' : 'Τα θέματα των συναντήσεων, με την απόφαση που πάρθηκε και τη διορθωτική ενέργεια, αν υπήρξε.'}>
-      <RegistryTable className="quality-table" sortable={false} rows={topicRows} rowKey={(topic, index) => topic.id || index}
-        columns={[{ key: 'subject', label: en ? 'Topic' : 'Θέμα' }, { key: 'decision', label: en ? 'Decision' : 'Απόφαση' }, ...(anyTopicCapa ? [{ key: 'capa', label: en ? 'Corrective action' : 'Διορθωτική ενέργεια' }] : []), { key: 'meeting', label: en ? 'Meeting' : 'Συνάντηση' }]}
+      <RegistryTable className="quality-table" rows={topicRows} rowKey={(topic, index) => topic.id || index}
+        columns={[{ key: 'subject', label: en ? 'Topic' : 'Θέμα', sortValue: topic => topic.subject }, { key: 'decision', label: en ? 'Decision' : 'Απόφαση', sortValue: topic => topic.meeting.decisions.filter(item => topic.id && item.topicId === topic.id).map(item => item.title).filter(Boolean).join(' · ') || null }, ...(anyTopicCapa ? [{ key: 'capa', label: en ? 'Corrective action' : 'Διορθωτική ενέργεια', sortValue: (topic: MeetingTopic & { meeting: Meeting }) => topicCapa(topic)?.code || null }] : []), { key: 'meeting', label: en ? 'Meeting' : 'Συνάντηση', sortValue: topic => topic.meeting.meetingDate }]}
         emptyTitle={en ? 'No topics yet' : 'Δεν υπάρχουν θέματα ακόμη'}
         rowProps={topic => ({ className: 'registry-row-clickable', tabIndex: 0, onClick: () => openMeeting(topic.meeting), onKeyDown: event => { if (event.key === 'Enter') openMeeting(topic.meeting) } })}
         renderRow={topic => { const decisions = topic.meeting.decisions.filter(item => topic.id && item.topicId === topic.id); const capa = topicCapa(topic); return <>

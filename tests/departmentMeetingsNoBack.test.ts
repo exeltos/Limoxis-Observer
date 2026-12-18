@@ -8,3 +8,13 @@ describe('department meetings page', () => {
     expect(readSource('src/design-system/EntityRecordShell.tsx')).toContain("{hideBack?<span aria-hidden=\"true\"/>:<BackButton className=\"entity-record-back-left\"")
   })
 })
+
+// Every list sorts from its column headers (owner, 18/12/2026): the meetings and the topics of a meeting group.
+describe('meeting group lists', () => {
+  it('sort by every column', () => {
+    const source = readSource('src/features/quality/meetings/MeetingGroups.tsx')
+    expect(source).not.toContain('<RegistryTable className="quality-table" sortable={false} rows={topicRows}')
+    expect(source).toContain("{ key: 'present', label: en ? 'Present' : 'Παρόντες', sortValue: meeting =>")
+    expect(source).toContain("{ key: 'subject', label: en ? 'Topic' : 'Θέμα', sortValue: topic => topic.subject }")
+  })
+})
