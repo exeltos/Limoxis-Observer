@@ -132,6 +132,9 @@ interface EntityRecordShellProps {
   activeTab?: string
   onTabChange?: (id: string) => void
   onBack?: () => void
+  // A record that is itself a menu page (e.g. «My department › Meetings») has nowhere to go back to;
+  // an empty cell keeps the header's grid columns in place.
+  hideBack?: boolean
   backLabel?: string
   renderTab?: (id: string) => ReactNode
   printReport?: RecordReport | (() => RecordReport) | null
@@ -155,6 +158,7 @@ export function EntityRecordShell({
   activeTab,
   onTabChange,
   onBack,
+  hideBack=false,
   backLabel,
   // (tabId) => that tab's content. With it, printing the record («Εξαγωγή › Εκτύπωση»
   // or the browser's own print) puts every tab in sequence, one after the other,
@@ -262,7 +266,7 @@ export function EntityRecordShell({
       <div className="record-print-date">{en?'Print date':'Ημερομηνία εκτύπωσης'}: {printedAt?formatDateTime(printedAt,language):''}</div>
     </div>
     <header className="entity-record-header surface">
-      <BackButton className="entity-record-back-left" onClick={handleBack} label={backLabel||t('back')}/>
+      {hideBack?<span aria-hidden="true"/>:<BackButton className="entity-record-back-left" onClick={handleBack} label={backLabel||t('back')}/>}
       <div className="entity-record-avatar">{avatar}</div>
       <div className="entity-record-identity">
         {eyebrow&&<span className="eyebrow">{eyebrow}</span>}

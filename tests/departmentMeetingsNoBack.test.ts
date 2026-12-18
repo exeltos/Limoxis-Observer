@@ -1,0 +1,10 @@
+import { describe, expect, it } from 'vitest'
+import { readSource } from './helpers/readSource'
+
+// «My department › Meetings» opens from the menu (owner, 18/12/2026): no back arrow, as on every menu page.
+describe('department meetings page', () => {
+  it('hides the back arrow when the group is the page of the menu', () => {
+    expect(readSource('src/features/quality/meetings/MeetingGroups.tsx')).toContain('onBack={goBack} hideBack={Boolean(ownGroupId)}>')
+    expect(readSource('src/design-system/EntityRecordShell.tsx')).toContain("{hideBack?<span aria-hidden=\"true\"/>:<BackButton className=\"entity-record-back-left\"")
+  })
+})

@@ -131,7 +131,7 @@ export function MeetingGroupPage({ groupId: ownGroupId = null, home = '/meetings
   return <Page fill><EntityRecordShell className="quality-record-shell meeting-group-record workspace-fill" avatar={<Users size={19} />} title={(en ? group.departmentEn || group.department : group.department) || group.name}
     subtitle={[frequencyLabel(group.frequencyDays, language), group.managerLabel].filter(Boolean).join(' · ')}
     status={status.overdue ? <StatusBadge tone="danger">{status.last ? (en ? 'Meeting overdue' : 'Εκπρόθεσμη συνάντηση') : (en ? 'No meeting yet' : 'Καμία συνάντηση')}</StatusBadge> : group.active === false ? <StatusBadge tone="neutral">{en ? 'Inactive' : 'Ανενεργή'}</StatusBadge> : null}
-    headerActions={headerActions} tabs={tabs} activeTab={tab} onTabChange={setTab} onBack={ownGroupId ? undefined : goBack}>
+    headerActions={headerActions} tabs={tabs} activeTab={tab} onTabChange={setTab} onBack={goBack} hideBack={Boolean(ownGroupId)}>
     {tab === 'summary' && <RecordTabPanel title={en ? 'Summary' : 'Σύνοψη'}>
       <div className="meeting-group-summary"><DetailFields fields={[
         { label: en ? 'Duration' : 'Διάρκεια', value: group.durationHours ? `${String(group.durationHours).replace('.', en ? '.' : ',')} ${en ? 'h' : Number(group.durationHours) === 1 ? 'ώρα' : 'ώρες'}` : '—' },
