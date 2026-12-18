@@ -9,7 +9,7 @@ import { TableSkeleton } from '../../design-system/LoadingSkeleton'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { useFeedback } from '../../core/feedback/FeedbackContext'
-import { CAPABILITIES, can } from '../../core/permissions/roles'
+import { CAPABILITIES, ROLES, can } from '../../core/permissions/roles'
 import { UI_ACTIONS } from '../../core/actions/actionPolicy'
 import { useTenant } from '../../core/tenant/TenantContext'
 import { useEmployeesData } from '../employees/useEmployeesData'
@@ -61,6 +61,8 @@ const createLabelKeys: Record<string, string> = {
 // with the English name still matches.
 const departmentOption = (el: string, en: string | undefined, language: string) => ({ value: el, label: language === 'el' ? el : en || el })
 const inDepartment = (department: string, el: string | undefined, en: string | undefined) => department === 'all' || department === el || department === en
+// The roles of one department: the Prevention figures are the department's own.
+const DEPARTMENT_VIEW_ROLES: ReadonlySet<string> = new Set([ROLES.DEPARTMENT_MANAGER, ROLES.DEPARTMENT_USER, ROLES.LINK_NURSE])
 export function PreventionPage() {
   const { t, language } = useLanguage()
   const navigate = useNavigate()
@@ -129,6 +131,13 @@ export function PreventionPage() {
     return out
   }, [employeeRows])
   const createCapability = createCapabilities[tab]
+  // The department roles (owner, 18/12/2026): the figures count the department's rows only, without the
+  // «departments below target» figure and without the «Department» column, which always shows their own.
+  const departmentView = DEPARTMENT_VIEW_ROLES.has(String(role))
+  const ownRows = useMemo(() => {
+    const own = <T extends { departmentEl?: string | null }>(list: T[]) => departmentView ? list.filter(x => canAccessRecord({ ...x, department: x.departmentEl })) : list
+    return { hand: own(handRows), waste: own(wasteRows), antiseptic: own(antisepticRows), bundle: own(bundleRows) }
+  }, [departmentView, canAccessRecord, handRows, wasteRows, antisepticRows, bundleRows])
   const canCreateRecord = Boolean(createCapability) && can(role, createCapability, addOns, custom)
   // The open tab's rows; the list, sorting and filters read the fields of every tab.
   const source = (
@@ -499,10 +508,11 @@ export function PreventionPage() {
           end={<PreventionKpis
             tab={tab}
             language={language}
-            hand={{ rows: handRows, loading: handLoading && !handRows.length }}
-            waste={{ rows: wasteRows, loading: wasteLoading && !wasteRows.length }}
-            antiseptic={{ rows: antisepticRows, loading: antisepticLoading && !antisepticRows.length }}
-            bundle={{ rows: bundleRows, loading: bundleLoading && !bundleRows.length }}
+            departmentView={departmentView}
+            hand={{ rows: ownRows.hand, loading: handLoading && !handRows.length }}
+            waste={{ rows: ownRows.waste, loading: wasteLoading && !wasteRows.length }}
+            antiseptic={{ rows: ownRows.antiseptic, loading: antisepticLoading && !antisepticRows.length }}
+            bundle={{ rows: ownRows.bundle, loading: bundleLoading && !bundleRows.length }}
           />}
           onClear={clearFilters}
           advanced={
@@ -579,6 +589,7 @@ export function PreventionPage() {
               fmtDate={fmtDate}
               onOpen={id => openPreventionRecord(id, 'handHygiene')}
               registry={registry}
+              hideDepartment={departmentView}
             />
           )}{' '}
           {tab === 'waste' && !loading && (
@@ -591,6 +602,7 @@ export function PreventionPage() {
               fmtDate={fmtDate}
               onOpen={id => openPreventionRecord(id, 'waste')}
               registry={registry}
+              hideDepartment={departmentView}
             />
           )}{' '}
           {tab === 'antiseptics' && !loading && (
@@ -602,6 +614,7 @@ export function PreventionPage() {
               language={language}
               onOpen={id => openPreventionRecord(id, 'antiseptics')}
               registry={registry}
+              hideDepartment={departmentView}
             />
           )}{' '}
           {tab === 'bundles' && !loading && (
@@ -613,6 +626,7 @@ export function PreventionPage() {
               language={language}
               onOpen={id => openPreventionRecord(id, 'bundles')}
               registry={registry}
+              hideDepartment={departmentView}
             />
           )}{' '}
           {tab === 'vaccinations' && !loading && (
