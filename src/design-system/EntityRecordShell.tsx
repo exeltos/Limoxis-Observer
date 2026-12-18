@@ -104,8 +104,8 @@ function toOverflowItem(action: ActionElement,index: number,en: boolean): Overfl
   }
 }
 
-// One tab of the record; `sheet` reads as a details sheet, like the first tab.
-export interface RecordTab { id: string; label: ReactNode; icon?: IconType; disabled?: boolean; lockedLabel?: string; sheet?: boolean }
+// One tab of the record; `sheet` reads as a details sheet, like the first tab; `list`: a first tab that is a list, laid out as the other tabs.
+export interface RecordTab { id: string; label: ReactNode; icon?: IconType; disabled?: boolean; lockedLabel?: string; sheet?: boolean; list?: boolean }
 
 // «‹ 3/12 ›» between the records of the list the record was opened from.
 export interface RecordNavigation {
@@ -198,7 +198,7 @@ export function EntityRecordShell({
   const tabStripRef=useTabStrip(activeTab)
   const primaryTabId=hasTabs?tabs[0]?.id:null
   // A tab marked `sheet` (e.g. a record's Assessment) reads as a details sheet, like the first tab.
-  const primaryTabActive=!primaryTabId||!activeTab||activeTab===primaryTabId||Boolean(tabs.find(tab=>tab.id===activeTab)?.sheet)
+  const primaryTabActive=(!primaryTabId||!activeTab||activeTab===primaryTabId||Boolean(tabs.find(tab=>tab.id===activeTab)?.sheet))&&!tabs.find(tab=>tab.id===(activeTab||primaryTabId))?.list
   const recordTabClass=primaryTabActive?'record-general-tab-active':'record-secondary-tab-active'
   const paneClass=hasTabs?'record-tabbed-screen':'record-single-pane-screen'
   const isPlatformOwnerRecord=String(className||'').includes('platform-owner-record-shell')

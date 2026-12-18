@@ -18,3 +18,12 @@ describe('meeting group lists', () => {
     expect(source).toContain("{ key: 'subject', label: en ? 'Topic' : 'Θέμα', sortValue: topic => topic.subject }")
   })
 })
+
+// «Summary» folded into the header (owner, 18/12/2026): frequency · duration · lead · next due, two tabs left.
+describe('meeting group header', () => {
+  it('has no Summary tab', () => {
+    const source = readSource('src/features/quality/meetings/MeetingGroups.tsx')
+    expect(source).not.toContain("{ id: 'summary', label:")
+    expect(source).toContain("status.nextDue ? `${en ? 'Next' : 'Επόμενη'}: ${formatDay(status.nextDue, language)}` : ''].filter(Boolean).join(' · ')}")
+  })
+})
