@@ -15,3 +15,12 @@ describe('Prevention shows a department role its own department only', () => {
     expect(tables.match(/\.\.\.\(hideDepartment \? \[\] : \[\{ key: 'department'/g)?.length).toBe(4)
   })
 })
+
+describe('Controls show a department role no departments column', () => {
+  it('the column and its cell follow departmentColumn', () => {
+    const page = readSource('src/features/controls/ControlsPage.tsx')
+    expect(page).toContain('const departmentColumn=!(isDepartmentManager||role===ROLES.DEPARTMENT_USER||role===ROLES.LINK_NURSE)')
+    expect(page).toContain("...(departmentColumn?[{key:'departments',label:tx.departments,sortable:true}]:[]),")
+    expect(page).toContain('{departmentColumn&&<td>{deps.length===1?depName(deps[0])')
+  })
+})
