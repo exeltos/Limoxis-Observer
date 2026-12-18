@@ -1,7 +1,7 @@
 import { readSource } from './helpers/readSource'
 import { describe, expect, it } from 'vitest'
 import { buildCalendarEvents, type CalendarEvent } from '../src/features/calendar/calendarEvents'
-import { calendarFilterCounts, calendarItemLine, dayCellGroups, dueInText, groupCalendarEvents, hasSingleDepartment, monthGlance, nextDaysGroups, overdueDurationText, overseerMonthEvents, pendingEvents, personInitials, searchCalendarGroups } from '../src/features/calendar/calendarView'
+import { calendarCellLine, calendarFilterCounts, calendarItemLine, dayCellGroups, dueInText, groupCalendarEvents, hasSingleDepartment, monthGlance, nextDaysGroups, overdueDurationText, overseerMonthEvents, pendingEvents, personInitials, searchCalendarGroups } from '../src/features/calendar/calendarView'
 
 const today = '2026-11-20'
 const ev = (fields: Partial<CalendarEvent>): CalendarEvent => ({ id: Math.random().toString(36), date: today, kind: 'controls', title: 'T', state: 'due', ...fields }) as CalendarEvent
@@ -91,6 +91,11 @@ describe('calendar screen: month', () => {
     expect(calendarItemLine(ev({ id: 'kit-exp:2', kind: 'kitchen', title: 'Λήξη παρτίδας: Γάλα' }))).toBe('Λήξη παρτίδας: Γάλα')
     expect(calendarItemLine(ev({ title: 'Έλεγχος ψυγείου φαρμάκων' }))).toBe('Έλεγχος ψυγείου φαρμάκων')
     expect(calendarItemLine(events[2], 'en')).toBe('Training: Υγιεινή χεριών')
+    // «Month» cells: the name alone, the dot says the kind (owner, 18/12/2026); expiries keep their words.
+    expect(calendarCellLine(ev({ title: 'Έλεγχος θερμοκρασίας ψυγείου' }))).toBe('Θερμοκρασίας ψυγείου')
+    expect(calendarCellLine(ev({ title: 'Έλεγχος: Εβδομαδιαία επιθεώρηση' }))).toBe('Εβδομαδιαία επιθεώρηση')
+    expect(calendarCellLine(events[2])).toBe('Υγιεινή χεριών')
+    expect(calendarCellLine(ev({ id: 'cert:1', kind: 'training', title: 'ΚΑΡΠΑ' }))).toBe('Λήξη πιστοποιητικού: ΚΑΡΠΑ')
   })
 
   it('puts a day’s overdue items first', () => {

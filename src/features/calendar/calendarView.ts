@@ -39,6 +39,13 @@ export function calendarItemLine(event: CalendarEvent,language='el'){
  const word=foldSearch(type).split(' ')[0]
  return foldSearch(title).startsWith(word)?title:`${type}: ${title}`
 }
+// A day cell of «Month» is narrow (owner, 18/12/2026): the dot's colour already says the kind, so the line is the name
+// alone, without «Έλεγχος»/«Check» or «Εκπαίδευση:» in front. An expiry keeps its words: the name alone would not say it ends.
+export function calendarCellLine(event: CalendarEvent,language='el'){
+ if(calendarFilterOf(event)==='expiries')return calendarItemLine(event,language)
+ const name=String(event.title||'').replace(/^\s*(έλεγχος|check)(\s*:|\s+of)?\s+/i,'').trim()
+ return name?name.charAt(0).toUpperCase()+name.slice(1):calendarItemLine(event,language)
+}
 
 // How many items each chip has (in the events given: the chips' own filter is not applied, so a chip turned off keeps its number).
 export function calendarFilterCounts(events: CalendarEvent[]){

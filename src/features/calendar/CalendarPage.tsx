@@ -24,7 +24,7 @@ import { hospitalToday } from '../../core/dates/hospitalDate'
 import { loadControlCalendarMonths } from '../controls/controlCloudService'
 import { calendarKindsFor,useCalendarSources } from './useCalendarSources'
 import { type CalendarEvent,CALENDAR_KINDS,buildCalendarEvents,calendarFilterLabel,calendarFilterOf,calendarFiltersFor,calendarKindLabel,controlExecutionEvents,monthGrid,parseCalendarFilter } from './calendarEvents'
-import { type CalendarGroup,type PendingScope,addDay,calendarDayParam,calendarFilterCounts,calendarItemLine,calendarTypeLabel,dayCellGroups,dueInText,eventInDepartment,eventWithinScope,groupCalendarEvents,hasSingleDepartment,monthGlance,nextDaysGroups,overdueDurationText,overseerMonthEvents,pendingEvents,personInitials,searchCalendarGroups } from './calendarView'
+import { type CalendarGroup,type PendingScope,addDay,calendarCellLine,calendarDayParam,calendarFilterCounts,calendarItemLine,calendarTypeLabel,dayCellGroups,dueInText,eventInDepartment,eventWithinScope,groupCalendarEvents,hasSingleDepartment,monthGlance,nextDaysGroups,overdueDurationText,overseerMonthEvents,pendingEvents,personInitials,searchCalendarGroups } from './calendarView'
 import { useCalendarScope } from './useCalendarScope'
 import type { CalendarMonthCount } from '../controls/controlCloudService'
 import './calendar.css'
@@ -205,8 +205,8 @@ export function CalendarPage({departmentOnly=false}: { departmentOnly?: boolean 
        // The day selects its agenda in the right column; an item there opens its record.
        return <div key={key} role="gridcell" tabIndex={0} className={`calendar-day ${outside?'outside':''} ${index%7>4?'weekend':''} ${key===today?'today':''} ${key===selected?'selected':''} ${late?'has-overdue':''}`} onClick={()=>setSelected(key)} onKeyDown={event=>{if(event.target===event.currentTarget&&(event.key==='Enter'||event.key===' ')){event.preventDefault();setSelected(key)}}} aria-label={`${fmtDay(key)}: ${list.length}`} aria-selected={key===selected}>
        <span className="calendar-day-head"><span className="calendar-day-number">{Number(key.slice(8))}</span>{more>0&&<small className="calendar-day-more">+{more}</small>}</span>
-       {shown.map(group=>{const line=calendarItemLine(group.first,language);const text=group.items.length>1?`${line} · ${group.items.length}`:line
-        return <span key={group.key} className={`calendar-item filter-${calendarFilterOf(group.first)}${group.first.state==='overdue'?' overdue':''}`} title={text}><span className="calendar-dot"/><span className="calendar-item-text">{text}</span></span>})}
+       {shown.map(group=>{const line=calendarCellLine(group.first,language);const text=group.items.length>1?`${line} · ${group.items.length}`:line
+        return <span key={group.key} className={`calendar-item filter-${calendarFilterOf(group.first)}${group.first.state==='overdue'?' overdue':''}`} title={calendarItemLine(group.first,language)}><span className="calendar-dot"/><span className="calendar-item-text">{text}</span></span>})}
       </div>})}
      </div>
     </div>
