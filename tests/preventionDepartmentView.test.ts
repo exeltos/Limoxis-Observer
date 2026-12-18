@@ -24,3 +24,9 @@ describe('Controls show a department role no departments column', () => {
     expect(page).toContain('{departmentColumn&&<td>{deps.length===1?depName(deps[0])')
   })
 })
+
+describe('the department home is not lit on the department patients', () => {
+  it('«/my-department/patients» lights «Ασθενείς» only (owner, 18/12/2026)', () => {
+    expect(readSource('src/app/SidebarNavigation.tsx')).toContain("if(to==='/my-department'&&['/my-department/patients','/my-department/calendar',")
+  })
+})

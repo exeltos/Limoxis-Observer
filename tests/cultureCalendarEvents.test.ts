@@ -40,6 +40,6 @@ describe('the department calendar', () => {
     // No summary cards (the page fits without scrolling): the overdue count sits on the «To do» tab.
     expect(calendar).not.toContain('module-summary-strip')
     // Only the calendar entry is marked on its page, not «My department» as well.
-    expect(read('src/app/SidebarNavigation.jsx')).toContain("to==='/my-department'&&['/my-department/calendar'")
+    expect(read('src/app/SidebarNavigation.jsx')).toContain("to==='/my-department'&&['/my-department/patients','/my-department/calendar'")
   })
 })
