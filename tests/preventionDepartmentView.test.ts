@@ -41,3 +41,11 @@ describe('department registers: tabs and no department column for one department
     expect(panel).toContain("...(manyDepartments ? [{ key: 'department'")
   })
 })
+
+describe('equipment of one department has no department column', () => {
+  it('the column follows departmentColumn and the place moves under the device', () => {
+    const panel = readSource('src/features/quality/resources/ResourcesPanel.tsx')
+    expect(panel).toContain('const departmentColumn = showDepartment && usedDepartments.length > 1')
+    expect(panel).toContain('{!departmentColumn && row.location && <small>{row.location}</small>}')
+  })
+})
