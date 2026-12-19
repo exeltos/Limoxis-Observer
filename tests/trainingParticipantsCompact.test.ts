@@ -16,3 +16,12 @@ describe('training participants page', () => {
     expect(readSource('src/features/training/trainingScreens.css')).toContain('grid-template-rows:48px minmax(0,1fr)!important;')
   })
 })
+
+// Every column of the participants list sorts (owner, 19/12/2026).
+describe('training participants sorting', () => {
+  const source = readSource('src/features/training/TrainingParticipantsDialog.tsx')
+  it('sorts the employee by surname and the code with those already in last', () => {
+    expect(source).toContain("label:en?'Employee':'Εργαζόμενος',sortValue:(x: TrainingEmployee)=>`${x.lastName||''} ${x.firstName||''}`.trim()}")
+    expect(source).toContain("label:en?'Code / status':'Κωδικός / κατάσταση',sortValue:(x: TrainingEmployee)=>assignedSet.has(")
+  })
+})
