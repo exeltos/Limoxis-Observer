@@ -21,6 +21,7 @@ import { DOCUMENT_LINK_PREFIX } from './acknowledgementLog'
 import type { DocumentRecord } from './documentTypes'
 import { documentDepartmentLabel } from './documentDepartment'
 import { useDepartments } from '../management/useLibraries'
+import { useTableSort } from '../../design-system/useTableSort'
 
 // «Έγγραφα» of the department's roles (owner 02/12/2026, «ναι σε όλα»): only what is in force (approved or published),
 // of their own department or of the whole hospital; a simple list with «Διαβάστηκε» for the user, the totals as filters,
@@ -63,6 +64,9 @@ export function DepartmentDocumentsView({ rows, typeLabels }: { rows: DocumentRe
     .filter(doc => !filter || (filter === 'department' ? ofDepartment(doc) : filter === 'hospital' ? ofHospital(doc) : readState(doc) === 'pending'))
     .filter(doc => matchesSearch(query, [doc.id, doc.title, typeLabels[doc.type] || doc.type, doc.department]))
     .sort((a, b) => Number(readState(b) === 'pending') - Number(readState(a) === 'pending') || String(a.title).localeCompare(String(b.title), 'el'))
+  // Every column sorts from its header (owner, 18/12/2026); «Read» puts the ones still to read first.
+  const READ_ORDER: Record<string, number> = { pending: 0, read: 1 }
+  const { sorted, sort, onSort } = useTableSort(shown, { code: doc => doc.id, title: doc => doc.title, type: doc => typeLabels[doc.type] || doc.type, version: doc => doc.version, department: doc => ofHospital(doc) ? (en ? 'Whole hospital' : 'Όλο το νοσοκομείο') : documentDepartmentLabel(doc, departments, language), effective: doc => doc.effectiveDate, read: doc => READ_ORDER[readState(doc)] ?? 2 })
   const totalPages = Math.max(1, Math.ceil(shown.length / pageSize))
   const safePage = Math.min(page, totalPages)
   const total = (key: typeof filter | 'all', label: string) => ({ key: key || 'all', value: counts[(key || 'all') as keyof typeof counts], label, always: key === 'all', tone: key === 'pending' && counts.pending ? 'warning' : undefined, active: key === 'all' ? !filter : filter === key, onClick: () => { setPage(1); setFilter(current => (key === 'all' || current === key ? '' : key as typeof filter)) } })
@@ -83,9 +87,9 @@ export function DepartmentDocumentsView({ rows, typeLabels }: { rows: DocumentRe
     <section className="surface registry-workspace workspace-column workspace-fill">
       <FilterBar query={query} onQueryChange={value => { setQuery(value); setPage(1) }} placeholder={en ? 'Search code, title, type…' : 'Αναζήτηση κωδικού, τίτλου, τύπου…'} activeAdvancedCount={0} onClear={() => { setQuery(''); setFilter('') }}
         end={<RegistryTotals label={en ? 'Totals' : 'Σύνολα'} items={[total('all', en ? 'all' : 'όλα'), total('department', en ? 'department' : 'του τμήματος'), total('hospital', en ? 'hospital' : 'νοσοκομείου'), total('pending', en ? 'to read' : 'προς ανάγνωση')]} />} />
-      <RegistryTable className="department-documents-table" rows={shown.slice((safePage - 1) * pageSize, safePage * pageSize)} rowKey={doc => doc.id} empty={!shown.length}
+      <RegistryTable className="department-documents-table" rows={sorted.slice((safePage - 1) * pageSize, safePage * pageSize)} sort={sort} onSort={key => { onSort(key); setPage(1) }} rowKey={doc => doc.id} empty={!shown.length}
         emptyTitle={docs.length ? (en ? 'Nothing matches' : 'Δεν βρέθηκε κάτι') : (en ? 'No document in force' : 'Δεν υπάρχει έγγραφο σε ισχύ')} emptyText=""
-        columns={[{ key: 'code', label: en ? 'Code' : 'Κωδικός' }, { key: 'title', label: en ? 'Document' : 'Έγγραφο' }, { key: 'type', label: en ? 'Type' : 'Τύπος' }, { key: 'version', label: en ? 'Version' : 'Έκδοση' }, { key: 'department', label: en ? 'Department' : 'Τμήμα' }, { key: 'effective', label: en ? 'In force from' : 'Ισχύει από' }, { key: 'read', label: en ? 'Read' : 'Διαβάστηκε' }, { key: 'open', label: '' }]}
+        columns={[{ key: 'code', label: en ? 'Code' : 'Κωδικός', sortable: true }, { key: 'title', label: en ? 'Document' : 'Έγγραφο', sortable: true }, { key: 'type', label: en ? 'Type' : 'Τύπος', sortable: true }, { key: 'version', label: en ? 'Version' : 'Έκδοση', sortable: true }, { key: 'department', label: en ? 'Department' : 'Τμήμα', sortable: true }, { key: 'effective', label: en ? 'In force from' : 'Ισχύει από', sortable: true }, { key: 'read', label: en ? 'Read' : 'Διαβάστηκε', sortable: true }, { key: 'open', label: '' }]}
         rowProps={doc => ({ className: 'registry-row-clickable', tabIndex: 0, onClick: () => { void open(doc) } })}
         renderRow={doc => { const state = readState(doc); return <>
           <td className="code-cell"><strong>{doc.id}</strong></td>

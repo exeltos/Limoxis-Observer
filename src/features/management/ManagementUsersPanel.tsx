@@ -273,5 +273,6 @@ function addonText(addon: MemberAddon,tx: (el: string,en: string)=>string){
   quality_link:{label:tx('Σύνδεσμος ποιότητας','Quality link'),hint:tx('Ποιότητα, δείκτες και εκτέλεση ελέγχων.','Quality, indicators and running checks.')},
   hand_hygiene_observer:{label:tx('Παρατηρητής υγιεινής χεριών','Hand hygiene observer'),hint:tx('Καταγράφει παρατηρήσεις υγιεινής χεριών.','Records hand hygiene observations.')},
   waste_management:{label:tx('Διαχείριση αποβλήτων','Waste management'),hint:tx('Καταγράφει τα απόβλητα.','Records waste.')},
+  warehouse:{label:tx('Αποθήκη υλικού','Supply warehouse'),hint:tx('Παραδίδει τα εγκεκριμένα υλικά των αιτημάτων αντικατάστασης ληγμένων.','Delivers the approved supplies of the expired items replacement requests.')},
  } as Record<MemberAddon,{label: string,hint: string}>)[addon]
 }

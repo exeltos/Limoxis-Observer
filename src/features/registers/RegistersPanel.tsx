@@ -92,6 +92,8 @@ export function RegistersPanel({ list, only = null, onBeforeOpen, filterEnd = nu
     setStarted(true)
   }, [started, startDepartment, list.registers, en])
   const departments = useMemo(() => [...new Set(list.registers.map(register => (en ? register.departmentEn : register.department)).filter(Boolean))], [list.registers, en])
+  // One department (a department's own registers): no «Department» column or filter, they would always show the same (owner, 18/12/2026).
+  const manyDepartments = departments.length > 1
   const rows = useMemo(() => list.registers
     .filter(register => !only || only(register))
     .filter(register => matchesSearch(query, [register.code, register.name, register.nameEn, register.department, register.departmentEn, registerKindLabel(register.kind, language), formatDay(register.lastEntry, language), registerStatusLabel(register.status, language)]))
@@ -103,14 +105,14 @@ export function RegistersPanel({ list, only = null, onBeforeOpen, filterEnd = nu
   const open = (register: Register) => { onBeforeOpen?.(); registry.openRecord(navigate, `/registers/${register.id}`, register.id, rows.map(row => row.id)) }
   return <>
     <FilterBar query={query} onQueryChange={setQuery} placeholder={en ? 'Search…' : 'Αναζήτηση…'} activeAdvancedCount={(department !== 'all' ? 1 : 0) + (kind !== 'all' ? 1 : 0)} onClear={() => { setQuery(''); setDepartment('all'); setKind('all') }} end={filterEnd}>
-      <FilterSelect label={t('department')} value={department} onChange={setDepartment}><option value="all">{t('allDepartments')}</option>{departments.map(name => <option key={name} value={name}>{name}</option>)}</FilterSelect>
+      {manyDepartments && <FilterSelect label={t('department')} value={department} onChange={setDepartment}><option value="all">{t('allDepartments')}</option>{departments.map(name => <option key={name} value={name}>{name}</option>)}</FilterSelect>}
       <FilterSelect label={en ? 'Kind' : 'Είδος'} value={kind} onChange={setKind}><option value="all">{t('all')}</option><option value="case">{registerKindLabel('case', language)}</option><option value="sheet">{registerKindLabel('sheet', language)}</option></FilterSelect>
     </FilterBar>
-    <RegistryTable className="register-table" wrapperRef={registry.scrollRef as RefObject<HTMLDivElement>} rows={rows} columns={[{ key: 'name', label: en ? 'Register' : 'Μητρώο', sortValue: register => (en ? register.nameEn : register.name) }, { key: 'department', label: t('department'), sortValue: register => (en ? register.departmentEn : register.department) }, { key: 'kind', label: en ? 'Kind' : 'Είδος', sortValue: register => register.kind }, { key: 'entries', label: en ? 'Entries' : 'Καταχωρίσεις', sortValue: register => register.entryCount ?? 0 }, { key: 'last', label: en ? 'Last entry' : 'Τελευταία καταχώριση', sortValue: register => register.lastEntry }, { key: 'indicators', label: en ? 'Indicators' : 'Δείκτες', sortValue: register => register.indicators?.length || 0 }]}
+    <RegistryTable className="register-table" wrapperRef={registry.scrollRef as RefObject<HTMLDivElement>} rows={rows} columns={[{ key: 'name', label: en ? 'Register' : 'Μητρώο', sortValue: register => (en ? register.nameEn : register.name) }, ...(manyDepartments ? [{ key: 'department', label: t('department'), sortValue: (register: Register) => (en ? register.departmentEn : register.department) }] : []), { key: 'kind', label: en ? 'Kind' : 'Είδος', sortValue: register => register.kind }, { key: 'entries', label: en ? 'Entries' : 'Καταχωρίσεις', sortValue: register => register.entryCount ?? 0 }, { key: 'last', label: en ? 'Last entry' : 'Τελευταία καταχώριση', sortValue: register => register.lastEntry }, { key: 'indicators', label: en ? 'Indicators' : 'Δείκτες', sortValue: register => register.indicators?.length || 0 }]}
       rowProps={register => ({ ...registry.rowProps(register.id), onClick: () => open(register) })}
       renderRow={register => <>
         <td><strong>{en ? register.nameEn : register.name}</strong>{register.status !== 'active' && <StatusBadge tone={register.status === 'draft' ? 'info' : 'neutral'}>{registerStatusLabel(register.status, language)}</StatusBadge>}</td>
-        <td>{(en ? register.departmentEn : register.department) || '—'}</td>
+        {manyDepartments && <td>{(en ? register.departmentEn : register.department) || '—'}</td>}
         <td><span className="register-kind">{register.kind === 'sheet' ? <CalendarRange size={14} /> : <ClipboardList size={14} />}{registerKindLabel(register.kind, language)}</span></td>
         <td>{register.entryCount ?? 0}</td>
         <td>{formatDay(register.lastEntry, language) || '—'}</td>

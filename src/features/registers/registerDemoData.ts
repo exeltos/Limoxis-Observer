@@ -275,6 +275,8 @@ export function demoRegisterEntries(today = hospitalToday()) {
         sex: kidRandom() < 0.53 ? 'male' : 'female',
         admission_reason: reason,
         from_ed: kidRandom() < 0.82,
+        private_insurance: kidRandom() < 0.38,
+        referring_paediatrician: kidRandom() < 0.55 ? pick(kidRandom, [['Δ. Κωνσταντίνου', 30], ['Π. Νικολάου', 24], ['Σ. Γεωργίου', 18], ['Ι. Δημητρίου', 14], ['Χ. Βασιλείου', 9], ['Ν. Αθανασίου', 5]]) : '',
         readmission_30d: kidRandom() < 0.04,
         isolation: reason === 'gastro' ? kidRandom() < 0.7 : reason === 'respiratory' ? kidRandom() < 0.4 : kidRandom() < 0.05,
         iv_antibiotics: ivAbx,

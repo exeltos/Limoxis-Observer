@@ -293,13 +293,11 @@
   }
 }
 /* The over-entry guard: the period's required entries are done. */
-.control-period-complete,
-.control-period-extra {
+.control-period-complete {
   align-items: center;
   margin: 0;
 }
-.control-period-complete > span,
-.control-period-extra > span {
+.control-period-complete > span {
   flex: 1;
   min-width: 0;
 }
@@ -327,11 +325,33 @@
 .control-exec-extras .control-evidence-section{margin:0}
 /* The items' table: a row with a finding stands out; the count of findings under the tables. */
 .control-expiry-table tr.has-finding td{background:var(--lo-status-warning-bg,var(--lo-color-surface-muted))}
-.control-expiry-summary{margin:8px 0 0;font-size:12.5px;font-weight:600;color:var(--lo-color-muted)}
 /* The period's entries are done: the latest entry under the message. */
 .control-period-last{display:block;margin-top:2px;font-size:12.5px;color:var(--lo-color-muted)}
 /* A medicines/supplies check: its guidance in the line above, one line each, whole in the tooltip;
    «Add item» at the end of the result row (owner, 17/12/2026: the list gets the room). */
-.control-exec-meta-line .control-exec-meta-guide{flex:1 1 320px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--lo-color-text)}
 .control-expiry-outcome .control-expiry-outcome-tools{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
 .control-exec-extras:empty{display:none}
+
+/* The entry's header line (owner, 18/12/2026): deadline · progress · person responsible, «Έκτακτη» and «Οδηγίες». */
+.control-entry-meta{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 10px;vertical-align:middle}
+.control-entry-meta-part+.control-entry-meta-part::before{content:"·";margin-right:10px;color:var(--lo-color-muted)}
+.control-entry-meta strong{color:var(--lo-color-text);font-weight:700}
+.control-entry-meta-extra{display:inline-flex;align-items:center;gap:4px;max-width:320px;padding:1px 4px 1px 10px;border-radius:999px;background:var(--lo-status-warning-bg);color:var(--lo-status-warning-fg);font-weight:600}
+.control-entry-meta-extra strong{color:inherit}
+.control-entry-meta-extra>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.control-entry-meta-extra button{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:999px;background:transparent;color:inherit;cursor:pointer}
+.control-entry-meta-extra button:hover,.control-entry-meta-extra button:focus-visible{background:rgba(0,0,0,.08);outline:0}
+.control-entry-meta-guide-wrap{position:relative;display:inline-flex}
+.control-entry-meta-guide{display:inline-flex;align-items:center;gap:4px;padding:1px 10px;border:1px solid var(--lo-color-border);border-radius:999px;background:var(--lo-color-surface-muted);color:var(--lo-color-muted);font:inherit;font-weight:600;cursor:pointer}
+.control-entry-meta-guide[aria-expanded="true"],.control-entry-meta-guide:hover{color:var(--lo-color-primary);border-color:var(--lo-color-primary)}
+.control-entry-meta-guide-panel{position:fixed;z-index:1200;display:grid;gap:6px;width:min(520px,80vw);padding:12px 14px;border:1px solid var(--lo-color-border);border-radius:10px;background:var(--lo-color-surface);box-shadow:0 8px 24px rgba(16,40,70,.14);font-size:13px;line-height:1.45;color:var(--lo-color-text);white-space:pre-line;text-align:left}
+/* One working row: result · counts · notes, evidence, extra item. */
+.control-expiry-outcome{flex-wrap:nowrap}
+.control-expiry-summary-line{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--lo-color-muted)}
+.control-expiry-summary-line strong{color:var(--lo-color-text)}
+.control-expiry-summary-line strong.has-finding{color:var(--lo-status-warning-fg)}
+.control-expiry-outcome .control-expiry-outcome-tools{flex:0 0 auto;flex-wrap:nowrap}
+@media (max-width:1100px){.control-expiry-outcome{flex-wrap:wrap}.control-expiry-summary-line{flex-basis:100%;order:3}}
+.control-entry-meta-guide-panel p{margin:0}
+/* The header line wraps instead of «…» when it holds the entry's details. */
+.control-execution-record-shell .entity-record-identity p:has(.control-entry-meta){white-space:normal;overflow:visible}

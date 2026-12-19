@@ -11,10 +11,11 @@ import { Button } from '../../design-system/Button'
 import { TableSkeleton } from '../../design-system/LoadingSkeleton'
 import { RegistryEmptyState } from '../../design-system/RegistryEmptyState'
 import { useTenant } from '../../core/tenant/TenantContext'
-import { rostersEnabled } from '../../core/tenant/menuFlags'
+import { rosterDepartmentOn, rostersEnabled } from '../../core/tenant/menuFlags'
 import { useLanguage } from '../../core/i18n/LanguageContext'
 import { loadDivisionInterviews, loadDivisionOverview, type DivisionDepartment, type DivisionInterview, type DivisionFigures, type DivisionOverview } from './divisionService'
-import { type AttentionItem, attentionItems, categoryName, monthGenitive, monthTitle, percentStatus, percentText, rosterPill } from './divisionModel'
+import { type AttentionItem, attentionItems, replacementAttention, categoryName, monthGenitive, monthTitle, percentStatus, percentText, rosterPill } from './divisionModel'
+import { loadReplacementRequests } from '../replacements/replacementService'
 import { useMedia } from '../../app/useSidebarRail'
 import './division.css'
 
@@ -125,12 +126,19 @@ function DivisionSwitch({ divisions = [] }: { divisions?: Array<{ id: string, na
 export function DivisionHome({ weekCard = null }: { weekCard?: ReactNode }) {
   const { language, english, tr } = useText()
   const navigate = useNavigate()
-  const { tenant } = useTenant()
+  const { tenant, isDemo } = useTenant()
   const { status, data, retry } = useDivisionOverview()
   const loading = status === 'loading' && !data
   const departments = data?.departments || []
   const heading = divisionHeading(data, language)
-  const attention = attentionItems(departments, data?.nextMonth, language, rostersEnabled(tenant))
+  // The departments' expiry replacement requests waiting for approval come first (owner, 17/12/2026).
+  const [pendingReplacements, setPendingReplacements] = useState<{ departmentId: string, departmentName: string }[]>([])
+  useEffect(() => {
+    let active = true
+    loadReplacementRequests(tenant?.id, { isDemo }).then(rows => { if (active) setPendingReplacements(rows.filter(row => row.status === 'pending').map(row => ({ departmentId: row.departmentId, departmentName: english ? row.departmentNameEn : row.departmentName }))) }).catch(() => { if (active) setPendingReplacements([]) })
+    return () => { active = false }
+  }, [tenant?.id, isDemo, english])
+  const attention = [...replacementAttention(pendingReplacements, language), ...attentionItems(departments, data?.nextMonth, language, (id: string) => rosterDepartmentOn(tenant, id))]
   const [allAttention, setAllAttention] = useState(false)
   const categoryKey = (data?.division?.categories || []).join(',')
   const [interviews, setInterviews] = useState<DivisionInterview[] | null>(null)
@@ -140,7 +148,7 @@ export function DivisionHome({ weekCard = null }: { weekCard?: ReactNode }) {
     loadDivisionInterviews(tenant?.id, categoryKey ? categoryKey.split(',') : []).then(rows => { if (active) setInterviews(rows) }).catch(() => { if (active) setInterviews([]) })
     return () => { active = false }
   }, [tenant?.id, data?.division, categoryKey])
-  const openAttention = (item: AttentionItem) => navigate(item.to === 'training' ? '/training' : rosterPath(item.departmentId))
+  const openAttention = (item: AttentionItem) => navigate(item.to === 'training' ? '/training' : item.to === 'replacements' ? '/replacements?tab=requests' : rosterPath(item.departmentId))
   const when = (value: string) => new Intl.DateTimeFormat(english ? 'en-GB' : 'el-GR', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Athens' }).format(new Date(value))
   const shownAttention = allAttention ? attention : attention.slice(0, SIDE_SHOWN)
   // A wide screen keeps the home in one view; a tablet lays the side cards in a row under the table and scrolls.
@@ -191,7 +199,7 @@ export function DivisionDepartmentView({ departmentId }: { departmentId: string 
   const navigate = useNavigate()
   const { status, data, retry } = useDivisionOverview()
   const { tenant, membership } = useTenant()
-  const rosters = rostersEnabled(tenant)
+  const rosters = rosterDepartmentOn(tenant, departmentId)
   // «Μητρώα» only for a department with registers (unknown: shown).
   const registers = !membership?.registerDepartmentIds || membership.registerDepartmentIds.includes(departmentId)
   const row = (data?.departments || []).find(item => String(item.id) === String(departmentId)) || null

@@ -313,7 +313,7 @@ const PAEDIATRICS: RegisterTemplate = {
   identity: { caseNumber: true, patientName: true, caseNumberAliases: ['ΑΡ. ΠΕΡΙΣΤΑΤΙΚΟΥ', 'ΑΡ.ΜΗΤΡΩΟΥ'], patientNameAliases: ['ΕΠΩΝΥΜΟ', 'ΟΝΟΜΑ'] },
   entryDateField: 'admission_date',
   sections: [{ key: 'admission', label: 'Εισαγωγή', labelEn: 'Admission' }, { key: 'stay', label: 'Νοσηλεία', labelEn: 'Stay' }, { key: 'discharge', label: 'Έξοδος', labelEn: 'Discharge' }],
-  breakdowns: ['admission_reason', 'age_group', 'outcome'],
+  breakdowns: ['admission_reason', 'age_group', 'outcome', 'referring_paediatrician'],
   fields: [
     { key: 'admission_date', section: 'admission', type: 'date', required: true, label: 'Ημερομηνία εισαγωγής', labelEn: 'Admission date', aliases: ['ΗΜΕΡΟΜΗΝΙΑ ΕΙΣΟΔΟΥ'] },
     { key: 'birth_date', section: 'admission', type: 'date', required: true, label: 'Ημερομηνία γέννησης', labelEn: 'Date of birth' },
@@ -323,6 +323,9 @@ const PAEDIATRICS: RegisterTemplate = {
     { key: 'admission_reason', section: 'admission', type: 'choice', required: true, list: true, label: 'Αιτία εισαγωγής', labelEn: 'Reason for admission', aliases: ['ΑΙΤΙΟΛΟΓΙΑ ΕΙΣΑΓΩΓΗΣ'], options: [o('respiratory', 'Λοίμωξη αναπνευστικού', 'Respiratory infection'), o('gastro', 'Γαστρεντερίτιδα / αφυδάτωση', 'Gastroenteritis / dehydration'), o('fever', 'Πυρετός προς διερεύνηση', 'Fever under investigation'), o('uti', 'Ουρολοίμωξη', 'Urinary tract infection'), o('seizure', 'Σπασμοί', 'Seizures'), o('injury', 'Ατύχημα / τραυματισμός', 'Injury'), o('surgical', 'Χειρουργικό', 'Surgical'), o('other', 'Άλλο', 'Other')] },
     { key: 'admission_reason_text', section: 'admission', type: 'text', label: 'Αιτία εισαγωγής (λεπτομέρειες)', labelEn: 'Reason (details)' },
     yes('from_ed', 'Από τα ΤΕΠ', 'Admitted through the ED', { section: 'admission' }),
+    // Paediatric indicators (owner 17/12/2026): insured admissions and the private paediatricians who refer.
+    yes('private_insurance', 'Ιδιωτική ασφάλεια', 'Private health insurance', { section: 'admission' }),
+    { key: 'referring_paediatrician', section: 'admission', type: 'text', label: 'Παραπομπή από ιδιώτη παιδίατρο', labelEn: 'Referral from a private paediatrician', help: 'Το επώνυμο και το αρχικό του ονόματος, γραμμένα πάντα με τον ίδιο τρόπο· κενό όταν δεν υπάρχει παραπομπή.', helpEn: 'The surname and first initial, always written the same way; empty when there is no referral.' },
     yes('readmission_30d', 'Επανεισαγωγή εντός 30 ημερών', 'Readmission within 30 days', { section: 'admission' }),
     { key: 'physician', section: 'admission', type: 'text', label: 'Θεράπων ιατρός', labelEn: 'Attending physician', aliases: ['ΘΕΡΑΠΩΝ ΙΑΤΡΟΣ'] },
     yes('isolation', 'Απομόνωση', 'Isolation', { section: 'stay' }),
@@ -351,6 +354,11 @@ const PAEDIATRICS: RegisterTemplate = {
     { id: 'phlebitis_rate', title: 'Φλεβίτιδα ανά 1.000 ημέρες περιφερικού καθετήρα', titleEn: 'Phlebitis per 1,000 peripheral line days', aggregation: 'rate', filters: [{ field: 'phlebitis', op: 'yes' }], denominatorFilters: [{ field: 'peripheral_line_days', op: 'gt', value: 0 }], denominatorField: 'peripheral_line_days', multiplier: 1000, dateField: 'discharge_date', unit: '/1.000 ημέρες καθετήρα', unitEn: '/1,000 line days', direction: 'lower' },
     share('isolation', '% παιδιών σε απομόνωση', '% children in isolation', [{ field: 'isolation', op: 'yes' }]),
     share('from_ed', '% εισαγωγών από τα ΤΕΠ', '% admitted through the ED', [{ field: 'from_ed', op: 'yes' }]),
+    { id: 'patient_days_total', title: 'Ημέρες νοσηλείας (σύνολο)', titleEn: 'Patient-days (total)', aggregation: 'sum', field: 'length_of_stay', filters: [{ field: 'discharge_date', op: 'filled' }], dateField: 'discharge_date', unit: 'ημέρες', unitEn: 'days', direction: 'context', note: 'Οι ημέρες νοσηλείας όσων βγήκαν, στον μήνα εξόδου.', noteEn: 'The stay days of those discharged, in the month of discharge.' },
+    average('mean_age', 'Μέση ηλικία', 'Mean age', 'age', { unit: 'έτη', unitEn: 'years' }),
+    count('admissions_insured', 'Εισαγωγές με ιδιωτική ασφάλεια', 'Admissions with private insurance', { filters: [{ field: 'private_insurance', op: 'yes' }] }),
+    count('admissions_uninsured', 'Εισαγωγές χωρίς ιδιωτική ασφάλεια', 'Admissions without private insurance', { filters: [{ field: 'private_insurance', op: 'no' }] }),
+    share('insured_share', '% εισαγωγών με ιδιωτική ασφάλεια', '% admissions with private insurance', [{ field: 'private_insurance', op: 'yes' }], { denominatorFilters: [{ field: 'private_insurance', op: 'filled' }] }),
   ],
 }
 

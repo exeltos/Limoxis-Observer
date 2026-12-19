@@ -5,7 +5,7 @@ import { type LucideIcon, Activity, ArrowRight, Award, Beaker, BedDouble, Bell, 
 import { Card, CardHeader } from '../../design-system/Card'
 import { Page } from '../../design-system/Page'
 import { navigationFor } from '../../app/navigation'
-import { menuFlagsFor, rostersEnabled } from '../../core/tenant/menuFlags'
+import { menuFlagsFor, rostersForMember } from '../../core/tenant/menuFlags'
 import { useTenant } from '../../core/tenant/TenantContext'
 import { useOptionalAuth } from '../../core/auth/AuthContext'
 import { useViewPreference } from '../../core/preferences/viewPreferences'
@@ -35,7 +35,8 @@ import { buildCalendarEvents, calendarKindLabel, dayKey, type CalendarEvent } fr
 import { addDay, eventWithinScope } from '../calendar/calendarView'
 import { useCalendarScope } from '../calendar/useCalendarScope'
 import { hospitalToday } from '../../core/dates/hospitalDate'
-import { concernsUser, departmentOverdueCount, departmentWeek, homeWeekDepartments, ownCertificatesDue, ownTrainings, ownWeekItemIds, personalWeekRole, todayTaskCount } from './userHomeModel'
+import { concernsUser, departmentOverdueCount, departmentWeek, homeWeekDepartments, monthHandHygiene, ownCertificatesDue, ownTrainings, ownWeekItemIds, personalWeekRole, todayTaskCount, type MonthHandHygiene } from './userHomeModel'
+import { loadHandHygieneSessions } from '../prevention/handHygieneCloudService'
 import { loadDepartmentIsolationCount } from './userHomeService'
 import { useSamplesAwaitingReview } from '../laboratory/hooks/useSamplesAwaitingReview'
 import { canReviewSamples } from '../laboratory/sampleReviewModel'
@@ -305,6 +306,17 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
     loadDepartmentIsolationCount(tenant?.id).then(count=>{if(active)setIsolationCount(count)}).catch(()=>{if(active)setIsolationCount(null)})
     return()=>{active=false}
   },[isolationOn,isDemo,tenant?.id])
+  // «Υγιεινή χεριών του μήνα»: the Link Nurse's fifth figure (owner, 18/12/2026), the department's sessions of the month.
+  const handHygieneOn=userHome&&actualRole===ROLES.LINK_NURSE&&moduleEnabled('prevention')
+  const handHygieneDepartments=useMemo(()=>isDemo?[membership?.previewDepartment]:[membership?.departmentName,...(Array.isArray(membership?.departmentNames)?membership.departmentNames:[])],[isDemo,membership?.previewDepartment,membership?.departmentName,membership?.departmentNames])
+  const [handHygiene,setHandHygiene]=useState<MonthHandHygiene | null | undefined>(undefined)
+  useEffect(()=>{
+    let active=true
+    if(!handHygieneOn)return()=>{active=false}
+    setHandHygiene(undefined)
+    loadHandHygieneSessions(tenant?.id).then(rows=>{if(active)setHandHygiene(monthHandHygiene(rows,handHygieneDepartments,hospitalToday()))}).catch(()=>{if(active)setHandHygiene(null)})
+    return()=>{active=false}
+  },[handHygieneOn,tenant?.id,handHygieneDepartments])
   // The administrator's home: the calendar's coming week and its overdue items (controls, corrective actions, staff
   // certificates, each with its department), the training requests waiting and the hospital's patients in isolation.
   const adminEvents=useMemo(()=>{if(!adminHome||!calendarSources)return null;return buildCalendarEvents(calendarSources,{from:homeToday,to:addDay(homeToday,6),today:homeToday,language}).filter(event=>allowedKinds.includes(event.kind))},[adminHome,calendarSources,homeToday,language,allowedKinds])
@@ -339,7 +351,7 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
    if(!adminHome&&showKpis)for(const [label,value,,key] of roleRows){const tone=TILE_TARGETS[key];const to=ROLE_TILE_SCREENS[String(role)]?.[key]??TILES[key]?.[1];if(tone&&Number(value)>0)add({key,title:label,count:Number(value),to:to&&canOpen(to)?to:null,tone})}
    // The department's own waiting work on «Το τμήμα μου»: roster requests to answer and training that falls due within 30 days.
    if(departmentHome&&overview){
-    if(overview.pendingRosterRequests>0&&rostersEnabled(tenant))add({key:'rosterRequests',title:tr('Αιτήματα βαρδιών σε αναμονή','Roster requests waiting'),count:overview.pendingRosterRequests,to:canOpen('/rosters')?'/rosters':null,tone:'warning'})
+    if(overview.pendingRosterRequests>0&&rostersForMember(tenant,membership))add({key:'rosterRequests',title:tr('Αιτήματα βαρδιών σε αναμονή','Roster requests waiting'),count:overview.pendingRosterRequests,to:canOpen('/rosters')?'/rosters':null,tone:'warning'})
     if(Number(overview.trainingExpiring30)>0)add({key:'trainingExpiring',title:tr('Εκπαιδεύσεις που λήγουν σε 30 ημέρες','Training due within 30 days'),count:Number(overview.trainingExpiring30),to:canOpen('/training')?'/training':null,tone:'info'})
    }
    if(labProposals.overdue.length)add({key:'labProposalsOverdue',title:tr('Θετικά εργαστηρίου αναπάντητα πάνω από 24 ώρες','Laboratory positives unanswered for over 24 hours'),count:labProposals.overdue.length,to:canOpen('/laboratory')?'/laboratory?tab=proposals&status=pending':null,tone:'danger'})
@@ -392,7 +404,7 @@ export function DashboardPage({title,subtitle,showKpis=true,department=null,depa
     const training=calendarSources?.training||null
     // The department's overdue controls and cultures: the same count as «Για μένα σήμερα» (dashboard metrics); the calendar's when there is none.
     const overdueMetric=values.overdueControls
-    const figures={overdue:metricsState==='loading'?undefined:overdueMetric!=null?Number(overdueMetric):homeEvents?departmentOverdueCount(homeEvents):undefined,today:metricsState==='loading'?undefined:todayTaskCount(todo),certificates:calendarSources?ownCertificatesDue(training,calendarScope,homeToday):null,isolation:isDemo?(demo?.metrics.activeIsolation??null):isolationCount}
+    const figures={overdue:metricsState==='loading'?undefined:overdueMetric!=null?Number(overdueMetric):homeEvents?departmentOverdueCount(homeEvents):undefined,today:metricsState==='loading'?undefined:todayTaskCount(todo),certificates:calendarSources?ownCertificatesDue(training,calendarScope,homeToday):null,isolation:isDemo?(demo?.metrics.activeIsolation??null):isolationCount,...(handHygieneOn?{handHygiene:handHygiene===undefined?undefined:handHygiene}:{})}
     return <Page fill className="dashboard-page" title={title||tr('Το τμήμα μου','My department')} subtitle={subtitle}>
       <Suspense fallback={<RouteLoading/>}><UserHome language={language} figures={figures} trainingOn={trainingOn} isolationOn={isolationOn} trainings={calendarSources?ownTrainings(training,calendarScope,homeToday):null} week={homeEvents?departmentWeek(homeEvents.filter(weekEvent),calendarScope,homeToday):null} canOpen={canOpen} onOpen={navigate} todoCard={todoCard} announcementsCard={announcementsCard(null)}/></Suspense>
     </Page>

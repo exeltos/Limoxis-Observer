@@ -1,6 +1,21 @@
 {
   "$comment": "SECURITY DEFINER functions in public that anon or authenticated may execute. Checked by tools/check-security-definer.mjs (npm run audit:security-definer). rls-helper: returns only what the caller may do; rpc: must check the caller itself; public-token: callable before sign-in, guarded by a random access token or exposing no organisation data.",
   "functions": {
+    "submit_expiry_replacement": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Expiry replacement requests: the department sends the expired, expiring and short items of its expiry checks «for approval». Checks auth.uid(), the network lock, the controls module (MODULE_LOCKED), and that the caller is the hospital admin or has execute_control with the department in scope (not a division director); reads each item from a completed check of that department, refuses removed items and items already waiting, writes the audit log and live messages to the department's division director (or the hospital admins)."
+    },
+    "decide_expiry_replacement": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Expiry replacement requests: the Nursing Directorate approves (with changed quantities or items taken out) or rejects with a reason a pending request. Checks auth.uid(), the network lock, the controls module, and that the caller is the hospital admin or the division director of the request's department (current_user_division_scope_keys); writes the audit log and live messages to the requester, the pharmacy (medicines) and the warehouse add-on holders (supplies)."
+    },
+    "deliver_expiry_replacement": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Expiry replacement requests: «Delivered» for approved items. Checks auth.uid(), the network lock, the controls module, and that the caller is the hospital admin, the pharmacy for medicines or a holder of the warehouse add-on for the other items; marks the item removed on its row of the department's check (a revision is kept), writes the audit log and a live message to the requester when the request is complete."
+    },
     "complete_laboratory_proposal": {
       "category": "rpc",
       "authenticated": true,
@@ -534,6 +549,11 @@
       "category": "rpc",
       "authenticated": true,
       "reason": "Turns the patient admissions and discharges on or off for one organization; checks that the caller is the platform owner or that organization's admin and writes the audit log."
+    },
+    "set_organization_roster_departments": {
+      "category": "rpc",
+      "authenticated": true,
+      "reason": "Chooses which departments of one organization have shift rosters; checks that the caller is the platform owner or that organization's admin, accepts only that organization's departments and writes the audit log."
     },
     "set_organization_rosters": {
       "category": "rpc",

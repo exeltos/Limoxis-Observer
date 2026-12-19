@@ -120,14 +120,18 @@ function LinksTab({ items, sources, loading, language, canManage, onEdit }: TabP
   const [group, setGroup] = useState('all')
   const { groups, counts, total } = useMemo(() => linkGroups(items, { query, group, language }), [items, query, group, language])
   const withNews = useMemo(() => new Set(sources.filter(source => source.active && source.itemId).map(source => source.itemId)), [sources])
+  // «Organization» and «Topics» sort from their headers, inside each group (owner, 19/12/2026); «Topics» puts News, then Suggested, first.
+  const flat = useMemo(() => groups.flatMap(entry => entry.items), [groups])
+  const { sorted, sort, onSort } = useTableSort(flat, { name: (item: LibraryItem) => item.name, topics: (item: LibraryItem) => `${withNews.has(item.id) ? 0 : 1}${item.proposed ? 0 : 1} ${(item.tags || [])[0] ? topicLabel(String((item.tags || [])[0]), language) : ''}` })
+  const shownGroups = useMemo(() => { const rank = new Map(sorted.map((item, index) => [item.id, index])); return groups.map(entry => ({ ...entry, items: [...entry.items].sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0)) })) }, [groups, sorted])
   const options = [{ value: 'all', label: L('Όλοι', 'All'), count: total }, ...LINK_GROUPS.filter(entry => counts[entry.value]).map(entry => ({ value: entry.value, label: entry[en ? 'en' : 'el'], count: counts[entry.value] }))]
   return <>
     <FilterBar query={query} onQueryChange={setQuery} placeholder={L('Αναζήτηση…', 'Search…')} onClear={() => { setQuery(''); setGroup('all') }} />
     <Chips options={options} value={group} onChange={setGroup} label={L('Ομάδα', 'Group')} />
     {!loading && !groups.length ? <div className="lib-scroll"><RegistryEmptyState filtered={Boolean(query) || group !== 'all'} onClearFilters={() => { setQuery(''); setGroup('all') }} icon={LinkIcon} title={query || group !== 'all' ? undefined : L('Δεν υπάρχουν ακόμη σύνδεσμοι', 'No links yet')} text={query || group !== 'all' ? undefined : L('Οι σύνδεσμοι της πλατφόρμας εμφανίζονται εδώ.', 'The platform\'s links appear here.')} /></div>
       : <div className="scroll-table"><table className="data-table sticky-table lib-links-table">
-        <thead><tr><th>{L('Φορέας', 'Organization')}</th><th>{L('Τι θα βρείτε', 'What you will find')}</th><th>{L('Θέματα', 'Topics')}</th><th aria-label={L('Ενέργειες', 'Actions')} /></tr></thead>
-        <tbody>{groups.map(entry => [
+        <thead><tr><SortableTh sortKey="name" label={L('Φορέας', 'Organization')} sort={sort} onSort={onSort} /><th>{L('Τι θα βρείτε', 'What you will find')}</th><SortableTh sortKey="topics" label={L('Θέματα', 'Topics')} sort={sort} onSort={onSort} /><th aria-label={L('Ενέργειες', 'Actions')} /></tr></thead>
+        <tbody>{shownGroups.map(entry => [
           <tr key={`group-${entry.value}`} className="lib-group-row"><th colSpan={4}>{entry[en ? 'en' : 'el']} <b>{entry.items.length}</b></th></tr>,
           ...entry.items.map(item => <LinkRow key={item.id} item={item} language={language} news={withNews.has(item.id)} onEdit={canManage && item.organizationId ? () => onEdit(item) : null} />),
         ])}</tbody>

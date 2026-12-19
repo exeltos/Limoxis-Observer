@@ -192,3 +192,5 @@ input[type="time"].announcement-control::-webkit-calendar-picker-indicator,
 @media(max-width:1200px){.management-section .library-layout{grid-template-columns:300px minmax(0,1fr)!important}}
 /* 901–1050px: the rail stays a single column beside the list (an older rule split it into two columns). */
 @media (min-width:901px) and (max-width:1050px){.management-section .library-categories-v2{display:flex}}
+.management-role-menu-entry{display:inline-flex;align-items:center;gap:8px}
+.management-role-menu-entry svg{color:var(--muted);flex:0 0 auto}

@@ -120,6 +120,21 @@ export function compareExpiryItems(a:ExpiryItem<ExpiryEntry>,b:ExpiryItem<Expiry
  return finding(a)-finding(b)||(finding(a)?new Date(b.execution?.at||0).getTime()-new Date(a.execution?.at||0).getTime():(a.days??Infinity)-(b.days??Infinity))
 }
 
+// What the rows of an expiry check hold: only medicines, only supplies, or both (or not said). The words of the
+// form follow it (owner, 17/12/2026: a medicines check should not say «Καταγραφή υλικών»).
+export type ExpiryListKind='medicine'|'supply'|'mixed'
+export function expiryListKind(rows:{category?:unknown,removedAt?:unknown}[]=[]):ExpiryListKind{
+ const kinds=new Set(rows.map(row=>String(row?.category||'')))
+ return kinds.size===1&&kinds.has('medicine')?'medicine':kinds.size===1&&kinds.has('supply')?'supply':'mixed'
+}
+// The item word for the kind: [singular, plural, genitive singular] in Greek or English.
+export function expiryItemWords(kind:ExpiryListKind,language='el'){
+ const en=language==='en'
+ if(kind==='medicine')return en?{one:'medicine',many:'medicines',column:'Medicine',record:'Record medicines',add:'Add medicine',extra:'Medicine not on the list',this:'this medicine'}:{one:'φάρμακο',many:'φάρμακα',column:'Φάρμακο',record:'Καταγραφή φαρμάκων',add:'Προσθήκη φαρμάκου',extra:'Έκτακτο φάρμακο',this:'αυτό το φάρμακο'}
+ if(kind==='supply')return en?{one:'supply',many:'supplies',column:'Supply',record:'Record supplies',add:'Add supply',extra:'Supply not on the list',this:'this supply'}:{one:'υλικό',many:'υλικά',column:'Υλικό',record:'Καταγραφή υλικών',add:'Προσθήκη υλικού',extra:'Έκτακτο υλικό',this:'αυτό το υλικό'}
+ return en?{one:'item',many:'items',column:'Item / Medicine',record:'Record findings',add:'Add item',extra:'Item not on the list',this:'this item'}:{one:'φάρμακο ή υλικό',many:'φάρμακα και υλικά',column:'Υλικό / Φάρμακο',record:'Καταγραφή ευρημάτων',add:'Προσθήκη υλικού',extra:'Έκτακτο υλικό',this:'αυτό το υλικό'}
+}
+
 // The control's list of medicines and supplies:
 // [{id,item,quantity,form,expiry,note,departments,category,ingredient}], where an
 // empty departments list means every department of the control, quantity is the

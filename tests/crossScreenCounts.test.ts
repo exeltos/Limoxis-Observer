@@ -66,7 +66,7 @@ describe('overdue checks: the «Έλεγχοι» definition', () => {
 
   it('the «Εκκρεμότητες» figures count the rows of the list, not every person or department in them', () => {
     const page = readSource('src/features/calendar/CalendarPage.tsx')
-    expect(page).toContain('const overdueCount=groupCalendarEvents(overdue).length,upcomingCount=groupCalendarEvents(upcomingList).length')
+    expect(page).toContain('const overdueCount=groupCalendarEvents(overdue).length,expiredCount=groupCalendarEvents(expired).length,upcomingCount=groupCalendarEvents(upcomingList).length')
     expect(page).toContain("overdueLabel(overdueCount,en)")
     expect(page).not.toContain('(${overdue.length})')
   })

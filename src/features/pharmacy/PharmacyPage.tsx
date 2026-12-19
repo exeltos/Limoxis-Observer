@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Page } from '../../design-system/Page'
-import { Activity, CheckCircle2, Clock3, Info, Pill, Plus, ShieldCheck, XCircle } from 'lucide-react'
+import { Activity, CheckCircle2, Clock3, Info, PackageCheck, Pill, Plus, ShieldCheck, XCircle } from 'lucide-react'
 import { Button } from '../../design-system/Button'
 import { IconButton } from '../../design-system/IconButton'
 import { RegistryTotals } from '../../design-system/RegistryTotals'
@@ -21,6 +21,7 @@ import { awareCategoryFor, awareCategoryLabel, awareCategoryWhoName } from './wh
 import { PharmacyApprovals } from './PharmacyApprovals'
 import { therapyAccess } from './pharmacyAccess'
 import { PharmacyIndicators } from './PharmacyIndicators'
+import { ReplacementsBoard } from '../replacements/ReplacementsBoard'
 import { ACCESS_TARGET, pharmacyConsumptionKpis } from './pharmacyKpis'
 import type { DispensingRecord } from './pharmacyTypes'
 import type { PharmacyIndicatorRows } from './PharmacyIndicators'
@@ -31,8 +32,9 @@ const formatPeriod = (period: string | null | undefined, en: boolean, month: 'lo
 const monthOf = (row: DispensingRecord) => String(row.periodStart || row.period || '').slice(0, 7)
 const noFilters = (): Record<'query' | 'from' | 'to' | 'department', string> => ({ query: '', from: '', to: '', department: '' })
 
-// Φαρμακείο: three tabs. «Κατανάλωση» (dispensing periods, filtered by period and department),
-// «Εγκρίσεις αντιβιοτικών» (stewardship approvals of restricted antibiotics) and «Δείκτες» (the pharmacy indicators).
+// Φαρμακείο: four tabs. «Κατανάλωση» (dispensing periods, filtered by period and department),
+// «Εγκρίσεις αντιβιοτικών» (stewardship approvals of restricted antibiotics), «Αντικαταστάσεις» (the approved medicines
+// of the departments' expiry replacement requests) and «Δείκτες» (the pharmacy indicators).
 export function PharmacyPage() {
   const { language, t } = useLanguage()
   const en = language === 'en'
@@ -53,9 +55,12 @@ export function PharmacyPage() {
   // A role that approves antibiotics without the pharmacy (the Doctor Reviewer) gets the approvals list only,
   // opened from its home (owner, 17/12/2026).
   const approvalsOnly = canApprovals && !can(role, CAPABILITIES.VIEW_PHARMACY, addOns, custom)
+  // The approved medicines of the departments' expiry replacement requests (owner, 17/12/2026): the pharmacy delivers them.
+  const canReplacements = role === ROLES.PHARMACY || role === ROLES.HOSPITAL_ADMIN || role === ROLES.PLATFORM_OWNER || role === ROLES.DEMO
   const tabs = approvalsOnly ? [{ value: 'approvals', label: en ? 'Antibiotic approvals' : 'Εγκρίσεις αντιβιοτικών', icon: ShieldCheck }] : [
     { value: 'consumption', label: en ? 'Consumption' : 'Κατανάλωση', icon: Pill },
     canApprovals && { value: 'approvals', label: en ? 'Antibiotic approvals' : 'Εγκρίσεις αντιβιοτικών', icon: ShieldCheck },
+    canReplacements && { value: 'replacements', label: en ? 'Replacements' : 'Αντικαταστάσεις', icon: PackageCheck },
     canIndicators && { value: 'indicators', label: en ? 'Indicators' : 'Δείκτες', icon: Activity },
   ].filter(Boolean)
   const navigate = useNavigate()
@@ -144,6 +149,7 @@ export function PharmacyPage() {
           { key: 'approved', icon: CheckCircle2, label: en ? 'Approved' : 'Εγκρίθηκαν', value: approvalCounts.approved, active: approvalStatus === 'approved', onToggle: () => setApprovalStatus(approvalStatus === 'approved' ? 'all' : 'approved') },
           { key: 'rejected', icon: XCircle, label: en ? 'Rejected' : 'Απορρίφθηκαν', value: approvalCounts.rejected, active: approvalStatus === 'rejected', onToggle: () => setApprovalStatus(approvalStatus === 'rejected' ? 'all' : 'rejected') },
         ].map(item => ({ key: item.key, value: item.value, label: item.label, tone: item.tone || undefined, active: item.active, onClick: item.onToggle }))} />} />}
+        {tab === 'replacements' && <ReplacementsBoard view="medicine" canDeliver />}
         {tab === 'indicators' && <PharmacyIndicators organizationId={tenant?.id} en={en} onRows={setIndicatorFigures} totals={indicatorFigures.rows.length > 0 ? <RegistryTotals label={en ? 'Pharmacy indicators' : 'Δείκτες φαρμακείου'} items={indicatorFigures.rows.slice(0, 3).map(row => {
           const key = String(row.id || '')
           const short = key.includes('aware-access') ? (en ? 'Access antibiotics' : 'Αντιβιοτικά Πρόσβασης') : key.includes('ddd-per-100') ? (en ? 'DDD / 100 patient-days' : 'DDD / 100 κλινοημέρες') : (en ? row.titleEn || row.titleEl : row.titleEl)

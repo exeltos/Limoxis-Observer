@@ -81,6 +81,8 @@ export function EquipmentList({ list, registry = null, filters, setFilters, onOp
   const paging = useSortedPaging(rows, JSON.stringify(filters), sortBy)
   const usedDepartments = useMemo(() => { const ids = new Set(list.equipment.map(item => item.departmentId).filter(Boolean)); return list.departments.filter(item => ids.has(item.id || item.name)) }, [list.equipment, list.departments])
   const advanced = (['department', 'state', 'due', 'criticality'] as const).filter(key => filters[key] !== 'all').length
+  // One department's equipment: no «Department» column, its place goes under the device (owner, 18/12/2026).
+  const departmentColumn = showDepartment && usedDepartments.length > 1
   return <>
     <FilterBar query={filters.query} onQueryChange={value => set('query', value)} placeholder={en ? 'Search…' : 'Αναζήτηση…'} activeAdvancedCount={advanced} onClear={() => setFilters(current => ({ ...current, query: '', department: 'all', state: 'all', due: 'all', criticality: 'all', quick: null }))} end={filterEnd}>
       {showDepartment && usedDepartments.length > 1 && <FilterSelect label={en ? 'Department' : 'Τμήμα'} value={filters.department} onChange={value => set('department', value)}><option value="all">{t('all')}</option>{usedDepartments.map(item => <option key={item.id || item.name} value={item.id || item.name}>{en ? item.nameEn || item.name : item.name}</option>)}</FilterSelect>}
@@ -90,14 +92,14 @@ export function EquipmentList({ list, registry = null, filters, setFilters, onOp
     </FilterBar>
     <div className="scroll-table" ref={registry?.scrollRef as Ref<HTMLDivElement> | undefined}>
       <RegistryTable sort={paging.sort} onSort={paging.onSort} bare className="quality-table quality-register-table" rows={paging.rows} rowKey={row => row.id} empty={!list.loading && !rows.length} emptyFiltered={list.equipment.length > 0} onClearFilters={() => setFilters(current => ({ ...current, query: '', department: 'all', state: 'all', due: 'all', criticality: 'all', quick: null }))}
-        columns={withSort([{ key: 'code', label: t('code') }, { key: 'criticality', label: en ? 'Criticality' : 'Κρισιμότητα' }, { key: 'device', label: en ? 'Device' : 'Εξοπλισμός' }, ...(showDepartment ? [{ key: 'department', label: en ? 'Department' : 'Τμήμα' }] : []), { key: 'next', label: en ? 'Next check' : 'Επόμενος έλεγχος' }, { key: 'programme', label: en ? 'Programme' : 'Πρόγραμμα' }, { key: 'status', label: t('status') }], sortBy)}
+        columns={withSort([{ key: 'code', label: t('code') }, { key: 'criticality', label: en ? 'Criticality' : 'Κρισιμότητα' }, { key: 'device', label: en ? 'Device' : 'Εξοπλισμός' }, ...(departmentColumn ? [{ key: 'department', label: en ? 'Department' : 'Τμήμα' }] : []), { key: 'next', label: en ? 'Next check' : 'Επόμενος έλεγχος' }, { key: 'programme', label: en ? 'Programme' : 'Πρόγραμμα' }, { key: 'status', label: t('status') }], sortBy)}
         emptyTitle={en ? 'No equipment' : 'Δεν υπάρχει εξοπλισμός'} emptyText={en ? 'Register the devices whose maintenance and calibration you follow.' : 'Καταχωρίστε τον εξοπλισμό του οποίου παρακολουθείτε τη συντήρηση και τη διακρίβωση.'}
         rowProps={row => ({ ...(registry?.rowProps(row.id) || { className: 'registry-row-clickable' }), onClick: () => onOpen(row, paging.sorted) })}
         renderRow={row => <>
           <td className="code-cell"><strong>{row.code}</strong></td>
           <td><StatusBadge tone={criticalityTone(row.criticality)}>{criticalityLabel(row.criticality, language)}</StatusBadge></td>
-          <td>{row.name}<small>{[row.manufacturer, row.model, row.serialNumber && `S/N ${row.serialNumber}`].filter(Boolean).join(' · ') || '—'}</small></td>
-          {showDepartment && <td>{(en ? row.departmentEn : row.department) || '—'}{row.location && <small>{row.location}</small>}</td>}
+          <td>{row.name}<small>{[row.manufacturer, row.model, row.serialNumber && `S/N ${row.serialNumber}`].filter(Boolean).join(' · ') || '—'}</small>{!departmentColumn && row.location && <small>{row.location}</small>}</td>
+          {departmentColumn && <td>{(en ? row.departmentEn : row.department) || '—'}{row.location && <small>{row.location}</small>}</td>}
           <td className="nowrap-cell">{NEXT_LABEL(row, language)}{row.next?.days != null && row.next.days < 0 && <small className="quality-overdue-text">{en ? `${-row.next.days} days late` : `${-row.next.days} ημέρες καθυστέρηση`}</small>}</td>
           <td><StatusBadge tone={dueStateTone(row.due)}>{dueStateLabel(row.due, language)}</StatusBadge></td>
           <td><StatusBadge tone={equipmentStateTone(row.state)}>{equipmentStateLabel(row.state, language)}</StatusBadge>{row.downSince && <small>{en ? 'since' : 'από'} {formatDay(row.downSince, language)}</small>}</td>

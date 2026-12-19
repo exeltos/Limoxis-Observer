@@ -104,8 +104,8 @@ function toOverflowItem(action: ActionElement,index: number,en: boolean): Overfl
   }
 }
 
-// One tab of the record; `sheet` reads as a details sheet, like the first tab.
-export interface RecordTab { id: string; label: ReactNode; icon?: IconType; disabled?: boolean; lockedLabel?: string; sheet?: boolean }
+// One tab of the record; `sheet` reads as a details sheet, like the first tab; `list`: a first tab that is a list, laid out as the other tabs.
+export interface RecordTab { id: string; label: ReactNode; icon?: IconType; disabled?: boolean; lockedLabel?: string; sheet?: boolean; list?: boolean }
 
 // «‹ 3/12 ›» between the records of the list the record was opened from.
 export interface RecordNavigation {
@@ -132,6 +132,9 @@ interface EntityRecordShellProps {
   activeTab?: string
   onTabChange?: (id: string) => void
   onBack?: () => void
+  // A record that is itself a menu page (e.g. «My department › Meetings») has nowhere to go back to;
+  // an empty cell keeps the header's grid columns in place.
+  hideBack?: boolean
   backLabel?: string
   renderTab?: (id: string) => ReactNode
   printReport?: RecordReport | (() => RecordReport) | null
@@ -155,6 +158,7 @@ export function EntityRecordShell({
   activeTab,
   onTabChange,
   onBack,
+  hideBack=false,
   backLabel,
   // (tabId) => that tab's content. With it, printing the record («Εξαγωγή › Εκτύπωση»
   // or the browser's own print) puts every tab in sequence, one after the other,
@@ -194,7 +198,7 @@ export function EntityRecordShell({
   const tabStripRef=useTabStrip(activeTab)
   const primaryTabId=hasTabs?tabs[0]?.id:null
   // A tab marked `sheet` (e.g. a record's Assessment) reads as a details sheet, like the first tab.
-  const primaryTabActive=!primaryTabId||!activeTab||activeTab===primaryTabId||Boolean(tabs.find(tab=>tab.id===activeTab)?.sheet)
+  const primaryTabActive=(!primaryTabId||!activeTab||activeTab===primaryTabId||Boolean(tabs.find(tab=>tab.id===activeTab)?.sheet))&&!tabs.find(tab=>tab.id===(activeTab||primaryTabId))?.list
   const recordTabClass=primaryTabActive?'record-general-tab-active':'record-secondary-tab-active'
   const paneClass=hasTabs?'record-tabbed-screen':'record-single-pane-screen'
   const isPlatformOwnerRecord=String(className||'').includes('platform-owner-record-shell')
@@ -262,7 +266,7 @@ export function EntityRecordShell({
       <div className="record-print-date">{en?'Print date':'Ημερομηνία εκτύπωσης'}: {printedAt?formatDateTime(printedAt,language):''}</div>
     </div>
     <header className="entity-record-header surface">
-      <BackButton className="entity-record-back-left" onClick={handleBack} label={backLabel||t('back')}/>
+      {hideBack?<span aria-hidden="true"/>:<BackButton className="entity-record-back-left" onClick={handleBack} label={backLabel||t('back')}/>}
       <div className="entity-record-avatar">{avatar}</div>
       <div className="entity-record-identity">
         {eyebrow&&<span className="eyebrow">{eyebrow}</span>}

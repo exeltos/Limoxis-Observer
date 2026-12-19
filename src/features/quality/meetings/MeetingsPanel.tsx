@@ -13,7 +13,8 @@ export function useMeetings(enabled = true) {
   const { tenant, role, membership, actualRole, isRolePreview } = useTenant()
   const registerAccess = useRegisterAccess()
   const canManage = (!isRolePreview && actualRole === ROLES.PLATFORM_OWNER) || can(role, CAPABILITIES.MANAGE_QUALITY, membership?.capabilities ?? [], membership?.customCapabilities ?? [])
-  const access = useMemo(() => meetingAccess(registerAccess, canManage), [registerAccess, canManage])
+  const readOnly = role === ROLES.DEPARTMENT_USER
+  const access = useMemo(() => meetingAccess(registerAccess, canManage, readOnly), [registerAccess, canManage, readOnly])
   const [meetings, setMeetings] = useState<Meeting[]>([])
   const [loading, setLoading] = useState(enabled)
   const [error, setError] = useState(false)

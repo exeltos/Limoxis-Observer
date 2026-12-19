@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
-import { SearchableSelect } from '../../design-system/SearchableSelect'
-import { Plus } from 'lucide-react'
+import { CanonicalTabs } from '../../design-system/CanonicalTabs'
+import { ClipboardList, Plus, Wrench } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Page } from '../../design-system/Page'
 import { ActionButton } from '../../design-system/ActionButton'
@@ -40,8 +40,8 @@ export function RegistersPage() {
   const entries = list.registers.reduce((sum, register) => sum + (Number(register.entryCount) || 0), 0)
   const indicators = list.registers.reduce((sum, register) => sum + (register.indicators?.length || 0), 0)
   const stale = list.registers.filter(isQuiet)
-  // EquipmentList (Quality, still JavaScript) reads its filterEnd default (null) as the prop's type.
-  const viewSwitch = <SearchableSelect hideLabel className="registers-view-select" label={en ? 'View' : 'Προβολή'} value={view} onChange={next=>next&&(setView)(next)} options={[{ value: 'registers', label: en ? 'Registers' : 'Μητρώα' }, { value: 'equipment', label: en ? 'Equipment' : 'Εξοπλισμός' }]}/>
+  // «Μητρώα | Εξοπλισμός» as tabs above the list, as on the other screens (owner, 18/12/2026: not a field beside the filters).
+  const viewTabs = <CanonicalTabs items={[{ value: 'registers', label: en ? 'Registers' : 'Μητρώα', icon: ClipboardList }, { value: 'equipment', label: en ? 'Equipment' : 'Εξοπλισμός', icon: Wrench }]} value={view} onChange={setView} ariaLabel={en ? 'View' : 'Προβολή'}/>
   // The department's meetings have their own menu entry («Meetings»).
   const action = view === 'equipment' ? null
     : access.canDefine && <ActionButton tone="primary" label={en ? 'New register' : 'Νέο μητρώο'} onClick={() => navigate('/registers/new')}><Plus size={18} /><span>{en ? 'New register' : 'Νέο μητρώο'}</span></ActionButton>
@@ -56,9 +56,10 @@ export function RegistersPage() {
       <span><b>{list.loading ? '—' : indicators}</b> {en ? 'indicators from the registers' : 'δείκτες από τα μητρώα'}</span>
       <button type="button" className={`${stale.length ? 'is-late' : ''}${staleOnly ? ' is-active' : ''}`.trim() || undefined} aria-pressed={staleOnly} onClick={() => setStaleOnly(value => !value)}><b>{list.loading ? '—' : stale.length}</b> {en ? `no entry for ${STALE_DAYS}+ days` : `χωρίς καταχώριση ${STALE_DAYS}+ ημέρες`}</button>
     </FigureCards>}
+    {viewTabs}
     <section className="surface registry-workspace workspace-column workspace-fill registers-workspace">
-      {view === 'registers' && <RegistersPanel list={list} only={staleOnly ? isQuiet : null} filterEnd={viewSwitch} startDepartment={overseer ? startDepartment : null} />}
-      {view === 'equipment' && <EquipmentList list={equipment} filters={equipmentFilters} setFilters={setEquipmentFilters as unknown as EquipmentListProps['setFilters']} filterEnd={viewSwitch as unknown as null} onOpen={row => goTo(`/quality/equipment/${row.id}`)} />}
+      {view === 'registers' && <RegistersPanel list={list} only={staleOnly ? isQuiet : null} startDepartment={overseer ? startDepartment : null} />}
+      {view === 'equipment' && <EquipmentList list={equipment} filters={equipmentFilters} setFilters={setEquipmentFilters as unknown as EquipmentListProps['setFilters']} onOpen={row => goTo(`/quality/equipment/${row.id}`)} />}
     </section>
   </Page>
 }

@@ -18,7 +18,7 @@ import type { Vaccination } from '../occupational-health/vaccinationService'
 
 // What every tab's table gets from the page: its sorted rows, the sort, the registry memory
 // (highlighted row, scroll) and how to open a record.
-interface PreventionTableProps<T extends PreventionRecord = PreventionRecord> { sort?: SortState | null; onSort?: (key: string) => void; rows: T[]; t: (key: string) => string; language: string; onOpen: (id: string) => void; registry: ReturnType<typeof useRegistryMemory> }
+interface PreventionTableProps<T extends PreventionRecord = PreventionRecord> { sort?: SortState | null; onSort?: (key: string) => void; rows: T[]; t: (key: string) => string; language: string; onOpen: (id: string) => void; registry: ReturnType<typeof useRegistryMemory>; hideDepartment?: boolean }
 type DatedTableProps<T extends PreventionRecord> = PreventionTableProps<T> & { fmtDate: (value: string | null | undefined) => string }
 // The vaccinations open from the row itself, with its employee.
 type VaccinationTableProps = Omit<DatedTableProps<Vaccination>, 'onOpen'> & { employeeMap: Record<string, PreventionEmployee>; onOpen: (row: Vaccination) => void }
@@ -47,7 +47,7 @@ export const tabIcons: Record<string, typeof ShieldCheck> = {
 }
 // The key figures of the open tab, with their period and target (preventionKpis.js): one line of totals beside the
 // search (owner, 8/11/2026: no cards); the period and the target are in the tooltip.
-export function PreventionKpis({ tab, language, hand, waste, antiseptic, bundle }: { tab: string; language: string; hand: KpiSource<HandHygieneSession>; waste: KpiSource<WasteMeasurement>; antiseptic: KpiSource<AntisepticRecord>; bundle: KpiSource<BundleAssessment> }) {
+export function PreventionKpis({ tab, language, hand, waste, antiseptic, bundle, departmentView = false }: { tab: string; language: string; departmentView?: boolean; hand: KpiSource<HandHygieneSession>; waste: KpiSource<WasteMeasurement>; antiseptic: KpiSource<AntisepticRecord>; bundle: KpiSource<BundleAssessment> }) {
   const en = language === 'en'
   const tr = (key: string, values: Record<string, string | number> = {}) => Object.entries(values).reduce((text, [name, value]) => text.replace(`{${name}}`, String(value)), translate(`preventionKpis.${key}`, language))
   const fmt = (value: number | null | undefined) => (value == null ? null : new Intl.NumberFormat(en ? 'en-GB' : 'el-GR', { maximumFractionDigits: 1 }).format(value))
@@ -59,7 +59,7 @@ export function PreventionKpis({ tab, language, hand, waste, antiseptic, bundle 
     return strip(tr('handHygiene'), [
       item('rate', `${tr('whoCompliance')} · ${tr('last30')}`, fmt(k.rate), { unit: '%', tone: k.rate == null ? null : k.rate >= HAND_HYGIENE_TARGET ? 'good' : 'danger', title: `${dayLabel(k.from, language)} – ${dayLabel(k.to, language)} · ${tr('handTarget', { value: HAND_HYGIENE_TARGET })}` }),
       item('opportunities', tr('opportunities'), k.opportunities, { title: days30 }),
-      item('below', tr('belowTarget'), k.departments ? `${k.below}/${k.departments}` : null, { tone: k.departments ? (k.below ? 'warning' : 'good') : null, title: days30 }),
+      departmentView ? null : item('below', tr('belowTarget'), k.departments ? `${k.below}/${k.departments}` : null, { tone: k.departments ? (k.below ? 'warning' : 'good') : null, title: days30 }),
     ])
   }
   if (tab === 'waste') {
@@ -68,7 +68,7 @@ export function PreventionKpis({ tab, language, hand, waste, antiseptic, bundle 
     return strip(tr('waste'), [
       item('total', tr('shortMonth'), fmt(k.current?.total), { unit: ' kg', title: `${tr('wasteMonth')} · ${period}` }),
       item('perThousand', tr('shortPerThousand'), fmt(k.current?.perThousand), { unit: ' kg', title: `${tr('perThousand')} · ${period}` }),
-      item('departments', tr('shortDepartments'), k.current ? `${k.current.departments}/${k.allDepartments}` : null, { tone: k.current ? (k.current.departments >= k.allDepartments ? 'good' : 'warning') : null, title: `${tr('departmentsRecorded')} · ${period}` }),
+      departmentView ? null : item('departments', tr('shortDepartments'), k.current ? `${k.current.departments}/${k.allDepartments}` : null, { tone: k.current ? (k.current.departments >= k.allDepartments ? 'good' : 'warning') : null, title: `${tr('departmentsRecorded')} · ${period}` }),
     ])
   }
   if (tab === 'antiseptics') {
@@ -78,7 +78,7 @@ export function PreventionKpis({ tab, language, hand, waste, antiseptic, bundle 
     return strip(tr('antiseptics'), [
       item('abhr', tr('shortAbhr'), fmt(value), { unit: ` ${tr('abhrUnit')}`, tone: value == null ? null : value >= ABHR_TARGET ? 'good' : 'danger', title: `${tr('abhr')} · ${period} · ${tr('abhrTarget', { value: ABHR_TARGET })}` }),
       item('use', tr('shortMonth'), fmt(k.current?.total), { unit: ' L', title: `${tr('useMonth')} · ${period}` }),
-      item('departments', tr('shortDepartments'), k.current ? `${k.current.departments}/${k.allDepartments}` : null, { tone: k.current ? (k.current.departments >= k.allDepartments ? 'good' : 'warning') : null, title: `${tr('departmentsRecorded')} · ${period}` }),
+      departmentView ? null : item('departments', tr('shortDepartments'), k.current ? `${k.current.departments}/${k.allDepartments}` : null, { tone: k.current ? (k.current.departments >= k.allDepartments ? 'good' : 'warning') : null, title: `${tr('departmentsRecorded')} · ${period}` }),
     ])
   }
   if (tab === 'bundles') {
@@ -120,7 +120,7 @@ function rowPropsWithOpen(registry: PreventionTableProps['registry'], id: string
   const rp = registry.rowProps(id)
   return { ...rp, className: `${rp.className} clickable-row`, onClick: () => onOpen(id) }
 }
-export function HandTable({ sort, onSort, rows, t, language, fmtDate, onOpen, registry }: DatedTableProps<HandHygieneSession>) {
+export function HandTable({ sort, onSort, rows, t, language, fmtDate, onOpen, registry, hideDepartment = false }: DatedTableProps<HandHygieneSession>) {
   return (
     <RegistryTable
       bare
@@ -128,7 +128,7 @@ export function HandTable({ sort, onSort, rows, t, language, fmtDate, onOpen, re
       onSort={onSort}
       columns={[
         { key: 'date', label: t('date'), sortable: true },
-        { key: 'department', label: t('department'), sortable: true },
+        ...(hideDepartment ? [] : [{ key: 'department', label: t('department'), sortable: true }]),
         { key: 'profession', label: t('professionalCategory'), sortable: true },
         { key: 'observations', label: t('observations'), sortable: true },
         { key: 'compliant', label: t('compliant'), sortable: true },
@@ -141,7 +141,7 @@ export function HandTable({ sort, onSort, rows, t, language, fmtDate, onOpen, re
       renderRow={x => (
         <>
           <td>{fmtDate(x.date)}</td>
-          <td>{language === 'el' ? x.departmentEl : x.departmentEn}</td>
+          {!hideDepartment && <td>{language === 'el' ? x.departmentEl : x.departmentEn}</td>}
           <td>{t(x.profession)}</td>
           <td>{x.observations}</td>
           <td>{x.compliant}</td>
@@ -159,7 +159,7 @@ export function HandTable({ sort, onSort, rows, t, language, fmtDate, onOpen, re
     />
   )
 }
-export function WasteTable({ sort, onSort, rows, t, language, fmtDate, onOpen, registry }: DatedTableProps<WasteMeasurement>) {
+export function WasteTable({ sort, onSort, rows, t, language, fmtDate, onOpen, registry, hideDepartment = false }: DatedTableProps<WasteMeasurement>) {
   return (
     <RegistryTable
       bare
@@ -167,7 +167,7 @@ export function WasteTable({ sort, onSort, rows, t, language, fmtDate, onOpen, r
       onSort={onSort}
       columns={[
         { key: 'period', label: t('period'), sortable: true },
-        { key: 'department', label: t('department'), sortable: true },
+        ...(hideDepartment ? [] : [{ key: 'department', label: t('department'), sortable: true }]),
         { key: 'category', label: t('exportCategory'), sortable: true },
         { key: 'weight', label: t('weight'), sortable: true },
         { key: 'containers', label: t('containers'), sortable: true },
@@ -182,7 +182,7 @@ export function WasteTable({ sort, onSort, rows, t, language, fmtDate, onOpen, r
         return (
           <>
             <td>{wastePeriodLabel(x, fmtDate)}</td>
-            <td>{language === 'el' ? x.departmentEl : x.departmentEn}</td>
+            {!hideDepartment && <td>{language === 'el' ? x.departmentEl : x.departmentEn}</td>}
             <td>
               <span className={`waste-category-badge ${wasteCategoryTone(category)}`}>
                 {language === 'el' ? category : x.typeEn || category}
@@ -211,7 +211,7 @@ export function WasteTable({ sort, onSort, rows, t, language, fmtDate, onOpen, r
 // The usual source (direct measurement) is not repeated on every row: the column appears only
 // when some record has another one.
 const DEFAULT_SOURCE = 'direct_measurement'
-export function AntisepticTable({ sort, onSort, rows, t, language, onOpen, registry }: PreventionTableProps<AntisepticRecord>) {
+export function AntisepticTable({ sort, onSort, rows, t, language, onOpen, registry, hideDepartment = false }: PreventionTableProps<AntisepticRecord>) {
   const showSource = rows.some(x => x.method !== DEFAULT_SOURCE)
   return (
     <RegistryTable
@@ -220,7 +220,7 @@ export function AntisepticTable({ sort, onSort, rows, t, language, onOpen, regis
       onSort={onSort}
       columns={[
         { key: 'period', label: t('period'), sortable: true },
-        { key: 'department', label: t('department'), sortable: true },
+        ...(hideDepartment ? [] : [{ key: 'department', label: t('department'), sortable: true }]),
         { key: 'product', label: t('product'), sortable: true },
         { key: 'litres', label: t('consumptionLitres'), sortable: true },
         { key: 'patientDays', label: t('patientDays'), sortable: true },
@@ -233,7 +233,7 @@ export function AntisepticTable({ sort, onSort, rows, t, language, onOpen, regis
       renderRow={x => (
         <>
           <td>{fmtMonth(x.period)}</td>
-          <td>{language === 'el' ? x.departmentEl : x.departmentEn}</td>
+          {!hideDepartment && <td>{language === 'el' ? x.departmentEl : x.departmentEn}</td>}
           <td>
             <strong>{language === 'el' ? x.product : x.productEn || x.product}</strong>
             {x.indicatorEligible === false && (
@@ -269,7 +269,7 @@ export function AntisepticTable({ sort, onSort, rows, t, language, onOpen, regis
     />
   )
 }
-export function BundleTable({ sort, onSort, rows, t, language, onOpen, registry }: PreventionTableProps<BundleAssessment>) {
+export function BundleTable({ sort, onSort, rows, t, language, onOpen, registry, hideDepartment = false }: PreventionTableProps<BundleAssessment>) {
   return (
     <RegistryTable
       bare
@@ -278,7 +278,7 @@ export function BundleTable({ sort, onSort, rows, t, language, onOpen, registry 
       columns={[
         { key: 'date', label: t('date'), sortable: true },
         { key: 'bundle', label: t('bundle'), sortable: true },
-        { key: 'department', label: t('department'), sortable: true },
+        ...(hideDepartment ? [] : [{ key: 'department', label: t('department'), sortable: true }]),
         { key: 'context', label: t('context'), sortable: true },
         { key: 'score', label: t('score'), sortable: true },
         { key: 'allOrNone', label: t('allOrNone'), sortable: true },
@@ -297,7 +297,7 @@ export function BundleTable({ sort, onSort, rows, t, language, onOpen, registry 
                 : x.templateName || x.bundle}
             </strong>
           </td>
-          <td>{language === 'el' ? x.departmentEl : x.departmentEn}</td>
+          {!hideDepartment && <td>{language === 'el' ? x.departmentEl : x.departmentEn}</td>}
           <td>
             {t(`shift_${x.shift}`) !== `shift_${x.shift}` ? t(`shift_${x.shift}`) : x.shift || '—'}
           </td>

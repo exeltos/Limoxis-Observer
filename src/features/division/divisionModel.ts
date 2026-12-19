@@ -42,17 +42,19 @@ export function percentStatus(value: unknown, target: number) {
 // «Χρειάζονται προσοχή»: a missing roster first, then requests waiting over 3 days, a draft with
 // uncovered nights and training that expires within 30 days. Without the hospital's «Βάρδιες τμημάτων» (rosters = false) only the training.
 export interface AttentionItem { key: string, departmentId: string, tone: 'danger' | 'warning' | 'info', to: string, count?: number, title: string }
-export function attentionItems(departments: DivisionDepartment[] = [], nextMonth = '', language = 'el', rosters = true) {
+export function attentionItems(departments: DivisionDepartment[] = [], nextMonth = '', language = 'el', rosters: boolean | ((departmentId: string) => boolean) = true) {
+  // Only the departments with rosters (the hospital's switch, or the departments chosen under it).
+  const rosterRows = departments.filter(row => (typeof rosters === 'function' ? rosters(String(row.id)) : rosters))
   const month = monthGenitive(nextMonth, language)
   const items: AttentionItem[] = []
-  for (const row of rosters ? departments : []) {
+  for (const row of rosterRows) {
     if (row.rosterNextMonth === 'missing' || !row.rosterNextMonth) items.push({ key: `roster-${row.id}`, departmentId: row.id, tone: 'danger', to: 'rosters', title: `${row.name}: ${pick(language, `λείπει το πρόγραμμα ${month}`, `no ${month} roster yet`)}` })
   }
-  for (const row of rosters ? departments : []) {
+  for (const row of rosterRows) {
     const waiting = Number(row.pendingRequestsOver3Days) || 0
     if (waiting) items.push({ key: `requests-${row.id}`, departmentId: row.id, tone: 'warning', to: 'rosters', count: waiting, title: `${row.name}: ${pick(language, waiting === 1 ? 'αίτημα περιμένει πάνω από 3 ημέρες' : 'αιτήματα περιμένουν πάνω από 3 ημέρες', waiting === 1 ? 'a request waiting over 3 days' : 'requests waiting over 3 days')}` })
   }
-  for (const row of rosters ? departments : []) {
+  for (const row of rosterRows) {
     const nights = Number(row.uncoveredNights) || 0
     if (row.rosterNextMonth === 'draft' && nights) items.push({ key: `nights-${row.id}`, departmentId: row.id, tone: 'warning', to: 'rosters', count: nights, title: `${row.name}: ${pick(language, nights === 1 ? 'ακάλυπτη νύχτα στο πρόχειρο' : 'ακάλυπτες νύχτες στο πρόχειρο', nights === 1 ? 'uncovered night in the draft' : 'uncovered nights in the draft')}` })
   }
@@ -61,4 +63,11 @@ export function attentionItems(departments: DivisionDepartment[] = [], nextMonth
     if (expiring) items.push({ key: `training-${row.id}`, departmentId: row.id, tone: 'info', to: 'training', count: expiring, title: `${row.name}: ${pick(language, expiring === 1 ? 'εκπαίδευση λήγει σε 30 ημέρες' : 'εκπαιδεύσεις λήγουν σε 30 ημέρες', expiring === 1 ? 'training expires within 30 days' : 'trainings expire within 30 days')}` })
   }
   return items
+}
+
+// The departments' expiry replacement requests waiting for the Directorate (owner, 17/12/2026), first in the list.
+export function replacementAttention(pending: { departmentId: string, departmentName: string }[] = [], language = 'el'): AttentionItem[] {
+  const byDepartment = new Map<string, { name: string, count: number }>()
+  for (const row of pending) { const current = byDepartment.get(row.departmentId) || { name: row.departmentName, count: 0 }; current.count += 1; byDepartment.set(row.departmentId, current) }
+  return [...byDepartment].map(([departmentId, { name, count }]) => ({ key: `replacement-${departmentId}`, departmentId, tone: 'danger' as const, to: 'replacements', count, title: `${name}: ${pick(language, count === 1 ? 'αίτημα αντικατάστασης ληγμένων προς έγκριση' : 'αιτήματα αντικατάστασης ληγμένων προς έγκριση', count === 1 ? 'expired items replacement request to approve' : 'expired items replacement requests to approve')}` }))
 }

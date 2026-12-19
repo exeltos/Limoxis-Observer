@@ -13,7 +13,7 @@ const menuPathOf=(pathname: string)=>{const alias=MENU_ALIASES.find(([from])=>pa
 const under=(path: string,to: string)=>to==='/'?path==='/':path===to||path.startsWith(`${to}/`)
 // A page of «Indicators & objectives» is not also under «Quality Center» (/quality is its parent path); the department's calendar,
 // suppliers and self-assessment are not also «My department».
-const isUnder=(pathname: string,to: string)=>{const path=menuPathOf(pathname);if(to==='/quality'&&under(path,'/quality/measures'))return false;if(to==='/controls'&&under(path,'/controls/cultures'))return false;if(to==='/my-department'&&['/my-department/calendar','/my-department/meetings','/my-department/suppliers','/my-department/self-assessment'].some(child=>under(path,child)))return false;return path!==pathname?under(path,to):under(pathname,to)}
+const isUnder=(pathname: string,to: string)=>{const path=menuPathOf(pathname);if(to==='/quality'&&under(path,'/quality/measures'))return false;if(to==='/controls'&&under(path,'/controls/cultures'))return false;if(to==='/my-department'&&['/my-department/patients','/my-department/calendar','/my-department/meetings','/my-department/suppliers','/my-department/self-assessment'].some(child=>under(path,child)))return false;return path!==pathname?under(path,to):under(pathname,to)}
 
 type T=(key: string)=>string
 function NavEntry({item,t,nested:nestedEntry=false,onNavigate}: { item: NavItem, t: T, nested?: boolean, onNavigate?: () => void }){

@@ -234,7 +234,7 @@ describe('Β: one definition and the measures the hospital records (ιδιοκτ
     expect(home).toContain("'/quality?tab=actions&quick=overdue'")
     expect(home).toContain("'/quality/suppliers/renewals'")
     expect(home).toContain("'/quality?tab=incidents&quick=severe'")
-    expect(readSource('src/features/dashboard/hospitalMatrixModel.ts')).toContain("certificates: '/calendar?view=list&scope=overdue&filter=expiries'")
+    expect(readSource('src/features/dashboard/hospitalMatrixModel.ts')).toContain("certificates: '/calendar?view=list&scope=expired&filter=expiries'")
     const { isSevereOpen } = await import('../src/features/quality/qualityRegister')
     expect(isSevereOpen({ severity: 'high', stage: 'investigation', status: 'open' } as never)).toBe(true)
     expect(isSevereOpen({ severity: 'high', stage: 'closed', status: 'closed' } as never)).toBe(false)

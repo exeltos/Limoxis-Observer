@@ -61,9 +61,9 @@ describe('«Βάρδιες τμημάτων» switch', () => {
   })
 
   it('closes the page and the roster figures when off', () => {
-    expect(readSource('src/app/App.tsx')).toContain('enabled={rostersEnabled(tenant)}><RostersPage/>')
+    expect(readSource('src/app/App.tsx')).toContain('enabled={rostersForMember(tenant,membership)}><RostersPage/>')
     expect(readSource('src/core/permissions/RequireCapability.tsx')).toContain('if (!enabled) return denied()')
-    expect(readSource('src/features/dashboard/DashboardPage.tsx')).toContain('overview.pendingRosterRequests>0&&rostersEnabled(tenant)')
+    expect(readSource('src/features/dashboard/DashboardPage.tsx')).toContain('overview.pendingRosterRequests>0&&rostersForMember(tenant,membership)')
     const departments = [{ id: 'd1', name: 'Παθολογική', rosterNextMonth: 'missing', pendingRequestsOver3Days: 2, trainingExpiring30: 1 }]
     expect(attentionItems(departments as never, '2026-12', 'el').map(item => item.to)).toEqual(['rosters', 'rosters', 'training'])
     expect(attentionItems(departments as never, '2026-12', 'el', false).map(item => item.to)).toEqual(['training'])

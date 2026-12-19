@@ -237,7 +237,7 @@ td.quality-register-actions{width:48px;text-align:right}
 .meeting-topic-card{display:grid;gap:8px;padding:10px;border:1px solid var(--lo-color-border);border-radius:8px}
 .meeting-topic-head{display:flex;align-items:center;justify-content:space-between}
 .meeting-group-record .record-tab-panel-body{flex:1 0 auto}
-.meeting-group-summary,.meeting-files{padding:12px 14px}
+.meeting-files{padding:12px 14px}
 .meeting-training{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px}
 .meeting-training small{display:block;color:var(--lo-color-text-muted,var(--text-neutral-439))}
 .meeting-training-hint{margin:8px 0 0;font-size:12px;color:var(--lo-color-text-muted,var(--text-neutral-439))}

@@ -14,6 +14,8 @@ export const CAPABILITIES = Object.freeze({
   // E-mailing suppliers for their expired certificates: the Platform Owner, Hospital Admin
   // and Quality Manager, and the members designated (add-on supplier_renewal_sender).
   SEND_SUPPLIER_RENEWALS: 'send_supplier_renewals',
+  // Expiry replacement requests (owner, 17/12/2026): the Nursing Directorate decides; the warehouse add-on delivers supplies.
+  DECIDE_REPLACEMENTS: 'decide_replacements', SUPPLY_REPLACEMENTS: 'supply_replacements',
 })
 
 import { CUSTOM_ROLE_CLASSES,DATA_SCOPES,SENSITIVITY } from './scopeTypes.js'
@@ -22,7 +24,7 @@ import type { CapabilityDefinition } from './types'
 
 const SYSTEM_ONLY=new Set(['manage_platform','view_platform','manage_users','manage_roles','manage_organization'])
 // Granted only through an add-on: never by a custom role.
-const ADD_ON_ONLY=new Set(['send_supplier_renewals'])
+const ADD_ON_ONLY=new Set(['send_supplier_renewals','supply_replacements'])
 const SENSITIVE=new Set(['view_occupational_health','manage_occupational_health','review_clinical','record_clinical_assessment','view_interviews','manage_interviews','view_division_interviews'])
 const GOVERNANCE_ACTIONS=new Set(['validate_lab_results','reopen_lab_record','reopen_surveillance','close_surveillance','approve_records','delete_records','complete_records','approve_document','publish_document','supersede_document','archive_document','delete_document_draft','void_control_execution','archive_control_definition','delete_control_draft','create_committee','finalize_committee_minutes','archive_committee'])
 const domainFor=(id:string)=>id.includes('kitchen')?'kitchen':id.includes('dialysis')?'clinical':id.includes('supplier')?'quality':id.includes('occupational')?'occupational_health':id.includes('pharmacy')||id.includes('antimicrobial')?'pharmacy':id.includes('indicator')?'indicators':id.includes('lab')||id.includes('resistance')||id.includes('critical')?'laboratory':id.includes('surveillance')||id.includes('patient')||id.includes('clinical')||id.includes('isolation')?'clinical':id.includes('quality')?'quality':id.includes('committee')?'committees':id.includes('document')?'documents':id.includes('control')?'controls':id.includes('training')?'training':id.includes('staff')||id.includes('interview')?'workforce':id.includes('executive')?'general':id.includes('platform')?'platform':id.includes('organization')||id.includes('users')||id.includes('roles')?'administration':'general'

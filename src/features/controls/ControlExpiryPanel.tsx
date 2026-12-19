@@ -16,7 +16,7 @@ import { ExpiryBadge } from './ControlExpiryEntry'
 import { compareExpiryItems,expiryCounts,expiryItems,expiryWindow,formLabel } from './controlExpiry'
 import { expiryReturnFormHtml,printHtml } from './controlExpiryPrint'
 import { rowFindingText } from './controlVocabulary'
-import type { Dispatch, SetStateAction } from 'react'
+import type { Dispatch, ReactNode, SetStateAction } from 'react'
 import type { ControlExecution, ControlRecord } from './controlTypes'
 import type { ExpiryItem } from './controlExpiry'
 
@@ -78,8 +78,8 @@ export function expiryEntries<T extends EntryItem>(items:T[]){
  }
  return [...out.values()].map(entry=>({...entry,departments:[...new Set(entry.members.map(member=>member.department))]}))
 }
-interface ExpiryTableProps { items:Item[], canRemove?:(record:ControlRecord,department:string)=>boolean, onRemove?:(item:Item)=>void, showControl:boolean, showDepartment:boolean, language:string, locale:string, picked:Set<string>, onPick:(key:string)=>void }
-function ExpiryTable({items,canRemove,onRemove,showControl,showDepartment,language,locale,picked,onPick}:ExpiryTableProps){
+interface ExpiryTableProps { items:Item[], canRemove?:(record:ControlRecord,department:string)=>boolean, onRemove?:(item:Item)=>void, statusExtra?:(item:Item)=>ReactNode, showControl:boolean, showDepartment:boolean, language:string, locale:string, picked:Set<string>, onPick:(key:string)=>void }
+function ExpiryTable({items,canRemove,onRemove,statusExtra,showControl,showDepartment,language,locale,picked,onPick}:ExpiryTableProps){
  const en=language==='en'
  const [opened,setOpened]=useState(()=>new Set<string>())
  // The groups as before (owner, 7/11/2026): expired, expiring soon, the findings check by check (date · who ·
@@ -98,7 +98,8 @@ function ExpiryTable({items,canRemove,onRemove,showControl,showDepartment,langua
  })
  const title=(head:GroupHead)=>head.kind==='expired'?(en?'Expired':'Έχουν λήξει'):head.kind==='expiring'?(en?'Expire soon':'Λήγουν σύντομα'):head.kind==='ok'?(en?'In date':'Εντός ημερομηνίας'):`${en?'Check of':'Έλεγχος'} ${at(head.execution?.at)}${head.execution?.by?` · ${head.execution.by}`:''}${showDepartment?` · ${head.department}`:''}`
  const details=(item:Item,single:boolean)=>[showControl&&controlTitle(item.record,language),item.row.lot&&`${en?'Lot':'Παρτίδα'} ${item.row.lot}`,formLabel(item.row.form,language),single&&item.row.quantity&&`${en?'Qty':'Ποσ.'} ${item.row.quantity}`,single&&item.row.note,item.state!=='finding'&&rowFindingText(item.row,language)].filter(Boolean).join(' · ')
- const status=(item:Item)=>item.state==='finding'?<span className="control-expiry-finding">{statusText(item,language)}</span>:<ExpiryBadge row={item.row} window={item.window} language={language}/>
+ // The replacement request's status follows the item's own (owner, 17/12/2026).
+ const status=(item:Item)=><>{item.state==='finding'?<span className="control-expiry-finding">{statusText(item,language)}</span>:<ExpiryBadge row={item.row} window={item.window} language={language}/>}{statusExtra?.(item)}</>
  const action=(item:Item)=>item.execution&&item.state!=='finding'&&canRemove?.(item.record,item.department)?<Button variant="secondary" className="control-expiry-remove" title={en?'Removed / replaced: takes the item off the list':'Αφαιρέθηκε / αντικαταστάθηκε: βγαίνει από τη λίστα'} onClick={event=>{event.stopPropagation();onRemove!(item)}}><PackageX size={14} aria-hidden="true"/>{en?'Removed':'Αφαιρέθηκε'}</Button>:item.execution?<small>{at(item.execution.at)}</small>:<small className="control-expiry-from-list">{en?'From the list':'Από τη λίστα'}</small>
  const rows=groups.flatMap((group,index):TableRow[]=>{
   const closed=group.head.kind==='ok'||(group.head.kind==='finding'&&index>2)
@@ -112,7 +113,7 @@ function ExpiryTable({items,canRemove,onRemove,showControl,showDepartment,langua
    emptyTitle={en?'No items.':'Κανένα υλικό.'}
    renderRow={row=>{
     if(row.kind==='head')return <tr className={`control-expiry-head ${row.group.head.kind}`} onClick={()=>flip(row.group.key)} aria-expanded={row.open}><td colSpan={showDepartment?5:4}>{onPick&&<span className="control-expiry-head-pick" onClick={event=>event.stopPropagation()}><CheckboxField className="control-expiry-group-pick" label="" ariaLabel={en?`Print «${title(row.group.head)}»`:`Εκτύπωση «${title(row.group.head)}»`} checked={picked?.has(row.group.key)||false} onChange={()=>onPick(row.group.key)}/></span>}<strong>{row.open?<ChevronDown size={15} aria-hidden="true"/>:<ChevronRight size={15} aria-hidden="true"/>}{title(row.group.head)}</strong><span className="control-expiry-head-count">{row.count}</span></td></tr>
-    if(row.kind==='member')return <tr className="control-expiry-member"><td/><td>{row.member.department}{row.member.row.quantity&&<small>{en?'Qty':'Ποσ.'} {row.member.row.quantity}</small>}</td><td/><td/><td className="control-expiry-action">{action(row.member)}</td></tr>
+    if(row.kind==='member')return <tr className="control-expiry-member"><td/><td>{row.member.department}{row.member.row.quantity&&<small>{en?'Qty':'Ποσ.'} {row.member.row.quantity}</small>}</td><td/><td>{statusExtra?.(row.member)}</td><td className="control-expiry-action">{action(row.member)}</td></tr>
     const {entry}=row,{item}=entry,single=row.kind==='single',open=opened.has(entry.key)
     return <tr className={`control-expiry-row ${item.state}${single?'':' is-group'}`} onClick={single?undefined:()=>toggle(entry.key)} aria-expanded={single?undefined:open}>
      <td><strong>{!single&&(open?<ChevronDown size={15} aria-hidden="true"/>:<ChevronRight size={15} aria-hidden="true"/>)}{item.row.item}</strong><small>{details(item,single)}</small></td>
@@ -129,8 +130,8 @@ function ExpiryTable({items,canRemove,onRemove,showControl,showDepartment,langua
 // (expired, expiring soon, findings, in date) and printable. One department:
 // its grouped list straight away. «Removed» takes an item off the list.
 // sources: [{record,departments}]
-interface ControlExpiryPanelProps { sources:{record:ControlRecord,departments:string[]}[], canRemove?:(record:ControlRecord,department:string)=>boolean, onRemove?:(item:Item)=>void, query?:string, stateFilter?:string|null, actorName?:string, language:string, locale:string, onExportChange?:((api:ExpiryExport|null)=>void)|null }
-export function ControlExpiryPanel({sources,canRemove,onRemove,query='',stateFilter=null,actorName='',language,locale,onExportChange}:ControlExpiryPanelProps){
+interface ControlExpiryPanelProps { sources:{record:ControlRecord,departments:string[]}[], canRemove?:(record:ControlRecord,department:string)=>boolean, onRemove?:(item:Item)=>void, statusExtra?:(item:Item)=>ReactNode, query?:string, stateFilter?:string|null, actorName?:string, language:string, locale:string, onExportChange?:((api:ExpiryExport|null)=>void)|null }
+export function ControlExpiryPanel({sources,canRemove,onRemove,statusExtra,query='',stateFilter=null,actorName='',language,locale,onExportChange}:ControlExpiryPanelProps){
  const en=language==='en'
  const {notify}=useFeedback()
  const items=useMemo(():Item[]=>sources.flatMap(({record,departments})=>expiryItems(record,departments).map(item=>({...item,record,window:expiryWindow(record),key:`${record.id}|${item.key}`}))).sort(compareExpiryItems),[sources])
@@ -193,7 +194,7 @@ export function ControlExpiryPanel({sources,canRemove,onRemove,query='',stateFil
   ? {title:en?'No expiry checks yet':'Δεν υπάρχουν έλεγχοι λήξεων',text:en?'Create a check in the «Medicines / Supplies» category and add its list of items.':'Δημιουργήστε έλεγχο με κατηγορία «Φάρμακα / Υλικά» και προσθέστε τη λίστα υλικών του.'}
   : {title:en?'No items yet':'Δεν υπάρχουν υλικά',text:en?'Items appear here once they are on a check’s list or recorded with an expiry date.':'Τα υλικά εμφανίζονται εδώ μόλις μπουν στη λίστα ενός ελέγχου ή καταγραφούν με ημερομηνία λήξης.'}
  const single=sources.length===1?expiryWindow(sources[0].record):null
- const listProps={canRemove,onRemove,showControl:manyControls,language,locale,picked,onPick:pick}
+ const listProps={canRemove,onRemove,statusExtra,showControl:manyControls,language,locale,picked,onPick:pick}
  return <RecordTabPanel
   className="control-expiry-panel workspace-fill"
   title={null}

@@ -6,7 +6,6 @@ import { EntityRecordShell } from '../../../design-system/EntityRecordShell'
 import { RecordTabPanel } from '../../../design-system/RecordTabPanel'
 import { RegistryTable } from '../../../design-system/RegistryTable'
 import { StatusBadge } from '../../../design-system/StatusBadge'
-import { DetailFields } from '../../../design-system/DetailList'
 import { OverflowMenu } from '../../../design-system/OverflowMenu'
 import { IconButton } from '../../../design-system/IconButton'
 import { ObserverDialog, DialogActions } from '../../../design-system/ObserverDialog'
@@ -88,7 +87,8 @@ export function MeetingGroupPage({ groupId: ownGroupId = null, home = '/meetings
   const { goTo, goBack, restored } = useContextualNavigation(home)
   const data = useMeetingGroups()
   const { departments } = useDepartments()
-  const [tab, setTab] = useState(restored?.tab || 'meetings')
+  // «Summary» was folded into the header (owner, 18/12/2026): an old saved tab opens «Meetings».
+  const [tab, setTab] = useState(restored?.tab && restored.tab !== 'summary' ? restored.tab : 'meetings')
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   // The corrective actions opened from the meetings' decisions.
@@ -99,7 +99,7 @@ export function MeetingGroupPage({ groupId: ownGroupId = null, home = '/meetings
   if (data.loading && !group) return <Page fill><TableSkeleton/></Page>
   if (!group) return <Page fill><div className="registry-empty-state"><strong>{en ? 'Meeting group not found' : 'Η ομάδα συναντήσεων δεν βρέθηκε'}</strong></div></Page>
   const status = groupStatus(group, data.meetings.meetings, today)
-  const canWrite = data.canManage || data.meetings.access.canSee({ departmentId: group.departmentId, department: group.department })
+  const canWrite = data.canManage || data.meetings.access.canWrite({ departmentId: group.departmentId, department: group.department })
   const openMeeting = (meeting: Meeting) => goTo(`/meetings/${meeting.id}`, { tab })
   // What was said in the group's meetings, newest first: each topic with what was discussed and concluded.
   const topicRows = status.meetings.flatMap(meeting => (meeting.topics || []).map((topic: MeetingTopic) => ({ ...topic, meeting })))
@@ -118,8 +118,7 @@ export function MeetingGroupPage({ groupId: ownGroupId = null, home = '/meetings
     try { await deleteMeetingGroup(tenant?.id, group.id); data.reload(); notify(en ? 'Deleted.' : 'Διαγράφηκε.', 'success'); goBack() } catch (error) { console.error(error); notify(en ? 'The department could not be deleted.' : 'Δεν ήταν δυνατή η διαγραφή.', 'error') }
   }
   const tabs = [
-    { id: 'summary', label: en ? 'Summary' : 'Σύνοψη', icon: CalendarClock },
-    { id: 'meetings', label: `${en ? 'Meetings' : 'Συναντήσεις'} ${status.meetings.length}`, icon: Users },
+    { id: 'meetings', label: `${en ? 'Meetings' : 'Συναντήσεις'} ${status.meetings.length}`, icon: Users, list: true },
     { id: 'topics', label: `${en ? 'Topics' : 'Θέματα'} ${topicRows.length}`, icon: MessagesSquare },
   ]
   const headerActions = <div className="row-actions">
@@ -129,19 +128,12 @@ export function MeetingGroupPage({ groupId: ownGroupId = null, home = '/meetings
       items={[{ id: 'regular', label: en ? 'Regular meeting' : 'Τακτική συνάντηση', icon: CalendarClock, onClick: () => newMeeting('regular') }, { id: 'extraordinary', label: en ? 'Extraordinary meeting' : 'Έκτακτη συνάντηση', icon: ClipboardList, onClick: () => newMeeting('extraordinary') }]} /></HeaderAction>}
   </div>
   return <Page fill><EntityRecordShell className="quality-record-shell meeting-group-record workspace-fill" avatar={<Users size={19} />} title={(en ? group.departmentEn || group.department : group.department) || group.name}
-    subtitle={[frequencyLabel(group.frequencyDays, language), group.managerLabel].filter(Boolean).join(' · ')}
+    subtitle={[frequencyLabel(group.frequencyDays, language), group.durationHours ? `${String(group.durationHours).replace('.', en ? '.' : ',')} ${en ? 'h' : Number(group.durationHours) === 1 ? 'ώρα' : 'ώρες'}` : '', group.managerLabel, status.nextDue ? `${en ? 'Next' : 'Επόμενη'}: ${formatDay(status.nextDue, language)}` : ''].filter(Boolean).join(' · ')}
     status={status.overdue ? <StatusBadge tone="danger">{status.last ? (en ? 'Meeting overdue' : 'Εκπρόθεσμη συνάντηση') : (en ? 'No meeting yet' : 'Καμία συνάντηση')}</StatusBadge> : group.active === false ? <StatusBadge tone="neutral">{en ? 'Inactive' : 'Ανενεργή'}</StatusBadge> : null}
-    headerActions={headerActions} tabs={tabs} activeTab={tab} onTabChange={setTab} onBack={ownGroupId ? undefined : goBack}>
-    {tab === 'summary' && <RecordTabPanel title={en ? 'Summary' : 'Σύνοψη'}>
-      <div className="meeting-group-summary"><DetailFields fields={[
-        { label: en ? 'Duration' : 'Διάρκεια', value: group.durationHours ? `${String(group.durationHours).replace('.', en ? '.' : ',')} ${en ? 'h' : Number(group.durationHours) === 1 ? 'ώρα' : 'ώρες'}` : '—' },
-        { label: en ? 'Last meeting' : 'Τελευταία συνάντηση', value: status.last ? `${formatDay(status.last.meetingDate, language)} · ${localCode(status.last.code, language)}` : (en ? 'None yet' : 'Καμία ακόμη') },
-        { label: en ? 'Next due' : 'Επόμενη οφειλόμενη', value: status.nextDue ? <span className={status.overdue ? 'quality-overdue-text' : ''}>{formatDay(status.nextDue, language)}{status.overdue ? ` · ${en ? 'overdue' : 'εκπρόθεσμη'}` : ''}</span> : (en ? 'With the first meeting' : 'Με την πρώτη συνάντηση') },
-      ]} /></div>
-    </RecordTabPanel>}
+    headerActions={headerActions} tabs={tabs} activeTab={tab} onTabChange={setTab} onBack={goBack} hideBack={Boolean(ownGroupId)}>
     {tab === 'meetings' && <RecordTabPanel title={en ? 'Meetings' : 'Συναντήσεις'} subtitle={en ? 'Regular meetings as often as set, and extraordinary ones when needed.' : 'Τακτικές με τη συχνότητα που ορίστηκε, και έκτακτες όταν χρειαστεί.'}>
       <RegistryTable className="quality-table" rows={status.meetings} rowKey={meeting => meeting.id}
-        columns={[{ key: 'code', label: en ? 'Meeting' : 'Συνάντηση' }, { key: 'date', label: en ? 'Date' : 'Ημερομηνία' }, { key: 'topics', label: en ? 'Topics' : 'Θέματα' }, { key: 'present', label: en ? 'Present' : 'Παρόντες' }, { key: 'outcome', label: en ? 'Outcome' : 'Τι προέκυψε' }]}
+        columns={[{ key: 'code', label: en ? 'Meeting' : 'Συνάντηση', sortValue: meeting => meeting.meetingDate }, { key: 'date', label: en ? 'Date' : 'Ημερομηνία', sortValue: meeting => meeting.meetingDate }, { key: 'topics', label: en ? 'Topics' : 'Θέματα', sortValue: meeting => (meeting.topics || []).length || String(meeting.agenda || '').split(/\n+/).filter(Boolean).length }, { key: 'present', label: en ? 'Present' : 'Παρόντες', sortValue: meeting => (meeting.participants || []).length ? presentOf(meeting) / meeting.participants.length : null }, { key: 'outcome', label: en ? 'Outcome' : 'Τι προέκυψε', sortValue: meeting => (meeting.decisions.length > 0 ? 4 : 0) + (meetingCapas(capas, meeting).length > 0 ? 2 : 0) + (meeting.trainingProgramKey || meeting.trainingHeld ? 1 : 0) }]}
         emptyTitle={en ? 'No meetings yet' : 'Δεν υπάρχουν συναντήσεις ακόμη'} emptyText={en ? 'Start with «New meeting».' : 'Ξεκινήστε με τη «Νέα συνάντηση».'}
         rowProps={meeting => ({ className: 'registry-row-clickable', tabIndex: 0, onClick: () => openMeeting(meeting), onKeyDown: event => { if (event.key === 'Enter') openMeeting(meeting) } })}
         renderRow={meeting => <>
@@ -153,8 +145,8 @@ export function MeetingGroupPage({ groupId: ownGroupId = null, home = '/meetings
         </>} />
     </RecordTabPanel>}
     {tab === 'topics' && <RecordTabPanel title={en ? 'Topics' : 'Θέματα'} subtitle={en ? 'The topics of the meetings, with the decision taken and the corrective action, if any.' : 'Τα θέματα των συναντήσεων, με την απόφαση που πάρθηκε και τη διορθωτική ενέργεια, αν υπήρξε.'}>
-      <RegistryTable className="quality-table" sortable={false} rows={topicRows} rowKey={(topic, index) => topic.id || index}
-        columns={[{ key: 'subject', label: en ? 'Topic' : 'Θέμα' }, { key: 'decision', label: en ? 'Decision' : 'Απόφαση' }, ...(anyTopicCapa ? [{ key: 'capa', label: en ? 'Corrective action' : 'Διορθωτική ενέργεια' }] : []), { key: 'meeting', label: en ? 'Meeting' : 'Συνάντηση' }]}
+      <RegistryTable className="quality-table" rows={topicRows} rowKey={(topic, index) => topic.id || index}
+        columns={[{ key: 'subject', label: en ? 'Topic' : 'Θέμα', sortValue: topic => topic.subject }, { key: 'decision', label: en ? 'Decision' : 'Απόφαση', sortValue: topic => topic.meeting.decisions.filter(item => topic.id && item.topicId === topic.id).map(item => item.title).filter(Boolean).join(' · ') || null }, ...(anyTopicCapa ? [{ key: 'capa', label: en ? 'Corrective action' : 'Διορθωτική ενέργεια', sortValue: (topic: MeetingTopic & { meeting: Meeting }) => topicCapa(topic)?.code || null }] : []), { key: 'meeting', label: en ? 'Meeting' : 'Συνάντηση', sortValue: topic => topic.meeting.meetingDate }]}
         emptyTitle={en ? 'No topics yet' : 'Δεν υπάρχουν θέματα ακόμη'}
         rowProps={topic => ({ className: 'registry-row-clickable', tabIndex: 0, onClick: () => openMeeting(topic.meeting), onKeyDown: event => { if (event.key === 'Enter') openMeeting(topic.meeting) } })}
         renderRow={topic => { const decisions = topic.meeting.decisions.filter(item => topic.id && item.topicId === topic.id); const capa = topicCapa(topic); return <>
