@@ -9,7 +9,7 @@
 .training-assessment-registry .open-record-cell{white-space:nowrap!important}
 .training-participant-mode>button svg{color:var(--primary,var(--text-brand-284-2))}
 .training-participant-panel{flex-direction:column}
-.training-participant-filters select{background:var(--surface)}
+.training-participant-filters select{background:var(--surface);width:240px}
 .training-participant-list-head{font-size:13px;color:var(--text-secondary,var(--text-neutral-510))}
 .training-participant-table tbody tr:hover{background:var(--surface-subtle,var(--surface-soft))}
 .training-participant-table .training-row-selected td:first-child{box-shadow:inset 3px 0 0 var(--primary,var(--shadow-brand-284))}
@@ -85,17 +85,7 @@
 .training-participant-page-actions{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:nowrap!important}
 .training-participant-mode>button strong{line-height:1.1!important;
   letter-spacing:-.005em!important}
-.training-participant-basket-summary{
-  display:flex!important;
-  align-items:center!important;
-  justify-content:space-between!important;
-  gap:16px!important;
-  margin:0!important;
-  border:1px solid var(--lo-color-border)!important;
-  background:var(--lo-color-surface)!important;
-  overflow:hidden!important;
-}
-.training-participant-stage{height:100%!important;min-height:0!important;overflow:hidden!important}
+.training-participant-stage{flex:1 1 0!important;min-height:0!important;overflow:hidden!important}
 .training-participant-panel{
   height:100%!important;
   min-height:0!important;
@@ -151,7 +141,7 @@
   font-size:12px!important;
 }
 .training-participant-panel{
-  grid-template-rows:58px 48px 30px minmax(0,1fr)!important;
+  grid-template-rows:48px minmax(0,1fr)!important;
   gap:10px!important;
 }
 .training-participant-manual{
@@ -168,7 +158,7 @@
 }
 .training-participant-filters{
   height:48px!important;
-  grid-template-columns:minmax(0,1fr) minmax(240px,320px)!important;
+  grid-template-columns:minmax(0,1fr) auto auto!important;
   gap:12px!important;
 }
 .training-participant-search:focus-within{
@@ -240,5 +230,3 @@
 @media(max-width:980px){.training-participants-registry .training-participants-table th:nth-child(3),
   .training-participants-registry .training-participants-table td:nth-child(3){display:none}}
 /* «Εκπαίδευση τμήματος»: the picker has only the department's staff, so a plain line takes the place of the source tabs. */
-.training-participant-scope{display:flex;align-items:center;gap:10px;padding:0 6px;color:var(--lo-color-text)}
-.training-participant-scope small{color:var(--lo-color-muted)}
