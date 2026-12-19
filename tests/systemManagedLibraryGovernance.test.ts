@@ -21,9 +21,9 @@ describe('Platform Owner-only system library governance',()=>{
 
   it('renders system library records read-only for hospital users',()=>{
     expect(libraries).toContain('const isPlatformOwner=global')
-    expect(libraries).toContain("mode:system&&!isPlatformOwner?'view':'edit'")
+    expect(libraries).toContain("mode:(system&&!isPlatformOwner)||locked?'view':'edit'")
     expect(libraries).toContain('meta.system&&!isPlatformOwner')
-    expect(libraries).toContain("hidden:meta.system&&!isPlatformOwner")
+    expect(libraries).toContain("hidden:(meta.system&&!isPlatformOwner)||locked")
   })
 
   it('hides global reference mutation actions from hospital users',()=>{
